@@ -4633,6 +4633,7 @@ so.
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
 | **the agent-UI protocol is surveyed against the doors** | **built.** An open event protocol was read against this tree's four doors, and seven patterns were named as worth taking: a version on the control door, a change as a patch, a cancelled question, an undeclared capability, the request's order, a fixture that names its kill, and a pinned fixture listing (§1184) | §1184 |
+| **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56203,7 +56204,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 55 |
+| cad | 56 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -74916,3 +74917,58 @@ this.
   application offers the agent a tool"; whether a patch over typed nodes is
   the right delta; and what a subagent would be in a tree that has plugins
   and a registry and no notion of a run inside a run.
+
+---
+
+## 1221. A spline is a drawn entity with its own geometry
+
+Arc **E** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+draws a spline, and this tree's cad battery could not.
+
+### What was built
+
+- **`cad.entity.spline.add`**: a spline in a block, with its **control
+  points** — and the curve runs through every one of them.
+- The **geometry is its own**: the points of the curve are worked out
+  from the control points, and the box of the spline is the box of the
+  **curve** and not the box of the numbers it was made from.
+- The **drawing** knows the kind: it is drawn, it is hit, and a DXF
+  file carries it in and out.
+
+### What the port found
+
+- **The upstream's spline is a NURBS — knots, weights and a degree —
+  and this tree's is not.** The house rule is that the tree's own rules
+  win: a curve that passes through the points it is given is a curve
+  the tree can draw, hit and measure, and a NURBS with weights is a
+  model the tree would have to carry for one shape. The difference is
+  written down here rather than hidden.
+- **The curve is a chain of cubic segments.** Every pair of neighbouring
+  points is one segment, and the tangent at a knot is half of the way
+  from the point before it to the point after it — so the curve arrives
+  at a knot and leaves it in one direction.
+- **The file's knots and weights are not read**, and the file's own
+  degree is not written: the **control points** are what crosses the
+  file, and the curve is worked out from them on both sides.
+- **A kind is one thing in four places.** The kind is a kind, the
+  geometry is a payload, the drawing is a branch and the file is a
+  branch: the tree's kinds are open strings, and a new one is a new
+  kind.
+
+### What it cost
+
+- **One module** — `src/splines.rs` — with the geometry and the
+  command, three branches in the battery's own code, and **five tests**
+  in the battery's own test file.
+- **One new command**: the cad battery now carries **56** commands and
+  the MCP server **1112**.
+- **No new dependency** and **no new crate**.
+
+### What it does not settle
+
+- **The spline is not closed.** The upstream's spline may be a loop,
+  and this one is a curve with two ends; a closed spline is a curve
+  whose last point is its first, and the tree does not draw that.
+- **The other two shapes are not here.** Arc **C** is the rectangle and
+  arc **D** is the polygon, and they are arcs of their own — a spline
+  is one curve, and it does not stand in for a shape.
