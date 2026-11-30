@@ -116,6 +116,19 @@ fn point_in(geometry: &Json, key: &str) -> Option<(f64, f64)> {
     (x.is_finite() && y.is_finite()).then_some((x, y))
 }
 
+/// The **corners** of a rectangle: the four points, in order.
+///
+/// The rectangle is the tree's own: **two opposite corners**, and the
+/// other two are worked out from them. The upstream's rectangle may be
+/// given a length and a width, and a corner and a centre — here the
+/// corners are the corners, and the other two are derived.
+pub(crate) fn rect_points(geometry: &Json) -> Vec<(f64, f64)> {
+    let (Some(from), Some(to)) = (point_in(geometry, "from"), point_in(geometry, "to")) else {
+        return Vec::new();
+    };
+    vec![from, (to.0, from.1), to, (from.0, to.1)]
+}
+
 commands! {
     /// Put an **ellipse** in a block.
     cad.entity.ellipse.add {
@@ -238,6 +251,55 @@ commands! {
                 "cad.entity.polyline.add",
             )?;
             Ok(Outcome::changed(format!("added the polyline `{}`", self.name.0))
+                .with_data(json!({ "id": entity, "name": self.name.0 })))
+
+        }
+    }
+
+    /// Put a **rectangle** in a block.
+    ///
+    /// The rectangle is **two opposite corners**, and the other two are
+    /// worked out from them: a rectangle is a closed, four-cornered
+    /// shape, and the shape is what the entity carries.
+    cad.entity.rect.add {
+        area: "cad",
+        layer: "cad",
+        icon: "plus",
+        mutates,
+        undoable,
+        params: {
+            /// The block it goes in.
+            block: NodeRef,
+            /// What to call it.
+            name: Text,
+            /// One of its **corners**.
+            from: Json,
+            /// The **opposite** corner.
+            to: Json,
+        },
+        run: {
+            let id = "cad.entity.rect.add".to_string();
+            let from = point_of(&self.from, &id, "a corner of a rectangle")?;
+            let to = point_of(&self.to, &id, "the opposite corner of a rectangle")?;
+            if from == to {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a rectangle is made of two corners, and this one is made of one".to_string(),
+                });
+            }
+            let geometry = json!({
+                "from": { "x": from.0, "y": from.1 },
+                "to": { "x": to.0, "y": to.1 },
+            });
+            let entity = crate::add_entity(
+                session,
+                self.block.0,
+                &self.name.0,
+                "cad.entity.rect",
+                geometry,
+                "cad.entity.rect.add",
+            )?;
+            Ok(Outcome::changed(format!("added the rectangle `{}`", self.name.0))
                 .with_data(json!({ "id": entity, "name": self.name.0 })))
 
         }

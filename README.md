@@ -4633,6 +4633,7 @@ so.
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
 | **the agent-UI protocol is surveyed against the doors** | **built.** An open event protocol was read against this tree's four doors, and seven patterns were named as worth taking: a version on the control door, a change as a patch, a cancelled question, an undeclared capability, the request's order, a fixture that names its kill, and a pinned fixture listing (§1184) | §1184 |
+| **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 
 ### The list of things that are honestly not there: empty
@@ -56204,7 +56205,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 56 |
+| cad | 57 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -74917,6 +74918,57 @@ this.
   application offers the agent a tool"; whether a patch over typed nodes is
   the right delta; and what a subagent would be in a tree that has plugins
   and a registry and no notion of a run inside a run.
+
+---
+
+## 1219. A rectangle is a drawn entity with its own geometry
+
+Arc **C** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+draws a rectangle, and this tree's cad battery could not.
+
+### What was built
+
+- **`cad.entity.rect.add`**: a rectangle in a block, given **two opposite
+  corners**.
+- The **other two corners are worked out** from them — and they are not
+  stored: a derived value is derived, and the geometry holds the two
+  corners it was given.
+- The shape is **measured as the shape it is**: the box of a rectangle is
+  the box of its four corners, its length is its perimeter and its area
+  is the rectangle's area.
+
+### What the port found
+
+- **The upstream's rectangle is many things**: two corners, or a length
+  and a width, or a corner and a centre, and it may carry a rotation, a
+  fillet, a chamfer, an elevation and a thickness. Here the rectangle is
+  **two corners**, and the rest is not there — the fillet and the chamfer
+  are the upstream's own arc (arc **O**), and a rectangle that is turned
+  is a polygon with four sides.
+- **The box of a rectangle is the box of its corners**, and not the box
+  of the two that were given: the two that are worked out may be the
+  ones that reach furthest.
+- **A rectangle of one corner is refused.** A rectangle is made of two
+  corners, and two corners that are the same corner make no rectangle
+  at all.
+
+### What it cost
+
+- **One command** and **one kind**, with a branch in the drawing, in the
+  hitting and in the two measurements, and **four tests** in the
+  battery's own test file.
+- **One new command**: the cad battery now carries **57** commands.
+- **No new dependency** and **no new crate**.
+
+### What it does not settle
+
+- **The file has no rectangle of its own.** A DXF file carries a
+  rectangle as a closed polyline, and a rectangle written that way comes
+  back as a polyline — the file's kinds are the file's kinds, and the
+  tree's kind is not one of them yet.
+- **The rectangle is not turned and it is not thick.** A rotation, an
+  elevation and a thickness are the upstream's own facts, and the
+  polygon (arc **D**) is where a turned shape goes.
 
 ---
 

@@ -107,7 +107,7 @@ use craftkit_sdk::{
     Appearance, BlendMode, Canvas, Colour, Document, EngineError, Fill, Node, NodeRef, Number, Outcome, Path,
     Plan, PlanItem, Point, Relation, Session, Stroke, Text,
 };
-pub use curves::{CadEntityEllipseAdd, CadEntityPolylineAdd};
+pub use curves::{CadEntityEllipseAdd, CadEntityPolylineAdd, CadEntityRectAdd};
 pub use dimensions::{CadDimensionAdd, CadDimensionText, DimensionKind};
 pub use dxfexport::CadExportDxf;
 pub use dxfimport::CadImportDxf;
@@ -273,6 +273,7 @@ entity_kind!(InsertKind, "cad.entity.insert", "Insert");
 entity_kind!(EllipseKind, "cad.entity.ellipse", "Ellipse");
 entity_kind!(PolylineKind, "cad.entity.polyline", "Polyline");
 entity_kind!(SplineKind, "cad.entity.spline", "Spline");
+entity_kind!(RectKind, "cad.entity.rect", "Rect");
 
 /// The colour an entity is drawn in.
 ///
@@ -475,6 +476,19 @@ fn draw_geometry(kind: &str, geometry: &Json, colour: Colour, canvas: &mut dyn C
                 Some(Stroke { colour, width: 1.0, ..Default::default() }),
             );
         }
+        "cad.entity.rect" => {
+            let points = curves::rect_points(geometry);
+            if points.len() < 4 {
+                return;
+            }
+            let path = Path::polygon(&points.iter().map(|(x, y)| Point::new(*x, *y)).collect::<Vec<_>>());
+            canvas.path(
+                &path,
+                Fill::Solid(Colour::NONE),
+                BlendMode::Normal,
+                Some(Stroke { colour, width: 1.0, ..Default::default() }),
+            );
+        }
         "cad.entity.text" => {
             let Some(at) = point_in(geometry, "at") else { return };
             let Some(text) = geometry.get("text").and_then(|text| text.as_str()) else { return };
@@ -521,6 +535,7 @@ fn hit_geometry(kind: &str, geometry: &Json, point: Point) -> bool {
         }
         "cad.entity.polyline" => near_a_curve(&curves::polyline_points(geometry), point),
         "cad.entity.spline" => near_a_curve(&splines::spline_points(geometry), point),
+        "cad.entity.rect" => near_a_curve(&curves::rect_points(geometry), point),
         _ => false,
     }
 }
@@ -1169,6 +1184,7 @@ craftkit_sdk::plugin_anchor!(
     EllipseKind,
     PolylineKind,
     SplineKind,
+    RectKind,
     DimensionKind,
     CadDrawingAdd,
     CadImportDxf,
@@ -1184,6 +1200,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityEllipseAdd,
     CadEntityPolylineAdd,
     CadEntitySplineAdd,
+    CadEntityRectAdd,
     CadEntityArcAdd,
     CadEntityCopy,
     CadEntityMirror,

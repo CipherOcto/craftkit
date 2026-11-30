@@ -156,3 +156,104 @@ fn a_polyline_of_no_points_is_refused() {
         .expect_err("a point that is not a point is refused");
     assert!(error.to_string().contains("point"), "and the error says why too");
 }
+
+/// A **rectangle** may be put in a block, and its four corners are the
+/// ones asked for.
+#[test]
+fn a_rectangle_may_be_put_in_a_block() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let outcome = session
+        .execute(
+            "cad.entity.rect.add",
+            &json!({
+                "block": block,
+                "name": "the rectangle",
+                "from": { "x": 0.0, "y": 0.0 },
+                "to": { "x": 10.0, "y": 4.0 },
+            }),
+        )
+        .expect("the rectangle is added");
+    let entity = outcome.data["id"].as_u64().expect("the rectangle has an id");
+    let node = session.document().node(entity).expect("the rectangle is there");
+    assert_eq!(node.kind, "cad.entity.rect", "it is a rectangle");
+    // The **geometry** is the two corners that were given and not the
+    // four corners they make: the other two are derived, and a derived
+    // value is not stored.
+    assert_eq!(node.data["geometry"]["from"], json!({ "x": 0.0, "y": 0.0 }));
+    assert_eq!(node.data["geometry"]["to"], json!({ "x": 10.0, "y": 4.0 }));
+    // And the **box** of the rectangle is the box of its four corners.
+    let plan = session.evaluate();
+    let item = plan.items.iter().find(|item| item.node == entity).expect("the rectangle is in the plan");
+    assert_eq!(
+        item.value["extents"]["min"],
+        json!({ "x": 0.0, "y": 0.0 }),
+        "the box starts at the first corner"
+    );
+    assert_eq!(item.value["extents"]["max"], json!({ "x": 10.0, "y": 4.0 }), "and ends at the opposite one");
+}
+
+/// The **area** of a rectangle is the rectangle's area.
+#[test]
+fn the_area_of_a_rectangle_is_the_rectangle_s_area() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let outcome = session
+        .execute(
+            "cad.entity.rect.add",
+            &json!({
+                "block": block,
+                "name": "the rectangle",
+                "from": { "x": 0.0, "y": 0.0 },
+                "to": { "x": 10.0, "y": 4.0 },
+            }),
+        )
+        .expect("the rectangle is added");
+    let entity = outcome.data["id"].as_u64().expect("the rectangle has an id");
+    let measured =
+        session.execute("cad.measure.area", &json!({ "entity": entity })).expect("the area is measured");
+    let area = measured.data["area"].as_f64().expect("the area is a number");
+    assert!((area - 40.0).abs() < 1e-9, "the area is forty, and it says {area}");
+}
+
+/// The **length** of a rectangle is its perimeter.
+#[test]
+fn the_length_of_a_rectangle_is_its_perimeter() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let outcome = session
+        .execute(
+            "cad.entity.rect.add",
+            &json!({
+                "block": block,
+                "name": "the rectangle",
+                "from": { "x": 0.0, "y": 0.0 },
+                "to": { "x": 10.0, "y": 4.0 },
+            }),
+        )
+        .expect("the rectangle is added");
+    let entity = outcome.data["id"].as_u64().expect("the rectangle has an id");
+    let measured =
+        session.execute("cad.measure.length", &json!({ "entity": entity })).expect("the length is measured");
+    let length = measured.data["length"].as_f64().expect("the length is a number");
+    assert!((length - 28.0).abs() < 1e-9, "the perimeter is twenty-eight, and it says {length}");
+}
+
+/// A rectangle of **one corner** is refused.
+#[test]
+fn a_rectangle_of_one_corner_is_refused() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let error = session
+        .execute(
+            "cad.entity.rect.add",
+            &json!({
+                "block": block,
+                "name": "the rectangle",
+                "from": { "x": 0.0, "y": 0.0 },
+                "to": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect_err("a rectangle is made of two corners");
+    assert!(error.to_string().contains("two corners"), "and the error says why: {error}");
+}
