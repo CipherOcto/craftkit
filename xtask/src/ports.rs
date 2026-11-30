@@ -2545,6 +2545,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/splines.rs",
         section: "§1221",
     },
+    Port {
+        rule: "a column is inserted and removed like a row",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/tables.rs",
+        command: "cad.table.insert.column",
+        test: "crates/craftkit-plugin-cad/tests/tables.rs",
+        section: "§1225",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

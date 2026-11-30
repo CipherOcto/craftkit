@@ -4635,6 +4635,7 @@ so.
 | **the agent-UI protocol is surveyed against the doors** | **built.** An open event protocol was read against this tree's four doors, and seven patterns were named as worth taking: a version on the control door, a change as a patch, a cancelled question, an undeclared capability, the request's order, a fixture that names its kill, and a pinned fixture listing (§1184) | §1184 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
+| **a column is inserted and removed like a row** | **built.** The column goes before the column that is named, the merges move with it, and the rest of the table is left alone (§1225) | §1225 |
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 
 ### The list of things that are honestly not there: empty
@@ -56206,7 +56207,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 58 |
+| cad | 60 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75024,6 +75025,56 @@ draws a rectangle, and this tree's cad battery could not.
 - **The rectangle is not turned and it is not thick.** A rotation, an
   elevation and a thickness are the upstream's own facts, and the
   polygon (arc **D**) is where a turned shape goes.
+
+---
+
+---
+
+## 1225. A column is inserted and removed like a row
+
+Arc **I** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream's
+table has columns, and this tree's cad battery had rows and nothing else.
+
+### What was built
+
+- **`cad.table.insert.column`** and **`cad.table.delete.column`**: the
+  column goes **before** the column that is named, or at the end when
+  none is named — the same rule the rows follow.
+- The **merges move with the columns**, and the **widths** move with them
+  too: a column that is inserted has a width, and a column that is
+  removed takes its width with it.
+- A table keeps **at least one column**, and a column that is not there
+  is refused by name.
+
+### What the port found
+
+- **The tree's table was half a table.** It had rows — inserted,
+  removed, merged, unmerged — and no columns at all: a table of one
+  column is a list, and a list is not a table.
+- **A column is a row turned sideways**, and the tree's own rules carry
+  over exactly: the merge of the column that goes moves to the column
+  beside it and keeps its text, and a merge that spans the place the
+  column goes in grows by one.
+- **The widths are the column's own**, and they move with it: a table
+  whose cells are in one place and whose widths are in another is a
+  table that lies about itself.
+
+### What it cost
+
+- **Two commands** in the module the table already had, and **four
+  tests** in the battery's own test file.
+- **Two new commands**: the cad battery now carries **60** commands.
+- **No new dependency** and **no new crate**.
+
+### What it does not settle
+
+- **The table is still a grid of cells and nothing else.** The
+  upstream's table has a title, a header row and a style of its own,
+  and it may be broken into parts and linked to a file; those are facts
+  of a table that the tree's table does not hold.
+- **A column is not a column of text.** The tree's cell holds its text
+  and its merge and nothing else — a formula in a cell is the grid
+  battery's own fact, and the table here is a drawing's table.
 
 ---
 

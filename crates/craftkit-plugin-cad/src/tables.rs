@@ -598,4 +598,148 @@ commands! {
 
         }
     }
+
+    /// **Insert** a **column** into a table.
+    ///
+    /// The tree's own rule: the column goes **before** the column that is
+    /// named, or at the end when none is named, and the merges move with
+    /// the columns.
+    cad.table.insert.column {
+        area: "cad",
+        layer: "cad",
+        icon: "plus",
+        mutates,
+        undoable,
+        params: {
+            /// The table the column goes in.
+            table: NodeRef,
+            /// The column it goes before. It goes at the end when it is not said.
+            column: Option<Number>,
+        },
+        run: {
+            let id = "cad.table.insert.column".to_string();
+            let node = the_table(session, &id, self.table.0)?;
+            let mut geometry = geometry_of(node);
+            let mut cells = cells_of(&geometry);
+            let columns = cells.first().map(|line| line.len()).unwrap_or(0);
+            if columns >= MOST_COLUMNS {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("a table has at most {MOST_COLUMNS} columns"),
+                });
+            }
+            let column = match self.column {
+                Some(column) => count(column, "the column a column goes before", &id)?.min(columns),
+                None => columns,
+            };
+            // The **merges** move with the columns.
+            let moved: Vec<(usize, usize, usize, usize)> = anchors(&cells)
+                .into_iter()
+                .map(|(anchor_row, anchor_column, rows, columns)| {
+                    if anchor_column >= column {
+                        (anchor_row, anchor_column + 1, rows, columns)
+                    } else if column < anchor_column + columns {
+                        (anchor_row, anchor_column, rows, columns + 1)
+                    } else {
+                        (anchor_row, anchor_column, rows, columns)
+                    }
+                })
+                .collect();
+            for line in cells.iter_mut() {
+                line.insert(column, Cell::empty());
+            }
+            set_anchors(&mut cells, &moved);
+            geometry["cells"] = cells_into(&cells);
+            // The **widths** move with the columns.
+            if let Some(widths) = geometry.get_mut("col_widths").and_then(|widths| widths.as_array_mut()) {
+                widths.insert(column, json!(COLUMN_WIDTH));
+            }
+            geometry["columns"] = json!(columns + 1);
+            put_geometry(session, self.table.0, geometry, &id)?;
+            Ok(Outcome::changed(format!("the table has a column at {column}"))
+                .with_data(json!({ "table": self.table.0, "column": column, "columns": columns + 1 })))
+
+        }
+    }
+
+    /// **Delete** a **column** of a table.
+    ///
+    /// The tree's own rule: a table keeps at least one column.
+    cad.table.delete.column {
+        area: "cad",
+        layer: "cad",
+        icon: "trash",
+        mutates,
+        undoable,
+        params: {
+            /// The table the column is in.
+            table: NodeRef,
+            /// The column that goes.
+            column: Number,
+        },
+        run: {
+            let id = "cad.table.delete.column".to_string();
+            let node = the_table(session, &id, self.table.0)?;
+            let mut geometry = geometry_of(node);
+            let mut cells = cells_of(&geometry);
+            let column = count(self.column, "the column that goes", &id)?;
+            let columns = cells.first().map(|line| line.len()).unwrap_or(0);
+            if column >= columns {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the table has no column {column}"),
+                });
+            }
+            if columns <= 1 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a table keeps at least one column".to_string(),
+                });
+            }
+            // The **merges** move with the columns, and the merge of the
+            // column that goes moves to the column beside it.
+            let mut moved: Vec<(usize, usize, usize, usize)> = Vec::new();
+            for (anchor_row, anchor_column, rows, columns) in anchors(&cells) {
+                if anchor_column == column {
+                    if columns > 1 {
+                        let text = cells
+                            .get(anchor_row)
+                            .and_then(|line| line.get(anchor_column))
+                            .map(|cell| cell.text.clone())
+                            .unwrap_or_default();
+                        if let Some(cell) =
+                            cells.get_mut(anchor_row).and_then(|line| line.get_mut(anchor_column + 1))
+                        {
+                            cell.text = text;
+                        }
+                        moved.push((anchor_row, anchor_column + 1, rows, columns - 1));
+                    }
+                } else if anchor_column > column {
+                    moved.push((anchor_row, anchor_column - 1, rows, columns));
+                } else if column < anchor_column + columns {
+                    moved.push((anchor_row, anchor_column, rows, columns - 1));
+                } else {
+                    moved.push((anchor_row, anchor_column, rows, columns));
+                }
+            }
+            for line in cells.iter_mut() {
+                if column < line.len() {
+                    line.remove(column);
+                }
+            }
+            set_anchors(&mut cells, &moved);
+            geometry["cells"] = cells_into(&cells);
+            // The **widths** move with the columns.
+            if let Some(widths) = geometry.get_mut("col_widths").and_then(|widths| widths.as_array_mut())
+                && column < widths.len()
+            {
+                widths.remove(column);
+            }
+            geometry["columns"] = json!(columns - 1);
+            put_geometry(session, self.table.0, geometry, &id)?;
+            Ok(Outcome::changed(format!("the table has no column {column}"))
+                .with_data(json!({ "table": self.table.0, "column": column, "columns": columns - 1 })))
+
+        }
+    }
 }

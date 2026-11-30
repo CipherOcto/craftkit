@@ -242,3 +242,86 @@ fn a_table_with_too_many_rows_is_refused() {
         .expect_err("the table is refused");
     assert!(error.to_string().contains("at most 2000 rows"), "the refusal says so: {error}");
 }
+
+/// A **column** may be inserted, and it is **the column's** cells that
+/// are new: the rest of the table is left alone.
+#[test]
+fn a_column_may_be_inserted() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let table = a_table(&mut session, block, 2, 3);
+    session
+        .execute("cad.table.set", &json!({ "table": table, "row": 0, "column": 0, "text": "one" }))
+        .expect("the cell is written");
+    session
+        .execute("cad.table.insert.column", &json!({ "table": table, "column": 1 }))
+        .expect("the column is inserted");
+    let grid = cells(&session, table);
+    assert_eq!(grid.len(), 2, "the table still has its two rows");
+    assert_eq!(grid[0].len(), 4, "and it has one column more");
+    // The **text** that was written is still where it was, and the new
+    // column is empty.
+    assert_eq!(text_of(&session, table, 0, 0), "one", "the cell kept its text");
+    assert_eq!(text_of(&session, table, 0, 1), "", "the new column is empty");
+    assert_eq!(text_of(&session, table, 1, 0), "", "and so is the one below it");
+}
+
+/// A **column** may be removed, and the rest of the table is left
+/// alone.
+#[test]
+fn a_column_may_be_removed() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let table = a_table(&mut session, block, 2, 3);
+    session
+        .execute("cad.table.set", &json!({ "table": table, "row": 0, "column": 0, "text": "one" }))
+        .expect("the cell is written");
+    session
+        .execute("cad.table.set", &json!({ "table": table, "row": 0, "column": 2, "text": "three" }))
+        .expect("the cell is written");
+    session
+        .execute("cad.table.delete.column", &json!({ "table": table, "column": 1 }))
+        .expect("the column is removed");
+    let grid = cells(&session, table);
+    assert_eq!(grid[0].len(), 2, "the table has one column less");
+    assert_eq!(text_of(&session, table, 0, 0), "one", "the first cell kept its text");
+    assert_eq!(text_of(&session, table, 0, 1), "three", "and the last one moved left");
+}
+
+/// The **merges** move with the columns.
+#[test]
+fn the_merges_move_with_the_columns() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let table = a_table(&mut session, block, 1, 4);
+    session
+        .execute(
+            "cad.table.merge",
+            &json!({ "table": table, "row": 0, "column": 2, "rows": 1, "columns": 2 }),
+        )
+        .expect("the cells are merged");
+    session
+        .execute("cad.table.insert.column", &json!({ "table": table, "column": 0 }))
+        .expect("the column is inserted");
+    // The merge moved with the columns: it is at column three now, and
+    // it still covers two columns.
+    let merge = merge_of(&session, table, 0, 3).expect("the merge is there");
+    assert_eq!(merge, vec![1, 2], "the merge moved and kept its span");
+}
+
+/// A table keeps **at least one column**, and a column that is not
+/// there is refused.
+#[test]
+fn a_table_keeps_at_least_one_column() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let table = a_table(&mut session, block, 1, 1);
+    let error = session
+        .execute("cad.table.delete.column", &json!({ "table": table, "column": 0 }))
+        .expect_err("a table keeps at least one column");
+    assert!(error.to_string().contains("at least one column"), "and the error says why: {error}");
+    let error = session
+        .execute("cad.table.delete.column", &json!({ "table": table, "column": 7 }))
+        .expect_err("there is no column 7");
+    assert!(error.to_string().contains("no column 7"), "and the error says why: {error}");
+}
