@@ -196,6 +196,39 @@ fn entities_of(document: &craftkit_sdk::Document, block: &Node) -> (Vec<String>,
                     lines_of(&mut out, 20, format!("{}", y));
                 }
             }
+            "cad.entity.spline" => {
+                let Some(control) = geometry.get("control").and_then(|control| control.as_array()) else {
+                    left_out.push(entity.name.clone());
+                    continue;
+                };
+                let mut points: Vec<(f64, f64)> = Vec::new();
+                for point in control {
+                    let Some(x) = point.get("x").and_then(|x| x.as_f64()) else { continue };
+                    let Some(y) = point.get("y").and_then(|y| y.as_f64()) else { continue };
+                    if !x.is_finite() || !y.is_finite() {
+                        continue;
+                    }
+                    points.push((x, y));
+                }
+                if points.len() < 2 {
+                    left_out.push(entity.name.clone());
+                    continue;
+                }
+                // The file's spline is a NURBS and the tree's is a
+                // chain of cubic segments: the **control points** are
+                // written, and the knots and the weights of the file's
+                // own are not.
+                lines_of(&mut out, 0, "SPLINE");
+                lines_of(&mut out, 8, layer);
+                lines_of(&mut out, 74, "0");
+                lines_of(&mut out, 70, "8");
+                lines_of(&mut out, 71, "3");
+                lines_of(&mut out, 72, points.len().to_string());
+                for (x, y) in points {
+                    lines_of(&mut out, 10, format!("{}", x));
+                    lines_of(&mut out, 20, format!("{}", y));
+                }
+            }
             _ => left_out.push(entity.name.clone()),
         }
         count += 1;

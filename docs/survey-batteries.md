@@ -447,3 +447,24 @@ So the arcs that are worth doing, largest first:
 - **The verdicts are the survey's, and the readings are the owner's.** A
   row marked **to judge** is a row where the trees do not say, and this
   document does not say either.
+
+---
+
+## Amended forward: the survey became the plans
+
+This survey was read at §1101, and the tree has moved since it was
+written. **The ranking below is a snapshot of §1101**, and the tree's
+own plans now say what happens next:
+
+- §1181 read the family again and **planned it**: one plan per project,
+  in `docs/plans/`, with **236 arcs** and a **reserved section** for
+  each — §1185 to §1420, with no gap and no repeat.
+- §1182 took the **owner's four questions** about the plans, and §1183
+  carried the **whole family** in: the rows the surveys had held back
+  are arcs now, and nothing is refused.
+- The first arc of the **cad** plan landed at **§1221** — *a spline is
+  a drawn entity with its own geometry* — which is the first row of
+  this survey's ranked list.
+
+So the list of arcs this survey named is not a list any more: it is a
+plan, and the plan holds the section numbers.

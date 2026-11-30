@@ -379,6 +379,32 @@ fn geometry_of(kind: &str, tags: &[Tag]) -> Option<(String, Json)> {
             let closed = number_of(tags, 70).map(|flags| flags as i64 & 1 == 1).unwrap_or(false);
             Some(("cad.entity.polyline".to_string(), json!({ "points": points, "closed": closed })))
         }
+        "SPLINE" => {
+            // The **control points** of the spline. The knots, the
+            // weights and the degree of the file's NURBS are not read:
+            // the tree's spline is the chain of cubic segments that
+            // runs through the points it is given.
+            let mut control: Vec<Json> = Vec::new();
+            let mut x: Option<f64> = None;
+            for tag in tags {
+                if tag.code == 10 {
+                    x = tag.value.trim().parse::<f64>().ok();
+                    continue;
+                }
+                if tag.code == 20 {
+                    let Some(x) = x else { continue };
+                    let Ok(y) = tag.value.trim().parse::<f64>() else { continue };
+                    if !x.is_finite() || !y.is_finite() {
+                        continue;
+                    }
+                    control.push(json!({ "x": x, "y": y }));
+                }
+            }
+            if control.len() < 2 {
+                return None;
+            }
+            Some(("cad.entity.spline".to_string(), json!({ "control": control })))
+        }
         _ => None,
     }
 }

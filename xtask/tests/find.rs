@@ -230,19 +230,36 @@ fn the_index_covers_every_battery_the_readme_counts() {
     // The index reads the source; the registry is the truth; the tree's own
     // test compares them (§848). This test says the index sees the nine
     // batteries the README counts, with the counts the README says.
+    //
+    // **The counts are read from the README's own block**, which the
+    // `counts` command writes: a count written down twice is a count
+    // that is out of date twice.
+    let readme = std::fs::read_to_string(root().join("README.md")).expect("the README is there");
+    // **The counted block**, between the markers the `counts` command writes.
+    let block = readme
+        .split("<!-- the counts of the tree: begin -->")
+        .nth(1)
+        .and_then(|rest| rest.split("<!-- the counts of the tree: end -->").next())
+        .expect("the README has a counted block");
+    let mut counted = Vec::new();
+    for line in block.lines() {
+        let fields: Vec<&str> = line.trim_matches('|').split('|').map(|field| field.trim()).collect();
+        // **The batteries' table** has two columns; the caps' table has
+        // three, and it is not this test's business.
+        if fields.len() != 2 {
+            continue;
+        }
+        let (battery, count) = (fields[0], fields[1]);
+        let Ok(count) = count.parse::<usize>() else { continue };
+        if battery.is_empty() || count == 0 {
+            continue;
+        }
+        counted.push((battery.to_string(), count));
+    }
+    assert!(counted.len() >= 9, "the README counts the batteries: {counted:?}");
     let index = index::build(&root()).expect("the index is built");
-    for (battery, count) in [
-        ("grid", 251),
-        ("prose", 110),
-        ("pdf", 119),
-        ("film", 113),
-        ("layout", 73),
-        ("cad", 55),
-        ("fx", 47),
-        ("sound", 144),
-        ("vector", 67),
-    ] {
-        let commands = index::commands_of(&index, battery).len();
+    for (battery, count) in counted {
+        let commands = index::commands_of(&index, &battery).len();
         assert_eq!(commands, count, "the {battery} battery carries {count} commands");
     }
 }

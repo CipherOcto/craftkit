@@ -2518,6 +2518,15 @@ pub const PORTS: &[Port] = &[
         test: "apps/craftkit-a2ui-server/tests/render.rs",
         section: "§1114",
     },
+    Port {
+        rule: "a spline is a drawn entity with its own geometry",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/splines.rs",
+        command: "cad.entity.spline.add",
+        test: "crates/craftkit-plugin-cad/tests/splines.rs",
+        section: "§1221",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
