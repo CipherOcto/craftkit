@@ -2519,6 +2519,15 @@ pub const PORTS: &[Port] = &[
         section: "§1114",
     },
     Port {
+        rule: "a dimension takes a kind, and only length is the default",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/dimensions.rs",
+        command: "cad.dimension.add",
+        test: "crates/craftkit-plugin-cad/tests/dimensions.rs",
+        section: "§1217",
+    },
+    Port {
         rule: "a rectangle is a drawn entity with its own geometry",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

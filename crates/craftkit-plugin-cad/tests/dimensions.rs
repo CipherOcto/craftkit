@@ -224,3 +224,126 @@ fn a_node_that_is_not_a_dimension_may_not_be_given_a_text() {
         .expect_err("the text is refused");
     assert!(refused.to_string().contains("not a dimension"), "the refusal says why");
 }
+
+/// A dimension of a **kind** measures what its name says.
+///
+/// - an **aligned** dimension measures the distance between two points;
+/// - an **angular** dimension measures the angle at a vertex, in
+///   degrees;
+/// - a **radius** dimension measures the distance from a centre to a
+///   point;
+/// - a **diameter** dimension measures twice that distance.
+#[test]
+fn a_dimension_measures_what_its_kind_says() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    // The **aligned** dimension: the distance between two points.
+    let aligned = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the aligned dimension",
+                "kind": "aligned",
+                "p1": { "x": 0.0, "y": 0.0 },
+                "p2": { "x": 3.0, "y": 4.0 },
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect("the dimension is added");
+    let aligned = aligned.data["id"].as_u64().expect("the dimension has an id");
+    let facts = facts_of(&mut session, aligned);
+    assert_eq!(facts["value"], json!(5.0), "the distance is five");
+    assert_eq!(facts["kind"], json!("aligned"), "and it is an aligned dimension");
+
+    // The **angular** dimension: the angle at a vertex.
+    let angular = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the angular dimension",
+                "kind": "angular",
+                "vertex": { "x": 0.0, "y": 0.0 },
+                "p1": { "x": 1.0, "y": 0.0 },
+                "p2": { "x": 0.0, "y": 1.0 },
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect("the dimension is added");
+    let angular = angular.data["id"].as_u64().expect("the dimension has an id");
+    let facts = facts_of(&mut session, angular);
+    assert_eq!(facts["value"], json!(90.0), "the angle is ninety degrees");
+    assert_eq!(facts["text"], json!("90.000\u{b0}"), "and the text says so");
+
+    // The **radius** and the **diameter**: the distance from a centre
+    // to a point, and twice it.
+    let radius = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the radius",
+                "kind": "radius",
+                "p1": { "x": 0.0, "y": 0.0 },
+                "p2": { "x": 3.0, "y": 4.0 },
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect("the dimension is added");
+    let radius = radius.data["id"].as_u64().expect("the dimension has an id");
+    assert_eq!(facts_of(&mut session, radius)["value"], json!(5.0), "the radius is five");
+    let diameter = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the diameter",
+                "kind": "diameter",
+                "p1": { "x": 0.0, "y": 0.0 },
+                "p2": { "x": 3.0, "y": 4.0 },
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect("the dimension is added");
+    let diameter = diameter.data["id"].as_u64().expect("the dimension has an id");
+    assert_eq!(facts_of(&mut session, diameter)["value"], json!(10.0), "the diameter is ten");
+}
+
+/// A **kind** the battery does not know is refused by name.
+#[test]
+fn a_kind_of_dimension_that_is_not_known_is_refused() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let error = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the dimension",
+                "kind": "sideways",
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect_err("`sideways` is not a kind of dimension");
+    assert!(error.to_string().contains("not a kind of dimension"), "and the error says why: {error}");
+}
+
+/// A kind that measures **facts** and is given none is refused.
+#[test]
+fn a_dimension_of_facts_and_none_is_refused() {
+    let mut session = session();
+    let block = a_block(&mut session);
+    let error = session
+        .execute(
+            "cad.dimension.add",
+            &json!({
+                "block": block,
+                "name": "the dimension",
+                "kind": "aligned",
+                "at": { "x": 0.0, "y": 0.0 },
+            }),
+        )
+        .expect_err("an aligned dimension measures two points");
+    assert!(error.to_string().contains("not given enough of them"), "and the error says why: {error}");
+}
