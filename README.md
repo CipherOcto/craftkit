@@ -4633,6 +4633,7 @@ so.
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
 | **the agent-UI protocol is surveyed against the doors** | **built.** An open event protocol was read against this tree's four doors, and seven patterns were named as worth taking: a version on the control door, a change as a patch, a cancelled question, an undeclared capability, the request's order, a fixture that names its kill, and a pinned fixture listing (§1184) | §1184 |
+| **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 
@@ -56205,7 +56206,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 57 |
+| cad | 58 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -74918,6 +74919,60 @@ this.
   application offers the agent a tool"; whether a patch over typed nodes is
   the right delta; and what a subagent would be in a tree that has plugins
   and a registry and no notion of a run inside a run.
+
+---
+
+---
+
+## 1220. A polygon is a closed shape with an arbitrary number of sides
+
+Arc **D** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+draws a polygon, and this tree's cad battery could not.
+
+### What was built
+
+- **`cad.entity.polygon.add`**: a polygon in a block, given either its
+  **vertices** — three of them at least — or the **facts** a regular
+  polygon is made of: its number of sides, its centre and its radius.
+- The **edges close**: the last side joins the last vertex to the first
+  one, and there is no flag for it — a shape with a gap in it is not a
+  polygon.
+- The shape is **measured as the shape it is**: its length is its
+  perimeter and its area is the area it encloses.
+
+### What the port found
+
+- **The upstream's polygon is two things**: a regular polygon — sides, a
+  centre and a radius, with a flag for whether the circle goes through
+  its vertices or through the middle of its sides — and a polygon made
+  of an edge. Here the polygon is **its vertices**, and the regular one
+  is the vertices worked out from the facts.
+- **A derived value is derived and is not stored twice.** A regular
+  polygon keeps the sides, the centre and the radius; its vertices are
+  worked out from them every time they are wanted, and the box of the
+  polygon is the box of those vertices.
+- **Too few points is not a polygon.** A polygon of two sides is a line,
+  and a line is the line's own kind — and a polygon with neither
+  vertices nor facts is refused by name.
+
+### What it cost
+
+- **One module** — `src/polygons.rs` — with the geometry and the
+  command, a branch in the drawing and in the hitting, two branches in
+  the measurements, and **five tests** in the battery's own new test
+  file.
+- **One new command**: the cad battery now carries **58** commands.
+- **No new dependency** and **no new crate**.
+
+### What it does not settle
+
+- **A polygon is drawn as its outline.** The battery draws every shape
+  as an edge and leaves the colour of the inside to the front end, and
+  that is the battery's own habit rather than a decision about
+  polygons.
+- **The upstream's polygon made of an edge is not here.** Here a polygon
+  is its vertices, and a regular one is the vertices worked out from its
+  facts — the edge is one way of naming a shape that is not in the tree.
 
 ---
 

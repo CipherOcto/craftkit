@@ -93,6 +93,7 @@ mod measurements;
 mod mirrors;
 mod modify;
 mod order;
+mod polygons;
 mod splines;
 mod svgexport;
 mod svgimport;
@@ -120,6 +121,7 @@ pub use measurements::{CadMeasureAngle, CadMeasureArea, CadMeasureLength, CadMea
 pub use mirrors::CadEntityMirror;
 pub use modify::{CadEntityMove, CadEntityRemove, CadEntityRotate, CadEntityScale};
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
+pub use polygons::CadEntityPolygonAdd;
 pub use splines::CadEntitySplineAdd;
 pub use svgexport::CadExportSvg;
 pub use svgimport::CadImportSvg;
@@ -274,6 +276,7 @@ entity_kind!(EllipseKind, "cad.entity.ellipse", "Ellipse");
 entity_kind!(PolylineKind, "cad.entity.polyline", "Polyline");
 entity_kind!(SplineKind, "cad.entity.spline", "Spline");
 entity_kind!(RectKind, "cad.entity.rect", "Rect");
+entity_kind!(PolygonKind, "cad.entity.polygon", "Polygon");
 
 /// The colour an entity is drawn in.
 ///
@@ -489,6 +492,19 @@ fn draw_geometry(kind: &str, geometry: &Json, colour: Colour, canvas: &mut dyn C
                 Some(Stroke { colour, width: 1.0, ..Default::default() }),
             );
         }
+        "cad.entity.polygon" => {
+            let points = polygons::polygon_points(geometry);
+            if points.len() < 3 {
+                return;
+            }
+            let path = Path::polygon(&points.iter().map(|(x, y)| Point::new(*x, *y)).collect::<Vec<_>>());
+            canvas.path(
+                &path,
+                Fill::Solid(Colour::NONE),
+                BlendMode::Normal,
+                Some(Stroke { colour, width: 1.0, ..Default::default() }),
+            );
+        }
         "cad.entity.text" => {
             let Some(at) = point_in(geometry, "at") else { return };
             let Some(text) = geometry.get("text").and_then(|text| text.as_str()) else { return };
@@ -536,6 +552,7 @@ fn hit_geometry(kind: &str, geometry: &Json, point: Point) -> bool {
         "cad.entity.polyline" => near_a_curve(&curves::polyline_points(geometry), point),
         "cad.entity.spline" => near_a_curve(&splines::spline_points(geometry), point),
         "cad.entity.rect" => near_a_curve(&curves::rect_points(geometry), point),
+        "cad.entity.polygon" => near_a_curve(&polygons::polygon_points(geometry), point),
         _ => false,
     }
 }
@@ -659,6 +676,14 @@ pub(crate) fn points_of(geometry: &Json) -> Vec<(f64, f64)> {
             // two half axes.
             if map.contains_key("major") {
                 for (x, y) in curves::ellipse_points(geometry) {
+                    points.push((x, y));
+                }
+                return points;
+            }
+            // A regular polygon is a curve, and its box is the box of
+            // its vertices, which are worked out from its facts.
+            if map.contains_key("sides") {
+                for (x, y) in polygons::polygon_points(geometry) {
                     points.push((x, y));
                 }
                 return points;
@@ -1185,6 +1210,7 @@ craftkit_sdk::plugin_anchor!(
     PolylineKind,
     SplineKind,
     RectKind,
+    PolygonKind,
     DimensionKind,
     CadDrawingAdd,
     CadImportDxf,
@@ -1201,6 +1227,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityPolylineAdd,
     CadEntitySplineAdd,
     CadEntityRectAdd,
+    CadEntityPolygonAdd,
     CadEntityArcAdd,
     CadEntityCopy,
     CadEntityMirror,

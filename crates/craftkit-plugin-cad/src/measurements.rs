@@ -214,6 +214,19 @@ pub(crate) fn length_of(kind: &str, geometry: &Json) -> Option<f64> {
             }
             Some(total)
         }
+        "cad.entity.polygon" => {
+            let points = crate::polygons::polygon_points(geometry);
+            if points.len() < 3 {
+                return None;
+            }
+            // The **perimeter**: every side, and the last side joins to
+            // the first one, because a polygon closes.
+            let mut total = 0.0;
+            for index in 0..points.len() {
+                total += distance(points[index], points[(index + 1) % points.len()]);
+            }
+            Some(total)
+        }
         "cad.entity.circle" => Some(std::f64::consts::TAU * radius_of(geometry)?),
         "cad.entity.arc" => Some(crate::arcs::arc_radius(geometry)? * crate::arcs::arc_sweep(geometry)?),
         "cad.entity.ellipse" => {
@@ -248,6 +261,21 @@ fn area_of(kind: &str, geometry: &Json) -> Option<f64> {
             // The **shoelace**, the same as a closed polyline's: the
             // area of the rectangle is the area of the polygon its four
             // corners make.
+            let mut twice = 0.0;
+            for index in 0..points.len() {
+                let (x1, y1) = points[index];
+                let (x2, y2) = points[(index + 1) % points.len()];
+                twice += x1 * y2 - x2 * y1;
+            }
+            Some(twice.abs() / 2.0)
+        }
+        "cad.entity.polygon" => {
+            let points = crate::polygons::polygon_points(geometry);
+            if points.len() < 3 {
+                return None;
+            }
+            // The **shoelace**, the same as a closed polyline's: the
+            // area of the polygon is the area it encloses.
             let mut twice = 0.0;
             for index in 0..points.len() {
                 let (x1, y1) = points[index];

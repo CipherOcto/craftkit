@@ -2528,6 +2528,15 @@ pub const PORTS: &[Port] = &[
         section: "§1219",
     },
     Port {
+        rule: "a polygon is a closed shape with an arbitrary number of sides",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/polygons.rs",
+        command: "cad.entity.polygon.add",
+        test: "crates/craftkit-plugin-cad/tests/polygons.rs",
+        section: "§1220",
+    },
+    Port {
         rule: "a spline is a drawn entity with its own geometry",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
