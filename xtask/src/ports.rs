@@ -2600,6 +2600,15 @@ pub const PORTS: &[Port] = &[
         section: "§1193",
     },
     Port {
+        rule: "the XFDF the battery writes carries the comments as well as the field values",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/formdata.rs",
+        command: "pdf.form.data.export",
+        test: "crates/craftkit-plugin-pdf/tests/xfdf.rs",
+        section: "§1194",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -78,7 +78,7 @@ document the arcs come from, not the survey it follows.
 | **G** | an optional-content layer can be switched on and off, and what the battery reads is what the document shows | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/optional.rs` | `pdf.layers.set` | `crates/craftkit-plugin-pdf/tests/layers.rs` | §1191 |
 | **H** | a comment can be given a status, locked, and answered | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/commentstatus.rs` | `pdf.comment.status`, `pdf.comment.lock`, `pdf.comment.reply` | `crates/craftkit-plugin-pdf/tests/commentstatus.rs` | §1192 |
 | **I** | a document can be checked for accessibility, and the check is a report | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/a11y.rs` | `pdf.a11y.check` | `crates/craftkit-plugin-pdf/tests/a11y.rs` | §1193 |
-| **J** | the XFDF the battery writes carries the comments as well as the field values | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/xfdf.rs` | `pdf.xfdf.export`, `pdf.xfdf.import` | `crates/craftkit-plugin-pdf/tests/xfdf.rs` | §1194 |
+| **J** | the XFDF the battery writes carries the comments as well as the field values | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/formdata.rs` | `pdf.form.data.export`, `pdf.form.data.import` | `crates/craftkit-plugin-pdf/tests/xfdf.rs` | §1194 |
 | **K** | the preflight report says what the colours of the document are | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/preflightcolour.rs` | `pdf.preflight.colour` | `crates/craftkit-plugin-pdf/tests/preflightcolour.rs` | §1195 |
 | **L** | a page can be numbered, and the number is stamped on the page | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/pagenumbers.rs` | `pdf.marks.number` | `crates/craftkit-plugin-pdf/tests/pagenumbers.rs` | §1196 |
 | **M** | the colours of the page content can be converted, and the conversion is written into the document | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/colourconvert.rs` | `pdf.colour.convert` | `crates/craftkit-plugin-pdf/tests/colourconvert.rs` | §1197 |
@@ -132,6 +132,16 @@ also moves several pages at once and lands them where the first of them
 starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
+
+**Arc J has landed (§1194), and the plan's commands were wrong.** The
+XFDF file of the tree is written by `pdf.form.data.export` and read by
+`pdf.form.data.import` — one command for the data of a form, with the
+format as a parameter — and a second pair of commands would be a second
+path to the same file. The file now has an `<annots>` section with the
+comments of the document: the page it is on (counted from zero, as
+Adobe counts it), the area it covers, its name, its author, its subject
+and what it says. The import reads them back and writes them into the
+document as notes. The plan's row is amended forward.
 
 **Arc I has landed (§1193).** The check is a **report**: it says what
 the document has and what it lacks, and it does not change the document.

@@ -4642,6 +4642,7 @@ so.
 | **an optional-content layer can be switched on and off, and what the battery reads is what the document shows** | **built.** The state of a layer is the default configuration of the document, the layer goes into the `/ON` list or the `/OFF` list, and the battery reads the layer as shown or hidden after the change (§1191) | §1191 |
 | **a comment can be given a status, locked, and answered** | **built.** The status of a comment is the state of its latest status reply, a locked comment refuses every change, and an answer is a hidden reply that names the comment it answers (§1192) | §1192 |
 | **a document can be checked for accessibility, and the check is a report** | **built.** The check reports every rule — the document is tagged, every figure has alternate text, every page has text — and every finding names the page and the object it is about (§1193) | §1193 |
+| **the XFDF the battery writes carries the comments as well as the field values** | **built.** The XFDF file has an `<annots>` section with the comments of the document, and the import writes them back into the document as notes (§1194) | §1194 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -75469,6 +75470,63 @@ not.
   an interface cannot ask for it in another language.
 - **A page that cannot be read is left out.** The check does not say
   that it could not read the page.
+
+---
+
+## 1194. The XFDF the battery writes carries the comments as well as the field values
+
+Arc **J** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+writes the comments into the XFDF file as well as the values of the
+fields, and this tree's pdf battery carried only the values.
+
+### What was built
+
+- **The XFDF file carries the comments.** The file has an `<annots>`
+  section, and every comment of the document is in it: the page it is
+  on, the area it covers, its name, its author, its subject and what it
+  says.
+- **The comments are read back.** The import reads the `<annots>`
+  section of the file and writes the comments into the document as
+  notes on the pages they name.
+- **The other formats carry none.** The table and the XML carry the
+  values of the fields, and the FDF file is a file of PDF syntax: only
+  the XFDF file carries the comments, and the answer says how many went
+  in.
+- **The page of a comment in the file is counted from zero**, as Adobe
+  counts it: the XFDF file is Adobe's, and the tree's own commands count
+  the pages from one.
+
+### What the port found
+
+- **The plan's commands were wrong.** The XFDF file of the tree is
+  written by `pdf.form.data.export` and read by
+  `pdf.form.data.import` — one command for the data of a form, with the
+  format as a parameter. A second pair of commands would be a second
+  path to the same file, and the arc lands in the commands that are
+  there; the plan's row is amended forward.
+- **The upstream writes more of a comment** — its colour, its flags,
+  and the icon it is drawn with. Here the comment is carried by what it
+  says and where it is: the text, the author, the name, the subject and
+  the rectangle.
+- **The upstream's file names the document it came from** in the `<f>`
+  element, and so does this one.
+
+### What it cost
+
+- **No new command**: the two commands of the data of a form carry the
+  comments now, and the comment rule is read from the module that owns
+  it (`src/comments.rs`). **Three tests** in a new test file
+  (`tests/xfdf.rs`). The pdf battery still carries **134** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A comment is carried by what it says and where it is.** Its colour,
+  its flags and its icon are not in the file.
+- **The page of a comment is counted from zero in the file**, and from
+  one in the tree's commands.
+- **The comments of the file are written as notes**: they are put on
+  their pages, and they are not drawn.
 
 ---
 

@@ -173,6 +173,49 @@ pub fn is_a_comment(entries: &[(String, Json)]) -> bool {
     !matches!(subtype, "Link" | "Widget" | "Popup")
 }
 
+/// A **comment** of a document, as the XFDF file of it carries it.
+pub struct Comment {
+    /// The page it is on, counted from **zero**.
+    ///
+    /// The XFDF file is Adobe's, and Adobe counts the pages of a file
+    /// from zero.
+    pub page: usize,
+    /// The area it covers.
+    pub rect: [f64; 4],
+    /// Its name.
+    pub name: Option<String>,
+    /// Its author.
+    pub author: Option<String>,
+    /// Its subject.
+    pub subject: Option<String>,
+    /// What it says.
+    pub contents: Option<String>,
+}
+
+/// The **comments** of a document, in the order of the pages.
+pub fn comments_of(document: &Document) -> Vec<Comment> {
+    let (pages, _truncated) = pages_of(document);
+    let mut out: Vec<Comment> = Vec::new();
+    for (index, page) in pages.iter().enumerate() {
+        for annot in annots_of(document, *page) {
+            let Some(node) = document.node(annot) else { continue };
+            let entries = crate::entries_of(&node.data);
+            if !is_a_comment(&entries) {
+                continue;
+            }
+            out.push(Comment {
+                page: index,
+                rect: rect_of(&entries),
+                name: entry(&entries, "NM").and_then(crate::fields::text_of),
+                author: entry(&entries, "T").and_then(crate::fields::text_of),
+                subject: entry(&entries, "Subj").and_then(crate::fields::text_of),
+                contents: entry(&entries, "Contents").and_then(crate::fields::text_of),
+            });
+        }
+    }
+    out
+}
+
 /// The **flags** of a comment: the number the file holds.
 fn flags_of(entries: &[(String, Json)]) -> i64 {
     entry(entries, "F")

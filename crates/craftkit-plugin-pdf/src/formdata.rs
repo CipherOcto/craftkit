@@ -22,8 +22,9 @@
 //!
 //! # What it does not settle
 //!
-//! - The **comments** of the tree's XFDF are not here: this carries the
-//!   values of the fields and not the annotations.
+//! - The **comments** of the tree's XFDF are here: the file carries the
+//!   annotations of the document as well as the values of the fields,
+//!   and they are read back into the document.
 //! - The **FDF file** of the tree is here and is **written**: it is a
 //!   file of PDF syntax, and this tree writes files of PDF syntax
 //!   (`src/fdf.rs`). It is not **read** back yet.
@@ -102,7 +103,7 @@ impl FieldNode {
 ///
 /// The tree's own rule: the names of the fields are split at their
 /// dots, and every part is a field of its own.
-pub fn xfdf_of(entries: &[Entry], file: &str) -> String {
+pub fn xfdf_of(entries: &[Entry], comments: &[crate::comments::Comment], file: &str) -> String {
     let mut root = FieldNode::default();
     for entry in entries {
         let mut node = &mut root;
@@ -122,8 +123,136 @@ pub fn xfdf_of(entries: &[Entry], file: &str) -> String {
     }
     out.push_str("</fields>\n");
     out.push_str(&format!("<f href=\"{}\"/>\n", escape(file)));
+    // The **comments** of the document: the XFDF file carries them as
+    // well as the values of the fields.
+    if !comments.is_empty() {
+        out.push_str("<annots>\n");
+        for comment in comments {
+            out.push_str(&format!(
+                "<annot page=\"{}\" rect=\"{},{},{},{}\"",
+                comment.page, comment.rect[0], comment.rect[1], comment.rect[2], comment.rect[3],
+            ));
+            if let Some(name) = &comment.name {
+                out.push_str(&format!(" name=\"{}\"", escape(name)));
+            }
+            if let Some(author) = &comment.author {
+                out.push_str(&format!(" title=\"{}\"", escape(author)));
+            }
+            if let Some(subject) = &comment.subject {
+                out.push_str(&format!(" subject=\"{}\"", escape(subject)));
+            }
+            out.push_str(">\n");
+            if let Some(contents) = &comment.contents {
+                out.push_str(&format!("<contents>{}</contents>\n", escape(contents)));
+            }
+            out.push_str("</annot>\n");
+        }
+        out.push_str("</annots>\n");
+    }
     out.push_str("</xfdf>\n");
     out
+}
+
+/// The **comments** of an XFDF file: the annotations it carries.
+///
+/// The tree's own rule: the page of an annotation is counted from
+/// zero, as Adobe counts it, and the area it covers is four numbers
+/// joined by commas.
+pub fn comments_of_xfdf(text: &str) -> Result<Vec<crate::comments::Comment>, String> {
+    let root = craftkit_sdk::xml::parse(text)?;
+    let Some(annots) = root.child("annots") else { return Ok(Vec::new()) };
+    let mut out: Vec<crate::comments::Comment> = Vec::new();
+    for annot in &annots.children {
+        if annot.name != "annot" {
+            continue;
+        }
+        let page = annot.attribute("page").and_then(|page| page.parse::<usize>().ok()).unwrap_or(0);
+        let rect: Vec<f64> = annot
+            .attribute("rect")
+            .map(|rect| rect.split(',').filter_map(|number| number.trim().parse::<f64>().ok()).collect())
+            .unwrap_or_default();
+        let rect = if rect.len() == 4 { [rect[0], rect[1], rect[2], rect[3]] } else { [0.0, 0.0, 0.0, 0.0] };
+        let contents =
+            annot.children.iter().find(|child| child.name == "contents").map(|child| child.text.clone());
+        out.push(crate::comments::Comment {
+            page,
+            rect,
+            name: annot.attribute("name").map(String::from),
+            author: annot.attribute("title").map(String::from),
+            subject: annot.attribute("subject").map(String::from),
+            contents,
+        });
+    }
+    Ok(out)
+}
+
+/// Write a **comment** of an XFDF file into the document: it is a note
+/// on the page it names.
+fn write_comment(session: &mut Session, comment: &crate::comments::Comment) -> Result<u64, EngineError> {
+    let id = "pdf.form.data.import".to_string();
+    let Some(tree) = crate::pageorder::the_tree(session.document()) else {
+        return Err(EngineError::Failed {
+            id,
+            message: "the document has no tree of pages, and the comment has no page to go on".to_string(),
+        });
+    };
+    let Some(page) = tree.pages.get(comment.page).copied() else {
+        return Err(EngineError::Failed {
+            id: id.clone(),
+            message: format!("the document has no page {}", comment.page + 1),
+        });
+    };
+    let page_number = session
+        .document()
+        .node(page)
+        .and_then(|node| node.data.get("object"))
+        .and_then(crate::whole_number_of)
+        .and_then(|number| u64::try_from(number).ok())
+        .unwrap_or(0);
+    let number = crate::free::the_next_number(session.document(), 0);
+    let mut entries: Vec<(String, Json)> = vec![
+        ("Type".to_string(), json!("Annot")),
+        ("Subtype".to_string(), json!("Text")),
+        ("Rect".to_string(), json!([comment.rect[0], comment.rect[1], comment.rect[2], comment.rect[3]])),
+        ("P".to_string(), json!({ "ref": [page_number, 0] })),
+        ("F".to_string(), json!(4)),
+    ];
+    if let Some(contents) = &comment.contents {
+        entries.push(("Contents".to_string(), json!({ "string": contents })));
+    }
+    if let Some(author) = &comment.author {
+        entries.push(("T".to_string(), json!({ "string": author })));
+    }
+    if let Some(name) = &comment.name {
+        entries.push(("NM".to_string(), json!({ "string": name })));
+    }
+    if let Some(subject) = &comment.subject {
+        entries.push(("Subj".to_string(), json!({ "string": subject })));
+    }
+    let data = json!({ "object": number, "entries": crate::pairs_of(&entries) });
+    let name = format!("annotation {number}");
+    let annot = session.document_mut()?.add_node_with(name, "pdf.object", None, data);
+    // The page **names** the comment.
+    let mut annots: Vec<Json> = Vec::new();
+    if let Some(node) = session.document().node(page) {
+        for entry in crate::entries_of(&node.data) {
+            if entry.0 != "Annots" {
+                continue;
+            }
+            if let Some(list) = entry.1.as_array() {
+                annots = list.clone();
+            }
+        }
+    }
+    annots.push(json!({ "ref": [number, 0] }));
+    if let Some(node) = session.document_mut()?.node_mut(page) {
+        node.data = crate::with_entry(&node.data, "Annots", Json::Array(annots));
+    }
+    // And the **edge**.
+    let payload = json!({ "key": "Annots", "generation": 0 });
+    let relation = craftkit_sdk::Relation::with_payload(page, annot, "ref", payload);
+    session.document_mut()?.add_relation(relation);
+    Ok(annot)
 }
 
 /// Write a **field** of the XFDF file, and the fields under it.
@@ -320,14 +449,18 @@ commands! {
             };
             let entries = data_of(session.document());
             let file = self.file.as_ref().map(|file| file.0.trim().to_string()).unwrap_or_default();
-            let (written, count) = match format {
-                "xml" => (xml_of(&entries).into_bytes(), entries.len()),
-                "csv" => (csv_of(&entries).into_bytes(), entries.len()),
+            // The **comments** of the document: the XFDF file carries
+            // them, and the other formats do not.
+            let comments = crate::comments::comments_of(session.document());
+            let (written, count, carried) = match format {
+                "xml" => (xml_of(&entries).into_bytes(), entries.len(), 0),
+                "csv" => (csv_of(&entries).into_bytes(), entries.len(), 0),
                 "fdf" => {
                     let fields = crate::fields::fields_of(session.document());
-                    crate::fdf::fdf_of(&fields, &file)
+                    let (bytes, count) = crate::fdf::fdf_of(&fields, &file);
+                    (bytes, count, 0)
                 }
-                _ => (xfdf_of(&entries, &file).into_bytes(), entries.len()),
+                _ => (xfdf_of(&entries, &comments, &file).into_bytes(), entries.len(), comments.len()),
             };
             std::fs::write(&path, &written).map_err(|error| EngineError::Failed {
                 id: id.clone(),
@@ -337,6 +470,7 @@ commands! {
                 "path": path,
                 "format": format,
                 "count": count,
+                "comments": carried,
                 "bytes": written.len(),
             })))
 
@@ -380,6 +514,17 @@ commands! {
             })?;
             // The **FDF file** is a file of PDF syntax, and the rest are
             // files of text: the file says which it is.
+            // The **comments** of the file: an XFDF file carries them
+            // as well as the values of the fields.
+            let comments: Vec<crate::comments::Comment> = if bytes.starts_with(b"%FDF") {
+                Vec::new()
+            } else {
+                let text = String::from_utf8_lossy(&bytes).to_string();
+                comments_of_xfdf(&text).map_err(|message| EngineError::Failed {
+                    id: id.clone(),
+                    message,
+                })?
+            };
             let values: Vec<(String, Vec<String>)> = if bytes.starts_with(b"%FDF") {
                 crate::fdf::values_of(&bytes)
                     .map_err(|message| EngineError::Failed { id: id.clone(), message })?
@@ -403,10 +548,19 @@ commands! {
                     Err(_) => left_out.push(name),
                 }
             }
+            // The **comments** of the file are written into the
+            // document: they are notes on the pages they name.
+            let mut written = 0usize;
+            for comment in &comments {
+                if write_comment(session, comment).is_ok() {
+                    written += 1;
+                }
+            }
             Ok(Outcome::changed(format!("{taken} field(s) took their value")).with_data(json!({
                 "path": path,
                 "count": taken,
                 "left_out": left_out,
+                "comments": written,
             })))
 
         }
