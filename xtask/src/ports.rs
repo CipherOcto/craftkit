@@ -2608,6 +2608,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/pdfexport.rs",
         section: "§1226",
     },
+    Port {
+        rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/hatch.rs",
+        command: "cad.entity.hatch.add",
+        test: "crates/craftkit-plugin-cad/tests/hatch.rs",
+        section: "§1327",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

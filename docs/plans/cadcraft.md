@@ -64,9 +64,10 @@ the battery already measures length and already has tables by row — so those
 two arcs extend what is there rather than add beside it; the other eight are
 absent today and land as new commands.
 
-**All ten have landed**: A (§1217), B (§1218), C (§1219), D (§1220), E (§1221),
-F (§1222), G (§1223), H (§1224), I (§1225) and J (§1226). The plan's first
-wave is done; the second wave — arcs K to O — is still to come.
+**The first wave is done**: A (§1217), B (§1218), C (§1219), D (§1220),
+E (§1221), F (§1222), G (§1223), H (§1224), I (§1225) and J (§1226). Of the
+second wave, arc K (§1327) has landed; the rest — arcs L to O — are still to
+come.
 
 **Arc B landed in a different module than this table said.** The table named
 `src/groups.rs`, and a block is not a group: a group is a *set* of entities

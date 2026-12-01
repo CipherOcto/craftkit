@@ -4643,6 +4643,7 @@ so.
 | **a curve is offset by a command, and the offset is the requested distance** | **built.** The offset is a new entity at exactly the distance asked for, it goes towards the point the caller names, and a curve whose offset would have to be approximated is refused (§1223) | §1223 |
 | **regions are combined by a command, and the result is a region** | **built.** The two boundaries are split where they meet and put back together into the loops of the result, a hole is a loop that runs the other way round, and a meeting this tree does not work out is refused by name (§1224) | §1224 |
 | **a drawing is written as a PDF by the battery's own export door** | **built.** The entities draw themselves on a page of A4 through the kit's own canvas, the scale is derived from the drawing's extents, and what could not be drawn is said (§1226) | §1226 |
+| **a fill is a drawn entity, and its pattern is an entry in a pattern library** | **built.** The pattern is an entry of the drawing's own library, the hatch names it and holds a relation to it, and the lines of the pattern are worked out and stop at the boundary (§1327) | §1327 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56213,7 +56214,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 68 |
+| cad | 70 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75512,3 +75513,64 @@ writes a drawing as a PDF, and this tree's cad battery could not.
   says what it left out.
 - **The blend modes are not in a PDF.** A gradient is written as the
   colour at its middle, and a blend is drawn as it is.
+
+---
+
+## 1327. A fill is a drawn entity, and its pattern is an entry in a pattern library
+
+Arc **K** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+fills a shape with a hatch, and this tree's cad battery could not.
+
+### What was built
+
+- **Two commands**: `cad.pattern.add` puts a **pattern** in the
+  drawing's library, and `cad.entity.hatch.add` fills a boundary with
+  one of them.
+- **A pattern is an entry**: a name, the **angle** its lines run at in
+  degrees, and the **spacing** between them. A spacing of nothing is
+  refused, because a pattern of lines that are all on one line is not
+  a pattern.
+- **A hatch names its pattern.** A name that is not in the library is
+  refused **by name**, and the library is the drawing's own.
+- **A hatch has a boundary.** A boundary of fewer than three points
+  encloses nothing, and is refused.
+- **The pattern is derived, never stored.** The hatch holds the
+  boundary and a **relation** to the entry; the angle and the spacing
+  live in the pattern, and the lines of the pattern are worked out from
+  them every time.
+- **The lines stop at the boundary.** The crossings of a line with the
+  boundary say where the line goes in and where it comes out, and a
+  line that lies **along** the boundary is the boundary and is not
+  drawn again.
+
+### What the port found
+
+- **The upstream's pattern is a file of its own** — a `.pat` with its
+  own numbers, its own names and its own line families — and the hatch
+  names a pattern of that file. Here the library is the drawing's own:
+  the patterns are nodes of the drawing, and the hatch names one of
+  them.
+- **The upstream's hatch has a seed point, an origin and a style**,
+  and it draws its lines in the order the file says. Here the
+  pattern's lines are **worked out**: the angle and the spacing say
+  where they are, and the boundary says where they stop.
+- **The upstream's pattern may be a solid, a gradient or a pattern of
+  lines.** Here a pattern is lines, and the fill is what they make.
+
+### What it cost
+
+- **Two commands** in a new module (`src/hatch.rs`), a new **kind**
+  (`cad.entity.hatch`) that is drawn and hit, and **six tests** in a
+  new test file (`tests/hatch.rs`) plus **three** in the module's own.
+  The cad battery now carries **70** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A pattern is lines.** There is no solid fill, no gradient and no
+  pattern of dots.
+- **The pattern's origin is derived, not chosen.** The lines are
+  worked out from the boundary's own box, and the caller does not say
+  where they start.
+- **A hatch is not a region.** It has a boundary and it fills it with
+  lines, and it is not the shape the boolean works on.

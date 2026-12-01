@@ -89,6 +89,7 @@ mod dxfimport;
 mod editable;
 mod geometry;
 mod groups;
+mod hatch;
 mod layersettings;
 mod linetypes;
 mod measurements;
@@ -118,6 +119,7 @@ pub use curves::{CadEntityEllipseAdd, CadEntityPolylineAdd, CadEntityRectAdd};
 pub use dimensions::{CadDimensionAdd, CadDimensionText, DimensionKind};
 pub use dxfexport::CadExportDxf;
 pub use dxfimport::CadImportDxf;
+pub use hatch::{CadEntityHatchAdd, CadPatternAdd};
 pub use layersettings::{
     CadLayerColor, CadLayerFill, CadLayerFreeze, CadLayerLinetype, CadLayerLineweight, CadLayerList,
     CadLayerLock, CadLayerOn,
@@ -288,6 +290,58 @@ entity_kind!(PolylineKind, "cad.entity.polyline", "Polyline");
 entity_kind!(SplineKind, "cad.entity.spline", "Spline");
 entity_kind!(RectKind, "cad.entity.rect", "Rect");
 entity_kind!(PolygonKind, "cad.entity.polygon", "Polygon");
+
+/// A **hatch**: a boundary filled with a **pattern**.
+///
+/// The pattern is an entry in the drawing's library, and the hatch
+/// holds a **relation** to it: the lines of the pattern are worked out
+/// from the entry every time, and they are not written into the hatch.
+#[derive(NodeKind)]
+#[node_kind(kind = "cad.entity.hatch", label = "Hatch", layer = "cad", evaluates)]
+pub struct HatchKind;
+
+impl HatchKind {
+    /// How the hatch is drawn: the **lines** of its pattern, inside its
+    /// boundary.
+    fn paint(node: &Node, document: &Document, canvas: &mut dyn craftkit_sdk::Canvas) {
+        let Some(geometry) = node.data.get("geometry") else { return };
+        let Some(boundary) = crate::hatch::boundary_of_geometry(geometry) else { return };
+        let Some(pattern) = crate::hatch::pattern_of(document, node) else { return };
+        let (Some(angle), Some(spacing)) =
+            (crate::hatch::angle_of(pattern), crate::hatch::spacing_of(pattern))
+        else {
+            return;
+        };
+        let colour = colour_of(document, node);
+        for (from, to) in crate::hatch::lines_of(angle, spacing, &boundary) {
+            let path = Path::polygon(&[Point::new(from.0, from.1), Point::new(to.0, to.1)]);
+            canvas.path(
+                &path,
+                Fill::Solid(Colour::NONE),
+                BlendMode::Normal,
+                Some(Stroke { colour, width: HATCH_WIDTH, ..Default::default() }),
+            );
+        }
+    }
+
+    /// Whether a point is **inside** the hatch.
+    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+        let Some(geometry) = node.data.get("geometry") else { return false };
+        let Some(boundary) = crate::hatch::boundary_of_geometry(geometry) else { return false };
+        crate::hatch::inside_boundary((point.x, point.y), &boundary)
+    }
+
+    /// What a hatch **means**: its geometry, and the extents it covers.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(json!({
+            "geometry": node.data.get("geometry").cloned().unwrap_or(Json::Null),
+            "extents": extents_of(node),
+        }))
+    }
+}
+
+/// How wide the lines of a **hatch** are drawn.
+const HATCH_WIDTH: f64 = 0.5;
 
 /// A **region**: a shape with a boundary, and the holes in it.
 ///
@@ -1296,6 +1350,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityExtend,
     CadEntityOffset,
     CadExportPdf,
+    CadPatternAdd,
+    CadEntityHatchAdd,
     CadRegionAdd,
     CadRegionBoolean,
     CadEntityFront,
