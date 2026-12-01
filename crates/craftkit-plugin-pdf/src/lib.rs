@@ -299,7 +299,7 @@ pub use pages::PdfPageRemove;
 pub use pagetext::PdfPageText;
 pub use patterns::{PdfRedactPatternFind, PdfRedactPatterns};
 pub use polygonadd::PdfAnnotPolygonAdd;
-pub use preflight::PdfPreflight;
+pub use preflight::{PdfPreflight, PdfPreflightColour};
 pub use properties::PdfFieldPropertiesSet;
 pub use pushbutton::PdfFieldButtonAdd;
 pub use radio::PdfFieldRadioAdd;
@@ -2309,6 +2309,7 @@ craftkit_sdk::plugin_anchor!(
     PdfFieldLookSet,
     PdfAnnotAppearanceWrite,
     PdfPreflight,
+    PdfPreflightColour,
     PdfFonts,
     PdfTrailerRead,
     PdfConvert,

@@ -2609,6 +2609,15 @@ pub const PORTS: &[Port] = &[
         section: "§1194",
     },
     Port {
+        rule: "the preflight report says what the colours of the document are",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/preflight.rs",
+        command: "pdf.preflight.colour",
+        test: "crates/craftkit-plugin-pdf/tests/preflightcolour.rs",
+        section: "§1195",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

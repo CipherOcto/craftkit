@@ -218,24 +218,64 @@ pub fn is_action(entries: &[(String, Json)]) -> bool {
 /// with the operators that set a colour — `rg` and `RG` for red,
 /// green and blue, `g` and `G` for gray, `k` and `K` for CMYK.
 fn device_colour(document: &Document) -> (bool, bool) {
-    let mut rgb_or_gray = false;
-    let mut cmyk = false;
+    let colours = the_device_colours(document);
+    let rgb_or_gray = colours.iter().any(|colour| colour == "DeviceRGB" || colour == "DeviceGray");
+    let cmyk = colours.iter().any(|colour| colour == "DeviceCMYK");
+    (rgb_or_gray, cmyk)
+}
+
+/// The **colour spaces** a dictionary names.
+///
+/// A dictionary names a colour space in its own `/ColorSpace`, and the
+/// dictionaries it holds — the resources of a page — name theirs in
+/// theirs.
+fn colour_space_values(entries: &[(String, Json)]) -> Vec<Json> {
+    let mut out: Vec<Json> = Vec::new();
+    if let Some(value) = entry(entries, "ColorSpace") {
+        out.push(value.clone());
+    }
+    for (_, value) in entries {
+        for (key, item) in crate::objects::pairs_of(value) {
+            if key == "ColorSpace" {
+                out.push(item);
+            }
+        }
+    }
+    out
+}
+
+/// The **device colours** a document paints in.
+///
+/// The colour is said in two ways: a dictionary that names a **device
+/// colour space** says it outright, and a **content stream** says it
+/// with the operators that set a colour — `rg` and `RG` for red,
+/// green and blue, `g` and `G` for gray, `k` and `K` for CMYK.
+///
+/// The colours are the ones the document says, in the order they are
+/// said in, and each one is said once.
+pub fn the_device_colours(document: &Document) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut said = |name: &str| {
+        if !out.iter().any(|colour| colour == name) {
+            out.push(name.to_string());
+        }
+    };
     for node in document.walk() {
         if node.kind != "pdf.object" && node.kind != "pdf.stream" {
             continue;
         }
         let entries = entries_of(node);
-        if let Some(space) = name_of(&entries, "ColorSpace") {
+        for space in colour_space_values(&entries) {
+            let Some(space) = space.as_str().map(|space| space.to_string()) else { continue };
             match space.as_str() {
-                "DeviceRGB" | "DeviceGray" => rgb_or_gray = true,
-                "DeviceCMYK" => cmyk = true,
+                "DeviceRGB" | "DeviceGray" | "DeviceCMYK" => said(&space),
                 _ => {}
             }
         }
         if node.kind != "pdf.stream" {
             continue;
         }
-        // A **content stream** is a stream that is not an image and
+        // A **content stream** is a stream that is not an image and is
         // not a form: it holds the instructions of a page.
         let kind = name_of(&entries, "Type");
         let subtype = name_of(&entries, "Subtype");
@@ -249,13 +289,68 @@ fn device_colour(document: &Document) -> (bool, bool) {
         let Ok(operations) = crate::content::operations(&decoded.bytes) else { continue };
         for operation in operations {
             match operation.operator.as_str() {
-                "rg" | "RG" | "g" | "G" => rgb_or_gray = true,
-                "k" | "K" => cmyk = true,
+                "rg" | "RG" => said("DeviceRGB"),
+                "g" | "G" => said("DeviceGray"),
+                "k" | "K" => said("DeviceCMYK"),
                 _ => {}
             }
         }
     }
-    (rgb_or_gray, cmyk)
+    out
+}
+
+/// The **colour spaces** a document names.
+///
+/// A colour space is a name, or an array whose first name is the
+/// space: `[/ICCBased 5 0 R]` names `ICCBased`.
+pub fn the_colour_spaces(document: &Document) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for node in document.walk() {
+        if node.kind != "pdf.object" && node.kind != "pdf.stream" {
+            continue;
+        }
+        let entries = entries_of(node);
+        for value in colour_space_values(&entries) {
+            let name = match &value {
+                Json::String(name) => Some(name.clone()),
+                Json::Array(list) => list.first().and_then(|first| first.as_str()).map(String::from),
+                _ => None,
+            };
+            let Some(name) = name else { continue };
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
+/// The **output intent** of a document: what it says, and how many
+/// colour components the profile it names has.
+///
+/// The intent is the catalog's `/OutputIntents`, and the subtype of it
+/// is the name the file uses — `/S`, and not `/Subtype`.
+pub fn the_output_intent(document: &Document) -> Option<(String, Option<u64>)> {
+    let catalog = the_catalog(document)?;
+    let entries = entries_of(catalog);
+    let intents = entry(&entries, "OutputIntents").and_then(|intents| intents.as_array())?;
+    for intent in intents {
+        let node = node_of(document, intent)?;
+        let entries = entries_of(node);
+        let Some(subtype) = name_of(&entries, "S") else { continue };
+        // The **number of colour components** of the profile is a
+        // number, not a name.
+        let components = entry(&entries, "DestOutputProfile")
+            .and_then(|profile| node_of(document, profile))
+            .and_then(|profile| {
+                let entries = entries_of(profile);
+                entry(&entries, "N").and_then(|number| number.as_f64())
+            })
+            .filter(|number| number.is_finite() && *number >= 0.0 && number.fract() == 0.0)
+            .map(|number| number as u64);
+        return Some((subtype, components));
+    }
+    None
 }
 
 /// Whether the document has a **PDF/A output intent**: an intent of
@@ -480,6 +575,43 @@ commands! {
                     }))
                     .collect::<Vec<_>>(),
             })))
+
+        }
+    }
+
+    /// **Say** the **colours** of a document.
+    ///
+    /// A query: it does not change the document. The answer says the
+    /// **device colours** the document paints in, the **colour spaces**
+    /// it names, and the **output intent** it has — the intent is what
+    /// a device colour is turned into when the file is written.
+    ///
+    /// The device colours are said in two ways: a dictionary that names
+    /// a device colour space says it outright, and a content stream
+    /// says it with the operators that set a colour.
+    pdf.preflight.colour {
+        area: "pdf",
+        layer: "pdf",
+        icon: "list",
+        params: {
+        },
+        run: {
+            let document = session.document();
+            let device = the_device_colours(document);
+            let spaces = the_colour_spaces(document);
+            let intent = the_output_intent(document);
+            Ok(Outcome::new(format!("the document paints in {} device colour(s)", device.len()))
+                .with_data(json!({
+                    "device": device,
+                    "spaces": spaces,
+                    "intent": match &intent {
+                        Some((subtype, components)) => json!({
+                            "subtype": subtype,
+                            "components": components,
+                        }),
+                        None => Json::Null,
+                    },
+                })))
 
         }
     }

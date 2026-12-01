@@ -79,7 +79,7 @@ document the arcs come from, not the survey it follows.
 | **H** | a comment can be given a status, locked, and answered | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/commentstatus.rs` | `pdf.comment.status`, `pdf.comment.lock`, `pdf.comment.reply` | `crates/craftkit-plugin-pdf/tests/commentstatus.rs` | §1192 |
 | **I** | a document can be checked for accessibility, and the check is a report | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/a11y.rs` | `pdf.a11y.check` | `crates/craftkit-plugin-pdf/tests/a11y.rs` | §1193 |
 | **J** | the XFDF the battery writes carries the comments as well as the field values | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/formdata.rs` | `pdf.form.data.export`, `pdf.form.data.import` | `crates/craftkit-plugin-pdf/tests/xfdf.rs` | §1194 |
-| **K** | the preflight report says what the colours of the document are | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/preflightcolour.rs` | `pdf.preflight.colour` | `crates/craftkit-plugin-pdf/tests/preflightcolour.rs` | §1195 |
+| **K** | the preflight report says what the colours of the document are | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/preflight.rs` | `pdf.preflight.colour` | `crates/craftkit-plugin-pdf/tests/preflightcolour.rs` | §1195 |
 | **L** | a page can be numbered, and the number is stamped on the page | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/pagenumbers.rs` | `pdf.marks.number` | `crates/craftkit-plugin-pdf/tests/pagenumbers.rs` | §1196 |
 | **M** | the colours of the page content can be converted, and the conversion is written into the document | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/colourconvert.rs` | `pdf.colour.convert` | `crates/craftkit-plugin-pdf/tests/colourconvert.rs` | §1197 |
 | **N** | the images a page carries can be exported, and what is exported is what the page holds | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/imageexport.rs` | `pdf.images.export` | `crates/craftkit-plugin-pdf/tests/imageexport.rs` | §1198 |
@@ -132,6 +132,19 @@ also moves several pages at once and lands them where the first of them
 starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
+
+**Arc K has landed (§1195), and the plan's module was wrong.** The rule
+of the colours was already written, in `src/preflight.rs`, and the
+preflight reads it; the rule is written once, so the command that says
+the colours lands there too, and the plan's row is amended forward. The
+command says the **device colours** the document paints in — said by a
+dictionary that names a device colour space, and by a content stream
+that sets a colour — the **colour spaces** the document names, and the
+**output intent** it has, with the number of colour components of the
+profile it names. The upstream follows the alternate spaces of the
+separations and the indexed spaces and reads the data colour space out
+of the header of the ICC profile; here the colours are the ones the
+document says.
 
 **Arc J has landed (§1194), and the plan's commands were wrong.** The
 XFDF file of the tree is written by `pdf.form.data.export` and read by

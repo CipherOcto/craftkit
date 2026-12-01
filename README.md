@@ -4643,6 +4643,7 @@ so.
 | **a comment can be given a status, locked, and answered** | **built.** The status of a comment is the state of its latest status reply, a locked comment refuses every change, and an answer is a hidden reply that names the comment it answers (§1192) | §1192 |
 | **a document can be checked for accessibility, and the check is a report** | **built.** The check reports every rule — the document is tagged, every figure has alternate text, every page has text — and every finding names the page and the object it is about (§1193) | §1193 |
 | **the XFDF the battery writes carries the comments as well as the field values** | **built.** The XFDF file has an `<annots>` section with the comments of the document, and the import writes them back into the document as notes (§1194) | §1194 |
+| **the preflight report says what the colours of the document are** | **built.** The command says the device colours the document paints in, the colour spaces it names and the output intent it has, and the preflight reads the same rule (§1195) | §1195 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56225,7 +56226,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 134 |
+| pdf | 135 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75527,6 +75528,64 @@ fields, and this tree's pdf battery carried only the values.
   one in the tree's commands.
 - **The comments of the file are written as notes**: they are put on
   their pages, and they are not drawn.
+
+---
+
+## 1195. The preflight report says what the colours of the document are
+
+Arc **K** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+says what the colours of a document are, and this tree's pdf battery
+could not.
+
+### What was built
+
+- **One command**: `pdf.preflight.colour`. It is a query: it says what
+  the colours of the document are, and it does not change the document.
+- **The device colours the document paints in** are said in two ways: a
+  dictionary that names a **device colour space** says it outright, and
+  a **content stream** says it with the operators that set a colour —
+  `rg` and `RG` for red, green and blue, `g` and `G` for gray, `k` and
+  `K` for CMYK.
+- **The colour spaces the document names** are said too: a colour space
+  is a name, or an array whose first name is the space, and the
+  resources of a page name theirs as well.
+- **The output intent** is said: the subtype the file uses (`/S`), and
+  the number of colour components of the profile it names. The intent is
+  what a device colour is turned into when the file is written.
+- **The preflight and the command say the same thing.** The preflight
+  already knew whether the document paints in red, green and blue and
+  whether it paints in CMYK; the rule is now read from one place.
+
+### What the port found
+
+- **The plan's module was wrong.** The rule of the colours was already
+  written, in `src/preflight.rs`, and the preflight reads it. The rule
+  is written once, so the command that says the colours lands there
+  too, and the plan is amended forward.
+- **The upstream reads the colour of the content operator by operator**
+  and follows the alternate spaces of the separations and the indexed
+  spaces, and it reads the data colour space of the ICC profile out of
+  the profile's own header. Here the colours are the ones the document
+  says: the device colour spaces it names, the colour spaces it names,
+  and the profile's own `/N`.
+
+### What it cost
+
+- **One command** in the module that owns the rule (`src/preflight.rs`),
+  and **three tests** in a new test file (`tests/preflightcolour.rs`).
+  The pdf battery now carries **135** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The colours of a separation are not followed.** The colour spaces
+  the document names are said; what a separation or an indexed space is
+  made of is not.
+- **The data colour space of an ICC profile is not read.** The number
+  of components the profile says is read, and not the header of the
+  profile itself.
+- **The colours are not converted.** The command says what the document
+  paints in, and it does not say what that looks like.
 
 ---
 
