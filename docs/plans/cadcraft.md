@@ -64,9 +64,9 @@ the battery already measures length and already has tables by row — so those
 two arcs extend what is there rather than add beside it; the other eight are
 absent today and land as new commands.
 
-**Eight of the ten have landed**: A (§1217), B (§1218), C (§1219), D (§1220),
-E (§1221), F (§1222), G (§1223) and I (§1225). The two that are left are H
-and J.
+**Nine of the ten have landed**: A (§1217), B (§1218), C (§1219), D (§1220),
+E (§1221), F (§1222), G (§1223), H (§1224) and I (§1225). The one that is
+left is J.
 
 **Arc B landed in a different module than this table said.** The table named
 `src/groups.rs`, and a block is not a group: a group is a *set* of entities

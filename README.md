@@ -4641,6 +4641,7 @@ so.
 | **a block carries attributes, and an attribute has a value** | **built.** The attribute is a name and a value of the block's own, an empty name or an empty value is refused, and a file's attributes are read into the block and written back out (§1218) | §1218 |
 | **a curve is trimmed or extended by a command, never by editing its geometry** | **built.** The crossing with the cutting edge is worked out for real, the piece the pick was on is taken away, and an extension goes along the entity's own last part (§1222) | §1222 |
 | **a curve is offset by a command, and the offset is the requested distance** | **built.** The offset is a new entity at exactly the distance asked for, it goes towards the point the caller names, and a curve whose offset would have to be approximated is refused (§1223) | §1223 |
+| **regions are combined by a command, and the result is a region** | **built.** The two boundaries are split where they meet and put back together into the loops of the result, a hole is a loop that runs the other way round, and a meeting this tree does not work out is refused by name (§1224) | §1224 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56211,7 +56212,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 65 |
+| cad | 67 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75337,6 +75338,73 @@ offsets a curve, and this tree's cad battery could not.
   stands where it was.
 - **The upstream's mitre, its fillet and its "join" option are not
   here.** The offset is exactly the distance, and nothing else.
+
+---
+
+## 1224. Regions are combined by a command, and the result is a region
+
+Arc **H** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+combines regions, and this tree's cad battery could not.
+
+### What was built
+
+- **Two commands**: `cad.region.add` puts a region in a block, and
+  `cad.region.boolean` combines two of them. The result of a
+  combination is a **region** of its own.
+- **A region is a boundary, and the way it runs says what it is.** A
+  loop that runs counter-clockwise is a solid, and a loop that runs the
+  other way round is a **hole** in it. The region is the sum of its
+  loops, so a square with a square cut out of it is a square and a
+  hole.
+- **The three kinds**: `union` is what the two regions make
+  together, `intersect` is what they share, and `difference` is the
+  first without the second.
+- **The boundary is worked out, not approximated.** Each boundary is
+  split where it meets the other one, and the parts are put back
+  together into the loops of the result — so the difference of two
+  overlapping squares is the six-sided shape it really is.
+- **A combination that is nothing is refused.** A thing that is
+  nothing is not a region.
+- **A meeting this tree does not work out is refused by name.** Two
+  regions that **share an edge**, or that **touch** at a point, are not
+  crossings, and the parts of the boundary cannot be worked out around
+  them.
+
+### What the port found
+
+- **The upstream's boolean works on closed curves of every kind** —
+  circles, ellipses, splines, regions — and it has a way to keep the
+  edges of a shape it could not work out. Here a region is a **loop of
+  straight parts**, and the parts that are worked out are the ones
+  that are straight.
+- **The upstream's result keeps the curves it was given.** Here the
+  result is a region: a boundary of straight parts, and nothing else.
+- **The upstream's boolean is a whole subsystem** — a sweep over the
+  arrangement of the two boundaries, with the degenerate cases worked
+  out one by one. Here the degenerate cases are **refused** and named,
+  and the rest is exact.
+
+### What it cost
+
+- **Two commands** in a new module (`src/regions.rs`), a new **kind**
+  (`cad.region`) that is drawn and hit, and **ten tests** in a new
+  test file (`tests/regions.rs`). The cad battery now carries **67**
+  commands.
+- **The geometry the battery's commands share is written once now.**
+  The point, the path and the crossing lived in `src/modify.rs`, and
+  the boolean needed them too: they are in `src/geometry.rs` now, and
+  the cut, the offset and the boolean all read them from there.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **Two regions that share an edge are not combined.** The refusal
+  says so by name, and the reason is in it.
+- **A region of more than one loop is not combined here.** The tree
+  combines two regions of one loop each, and the result of a
+  combination may have a hole in it.
+- **The upstream's curves are not regions.** A circle, an ellipse and
+  a spline are not regions here, and the boolean does not take them.
 
 ---
 

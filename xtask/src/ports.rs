@@ -2582,6 +2582,15 @@ pub const PORTS: &[Port] = &[
         section: "§1223",
     },
     Port {
+        rule: "regions are combined by a command, and the result is a region",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/regions.rs",
+        command: "cad.region.boolean",
+        test: "crates/craftkit-plugin-cad/tests/regions.rs",
+        section: "§1224",
+    },
+    Port {
         rule: "a column is inserted and removed like a row",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

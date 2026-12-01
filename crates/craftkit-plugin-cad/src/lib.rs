@@ -87,6 +87,7 @@ mod dimensions;
 mod dxfexport;
 mod dxfimport;
 mod editable;
+mod geometry;
 mod groups;
 mod layersettings;
 mod linetypes;
@@ -96,6 +97,7 @@ mod modify;
 mod offset;
 mod order;
 mod polygons;
+mod regions;
 mod splines;
 mod svgexport;
 mod svgimport;
@@ -109,7 +111,7 @@ use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{
     Appearance, BlendMode, Canvas, Colour, Document, EngineError, Fill, Node, NodeRef, Number, Outcome, Path,
-    Plan, PlanItem, Point, Relation, Session, Stroke, Text,
+    Plan, PlanItem, Point, Relation, Segment, Session, Stroke, SubPath, Text,
 };
 pub use curves::{CadEntityEllipseAdd, CadEntityPolylineAdd, CadEntityRectAdd};
 pub use dimensions::{CadDimensionAdd, CadDimensionText, DimensionKind};
@@ -128,6 +130,7 @@ pub use modify::{
 pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
 pub use polygons::CadEntityPolygonAdd;
+pub use regions::{CadRegionAdd, CadRegionBoolean};
 pub use splines::CadEntitySplineAdd;
 pub use svgexport::CadExportSvg;
 pub use svgimport::CadImportSvg;
@@ -283,6 +286,55 @@ entity_kind!(PolylineKind, "cad.entity.polyline", "Polyline");
 entity_kind!(SplineKind, "cad.entity.spline", "Spline");
 entity_kind!(RectKind, "cad.entity.rect", "Rect");
 entity_kind!(PolygonKind, "cad.entity.polygon", "Polygon");
+
+/// A **region**: a shape with a boundary, and the holes in it.
+///
+/// A region is not an entity: it is a **shape**, and the things that
+/// are drawn in a drawing are entities. It is drawn all the same, and
+/// it is filled with the colour of the layer it is on.
+#[derive(NodeKind)]
+#[node_kind(kind = "cad.region", label = "Region", layer = "cad", evaluates)]
+pub struct RegionKind;
+
+impl RegionKind {
+    /// How the region is drawn: **filled**, and the holes are holes.
+    fn paint(node: &Node, document: &Document, canvas: &mut dyn craftkit_sdk::Canvas) {
+        let Some(geometry) = node.data.get("geometry") else { return };
+        let Some(loops) = crate::regions::loops_of(geometry) else { return };
+        let mut path = Path::default();
+        for one in loops {
+            if one.len() < 3 {
+                continue;
+            }
+            let points: Vec<Point> = one.iter().map(|(x, y)| Point::new(*x, *y)).collect();
+            let mut contour = SubPath { start: points[0], segments: Vec::new(), closed: true };
+            for point in points.iter().skip(1) {
+                contour.segments.push(Segment::Line { to: *point });
+            }
+            path.subpaths.push(contour);
+        }
+        if path.is_empty() {
+            return;
+        }
+        let colour = colour_of(document, node);
+        canvas.path(&path, Fill::Solid(colour), BlendMode::Normal, None);
+    }
+
+    /// Whether a point is **inside** the region.
+    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+        let Some(geometry) = node.data.get("geometry") else { return false };
+        let Some(loops) = crate::regions::loops_of(geometry) else { return false };
+        crate::regions::inside_region((point.x, point.y), &loops)
+    }
+
+    /// What a region **means**: its geometry, and the extents it covers.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(json!({
+            "geometry": node.data.get("geometry").cloned().unwrap_or(Json::Null),
+            "extents": extents_of(node),
+        }))
+    }
+}
 
 /// The colour an entity is drawn in.
 ///
@@ -664,6 +716,17 @@ pub(crate) fn points_of(geometry: &Json) -> Vec<(f64, f64)> {
             }
         }
         Json::Object(map) => {
+            // A region is a list of loops, and a loop is a list of
+            // points.
+            if let Some(list) = map.get("loops").and_then(|loops| loops.as_array()) {
+                for one in list {
+                    let Some(held) = one.as_array() else { continue };
+                    for point in held {
+                        read(point, &mut points);
+                    }
+                }
+                return points;
+            }
             // A polyline is a list of points.
             if let Some(list) = map.get("points").and_then(|points| points.as_array()) {
                 for value in list {
@@ -1230,6 +1293,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityTrim,
     CadEntityExtend,
     CadEntityOffset,
+    CadRegionAdd,
+    CadRegionBoolean,
     CadEntityFront,
     CadEntityBack,
     CadEntityForward,

@@ -41,13 +41,7 @@ use craftkit_derive::commands;
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{EngineError, NodeRef, Number, Outcome, Text};
 
-/// The **point** of a geometry, if it has one there.
-fn point_in(geometry: &Json, key: &str) -> Option<(f64, f64)> {
-    let value = geometry.get(key)?;
-    let x = value.get("x")?.as_f64()?;
-    let y = value.get("y")?.as_f64()?;
-    (x.is_finite() && y.is_finite()).then_some((x, y))
-}
+use crate::geometry::{point_in, written};
 
 /// A **point**, read from the caller's JSON.
 fn point_of(value: &Json, id: &str, what: &str) -> Result<(f64, f64), EngineError> {
@@ -60,11 +54,6 @@ fn point_of(value: &Json, id: &str, what: &str) -> Result<(f64, f64), EngineErro
             message: format!("{what} is a point in the world's units"),
         }),
     }
-}
-
-/// A point, written back.
-fn written(x: f64, y: f64) -> Json {
-    json!({ "x": x, "y": y })
 }
 
 /// The **distance** from a point to a centre.
