@@ -108,6 +108,16 @@ survey marked skip is in this wave too, and it lands in another crate: arc Y
 measures on a page, and the tree measures in its vector and CAD batteries, so
 the measurement is an arc of the cad battery and this plan says so.
 
+**Arc A has landed (§1185).** The search is one command, `pdf.find.text`, in
+`src/find.rs`, and it answers with the pages it matched on. The upstream's
+search is a whole subsystem — a cross-reference of every word, a search that
+follows the links, a search that reads the words inside the pictures of a
+page, and an answer that gives the places the words are at. This tree's
+search is the **text of the pages**, and the answer is the pages; the page's
+own text is read by `pdf.page.text`, so the search has no second rule for
+what a page says. The words in the pictures, the links and the places are not
+searched, and the section says so.
+
 **Arc B carries two commands because reversing the page order is a reordering
 of the page order.** The survey lists moving pages and reversing them as two
 rows, and they are two rows; they are one arc because they are one rule — the

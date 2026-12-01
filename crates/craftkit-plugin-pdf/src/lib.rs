@@ -154,6 +154,7 @@ mod fieldadd;
 mod fields;
 mod figures;
 mod filters;
+mod find;
 mod flatten;
 mod fonts;
 mod form;
@@ -247,6 +248,7 @@ pub use fields::{
     PdfFieldWidgets,
 };
 pub use figures::{PdfFigureAltSet, PdfFigureRead};
+pub use find::PdfFindText;
 pub use flatten::{PdfCommentFlatten, PdfFormFlatten};
 pub use fonts::PdfFonts;
 pub use form::PdfFormRead;
@@ -2320,6 +2322,7 @@ craftkit_sdk::plugin_anchor!(
     PdfFonts,
     PdfTrailerRead,
     PdfConvert,
+    PdfFindText,
     PdfFieldRead,
     PdfCompare,
     PdfCompareMark,

@@ -2519,6 +2519,15 @@ pub const PORTS: &[Port] = &[
         section: "§1114",
     },
     Port {
+        rule: "the document can be searched, and the search answers with the pages it matched on",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/find.rs",
+        command: "pdf.find.text",
+        test: "crates/craftkit-plugin-pdf/tests/find.rs",
+        section: "§1185",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

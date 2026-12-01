@@ -4633,6 +4633,7 @@ so.
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
 | **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and eight proposals named — and the survey was then attacked by four reviewers and a re-audit, and twenty-one corrections were applied (§1184) | §1184 |
+| **the document can be searched, and the search answers with the pages it matched on** | **built.** The search reads the text of every page and answers with the pages it matched on, each page named by its node and by the number it has in the document (§1185) | §1185 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56215,7 +56216,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 119 |
+| pdf | 120 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -74941,6 +74942,55 @@ this.
 ---
 
 
+
+---
+
+## 1185. The document can be searched, and the search answers with the pages it matched on
+
+Arc **A** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+searches a document, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.find.text`. The search reads the text of every
+  page and answers with the **pages it matched on**.
+- **The pages are named twice**: by their own node and by the **number**
+  they have in the document. The number is derived from the order the
+  pages are in, and it is not written down.
+- **The answer says what it did**: how many pages the document has, how
+  many were read, and how many matched.
+- **The case is the case, unless the caller says otherwise.** A search
+  that ignores the case says so in its answer.
+- **An empty search is refused.** What is looked for is looked for; a
+  search for nothing is not a search.
+
+### What the port found
+
+- **The upstream's search is a whole subsystem**: a cross-reference of
+  every word in the document, a search that follows the page's own
+  links, a search that reads the words inside the images of a page, and
+  a search that answers with the places the words are at. Here the
+  search is the **text of the pages**: what is on the page as text is
+  what is searched.
+- **The upstream's search answers with the places.** Here the answer is
+  the pages, and the page's own text is read by `pdf.page.text` — the
+  search does not have a second rule for what a page says.
+
+### What it cost
+
+- **One command** in a new module (`src/find.rs`), and **four tests**
+  in a new test file (`tests/find.rs`). The pdf battery now carries
+  **120** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The words in the pictures of a page are not searched.** A page's
+  text is its text, and an image has none.
+- **The search does not follow the links of the document.** It searches
+  the pages the document has.
+- **The search does not answer with the places.** It answers with the
+  pages, and the page's own command answers with the pieces.
 
 ---
 
