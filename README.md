@@ -4640,6 +4640,7 @@ so.
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 | **a block carries attributes, and an attribute has a value** | **built.** The attribute is a name and a value of the block's own, an empty name or an empty value is refused, and a file's attributes are read into the block and written back out (§1218) | §1218 |
 | **a curve is trimmed or extended by a command, never by editing its geometry** | **built.** The crossing with the cutting edge is worked out for real, the piece the pick was on is taken away, and an extension goes along the entity's own last part (§1222) | §1222 |
+| **a curve is offset by a command, and the offset is the requested distance** | **built.** The offset is a new entity at exactly the distance asked for, it goes towards the point the caller names, and a curve whose offset would have to be approximated is refused (§1223) | §1223 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56210,7 +56211,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 64 |
+| cad | 65 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75271,6 +75272,71 @@ trims and extends, and this tree's cad battery could not.
   The tree's cut is one pick, one set of named edges and one answer.
 - **An extension does not go backwards.** It goes along the entity's
   last part, and the start of the entity does not move.
+
+---
+
+## 1223. A curve is offset by a command, and the offset is the requested distance
+
+Arc **G** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+offsets a curve, and this tree's cad battery could not.
+
+### What was built
+
+- **One command**: `cad.entity.offset`. The offset is a **new**
+  entity — it stands in the same block, on the same layer, and the
+  curve it was made from is not touched.
+- **The offset is the requested distance.** Every point of the offset
+  is exactly that far from the curve it was made from: a line is offset
+  sideways, and a circle or an arc is offset outwards or inwards by
+  exactly that much.
+- **The offset goes towards a point.** The caller says which way the
+  offset lies by naming a **point**, and the offset goes to that side
+  of the curve. A point that is on the curve says which side nothing,
+  and is refused.
+- **An arc keeps its angles** and takes the new radius: the arc is the
+  same arc, further out or further in.
+- **What cannot be offset exactly is refused by name.** A polyline, an
+  ellipse and a spline are refused: their offsets would have to be
+  approximated, and this tree does not approximate.
+- **An offset that would be smaller than nothing is refused** — a
+  circle of a radius of five cannot be offset inwards by ten.
+
+### What the port found
+
+- **The upstream's offset takes the side as a point too.** It asks for
+  the distance and the point the offset goes towards, and it offsets a
+  line, a circle, an arc, an ellipse, a polyline, a spline, a ray and
+  an infinite line. Here a line, a circle and an arc are the curves
+  that can be offset exactly.
+- **The upstream's polyline is joined with a mitre.** The mitre is
+  where the two offset parts meet, and it is **farther** from the
+  original than the distance asked for. Here a polyline is refused:
+  the rule of this tree is that the offset *is* the requested
+  distance, and a mitred corner is not that.
+- **The upstream's ellipse is a polyline of the ellipse's own
+  tessellation**, and its spline is offset the same way. Both are
+  approximations, and this tree does not approximate.
+
+### What it cost
+
+- **One command** in a new module (`src/offset.rs`), and **eight
+  tests** in a new test file (`tests/offset.rs`). The cad battery now
+  carries **65** commands.
+- **The block of an entity is worked out once now.** The rule was
+  written three times over — in `arrays.rs`, in `copies.rs` and in
+  `modify.rs` — and it is written once in `lib.rs` now, and the three
+  copies are gone.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A polyline, an ellipse and a spline are not offset.** The tree
+  refuses them by name, and the reason is in the refusal.
+- **The offset does not replace the curve.** The upstream can delete
+  the curve it offset; here the offset is a new entity and the old one
+  stands where it was.
+- **The upstream's mitre, its fillet and its "join" option are not
+  here.** The offset is exactly the distance, and nothing else.
 
 ---
 

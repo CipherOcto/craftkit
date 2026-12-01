@@ -254,7 +254,7 @@ fn scaled(kind: &str, geometry: &Json, about: (f64, f64), factor: f64) -> Option
 }
 
 /// The **entity** a node is, if it is one.
-fn the_entity<'a>(
+pub(crate) fn the_entity<'a>(
     session: &'a Session,
     command: &str,
     node: u64,
@@ -712,24 +712,6 @@ fn edges_named(session: &Session, command: &str, list: &Json) -> Result<Vec<(u64
     Ok(edges)
 }
 
-/// The **block** an entity is in.
-fn block_of(document: &craftkit_sdk::Document, entity: u64) -> Option<u64> {
-    document.roots().iter().find_map(|root| parent_in(root, entity))
-}
-
-/// The node that **holds** a node, if it is held by one.
-fn parent_in(node: &craftkit_sdk::Node, entity: u64) -> Option<u64> {
-    for child in node.children.iter() {
-        if child.id == entity {
-            return Some(node.id);
-        }
-        if let Some(found) = parent_in(child, entity) {
-            return Some(found);
-        }
-    }
-    None
-}
-
 commands! {
     /// **Move** an entity by a vector.
     cad.entity.move {
@@ -1014,7 +996,7 @@ commands! {
                         "at": written(path.point_at(pick_at).0, path.point_at(pick_at).1),
                     })));
             }
-            let block = block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
+            let block = crate::block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
                 id: id.clone(),
                 message: format!("the entity `{entity}` is in no block"),
             })?;

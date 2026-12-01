@@ -29,7 +29,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Bool, Document, EngineError, Node, NodeRef, Number, Outcome, Relation, Session};
+use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Relation, Session};
 
 /// The most copies an array may hold.
 const MOST_COPIES: usize = 1000;
@@ -77,24 +77,6 @@ fn count_of(value: f64, id: &str, what: &str) -> Result<usize, EngineError> {
         });
     }
     Ok(value as usize)
-}
-
-/// The **block** an entity is in.
-fn block_of(document: &Document, entity: u64) -> Option<u64> {
-    document.roots().iter().find_map(|root| parent_in(root, entity))
-}
-
-/// The node that **holds** a node, if it is held by one.
-fn parent_in(node: &Node, entity: u64) -> Option<u64> {
-    for child in node.children.iter() {
-        if child.id == entity {
-            return Some(node.id);
-        }
-        if let Some(found) = parent_in(child, entity) {
-            return Some(found);
-        }
-    }
-    None
 }
 
 /// The **centre** of a geometry: the middle of the box it covers.
@@ -218,7 +200,7 @@ commands! {
             })?;
             let block = match self.block {
                 Some(block) => block.0,
-                None => block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
+                None => crate::block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
                     id: id.clone(),
                     message: format!("the entity `{entity}` is in no block"),
                 })?,
@@ -326,7 +308,7 @@ commands! {
             };
             let block = match self.block {
                 Some(block) => block.0,
-                None => block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
+                None => crate::block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
                     id: id.clone(),
                     message: format!("the entity `{entity}` is in no block"),
                 })?,

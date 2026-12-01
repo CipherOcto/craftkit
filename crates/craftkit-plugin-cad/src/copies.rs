@@ -20,7 +20,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Document, EngineError, Node, NodeRef, Outcome, Relation, Session, Text};
+use craftkit_sdk::{EngineError, NodeRef, Outcome, Relation, Session, Text};
 
 /// The **entity** a node is, if it is one.
 fn the_entity<'a>(
@@ -54,28 +54,6 @@ fn point_of(value: &Json, id: &str, what: &str) -> Result<(f64, f64), EngineErro
         });
     }
     Ok((x, y))
-}
-
-/// The **block** an entity is in.
-///
-/// A node does not say where it is: the tree says so, and the tree is
-/// the parent. So the block is found by walking the document for the
-/// node that holds the entity.
-fn block_of(document: &Document, entity: u64) -> Option<u64> {
-    document.roots().iter().find_map(|root| parent_in(root, entity))
-}
-
-/// The node that **holds** a node, if it is held by one.
-fn parent_in(node: &Node, entity: u64) -> Option<u64> {
-    for child in node.children.iter() {
-        if child.id == entity {
-            return Some(node.id);
-        }
-        if let Some(found) = parent_in(child, entity) {
-            return Some(found);
-        }
-    }
-    None
 }
 
 commands! {
@@ -116,7 +94,7 @@ commands! {
             };
             let block = match self.block {
                 Some(block) => block.0,
-                None => block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
+                None => crate::block_of(session.document(), entity).ok_or_else(|| EngineError::Failed {
                     id: id.clone(),
                     message: format!("the entity `{entity}` is in no block"),
                 })?,

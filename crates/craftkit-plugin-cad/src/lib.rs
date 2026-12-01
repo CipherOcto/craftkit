@@ -93,6 +93,7 @@ mod linetypes;
 mod measurements;
 mod mirrors;
 mod modify;
+mod offset;
 mod order;
 mod polygons;
 mod splines;
@@ -124,6 +125,7 @@ pub use mirrors::CadEntityMirror;
 pub use modify::{
     CadEntityExtend, CadEntityMove, CadEntityRemove, CadEntityRotate, CadEntityScale, CadEntityTrim,
 };
+pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
 pub use polygons::CadEntityPolygonAdd;
 pub use splines::CadEntitySplineAdd;
@@ -1062,6 +1064,28 @@ commands! {
     }
 }
 
+/// The **block** an entity is in.
+///
+/// A node does not say where it is: the tree says so, and the tree is
+/// the parent. So the block is found by walking the document for the
+/// node that holds the entity.
+pub(crate) fn block_of(document: &Document, entity: u64) -> Option<u64> {
+    document.roots().iter().find_map(|root| parent_in(root, entity))
+}
+
+/// The node that **holds** a node, if it is held by one.
+pub(crate) fn parent_in(node: &Node, entity: u64) -> Option<u64> {
+    for child in node.children.iter() {
+        if child.id == entity {
+            return Some(node.id);
+        }
+        if let Some(found) = parent_in(child, entity) {
+            return Some(found);
+        }
+    }
+    None
+}
+
 /// Put an entity in a block, with its geometry, and give back its id.
 pub(crate) fn add_entity(
     session: &mut Session,
@@ -1205,6 +1229,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityRemove,
     CadEntityTrim,
     CadEntityExtend,
+    CadEntityOffset,
     CadEntityFront,
     CadEntityBack,
     CadEntityForward,

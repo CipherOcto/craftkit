@@ -2573,6 +2573,15 @@ pub const PORTS: &[Port] = &[
         section: "§1222",
     },
     Port {
+        rule: "a curve is offset by a command, and the offset is the requested distance",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/offset.rs",
+        command: "cad.entity.offset",
+        test: "crates/craftkit-plugin-cad/tests/offset.rs",
+        section: "§1223",
+    },
+    Port {
         rule: "a column is inserted and removed like a row",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
