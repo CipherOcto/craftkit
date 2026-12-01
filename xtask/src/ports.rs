@@ -2582,6 +2582,15 @@ pub const PORTS: &[Port] = &[
         section: "§1191",
     },
     Port {
+        rule: "a comment can be given a status, locked, and answered",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/commentstatus.rs",
+        command: "pdf.comment.status",
+        test: "crates/craftkit-plugin-pdf/tests/commentstatus.rs",
+        section: "§1192",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

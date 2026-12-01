@@ -139,6 +139,7 @@ mod caretadd;
 mod checkbox;
 mod combobox;
 mod comments;
+mod commentstatus;
 mod compare;
 mod content;
 mod convert;
@@ -240,6 +241,7 @@ pub use caretadd::PdfAnnotCaretAdd;
 pub use checkbox::PdfFieldCheckboxAdd;
 pub use combobox::PdfFieldComboAdd;
 pub use comments::{PdfCommentAdd, PdfCommentInfo, PdfCommentRead};
+pub use commentstatus::{PdfCommentLock, PdfCommentReply, PdfCommentStatus};
 pub use compare::{PdfCompare, PdfCompareMark};
 pub use convert::PdfConvert;
 pub use customstampadd::PdfAnnotCustomstampAdd;
@@ -2325,7 +2327,10 @@ craftkit_sdk::plugin_anchor!(
     PdfPageWatermark,
     PdfPageBackground,
     PdfPageMarksRemove,
+    PdfCommentLock,
     PdfCommentRead,
+    PdfCommentReply,
+    PdfCommentStatus,
     PdfCommentAdd,
     PdfCommentInfo,
     PdfCommentFlatten,

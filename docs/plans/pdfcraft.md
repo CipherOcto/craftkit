@@ -133,6 +133,17 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc H has landed (§1192).** The status of a comment is the state of
+its **latest** status reply — derived, and not written on the comment —
+and the comment read answers with the status and the number of replies.
+The **lock** refuses every change to the comment, and the lock itself
+may be taken off. An **answer** is a hidden reply: it is put on the page
+of the comment it answers, with the comment's own rectangle, and it is
+not drawn. The upstream gives every reviewer a status of their own and
+writes the name of the status in the text of the reply; here the status
+is in the `/State` of the reply, and the latest status of the comment
+is the status of the comment, whoever wrote it.
+
 **Arc G has landed (§1191), and the plan's module was wrong.** The rule
 of the optional content was already written, in `src/optional.rs`, and
 the read command is there; the rule is written once, so the command that

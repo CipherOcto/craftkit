@@ -24,6 +24,8 @@
 //!   - its **quads** (`/QuadPoints`), which are the lines of text it
 //!     lies over, eight numbers at a time;
 //!   - whether it is **locked** (the flag `Locked`);
+//!   - its **status** (the state of its latest status reply) and how
+//!     many **replies** it has;
 //!   - its **intent** (`/IT`) — what it means, when it says.
 //! - the **colour** of a comment that is written free (`FreeText`) is
 //!   the colour of its **default appearance** (`/DA`) — the tree's own
@@ -156,6 +158,19 @@ fn reply_of(document: &Document, entries: &[(String, Json)]) -> Option<String> {
     let node = crate::preflight::node_of(document, reply)?;
     let reply_entries = crate::entries_of(&node.data);
     entry(&reply_entries, "NM").and_then(crate::fields::text_of)
+}
+
+/// Whether an annotation is a **comment**.
+///
+/// The tree's own: a comment is an annotation that is none of a link, a
+/// widget and a popup — a link is not a note, a widget is the
+/// appearance of a field, and a popup is the window of a note rather
+/// than the note itself.
+pub fn is_a_comment(entries: &[(String, Json)]) -> bool {
+    let Some(subtype) = entry(entries, "Subtype").and_then(|kind| kind.as_str()) else {
+        return false;
+    };
+    !matches!(subtype, "Link" | "Widget" | "Popup")
 }
 
 /// The **flags** of a comment: the number the file holds.
@@ -648,7 +663,7 @@ commands! {
                     let Some(subtype) = entry(&entries, "Subtype").and_then(|kind| kind.as_str()) else {
                         continue;
                     };
-                    if matches!(subtype, "Link" | "Widget" | "Popup") {
+                    if !is_a_comment(&entries) {
                         continue;
                     }
                     let rect = rect_of(&entries);
@@ -672,6 +687,8 @@ commands! {
                         "colour": colour_of(&entries, subtype),
                         "quads": quads,
                         "locked": flags_of(&entries) & crate::annot::LOCKED != 0,
+                        "status": crate::commentstatus::the_status_of(document, node.id),
+                        "replies": crate::commentstatus::the_replies_of(document, node.id).len(),
                         "intent": entry(&entries, "IT").and_then(|intent| intent.as_str()),
                     }));
                 }
