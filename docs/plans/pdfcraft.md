@@ -133,6 +133,17 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc F has landed (§1190).** A link is an annotation of the kind
+`Link`: it has an area and it goes to one place — a page of this
+document is its `/Dest`, and a web address is its `/A`, an action that
+is an object of its own. The links are added, read by a query, changed
+and taken away; a link that is taken away leaves the page's `/Annots`
+and frees its number. The **rule of a link is written once**, in
+`src/links.rs`, and `pdf.annot.add` reads it too. The upstream finds
+the web addresses in the text of a page and makes a link for each, and
+it gives every link an appearance of its own; here a link is made by a
+command that names where it goes, and the reader draws it.
+
 **Arc E has landed (§1189).** The pages of another file are **copied
 into** this document: every object they need is copied, with an object
 number of its own, and the bytes of the streams are copied with them —

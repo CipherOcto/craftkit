@@ -172,6 +172,7 @@ mod intent;
 mod javascript;
 mod labels;
 mod lineadd;
+mod links;
 mod listbox;
 mod loader;
 mod look;
@@ -285,6 +286,7 @@ pub use outline::{PdfOutlineAdd, PdfOutlineRead};
 /// are not in the answer.
 pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
+pub use links::{PdfLinksAdd, PdfLinksDelete, PdfLinksEdit, PdfLinksList};
 pub use pagecopy::PdfPagesDuplicate;
 pub use pageimport::PdfPagesImport;
 pub use pageinsert::PdfPageBlankInsert;
@@ -1173,56 +1175,32 @@ commands! {
             // tree's editor prints its links, and so does this one.
             entries.push(("P".to_string(), serde_json::json!({ "ref": [page_number, 0] })));
             entries.push(("F".to_string(), serde_json::json!(4)));
-            // Where it goes.
+            // Where it goes. The **rule of a link** is written once, in
+            // `src/links.rs`: a page of this document is the `Dest` of
+            // the annotation, and a web address is the `A` of it — an
+            // action, which is an object of its own, so that a third
+            // party may make one of its own.
             let mut destination = None;
             let mut action = None;
-            if let Some(target) = self.destination {
-                let node = session.document().node(target.0).ok_or_else(|| EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("there is no node `{}`", target.0),
-                })?;
-                let target_number = the_number_of(node).ok_or_else(|| EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("the node `{}` has no object number", target.0),
-                })?;
-                // The **destination**: the page, and the way it is shown.
-                entries.push(("Dest".to_string(), serde_json::json!([{ "ref": [target_number, 0] }, "Fit"])));
-                destination = Some(target.0);
-            }
-            if let Some(uri) = &self.uri {
-                let uri = uri.0.trim().to_string();
-                if uri.is_empty() {
+            let goes = if let Some(target) = self.destination {
+                if session.document().node(target.0).is_none() {
                     return Err(EngineError::Failed {
                         id: id.clone(),
-                        message: "a web address is not empty".to_string(),
+                        message: format!("there is no node `{}`", target.0),
                     });
                 }
-                if !uri.is_ascii() {
-                    return Err(EngineError::Failed {
-                        id: id.clone(),
-                        message: "a web address is 7-bit ASCII".to_string(),
-                    });
-                }
-                // The **action** is an object of its own: the tree's editor
-                // writes it inside the annotation, and the tree's action is
-                // a closed list of three — a page, a web address, and the
-                // things it does not edit. Here the action is an object, and
-                // the annotation refers to it, so that a third party may
-                // make one of its own.
-                let action_number = the_next_number(session.document(), number);
-                let action_entries: Vec<(String, serde_json::Value)> = vec![
-                    ("S".to_string(), serde_json::json!("URI")),
-                    ("URI".to_string(), serde_json::json!({ "string": uri })),
-                ];
-                let action_data = serde_json::json!({
-                    "object": action_number,
-                    "entries": pairs_of(&action_entries),
-                });
-                let action_name = format!("action {action_number}");
-                let action_id =
-                    session.document_mut()?.add_node_with(action_name, "pdf.object", None, action_data);
-                entries.push(("A".to_string(), serde_json::json!({ "ref": [action_number, 0] })));
-                action = Some(action_id);
+                Some(crate::links::Destination::Page(target.0))
+            } else if let Some(uri) = &self.uri {
+                Some(crate::links::Destination::Uri(crate::links::a_web_address(&uri.0, &id)?))
+            } else {
+                None
+            };
+            if let Some(goes) = goes {
+                let (destination_entries, to, made) =
+                    crate::links::the_destination(session, &goes, number, &id)?;
+                entries.extend(destination_entries);
+                destination = to;
+                action = made;
             }
             // The **annotation** itself.
             let data = serde_json::json!({ "object": number, "entries": pairs_of(&entries) });
@@ -2331,6 +2309,10 @@ craftkit_sdk::plugin_anchor!(
     PdfTrailerRead,
     PdfConvert,
     PdfFindText,
+    PdfLinksAdd,
+    PdfLinksDelete,
+    PdfLinksEdit,
+    PdfLinksList,
     PdfPageBlankInsert,
     PdfPagesImport,
     PdfPagesDuplicate,

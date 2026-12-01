@@ -2564,6 +2564,15 @@ pub const PORTS: &[Port] = &[
         section: "§1189",
     },
     Port {
+        rule: "a link annotation is a thing the battery can add, read, change and remove",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/links.rs",
+        command: "pdf.links.add",
+        test: "crates/craftkit-plugin-pdf/tests/links.rs",
+        section: "§1190",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

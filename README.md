@@ -4638,6 +4638,7 @@ so.
 | **a page can be duplicated, and the copy is a page of the document, not a reference to one** | **built.** The copy has an object number and a dictionary of its own, it goes into the tree of pages beside the page it came from, its content is copied with its bytes, and the annotations of a page are left behind (§1187) | §1187 |
 | **a blank page can be inserted, and it is inserted where it was asked for** | **built.** The blank page takes the number it was asked for, its size is the size of the page next to it, a size that is not a size is refused, and the tree of pages is written flat afterwards (§1188) | §1188 |
 | **pages of another document can be inserted, and they are inserted as pages of this one** | **built.** The pages of the other file are copied into this document with object numbers of their own and their own bytes, they land at the number they are given, and the tree of pages is written flat afterwards (§1189) | §1189 |
+| **a link annotation is a thing the battery can add, read, change and remove** | **built.** A link has an area and goes to one place — a page of the document or a web address — it is read by a query, it can be changed, and a link that is taken away leaves the page and frees its number (§1190) | §1190 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56220,7 +56221,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 125 |
+| pdf | 129 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75241,6 +75242,65 @@ inserts the pages of another file, and this tree's pdf battery could not.
 - **The imported bytes go into a directory the caller names**, because
   the bytes of a document travel beside it and the tree does not keep
   one directory for them.
+
+---
+
+## 1190. A link annotation is a thing the battery can add, read, change and remove
+
+Arc **F** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+has links as a thing of their own, and this tree's pdf battery could not
+add, read, change or remove one.
+
+### What was built
+
+- **Four commands**: `pdf.links.add`, `pdf.links.list`,
+  `pdf.links.edit` and `pdf.links.delete`. A link is an annotation of the
+  kind `Link`: it has an **area** — the rectangle that can be clicked —
+  and it goes **somewhere**.
+- **A link goes to one place.** A page of this document is the `/Dest`
+  of the link, and a web address is the `/A` of it: an **action**, which
+  is an object of its own, so that a third party may make one of its own.
+  A link that is given both is refused, and a link that is given neither
+  is refused.
+- **The links are read by a query.** Every link is named by the page it
+  is on, by its own node, by the **area** it covers, and by the place it
+  goes to — a page by its node and by the **number** it has in the
+  document, or a web address.
+- **A link can be changed**: the area it covers, or the place it goes to.
+  What is not named is left as it was.
+- **A link that is taken away is gone.** It leaves the page's `/Annots`,
+  its object leaves the document, and its number becomes **free** — it is
+  not used again.
+- **A node that is not a link is refused**, by name.
+
+### What the port found
+
+- **The rule of a link is written once**, in `src/links.rs`, and the
+  general annotation command (`pdf.annot.add`) reads it too: the two
+  commands write the same shape of link.
+- **The upstream finds the web addresses in the text of a page** and
+  makes a link for each. Here a link is a link: it is made by a command
+  that names where it goes, and the text of a page is read by
+  `pdf.page.text`.
+- **The upstream gives every link an appearance** — a border and a
+  colour — and writes them as its own drawing. Here a link has no
+  appearance of its own: the reader draws it.
+
+### What it cost
+
+- **Four commands** in a new module (`src/links.rs`), and **six tests**
+  in a new test file (`tests/links.rs`). The pdf battery now carries
+  **129** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The links of the text of a page are not found.** The text of a page
+  is read by `pdf.page.text`, and a link is made by a command.
+- **A link has no appearance of its own.**
+- **A link is named by its node**, not by an index in the page's list:
+  the index changes when another link is taken away, and the node does
+  not.
 
 ---
 
