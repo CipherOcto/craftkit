@@ -18,11 +18,13 @@
 //! - An entity this tree cannot write is **left out**, and the answer
 //!   says what it left out.
 //!
-//! # What it does not do
-//!
-//! - The **blocks** of a drawing are not written as blocks: the
-//!   entities of one block — the model space, or the first block of a
-//!   drawing that has no model space — are the entities of the file.
+//! - The **model space** is the `ENTITIES` section of the file, not a
+//!   block of the `BLOCKS` section: that is the tree's own way, and the
+//!   reader reads it back.
+//! - The **attributes** of a block are written as the file's own
+//!   `ATTRIB` records, with the **tag** in one place and the **value**
+//!   in another, and the block's entities are written inside the
+//!   block's own record.
 
 use craftkit_derive::commands;
 
@@ -236,6 +238,51 @@ fn entities_of(document: &craftkit_sdk::Document, block: &Node) -> (Vec<String>,
     (out, count, left_out)
 }
 
+/// The **blocks** of a drawing, as the section of a file.
+///
+/// Every block but the model space is a block of the file: its name,
+/// its entities and its **attributes**. The answer is the lines, how
+/// many blocks there are and what was left out.
+fn blocks_of(
+    document: &craftkit_sdk::Document,
+    drawing: &Node,
+    model: Option<u64>,
+) -> (Vec<String>, usize, Vec<String>) {
+    let mut out: Vec<String> = Vec::new();
+    let mut count = 0usize;
+    let mut left_out: Vec<String> = Vec::new();
+    for block in drawing.children.iter().filter(|child| child.kind == "cad.block") {
+        if Some(block.id) == model {
+            // The **model space** is the `ENTITIES` of the file, not a
+            // block of the `BLOCKS`: that is the tree's own way.
+            continue;
+        }
+        let (entities, entity_count, entities_left_out) = entities_of(document, block);
+        left_out.extend(entities_left_out);
+        lines_of(&mut out, 0, "BLOCK");
+        lines_of(&mut out, 2, block.name.clone());
+        lines_of(&mut out, 70, "0");
+        lines_of(&mut out, 3, block.name.clone());
+        out.extend(entities);
+        // The **attributes** of the block: the file holds them as
+        // `ATTRIB` records, with the **tag** in one place and the
+        // **value** in another.
+        for (name, value) in crate::blocks::attributes_of(block) {
+            lines_of(&mut out, 0, "ATTRIB");
+            lines_of(&mut out, 8, "0");
+            lines_of(&mut out, 2, name);
+            lines_of(&mut out, 1, value);
+            lines_of(&mut out, 10, "0.0");
+            lines_of(&mut out, 20, "0.0");
+            lines_of(&mut out, 30, "0.0");
+        }
+        lines_of(&mut out, 0, "ENDBLK");
+        count += 1;
+        let _ = entity_count;
+    }
+    (out, count, left_out)
+}
+
 commands! {
     /// **Write** a drawing as a **DXF file**.
     ///
@@ -282,6 +329,13 @@ commands! {
                 Some(block) => entities_of(session.document(), block),
                 None => (Vec::new(), 0, Vec::new()),
             };
+            // The **blocks** of the drawing but the model space: they are
+            // written as blocks, with their entities and their
+            // attributes.
+            let (block_lines, block_count, block_left_out) =
+                blocks_of(session.document(), &drawing, chosen.map(|block| block.id));
+            let mut left_out = left_out;
+            left_out.extend(block_left_out);
             // The **file**.
             let mut out: Vec<String> = Vec::new();
             lines_of(&mut out, 0, "SECTION");
@@ -300,6 +354,12 @@ commands! {
             out.extend(layers);
             lines_of(&mut out, 0, "ENDTAB");
             lines_of(&mut out, 0, "ENDSEC");
+            if !block_lines.is_empty() {
+                lines_of(&mut out, 0, "SECTION");
+                lines_of(&mut out, 2, "BLOCKS");
+                out.extend(block_lines);
+                lines_of(&mut out, 0, "ENDSEC");
+            }
             lines_of(&mut out, 0, "SECTION");
             lines_of(&mut out, 2, "ENTITIES");
             out.extend(entities);
@@ -313,6 +373,7 @@ commands! {
             Ok(Outcome::new(format!("wrote {path}")).with_data(json!({
                 "path": path,
                 "layers": layer_count,
+                "blocks": block_count,
                 "entities": entity_count,
                 "left_out": left_out,
                 "bytes": text.len(),

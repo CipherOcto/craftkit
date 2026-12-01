@@ -46,7 +46,7 @@ wave** of this plan's arcs: they are arcs K to O.
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
 | A | a dimension carries a kind, and only length is the default | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/dimensions.rs` | `cad.dimension.add` | `crates/craftkit-plugin-cad/tests/dimensions.rs` | §1217 |
-| B | a block carries attributes, and an attribute has a value | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/groups.rs` | `cad.block.attribute.add` | `crates/craftkit-plugin-cad/tests/blocks.rs` | §1218 |
+| B | a block carries attributes, and an attribute has a value | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/blocks.rs` | `cad.block.attribute.add` | `crates/craftkit-plugin-cad/tests/blocks.rs` | §1218 |
 | C | a rectangle is a drawn entity with its own geometry | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/curves.rs` | `cad.entity.rect.add` | `crates/craftkit-plugin-cad/tests/curves.rs` | §1219 |
 | D | a polygon is a drawn entity with its own geometry | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/polygons.rs` | `cad.entity.polygon.add` | `crates/craftkit-plugin-cad/tests/polygons.rs` | §1220 |
 | E | a spline is a drawn entity with its own geometry | `docs/plans/cadcraft.md` | `craftkit-plugin-cad` | `src/splines.rs` | `cad.entity.spline.add` | `crates/craftkit-plugin-cad/tests/splines.rs` | §1221 |
@@ -63,6 +63,15 @@ and the one export the battery lacks. Arc A and Arc I are **partial** gaps —
 the battery already measures length and already has tables by row — so those
 two arcs extend what is there rather than add beside it; the other eight are
 absent today and land as new commands.
+
+**Six of the ten have landed**: A (§1217), B (§1218), C (§1219), D (§1220),
+E (§1221) and I (§1225). The four that are left are F, G, H and J.
+
+**Arc B landed in a different module than this table said.** The table named
+`src/groups.rs`, and a block is not a group: a group is a *set* of entities
+held together by relations, and a block is a *part* of a drawing that may be
+drawn into. The arc landed in a new `src/blocks.rs`, and the row above says
+so now. The rule of the arc and the section it reserved are unchanged.
 
 **The second wave: the whole upstream.**
 

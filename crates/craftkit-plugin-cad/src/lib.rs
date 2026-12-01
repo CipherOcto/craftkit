@@ -79,6 +79,7 @@
 mod arcs;
 mod arrays;
 mod audits;
+mod blocks;
 mod constraints;
 mod copies;
 mod curves;
@@ -101,6 +102,7 @@ mod tables;
 
 pub use arcs::CadEntityArcAdd;
 pub use audits::CadAudit;
+pub use blocks::{CadBlockAdd, CadBlockAttributeAdd, CadBlockAttributeList};
 pub use copies::CadEntityCopy;
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -823,46 +825,6 @@ commands! {
         }
     }
 
-    /// Put a **block** in a drawing.
-    cad.block.add {
-        area: "cad",
-        layer: "cad",
-        icon: "plus",
-        mutates,
-        undoable,
-        params: {
-            /// The drawing it goes in.
-            drawing: NodeRef,
-            /// The block's name.
-            name: Text,
-        },
-        run: {
-            let name = self.name.0.trim().to_string();
-            if name.is_empty() {
-                return Err(EngineError::Failed {
-                    id: "cad.block.add".to_string(),
-                    message: "a block has a name".to_string(),
-                });
-            }
-            let drawing = self.drawing.0;
-            if session.document().node(drawing).is_none() {
-                return Err(EngineError::Failed {
-                    id: "cad.block.add".to_string(),
-                    message: format!("there is no drawing `{drawing}`"),
-                });
-            }
-            let id = session.document_mut()?.add_node_with_under(
-                Some(drawing),
-                name.clone(),
-                "cad.block",
-                None,
-                json!({}),
-            );
-            Ok(Outcome::changed(format!("added the block `{name}`")).with_data(json!({ "id": id, "name": name })))
-
-        }
-    }
-
     /// Put a **line** in a block.
     cad.entity.line.add {
         area: "cad",
@@ -1219,6 +1181,8 @@ craftkit_sdk::plugin_anchor!(
     CadImportSvg,
     CadLayerAdd,
     CadBlockAdd,
+    CadBlockAttributeAdd,
+    CadBlockAttributeList,
     CadEntityLineAdd,
     CadEntityCircleAdd,
     CadEntityTextAdd,

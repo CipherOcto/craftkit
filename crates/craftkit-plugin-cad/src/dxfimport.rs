@@ -513,12 +513,25 @@ commands! {
                     }
                     continue;
                 }
+                // The **attributes** of the block: the file holds them
+                // as `ATTRIB` records inside the block, with the tag in
+                // one place and the value in another.
+                let attributes: craftkit_sdk::serde_json::Map<String, craftkit_sdk::serde_json::Value> =
+                    block_entities
+                    .iter()
+                    .filter(|(kind, _)| kind == "ATTRIB")
+                    .filter_map(|(_, tags)| {
+                        let name = text_of(tags, 2)?;
+                        let value = text_of(tags, 1).unwrap_or_default();
+                        Some((name, json!(value)))
+                    })
+                    .collect();
                 let made = session.document_mut()?.add_node_with_under(
                     Some(drawing),
                     name.clone(),
                     "cad.block",
                     None,
-                    json!({}),
+                    json!({ "attributes": attributes }),
                 );
                 import.blocks.push((name.clone(), made));
                 made_blocks.push((made, block_entities.clone()));
@@ -535,6 +548,11 @@ commands! {
             // The **entities** of the blocks.
             for (made, block_entities) in &made_blocks {
                 for (kind, tags) in block_entities {
+                    // An **attribute** is not an entity: it is the
+                    // block's own value, and it was read with the block.
+                    if kind == "ATTRIB" {
+                        continue;
+                    }
                     match add_entity(session, &mut import, drawing, *made, kind, tags)? {
                         Some(_) => entities += 1,
                         None => skipped.push(kind.clone()),

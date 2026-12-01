@@ -4638,6 +4638,7 @@ so.
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
 | **a column is inserted and removed like a row** | **built.** The column goes before the column that is named, the merges move with it, and the rest of the table is left alone (§1225) | §1225 |
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
+| **a block carries attributes, and an attribute has a value** | **built.** The attribute is a name and a value of the block's own, an empty name or an empty value is refused, and a file's attributes are read into the block and written back out (§1218) | §1218 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56208,7 +56209,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 60 |
+| cad | 62 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -74979,6 +74980,75 @@ measured **length** and nothing else.
 - **The upstream's arc length, ordinate and continued dimensions are not
   here.** They are the upstream's own kinds, and this arc is the four
   the survey named.
+
+---
+
+## 1218. A block carries attributes, and an attribute has a value
+
+Arc **B** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+carries attributes on its blocks, and this tree's cad battery could not.
+
+### What was built
+
+- **An attribute is a name and a value**, and the value is the **block's
+  own**: it belongs to the block and to no other block. The two commands
+  are `cad.block.attribute.add` and `cad.block.attribute.list`.
+- **An attribute written again is the same attribute with a new value.**
+  The attribute is a map of names to values on the block, and writing a
+  name that is already there changes what it is worth.
+- **A thing that says nothing is not carried.** An attribute without a
+  name is refused, and an attribute without a value is refused, and both
+  refusals say which of the two it was.
+- **An attribute belongs to a block.** An attribute on a block that is
+  not there is refused by name, and so is an attribute on a node that is
+  not a block.
+- **A file's attributes are read into the block they belong to.** The
+  `ATTRIB` records inside a `BLOCK` of a DXF file are the block's
+  attributes — the **tag** in one place and the **value** in another —
+  and they are not entities of the drawing.
+- **A block's attributes are written back out.** The export writes a
+  `BLOCKS` section: every block but the model space is written as a
+  block, with its entities inside its own record and its attributes as
+  the file's own `ATTRIB` records.
+
+### What the port found
+
+- **The upstream's attribute is a definition, and the value is a
+  separate thing.** There, an attribute has a tag, a prompt, a default, a
+  place, a height, a justification and a style, and the value that is put
+  in is carried by the *insert* of the block. Here an attribute is **a
+  name and a value**, and the value is the block's own: the tree's block
+  is a part of a drawing, and the value belongs to it.
+- **The plan named the wrong module.** The plan puts this arc in
+  `src/groups.rs`, and a block is not a group — a group is a *set* of
+  entities held together by relations, and a block is a *part* of a
+  drawing that may be drawn into. The arc landed in a new
+  `src/blocks.rs`, which now holds the block and its attributes, and the
+  group stayed in `src/groups.rs` where it was.
+- **The export did not write blocks at all.** It wrote the entities of
+  one block — the model space — as the entities of the file, and left
+  every other block out. That was said in the file's own words; this
+  arc made it true that a block is a block in the file too.
+
+### What it cost
+
+- **Two commands**, one new module (`src/blocks.rs`) and one test file
+  (`tests/blocks.rs`) with **six tests**. The cad battery now carries
+  **62** commands.
+- **A change to the DXF export**: a `BLOCKS` section, and one more
+  number in the answer of the export — how many blocks it wrote.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **An attribute has no definition here.** The upstream's prompt,
+  default, height, justification and style are not carried, and neither
+  is the value that an insert of a block would change: the value is the
+  block's own, and nothing yet inserts a block.
+- **A block is not inserted.** The tree has no `INSERT` of a block at
+  another place with another value, and this arc does not add one.
+- **An attribute is not drawn.** It has no place and no height; it is a
+  fact of the block and not a picture of it.
 
 ---
 

@@ -2528,6 +2528,15 @@ pub const PORTS: &[Port] = &[
         section: "§1217",
     },
     Port {
+        rule: "a block carries attributes, and an attribute has a value",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/blocks.rs",
+        command: "cad.block.attribute.add",
+        test: "crates/craftkit-plugin-cad/tests/blocks.rs",
+        section: "§1218",
+    },
+    Port {
         rule: "a rectangle is a drawn entity with its own geometry",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
