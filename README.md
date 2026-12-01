@@ -4632,7 +4632,7 @@ so.
 | **the family is surveyed and planned, one plan per project** | **built.** Thirteen plans name the arcs that would bring the family's work into this tree's batteries, each arc a rule, a landing site and a reserved section, and nothing in them is built (§1181) | §1181 |
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
-| **the agent-UI protocol is surveyed against the doors** | **built.** An open event protocol was read against this tree's four doors, and seven patterns were named as worth taking: a version on the control door, a change as a patch, a cancelled question, an undeclared capability, the request's order, a fixture that names its kill, and a pinned fixture listing (§1184) | §1184 |
+| **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and eight proposals named — and the survey was then attacked by four reviewers and a re-audit, and twenty-one corrections were applied (§1184) | §1184 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -74869,8 +74869,9 @@ its reason.
 
 An open, event-based protocol for agents and user-facing applications was
 read against **this tree's doors**, and the patterns that would make the
-architecture better were named — seven to port, some to keep, and the rest
-to skip with a reason.
+architecture better were named — some to port, some to keep, and the rest to
+skip with a reason. The survey was then **attacked**: four reviewers, each
+from a different direction, and a fresh re-audit of the corrected text.
 
 ### What was built
 
@@ -74878,14 +74879,14 @@ to skip with a reason.
   table with a `path:line` for every claim, this tree's doors and seams in
   another, and **twenty-one patterns** judged one by one — **port**,
   **later** or **skip** — with the rule each would be, in this tree's words.
-- **Seven patterns worth taking**, each a small change to a door or to the
-  SDK: the control door says **what version it is**; a **change is a patch**
-  against the document as it was, with a resync rule; a **dropped question
-  is a cancelled question**; an **absent capability is undeclared**, not
-  unsupported; the request's **order is written down** — decode, make
-  compatible, check, run; every protocol fixture **names the change that
-  would make it fail**; and the fixture **listing is pinned** so a
-  disappearing fixture is a diff.
+- **Eight patterns worth taking**, each written as a rule: the doors say
+  **what version they are**; a **change is a patch**, and a patch that does
+  not apply is an error; a **dropped question is a cancelled question**,
+  and it says whether it was declined or superseded; an **absent capability
+  is undeclared**, not unsupported; the request's **order is written down**
+  — decode, check, refuse or run; every protocol fixture **names the change
+  that would make it fail**; the fixture **listing is pinned**; and the door
+  says **what it treats as untrusted**.
 - **A trust statement for the doors.** What comes in over a door is
   untrusted input: bounded before it is read, typed before it is run, and
   never trusted because it came from an agent. The tree had the two trust
@@ -74899,12 +74900,13 @@ tree's doors, and each one re-derived in this tree's words. What it found is
 this.
 
 - **The tree is ahead in the places that are hardest.** The upstream's
-  human-in-the-loop ends a run and carries the answer in the next one; this
-  tree's command **keeps waiting** and is restarted with the answer, having
-  changed nothing (`crates/craftkit-sdk/src/resume.rs:1`). The upstream's
-  state is a blob the agent owns; this tree's document is typed nodes and
-  the agent's power is the registry. The upstream keeps two tool lists;
-  this tree has one vocabulary.
+  human-in-the-loop ends a run and carries the answer in the next one, and
+  this tree's seam is the **same shape** — the command stops and is run
+  again with the answer, having changed nothing
+  (`crates/craftkit-sdk/src/error.rs:144`). The upstream's state is a value
+  the protocol carries without interpreting it; this tree's document is typed
+  nodes and the agent's power is the registry. The upstream keeps two tool
+  lists; this tree has one vocabulary.
 - **The upstream's conformance discipline is the cheapest thing it has.** A
   fixture that names the change that would make it fail, and a pinned
   listing, are two sentences of rule and two files — and the tree's own
@@ -74916,15 +74918,19 @@ this.
 
 ### What it cost
 
-- **One document** and this section: the survey, the twenty-one judged
-  patterns, and the seven rules that would carry them. No code, no gate
-  rule, and no section reserved for any of the seven.
+- **Two documents** and this section: the survey with its twenty-one judged
+  patterns and eight proposals, and the review that attacked both. No code,
+  no gate rule, and no section reserved for any of the eight.
 
 ### What it does not settle
 
 - **No plan, and no section reserved.** A pattern worth taking becomes a
-  plan in `docs/plans/`, the way everything else in this tree does. The
-  plans' reserved range moved by one for this section: **§1185 to §1420**.
+  plan in `docs/plans/`, the way everything else in this tree does.
+- **The verdicts are opinions.** Twenty-one patterns, judged by four readers
+  and one parent; a fifth reader might judge one differently, and the
+  grounds are in the table so that it can. The review is
+  `docs/survey-ag-ui-review.md`, and it says which findings were thrown out
+  and why.
 - **Four questions are open**: whether a run should answer with a stream;
   whether the control channel's `ui.*` methods are the tree's "the
   application offers the agent a tool"; whether a patch over typed nodes is

@@ -19,6 +19,12 @@ somebody will look for it.
 | [`recipes/fix-a-crash.md`](recipes/fix-a-crash.md) | the regression-test discipline for a crash |
 | [`survey-a2ui.md`](survey-a2ui.md) | a reading of a2ui's patterns against this tree, and what a downstream application would need this tree to grow |
 | [`survey-a2ui-review.md`](survey-a2ui-review.md) | the record of the adversarial review of that survey: every round, every finding and every fix |
+| [`survey-ag-ui.md`](survey-ag-ui.md) | a reading of the agent-UI protocol's patterns against this tree's doors, and the twenty-one patterns judged one by one |
+| [`survey-ag-ui-review.md`](survey-ag-ui-review.md) | the record of the adversarial review of that survey: four attackers, two rounds, twenty-one corrections, and the findings that were thrown out |
+| [`survey-batteries.md`](survey-batteries.md) | the survey of the batteries: what of each family tree is still not here |
+| [`survey-lsp.md`](survey-lsp.md) | the measurement of the language server's use, and when it is worth asking it |
+| [`survey-gap.md`](survey-gap.md) | the survey of what this tree still lacks, and what it would cost to close |
+| [`door-parity.md`](door-parity.md) | the doors side by side: what each one is, and what each one is not |
 | [`a2ui-compat-layer.md`](a2ui-compat-layer.md) | the design and the arcs for an a2ui-compatible surface: what it adds, what it changes, and how it is built |
 | [`plans/README.md`](plans/README.md) | the plans: one per project in the family tree, the arcs each names, and the order across them |
 | [`../skills/craftkit-editing/SKILL.md`](../skills/craftkit-editing/SKILL.md) | the checklist for changing something |
