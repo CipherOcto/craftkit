@@ -2546,6 +2546,15 @@ pub const PORTS: &[Port] = &[
         section: "§1187",
     },
     Port {
+        rule: "a blank page can be inserted, and it is inserted where it was asked for",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pageinsert.rs",
+        command: "pdf.page.blank.insert",
+        test: "crates/craftkit-plugin-pdf/tests/pageinsert.rs",
+        section: "§1188",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -133,6 +133,17 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc D has landed (§1188).** The blank page takes the **number** it was
+asked for, counted from one — the same number the move and the
+duplicate use — and its **size** is the size of the page next to it,
+the page before it or the first page of the document. A size that is
+asked for is the size the caller wanted; a size that is not a size is
+refused by name. Where the upstream falls back on the size of a Letter
+page when the document has no page to take the size from, here that is
+a **refusal**: a blank page with no size of its own is not a page. The
+tree of pages is now one rule with one door — `src/pageorder.rs` — and
+the move, the reverse, the duplicate and the insert all read it.
+
 **Arc C has landed (§1187).** The copy of a page is a page of the
 document: it has an object number of its own, a dictionary of its own,
 and it is in the tree of pages beside the page it came from. Its

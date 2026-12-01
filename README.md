@@ -4636,6 +4636,7 @@ so.
 | **the document can be searched, and the search answers with the pages it matched on** | **built.** The search reads the text of every page and answers with the pages it matched on, each page named by its node and by the number it has in the document (§1185) | §1185 |
 | **a page can be moved, and the page order it lands in is the order that is written** | **built.** The order of the pages is the order of the tree of pages, a page lands at the number it takes afterwards, the tree is written flat afterwards, and a page keeps what it inherited from the node it was under (§1186) | §1186 |
 | **a page can be duplicated, and the copy is a page of the document, not a reference to one** | **built.** The copy has an object number and a dictionary of its own, it goes into the tree of pages beside the page it came from, its content is copied with its bytes, and the annotations of a page are left behind (§1187) | §1187 |
+| **a blank page can be inserted, and it is inserted where it was asked for** | **built.** The blank page takes the number it was asked for, its size is the size of the page next to it, a size that is not a size is refused, and the tree of pages is written flat afterwards (§1188) | §1188 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56218,7 +56219,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 123 |
+| pdf | 124 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56253,7 +56254,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 10 |
+| craftkit-plugin-pdf | 3 | 11 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56268,7 +56269,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 192 |
+| the tree | 135 | 193 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -75125,6 +75126,63 @@ duplicates a page, and this tree's pdf battery could not.
 - **The copy goes beside the page it came from.** The upstream can put
   the copy anywhere in the document; here the place is the place of the
   page.
+
+---
+
+## 1188. A blank page can be inserted, and it is inserted where it was asked for
+
+Arc **D** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+inserts a blank page, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.page.blank.insert`. The blank page is a page of
+  the document: it has an **object number** of its own, and it is in the
+  **tree of pages**.
+- **The blank page takes the number it was asked for**, counted from
+  one: the page that was first and is asked for third is the third page,
+  and the pages it passed are one place nearer the front. A number that
+  is not one of the pages is refused by name.
+- **The size of the blank page is the size of the page next to it** —
+  the page before it, or the first page of the document when the blank
+  page goes first. A size that is asked for is the size the caller
+  wanted.
+- **A size that is not a size is refused.** A width or a height that is
+  not between one and fourteen thousand four hundred points is refused,
+  and a width without a height is refused too.
+- **The tree of pages is written flat afterwards**, as a move writes it.
+  The rule of the tree is now written **once** (`src/pageorder.rs`) and
+  the move, the reverse, the duplicate and the insert all read it.
+
+### What the port found
+
+- **The upstream falls back on the size of a Letter page** when the
+  document has no page to take the size from. Here that is a
+  **refusal**: a blank page with no size of its own is not a page, and
+  the size of a Letter page is a guess that would be written into the
+  file.
+- **The upstream's place is counted from zero**, where zero is *before*
+  the first page. Here the place is the **number the page takes**,
+  counted from one — the same number the move and the duplicate use.
+- **The upstream writes the page with an empty `/Resources`**, and so
+  does this one: a page with nothing on it needs nothing to draw with.
+
+### What it cost
+
+- **One command** in a new module (`src/pageinsert.rs`), and **seven
+  tests** in a new test file (`tests/pageinsert.rs`). The tree of pages
+  is now one rule with one door, in `src/pageorder.rs`. The pdf battery
+  now carries **124** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The blank page has no content of its own.** It is a page with a box
+  and nothing on it, and it is not a stream of empty operations.
+- **The tree is flattened by the insert.** A document whose pages are
+  in a tree of pages is written flat afterwards, as a move writes it.
+- **The size of the blank page is the size of its neighbour**, and a
+  document whose pages have no box has no size to give.
 
 ---
 

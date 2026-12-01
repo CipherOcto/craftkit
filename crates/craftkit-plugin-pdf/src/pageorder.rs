@@ -67,18 +67,68 @@ pub(crate) fn pages_in_hold_order(document: &Document) -> Vec<u64> {
     document.walk().filter(|node| is_a_page(node)).map(|node| node.id).collect()
 }
 
+/// The **tree of pages** of a document.
+///
+/// The tree is one rule: the **root** the catalog names, the **pages**
+/// in the order its `/Kids` lists give, and the **nodes below the
+/// root** — the trees that were in it.
+pub(crate) struct Tree {
+    /// The root of the tree of pages.
+    pub root: u64,
+    /// The pages of the tree, in order.
+    pub pages: Vec<u64>,
+    /// The nodes of the tree that are not pages.
+    pub trees: Vec<u64>,
+    /// Whether the walk of the tree was **cut**: a tree deeper than
+    /// the reader reads has pages in it that are not in the answer.
+    pub truncated: bool,
+}
+
+/// The **tree of pages** of a document.
+///
+/// A document with no catalog, or a catalog that names no tree of
+/// pages, has no tree — and its pages are in the order the document
+/// holds them.
+pub(crate) fn the_tree(document: &Document) -> Option<Tree> {
+    let root = tree_root(document)?;
+    let mut walk = Walk::new(document, root);
+    let pages = walk.pages();
+    Some(Tree { root, pages, trees: walk.trees.clone(), truncated: walk.truncated })
+}
+
 /// The **pages** of a document, in the order they are in.
 ///
 /// The order is the order of the tree of pages, and the answer says
 /// whether the walk of the tree was **cut**: a tree deeper than the
 /// reader reads has pages in it that are not in the answer.
 pub(crate) fn pages_in_order(document: &Document) -> (Vec<u64>, bool) {
-    let Some(root) = tree_root(document) else {
-        return (pages_in_hold_order(document), false);
-    };
-    let mut walk = Walk::new(document, root);
-    let pages = walk.pages();
-    (pages, walk.truncated)
+    match the_tree(document) {
+        Some(tree) => (tree.pages, tree.truncated),
+        None => (pages_in_hold_order(document), false),
+    }
+}
+
+/// The **value** a page has for a key: the page's own, or the one it
+/// **inherits** from the nearest ancestor that has it.
+///
+/// The root is an ancestor like any other, and the value it holds is
+/// the value the page has.
+pub(crate) fn the_value_of_the_page(document: &Document, page: u64, key: &str) -> Option<Json> {
+    let own = document.node(page).and_then(|node| {
+        crate::entries_of(&node.data).into_iter().find(|(name, _)| name == key).map(|(_, value)| value)
+    });
+    if own.is_some() {
+        return own;
+    }
+    for ancestor in ancestors(document, page) {
+        let Some(node) = document.node(ancestor) else { break };
+        let found =
+            crate::entries_of(&node.data).into_iter().find(|(name, _)| name == key).map(|(_, value)| value);
+        if found.is_some() {
+            return found;
+        }
+    }
+    None
 }
 
 /// The **number** a page has in the document: the place it is in,
@@ -338,6 +388,22 @@ fn write_flat(session: &mut Session, root: u64, trees: &[u64], order: &[u64]) ->
         }
     }
     Ok(())
+}
+
+/// The **tree of pages**, written flat: the pages under one root, in
+/// the order given.
+///
+/// The dictionaries and the **edges** are written together: the file is
+/// written from the dictionaries, and the document says what the
+/// dictionary says.
+pub(crate) fn write_the_pages_flat(
+    session: &mut Session,
+    root: u64,
+    trees: &[u64],
+    order: &[u64],
+) -> Result<(), EngineError> {
+    write_flat(session, root, trees, order)?;
+    write_flat_relations(session, root, trees, order)
 }
 
 /// The **relations** of the tree of pages, written flat.
