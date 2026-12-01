@@ -4647,6 +4647,7 @@ so.
 | **a text entity carries paragraphs, not one line** | **built.** The text carries paragraphs, the lines of a paragraph are worked out at the newlines, and the lines step down by the text's own height (§1328) | §1328 |
 | **a leader carries more than one head, and joins them with its own geometry** | **built.** Every head is joined to the same landing, the landing is derived and not stored, and a head that says nothing is refused (§1329) | §1329 |
 | **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
+| **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56217,7 +56218,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 72 |
+| cad | 74 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75746,3 +75747,63 @@ the same way.
   dimension still needs its witness line and its arrowhead.
 - **A style is not the drawing's current style.** Nothing is current
   here: a dimension names the style it is written with.
+
+---
+
+## 1331. A corner is rounded or broken by a command, and never by editing geometry
+
+Arc **O** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+rounds and breaks corners, and this tree's cad battery could not.
+
+### What was built
+
+- **Two commands**: `cad.entity.fillet` rounds a corner with an arc,
+  and `cad.entity.chamfer` breaks it with a straight cut. Neither of
+  them edits the geometry of a polyline by hand: the command works the
+  corner out.
+- **A corner is a vertex of a polyline.** The end of a polyline is not
+  a corner, a line has no corner at all, and a closed polyline has
+  none that this tree fills.
+- **The tangent points are worked out, not approximated.** The centre
+  of a fillet is where the two edges, moved out by the radius, meet;
+  the arc is tangent to both edges and its ends are the tangent
+  points.
+- **A fillet is three entities.** The polyline is cut in two and the
+  arc joins them: the two parts and the arc are three things, and the
+  old polyline is gone.
+- **A chamfer is a straight cut**: two points, each the given
+  distance from the corner, and the polyline keeps its own shape with
+  the corner gone.
+- **A fillet that is longer than the edge it is on is refused** — the
+  tangent point would fall outside the edge — and so is a radius or a
+  distance of nothing.
+
+### What the port found
+
+- **The upstream's fillet rounds a corner of anything** — of two
+  lines, of a polyline, of a solid's edge — and it has a trim and a
+  extend option for the edges it touches. Here a corner is a **vertex
+  of a polyline**, and the edges are the ones the polyline has.
+- **The upstream's chamfer cuts a corner at a distance, or at two
+  distances**, and it may keep the edges or trim them. Here a chamfer
+  is a straight cut at **one** distance on each side.
+- **The upstream's arc runs the way it is told to.** Here the arc
+  always runs counter-clockwise, so a corner that turns to the right
+  is written the other way round.
+
+### What it cost
+
+- **Two commands** in a new module (`src/filletchamfer.rs`), and **six
+  tests** in a new test file (`tests/filletchamfer.rs`). The cad
+  battery now carries **74** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A corner of a closed polyline is not filled here**, and a corner of
+  two separate lines is not filled either: the polyline is what
+  carries the edges.
+- **The upstream's trim and extend options are not here.** The edges
+  are cut at the tangent points and nowhere else.
+- **A fillet does not keep the polyline's identity.** It becomes three
+  entities, and the polyline that was there is gone.

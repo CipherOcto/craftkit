@@ -88,6 +88,7 @@ mod dimensionstyles;
 mod dxfexport;
 mod dxfimport;
 mod editable;
+mod filletchamfer;
 mod geometry;
 mod groups;
 mod hatch;
@@ -123,6 +124,7 @@ pub use dimensions::{CadDimensionAdd, CadDimensionText, DimensionKind};
 pub use dimensionstyles::CadDimensionStyleAdd;
 pub use dxfexport::CadExportDxf;
 pub use dxfimport::CadImportDxf;
+pub use filletchamfer::{CadEntityChamfer, CadEntityFillet};
 pub use hatch::{CadEntityHatchAdd, CadPatternAdd};
 pub use layersettings::{
     CadLayerColor, CadLayerFill, CadLayerFreeze, CadLayerLinetype, CadLayerLineweight, CadLayerList,
@@ -1375,6 +1377,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityTrim,
     CadEntityExtend,
     CadEntityOffset,
+    CadEntityFillet,
+    CadEntityChamfer,
     CadEntityMultileaderAdd,
     CadExportPdf,
     CadPatternAdd,

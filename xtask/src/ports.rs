@@ -2644,6 +2644,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/dimensionstyles.rs",
         section: "§1330",
     },
+    Port {
+        rule: "a corner is rounded or broken by a command, and never by editing geometry",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/filletchamfer.rs",
+        command: "cad.entity.fillet",
+        test: "crates/craftkit-plugin-cad/tests/filletchamfer.rs",
+        section: "§1331",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
