@@ -276,7 +276,7 @@ pub use marks::PdfPageMarksRemove;
 pub use markup::PdfMarkupAdd;
 pub use metadata::PdfMetadataWrite;
 pub use number::PdfObjectNumber;
-pub use optional::PdfLayersRead;
+pub use optional::{PdfLayersRead, PdfLayersSet};
 pub use outline::{PdfOutlineAdd, PdfOutlineRead};
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -2359,6 +2359,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageText,
     PdfAttachmentsRead,
     PdfLayersRead,
+    PdfLayersSet,
     PdfFieldAppearanceWrite,
     PdfMarkedRead,
     PdfPageTransition,

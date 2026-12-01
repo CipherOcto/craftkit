@@ -165,6 +165,61 @@ fn numbers_of(value: Option<&Json>) -> Vec<u64> {
     list.iter().filter_map(crate::number_of).collect()
 }
 
+/// The **layer** of a document with the given **name**.
+fn the_layer_of(document: &Document, name: &str) -> Option<u64> {
+    let catalog = crate::preflight::the_catalog(document)?;
+    let catalog_entries = crate::entries_of(&catalog.data);
+    let properties = entry(&catalog_entries, "OCProperties")?;
+    let properties_entries = entries_of_value(document, properties)?;
+    let groups = entry(&properties_entries, "OCGs").and_then(|groups| groups.as_array())?;
+    for group in groups {
+        let Some(node) = crate::preflight::node_of(document, group) else { continue };
+        let entries = crate::entries_of(&node.data);
+        let layer_name = entry(&entries, "Name").and_then(text_of).unwrap_or_default();
+        if layer_name == name {
+            return Some(node.id);
+        }
+    }
+    None
+}
+
+/// The **entries** of a list of references, with one **number** taken
+/// out and another one put in.
+fn with_the_layer(entries: &[(String, Json)], key: &str, number: u64, listed: bool) -> Vec<(String, Json)> {
+    let mut out: Vec<(String, Json)> = Vec::new();
+    let mut found = false;
+    for (name, value) in entries {
+        if name != key {
+            out.push((name.clone(), value.clone()));
+            continue;
+        }
+        found = true;
+        let mut numbers: Vec<u64> = value
+            .as_array()
+            .map(|list| list.iter().filter_map(crate::number_of).collect())
+            .unwrap_or_default();
+        numbers.retain(|held| *held != number);
+        if listed {
+            numbers.push(number);
+        }
+        let list: Vec<Json> = numbers.into_iter().map(|number| json!({ "ref": [number, 0] })).collect();
+        out.push((name.clone(), Json::Array(list)));
+    }
+    if !found && listed {
+        // The list is not there, and the layer belongs in it: it is
+        // written.
+        out.push((key.to_string(), json!([{ "ref": [number, 0] }])));
+    }
+    out
+}
+
+/// The **payload** of a node, with its entries changed.
+fn with_entries(data: &Json, entries: &[(String, Json)]) -> Json {
+    let mut map = data.as_object().cloned().unwrap_or_default();
+    map.insert("entries".to_string(), crate::pairs_of(entries));
+    Json::Object(map)
+}
+
 commands! {
     /// **Read** the **layers** of a PDF file.
     ///
@@ -203,6 +258,174 @@ commands! {
                 "layers": listed,
                 "count": count,
             })))
+
+        }
+    }
+
+    /// **Switch** a layer on or off.
+    ///
+    /// The state of a layer is the **default configuration** of the
+    /// document: the `/ON` list and the `/OFF` list of the
+    /// configuration the catalog names. The layer goes into one of them,
+    /// and out of the other.
+    ///
+    /// A layer that says **how it is to be shown** — its `/Usage` — is
+    /// shown that way, and it is refused: the document does not show it
+    /// otherwise.
+    ///
+    /// What the battery reads is what the document shows: the layer is
+    /// read as shown or hidden after the change.
+    pdf.layers.set {
+        area: "pdf",
+        layer: "pdf",
+        icon: "check",
+        mutates,
+        undoable,
+        params: {
+            /// The name of the layer.
+            name: craftkit_sdk::Text,
+            /// Whether the layer is shown.
+            visible: craftkit_sdk::Bool,
+        },
+        run: {
+            let id = "pdf.layers.set".to_string();
+            let name = self.name.0.trim().to_string();
+            let shown = self.visible.0;
+            let Some(layer) = the_layer_of(session.document(), &name) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the file has no layer called `{name}`"),
+                });
+            };
+            let Some(layer_node) = session.document().node(layer) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the file has no layer called `{name}`"),
+                });
+            };
+            let layer_entries = crate::entries_of(&layer_node.data);
+            if usage_of(session.document(), &layer_entries).is_some() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the layer `{name}` says how it is to be shown, and it is shown that way"),
+                });
+            }
+            let Some(number) = layer_node
+                .data
+                .get("object")
+                .and_then(crate::whole_number_of)
+                .and_then(|number| u64::try_from(number).ok())
+            else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the layer `{name}` has no object number"),
+                });
+            };
+            // The **catalog**, and the **optional content** it names.
+            let Some(catalog) = crate::preflight::the_catalog(session.document()) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the file has no catalog".to_string(),
+                });
+            };
+            let catalog_id = catalog.id;
+            let catalog_data = catalog.data.clone();
+            let catalog_entries = crate::entries_of(&catalog_data);
+            let Some(properties) = entry(&catalog_entries, "OCProperties").cloned() else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the file has no optional content".to_string(),
+                });
+            };
+            let properties_node = crate::preflight::node_of(session.document(), &properties).map(|node| node.id);
+            let properties_entries = entries_of_value(session.document(), &properties).unwrap_or_default();
+            // The **configuration**: the `/ON` list and the `/OFF` list.
+            let configuration = entry(&properties_entries, "D").cloned();
+            let configuration_node = configuration
+                .as_ref()
+                .and_then(|value| crate::preflight::node_of(session.document(), value))
+                .map(|node| node.id);
+            let mut configuration_entries = match &configuration {
+                Some(value) => entries_of_value(session.document(), value).unwrap_or_default(),
+                None => Vec::new(),
+            };
+            configuration_entries = with_the_layer(&configuration_entries, "ON", number, shown);
+            configuration_entries = with_the_layer(&configuration_entries, "OFF", number, !shown);
+            // The **properties**: the configuration goes into them.
+            let mut new_properties = properties_entries.clone();
+            match &configuration_node {
+                Some(node) => {
+                    // The configuration is an object of its own: its
+                    // entries are written into it.
+                    let Some(data) = session.document().node(*node).map(|node| node.data.clone()) else {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: "the configuration of the layers is not in the file".to_string(),
+                        });
+                    };
+                    if let Some(node) = session.document_mut()?.node_mut(*node) {
+                        node.data = with_entries(&data, &configuration_entries);
+                    }
+                }
+                None => {
+                    // The configuration is written where it is used.
+                    let inline = json!({ "entries": crate::pairs_of(&configuration_entries) });
+                    match configuration {
+                        Some(_) => {
+                            let mut out: Vec<(String, Json)> = Vec::new();
+                            for (key, value) in &new_properties {
+                                if key == "D" {
+                                    out.push((key.clone(), inline.clone()));
+                                } else {
+                                    out.push((key.clone(), value.clone()));
+                                }
+                            }
+                            new_properties = out;
+                        }
+                        None => {
+                            new_properties.push(("D".to_string(), inline));
+                        }
+                    }
+                }
+            }
+            // And the **properties** go into the catalog, or into the
+            // object of their own that the catalog names.
+            match properties_node {
+                Some(node) => {
+                    let Some(data) = session.document().node(node).map(|node| node.data.clone()) else {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: "the optional content is not in the file".to_string(),
+                        });
+                    };
+                    if let Some(node) = session.document_mut()?.node_mut(node) {
+                        node.data = with_entries(&data, &new_properties);
+                    }
+                }
+                None => {
+                    let inline = json!({ "entries": crate::pairs_of(&new_properties) });
+                    let mut out: Vec<(String, Json)> = Vec::new();
+                    for (key, value) in &catalog_entries {
+                        if key == "OCProperties" {
+                            out.push((key.clone(), inline.clone()));
+                        } else {
+                            out.push((key.clone(), value.clone()));
+                        }
+                    }
+                    if let Some(node) = session.document_mut()?.node_mut(catalog_id) {
+                        node.data = with_entries(&catalog_data, &out);
+                    }
+                }
+            }
+            // The **answer** says what the battery reads now.
+            let all = layers_of(session.document());
+            let now = all.iter().find(|layer| layer.name == name).map(|layer| layer.visible);
+            Ok(Outcome::changed(format!("the layer `{name}` is {}", if shown { "shown" } else { "hidden" }))
+                .with_data(json!({
+                    "name": name,
+                    "visible": now,
+                    "layers": all.len(),
+                })))
 
         }
     }

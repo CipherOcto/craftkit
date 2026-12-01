@@ -2573,6 +2573,15 @@ pub const PORTS: &[Port] = &[
         section: "§1190",
     },
     Port {
+        rule: "an optional-content layer can be switched on and off, and what the battery reads is what the document shows",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/optional.rs",
+        command: "pdf.layers.set",
+        test: "crates/craftkit-plugin-pdf/tests/layers.rs",
+        section: "§1191",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

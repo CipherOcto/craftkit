@@ -4639,6 +4639,7 @@ so.
 | **a blank page can be inserted, and it is inserted where it was asked for** | **built.** The blank page takes the number it was asked for, its size is the size of the page next to it, a size that is not a size is refused, and the tree of pages is written flat afterwards (§1188) | §1188 |
 | **pages of another document can be inserted, and they are inserted as pages of this one** | **built.** The pages of the other file are copied into this document with object numbers of their own and their own bytes, they land at the number they are given, and the tree of pages is written flat afterwards (§1189) | §1189 |
 | **a link annotation is a thing the battery can add, read, change and remove** | **built.** A link has an area and goes to one place — a page of the document or a web address — it is read by a query, it can be changed, and a link that is taken away leaves the page and frees its number (§1190) | §1190 |
+| **an optional-content layer can be switched on and off, and what the battery reads is what the document shows** | **built.** The state of a layer is the default configuration of the document, the layer goes into the `/ON` list or the `/OFF` list, and the battery reads the layer as shown or hidden after the change (§1191) | §1191 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56221,7 +56222,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 129 |
+| pdf | 130 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75301,6 +75302,61 @@ add, read, change or remove one.
 - **A link is named by its node**, not by an index in the page's list:
   the index changes when another link is taken away, and the node does
   not.
+
+---
+
+## 1191. An optional-content layer can be switched on and off, and what the battery reads is what the document shows
+
+Arc **G** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+switches the layers of a file on and off, and this tree's pdf battery could
+only read them.
+
+### What was built
+
+- **One command**: `pdf.layers.set`. The state of a layer is the
+  **default configuration** of the document: the `/ON` list and the
+  `/OFF` list of the configuration the catalog names. The layer goes
+  into one of them, and out of the other.
+- **What the battery reads is what the document shows.** The layer is
+  read as shown or hidden after the change, by the same rule that reads
+  it before.
+- **The other layers are left as they were.**
+- **A layer that says how it is to be shown** — its `/Usage` — is
+  refused by name: the document shows it that way, and it does not show
+  it otherwise.
+- **A layer that is not there is refused** by name.
+
+### What the port found
+
+- **The plan's module was wrong.** The rule of the optional content was
+  already written, in `src/optional.rs`, and the read command is there.
+  The rule is written once, so the command that writes a layer's state
+  lands there too, and the plan is amended forward.
+- **The upstream writes the state into the layer's own `/Usage`** when
+  it can, and into the configuration otherwise. Here the state is
+  always the configuration's, and a layer that decides for itself is
+  refused rather than written over: the document says how it is shown,
+  and the battery does not say otherwise.
+- **The upstream's viewer keeps the state of the session** — the layers
+  the reader has turned off are not written into the file until the
+  file is saved. Here the state is the file's, and it is written when
+  it is changed.
+
+### What it cost
+
+- **One command** in the module that owns the rule (`src/optional.rs`),
+  and **five tests** in a new test file (`tests/layers.rs`). The pdf
+  battery now carries **130** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The state of the session is not kept.** A layer that is switched off
+  is off in the document, and the file says so.
+- **A layer that says how it is shown cannot be switched.** The
+  document decides, and the battery says so by name.
+- **The configuration is not made when the file has none.** A file with
+  layers has a configuration; a file without one has no layers either.
 
 ---
 
