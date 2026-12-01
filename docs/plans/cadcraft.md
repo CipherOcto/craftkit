@@ -66,8 +66,8 @@ absent today and land as new commands.
 
 **The first wave is done**: A (§1217), B (§1218), C (§1219), D (§1220),
 E (§1221), F (§1222), G (§1223), H (§1224), I (§1225) and J (§1226). Of the
-second wave, arcs K (§1327), L (§1328) and M (§1329) have landed; the rest —
-arcs N and O — are still to come.
+second wave, arcs K (§1327), L (§1328), M (§1329) and N (§1330) have landed;
+the last one — arc O — is still to come.
 
 **Arc B landed in a different module than this table said.** The table named
 `src/groups.rs`, and a block is not a group: a group is a *set* of entities

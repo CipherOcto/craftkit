@@ -160,7 +160,7 @@ impl DimensionKind {
             "kind": kind.name(),
             "measures": measured.map(|entity| Json::String(entity.name.clone())).unwrap_or(Json::Null),
             "value": value.map(|value| json!(value)).unwrap_or(Json::Null),
-            "text": Json::String(text_of(node, value, kind)),
+            "text": Json::String(text_of(document, node, value, kind)),
         }))
     }
 }
@@ -180,15 +180,23 @@ fn length_of(entity: &Node) -> Option<f64> {
 
 /// The **text** of a dimension: its own if it has one, and the
 /// measurement if it has not.
-pub fn text_of(dimension: &Node, value: Option<f64>, kind: Kind) -> String {
+///
+/// The **style** of the dimension says how the number is written: how
+/// many decimals it has, and what stands after it. The facts of the
+/// style are worked out from the style and are not stored in the
+/// dimension.
+pub fn text_of(document: &Document, dimension: &Node, value: Option<f64>, kind: Kind) -> String {
     if let Some(text) = dimension.data.get("text").and_then(|text| text.as_str()) {
         return text.to_string();
     }
+    let style = crate::dimensionstyles::style_of(document, dimension);
+    let decimals = style.and_then(crate::dimensionstyles::decimals_of).unwrap_or(DECIMALS);
+    let suffix = style.and_then(crate::dimensionstyles::suffix_of).unwrap_or_default();
     match value {
         Some(value) => {
-            let number = format!("{value:.precision$}", precision = DECIMALS);
+            let number = format!("{value:.precision$}", precision = decimals);
             // An **angle** is in degrees, and it says so.
-            if kind == Kind::Angular { format!("{number}\u{b0}") } else { number }
+            if kind == Kind::Angular { format!("{number}\u{b0}") } else { format!("{number}{suffix}") }
         }
         None => String::new(),
     }
@@ -229,6 +237,9 @@ commands! {
             vertex: Option<Json>,
             /// Where it is written.
             at: Json,
+            /// The **style** it is written with: the name of a style in
+            /// the drawing's library.
+            style: Option<Text>,
         },
         run: {
             let id = "cad.dimension.add".to_string();
@@ -317,6 +328,39 @@ commands! {
                     entity_id,
                     MEASURES,
                     json!({ "measures": entity_name }),
+                ));
+            }
+            // The **style**: it is an entry in the drawing's library, and
+            // a name that is not in it is refused by name. The
+            // dimension holds the name and the edge, and the facts of
+            // the style are worked out from the entry.
+            let style_name = self.style.as_ref().map(|style| style.0.trim().to_string());
+            if let Some(style_name) = style_name.as_ref().filter(|name| !name.is_empty()) {
+                let drawing = session
+                    .document()
+                    .roots()
+                    .iter()
+                    .find_map(|root| crate::parent_in(root, self.block.0))
+                    .ok_or_else(|| EngineError::Failed {
+                        id: id.clone(),
+                        message: format!("the block `{}` is in no drawing", self.block.0),
+                    })?;
+                let Some(style) =
+                    crate::dimensionstyles::style_named(session.document(), drawing, style_name)
+                else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!("the library has no style called `{style_name}`"),
+                    });
+                };
+                if let Some(node) = session.document_mut()?.node_mut(dimension) {
+                    node.data["style"] = json!(style_name);
+                }
+                session.document_mut()?.add_relation(Relation::with_payload(
+                    dimension,
+                    style.id,
+                    crate::dimensionstyles::STYLE,
+                    json!({ "style": style_name }),
                 ));
             }
             Ok(Outcome::changed(format!("added the dimension `{name}`")).with_data(json!({

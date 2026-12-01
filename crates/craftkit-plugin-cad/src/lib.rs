@@ -84,6 +84,7 @@ mod constraints;
 mod copies;
 mod curves;
 mod dimensions;
+mod dimensionstyles;
 mod dxfexport;
 mod dxfimport;
 mod editable;
@@ -119,6 +120,7 @@ use craftkit_sdk::{
 };
 pub use curves::{CadEntityEllipseAdd, CadEntityPolylineAdd, CadEntityRectAdd};
 pub use dimensions::{CadDimensionAdd, CadDimensionText, DimensionKind};
+pub use dimensionstyles::CadDimensionStyleAdd;
 pub use dxfexport::CadExportDxf;
 pub use dxfimport::CadImportDxf;
 pub use hatch::{CadEntityHatchAdd, CadPatternAdd};
@@ -1397,6 +1399,7 @@ craftkit_sdk::plugin_anchor!(
     CadMeasureArea,
     CadMeasureRadius,
     CadMeasureAngle,
+    CadDimensionStyleAdd,
     CadDimensionAdd,
     CadDimensionText,
     ExtentsEvaluator,

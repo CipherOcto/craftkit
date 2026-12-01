@@ -2635,6 +2635,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/multileader.rs",
         section: "§1329",
     },
+    Port {
+        rule: "a dimension takes a named set of facts, and that set is the style",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/dimensionstyles.rs",
+        command: "cad.dimension.style.add",
+        test: "crates/craftkit-plugin-cad/tests/dimensionstyles.rs",
+        section: "§1330",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

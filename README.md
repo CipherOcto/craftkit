@@ -4646,6 +4646,7 @@ so.
 | **a fill is a drawn entity, and its pattern is an entry in a pattern library** | **built.** The pattern is an entry of the drawing's own library, the hatch names it and holds a relation to it, and the lines of the pattern are worked out and stop at the boundary (§1327) | §1327 |
 | **a text entity carries paragraphs, not one line** | **built.** The text carries paragraphs, the lines of a paragraph are worked out at the newlines, and the lines step down by the text's own height (§1328) | §1328 |
 | **a leader carries more than one head, and joins them with its own geometry** | **built.** Every head is joined to the same landing, the landing is derived and not stored, and a head that says nothing is refused (§1329) | §1329 |
+| **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56216,7 +56217,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 71 |
+| cad | 72 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75683,3 +75684,59 @@ has a multileader, and this tree's cad battery had none.
   tree, and the caller does not say where the landing is.
 - **A leader of its own is not here.** A leader is one head, and the
   command refuses it.
+
+---
+
+## 1330. A dimension takes a named set of facts, and that set is the style
+
+Arc **N** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+has dimension styles, and this tree's cad battery wrote every dimension
+the same way.
+
+### What was built
+
+- **One command**: `cad.dimension.style.add` puts a **style** in the
+  drawing's library, and the dimension command takes the **name** of
+  one.
+- **A style is a named set of facts**: how many **decimals** the
+  number has, and what stands **after** it. A style with more than six
+  decimals is refused.
+- **A style that is not in the library is refused by name**, and the
+  tree refuses a name it does not know.
+- **The facts of a style are derived, never stored.** The dimension
+  holds the **name** of its style and a **relation** to the entry; the
+  decimals and the suffix live in the style, and the text is worked out
+  from them every time.
+- **A dimension with no style has the tree's own facts**: three
+  decimals, and nothing after the number.
+
+### What the port found
+
+- **The upstream's dimension style has twenty-odd facts**: an arrow
+  size, a text height, a colour, a suffix, a prefix, a rounding, a
+  scale, a zero suppression, a tick mark and more. Here a style is the
+  **two facts the tree's text has** — the decimals and the suffix — and
+  the rest of the upstream's style is not here.
+- **The upstream's style may be the drawing's current style**, the one
+  every new dimension takes. Here a style is named every time, and a
+  dimension with no style has the tree's own facts.
+
+### What it cost
+
+- **One command** in a new module (`src/dimensionstyles.rs`), and
+  **five tests** in a new test file (`tests/dimensionstyles.rs`). The
+  cad battery now carries **72** commands.
+- **The dimension command grew a parameter**: the style it is written
+  with, and it is optional — a dimension with no style is still a
+  dimension.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A style has two facts.** There is no arrow size, no text height,
+  no colour and no zero suppression.
+- **The dimension is still not drawn.** The style says how the text is
+  written, and the text is a fact of the dimension; the drawing of a
+  dimension still needs its witness line and its arrowhead.
+- **A style is not the drawing's current style.** Nothing is current
+  here: a dimension names the style it is written with.
