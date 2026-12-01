@@ -133,6 +133,18 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc E has landed (§1189).** The pages of another file are **copied
+into** this document: every object they need is copied, with an object
+number of its own, and the bytes of the streams are copied with them —
+so that the imported pages are pages of *this* document and not
+references to a page of another one. The pages of the other file are
+named by their number, counted from one; the imported pages land at the
+number they are given, and the tree of pages is written flat afterwards.
+The upstream brings the bookmarks of the other file along and renames
+the fields it copies so that the two sets of them do not share a name;
+here the bookmarks are not brought, and the widgets that come with the
+pages are widgets of this document's pages and not of its form.
+
 **Arc D has landed (§1188).** The blank page takes the **number** it was
 asked for, counted from one — the same number the move and the
 duplicate use — and its **size** is the size of the page next to it,

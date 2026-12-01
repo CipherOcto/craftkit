@@ -4637,6 +4637,7 @@ so.
 | **a page can be moved, and the page order it lands in is the order that is written** | **built.** The order of the pages is the order of the tree of pages, a page lands at the number it takes afterwards, the tree is written flat afterwards, and a page keeps what it inherited from the node it was under (§1186) | §1186 |
 | **a page can be duplicated, and the copy is a page of the document, not a reference to one** | **built.** The copy has an object number and a dictionary of its own, it goes into the tree of pages beside the page it came from, its content is copied with its bytes, and the annotations of a page are left behind (§1187) | §1187 |
 | **a blank page can be inserted, and it is inserted where it was asked for** | **built.** The blank page takes the number it was asked for, its size is the size of the page next to it, a size that is not a size is refused, and the tree of pages is written flat afterwards (§1188) | §1188 |
+| **pages of another document can be inserted, and they are inserted as pages of this one** | **built.** The pages of the other file are copied into this document with object numbers of their own and their own bytes, they land at the number they are given, and the tree of pages is written flat afterwards (§1189) | §1189 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56219,7 +56220,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 124 |
+| pdf | 125 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56254,7 +56255,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 11 |
+| craftkit-plugin-pdf | 3 | 14 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56269,7 +56270,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 193 |
+| the tree | 135 | 196 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -75183,6 +75184,63 @@ inserts a blank page, and this tree's pdf battery could not.
   in a tree of pages is written flat afterwards, as a move writes it.
 - **The size of the blank page is the size of its neighbour**, and a
   document whose pages have no box has no size to give.
+
+---
+
+## 1189. Pages of another document can be inserted, and they are inserted as pages of this one
+
+Arc **E** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+inserts the pages of another file, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.pages.import`. The pages of the other file are
+  **copied into** this document: every object they need is copied, with
+  an **object number** of its own, and the bytes of the streams are
+  copied with them.
+- **The imported pages are pages of this document.** They are in the
+  **tree of pages**, they are counted among the pages of the document,
+  and the objects they name are objects of this document.
+- **The pages of the other file are named by their number**, counted
+  from one, and every page of it is imported when none is named. A page
+  the file does not have is refused by name.
+- **The imported pages land at the number they are given**, and the end
+  of the document is where they land when no number is given. The tree
+  of pages is written **flat** afterwards, as a move writes it.
+- **The copy is bounded.** A file that is deeper or bigger than the
+  bound is refused by name, and nothing is copied.
+
+### What the port found
+
+- **The upstream copies the widgets and the fields with the pages**, and
+  it renames the fields it copies so that the two sets of them do not
+  share a name. Here the widgets come with the page, but the form of
+  this document does not know them: a widget of another form is a
+  widget of this document's pages and not of its form.
+- **The upstream brings the bookmarks of the other file along**, under
+  one new bookmark. Here the bookmarks are not brought: they are
+  objects of the other file's outline, and the outline of this document
+  is its own.
+- **The upstream de-duplicates the resources** it copies, so that a font
+  that is in both files is one font. Here every object that is copied
+  is copied: the copy of the other file's object is an object of this
+  document.
+
+### What it cost
+
+- **One command** in a new module (`src/pageimport.rs`), and **six
+  tests** in a new test file (`tests/pageimport.rs`). The pdf battery
+  now carries **125** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The bookmarks of the other file are not brought.**
+- **The form of this document does not know the widgets that came**,
+  and the fields of the other file are not in this document's form.
+- **The imported bytes go into a directory the caller names**, because
+  the bytes of a document travel beside it and the tree does not keep
+  one directory for them.
 
 ---
 

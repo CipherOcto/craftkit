@@ -2555,6 +2555,15 @@ pub const PORTS: &[Port] = &[
         section: "§1188",
     },
     Port {
+        rule: "pages of another document can be inserted, and they are inserted as pages of this one",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pageimport.rs",
+        command: "pdf.pages.import",
+        test: "crates/craftkit-plugin-pdf/tests/pageimport.rs",
+        section: "§1189",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

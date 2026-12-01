@@ -187,6 +187,7 @@ mod optional;
 mod outline;
 mod pagecopy;
 mod pagefonts;
+mod pageimport;
 mod pageinsert;
 mod pageorder;
 mod pages;
@@ -285,6 +286,7 @@ pub use outline::{PdfOutlineAdd, PdfOutlineRead};
 pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
 pub use pagecopy::PdfPagesDuplicate;
+pub use pageimport::PdfPagesImport;
 pub use pageinsert::PdfPageBlankInsert;
 pub use pageorder::{PdfPagesMove, PdfPagesReverse};
 pub use pages::PdfPageRemove;
@@ -2330,6 +2332,7 @@ craftkit_sdk::plugin_anchor!(
     PdfConvert,
     PdfFindText,
     PdfPageBlankInsert,
+    PdfPagesImport,
     PdfPagesDuplicate,
     PdfPagesMove,
     PdfPagesReverse,
