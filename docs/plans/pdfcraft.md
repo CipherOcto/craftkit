@@ -118,6 +118,21 @@ own text is read by `pdf.page.text`, so the search has no second rule for
 what a page says. The words in the pictures, the links and the places are not
 searched, and the section says so.
 
+**Arc B has landed (§1186).** The page order is one rule and two commands:
+`pdf.pages.move` and `pdf.pages.reverse`, in `src/pageorder.rs`. The order
+of the pages is the order of the **tree of pages** — the catalog names the
+root of it, and every node names the pages below it in its `/Kids` — and
+not the order the document happens to hold its objects in. A move writes
+the tree **flat**: the pages are under one root in the new order, a page
+that was under a node keeps what it inherited from that node (the value
+is written on the page, because the node is no longer above it), and the
+**root keeps its own attributes** — which the upstream does not, because
+the upstream copies them down and takes them off the root. The upstream
+also moves several pages at once and lands them where the first of them
+starts; here one page moves and lands **at** the number it takes
+afterwards. A document with no tree of pages has no order to move a page
+in, and the command says so by name.
+
 **Arc B carries two commands because reversing the page order is a reordering
 of the page order.** The survey lists moving pages and reversing them as two
 rows, and they are two rows; they are one arc because they are one rule — the

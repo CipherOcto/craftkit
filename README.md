@@ -4634,6 +4634,7 @@ so.
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
 | **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and ten proposals named — and the survey was then attacked by seven reviewers over three rounds, and thirty-three corrections were applied (§1184) | §1184 |
 | **the document can be searched, and the search answers with the pages it matched on** | **built.** The search reads the text of every page and answers with the pages it matched on, each page named by its node and by the number it has in the document (§1185) | §1185 |
+| **a page can be moved, and the page order it lands in is the order that is written** | **built.** The order of the pages is the order of the tree of pages, a page lands at the number it takes afterwards, the tree is written flat afterwards, and a page keeps what it inherited from the node it was under (§1186) | §1186 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56216,7 +56217,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 120 |
+| pdf | 122 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56251,7 +56252,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 8 |
+| craftkit-plugin-pdf | 3 | 10 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56266,7 +56267,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 190 |
+| the tree | 135 | 192 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -74994,6 +74995,76 @@ searches a document, and this tree's pdf battery could not.
   the pages the document has.
 - **The search does not answer with the places.** It answers with the
   pages, and the page's own command answers with the pieces.
+
+---
+
+## 1186. A page can be moved, and the page order it lands in is the order that is written
+
+Arc **B** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+moves the pages of a document and reverses them, and this tree's pdf
+battery could not.
+
+### What was built
+
+- **Two commands**: `pdf.pages.move` and `pdf.pages.reverse`. They are one
+  arc because they are one rule — the page order is a thing the battery can
+  write.
+- **The order of the pages is the order of the tree.** A file holds its
+  pages in a **tree of pages**: the catalog names the root of it, and every
+  node names the pages below it in its `/Kids`. The order the pages are in
+  is the order of those lists.
+- **A page lands at the number it takes afterwards**, counted from one. A
+  number that is not one of the pages is refused: a page cannot land
+  outside the pages.
+- **The tree is written flat.** The pages are under one root, in the new
+  order, and a page that was under a node of the tree keeps what it
+  inherited from that node — the value is written on the page, because the
+  node that held it is no longer above it.
+- **The named pages are reversed among the places they hold**, and the
+  pages that were not named stay where they are. Reversing one page
+  changes nothing, and is refused.
+- **A document with no tree of pages has no order to move a page in**, and
+  the command says so by name.
+
+### What the port found
+
+- **The upstream flattens the tree as well**, and copies the attributes a
+  page inherited onto the page before the tree goes — and takes them off
+  the root, because a root that still holds them is misleading. Here the
+  **root keeps** its own attributes: a page under it still inherits them,
+  and the value is not written twice. The tree's own removal of a page
+  already keeps them where they are, and this arc agrees with it.
+- **The upstream moves several pages at once** and keeps their order among
+  themselves, and the place they land at is the place the first of them
+  starts at. Here one page moves, and it lands **at** the number it takes
+  afterwards; the rule of the tree is that a command does one thing.
+- **The upstream's tree walk is lazy** and holds one cursor per open
+  `/Kids` list. Here the walk is a depth-first walk with a bound on the
+  depth and on the number of pages, and a tree deeper than the bound is
+  **refused by name** rather than half read.
+- **The nodes that were in the tree are emptied** here: a node that is not
+  in the tree names no pages. The upstream leaves them in the file with
+  their kids, and the file they are written into says the same thing
+  twice.
+
+### What it cost
+
+- **Two commands** in a new module (`src/pageorder.rs`), and **nine tests**
+  in a new test file (`tests/pageorder.rs`). The pdf battery now carries
+  **122** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The order of the pages is not stored.** It is the order of the tree,
+  and the number of a page is derived from it; nothing keeps a second
+  copy.
+- **A move does not keep the tree's shape.** The tree is one list
+  afterwards, and the node that held the pages is emptied.
+- **Moving several pages at once is not a command.** The upstream has it;
+  here the caller moves one page, and the pages it passes move with it.
+- **The order of the pages of a document with no tree of pages is the
+  order the document holds them**, and it is not written anywhere.
 
 ---
 

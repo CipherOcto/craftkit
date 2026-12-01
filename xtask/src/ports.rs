@@ -2528,6 +2528,15 @@ pub const PORTS: &[Port] = &[
         section: "§1185",
     },
     Port {
+        rule: "a page can be moved, and the page order it lands in is the order that is written",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pageorder.rs",
+        command: "pdf.pages.move",
+        test: "crates/craftkit-plugin-pdf/tests/pageorder.rs",
+        section: "§1186",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
