@@ -133,6 +133,16 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc I has landed (§1193).** The check is a **report**: it says what
+the document has and what it lacks, and it does not change the document.
+The rules are the tree's own three — the document is **tagged**, every
+**figure** has alternate text, every **page** has text — and every rule
+is reported, the rules that pass as well. The upstream checks
+thirty-odd rules in four categories, and each of its findings carries a
+wording with holes in it so that an interface may say it in its own
+language; here a finding is one sentence of the tree's own, and the
+rules of the upstream that are not here are not checked.
+
 **Arc H has landed (§1192).** The status of a comment is the state of
 its **latest** status reply — derived, and not written on the comment —
 and the comment read answers with the status and the number of replies.

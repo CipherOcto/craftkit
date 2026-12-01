@@ -4641,6 +4641,7 @@ so.
 | **a link annotation is a thing the battery can add, read, change and remove** | **built.** A link has an area and goes to one place — a page of the document or a web address — it is read by a query, it can be changed, and a link that is taken away leaves the page and frees its number (§1190) | §1190 |
 | **an optional-content layer can be switched on and off, and what the battery reads is what the document shows** | **built.** The state of a layer is the default configuration of the document, the layer goes into the `/ON` list or the `/OFF` list, and the battery reads the layer as shown or hidden after the change (§1191) | §1191 |
 | **a comment can be given a status, locked, and answered** | **built.** The status of a comment is the state of its latest status reply, a locked comment refuses every change, and an answer is a hidden reply that names the comment it answers (§1192) | §1192 |
+| **a document can be checked for accessibility, and the check is a report** | **built.** The check reports every rule — the document is tagged, every figure has alternate text, every page has text — and every finding names the page and the object it is about (§1193) | §1193 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56223,7 +56224,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 133 |
+| pdf | 134 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75414,6 +75415,60 @@ battery could do none of the three.
   tree keeps the clock of the machine, and this tree is given the day.
 - **A reply is a comment of its own**, and the comment list says so: it
   is a note, and it names the comment it answers.
+
+---
+
+## 1193. A document can be checked for accessibility, and the check is a report
+
+Arc **I** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+checks a document for accessibility, and this tree's pdf battery could
+not.
+
+### What was built
+
+- **One command**: `pdf.a11y.check`. The check is a **report**: it says
+  what the document has and what it lacks, and it does not change the
+  document.
+- **Every rule is reported**, and the rules that pass are reported too.
+  Every finding names the page and the object it is about.
+- **The rules are the tree's own three**:
+  - the document is **tagged** — it has a structure tree;
+  - every **figure** has alternate text;
+  - every **page** has text.
+- **The page that is checked may be named**, and every page of the
+  document is checked when it is not.
+
+### What the port found
+
+- **The upstream checks thirty-odd rules**, in four categories, and each
+  finding carries a **wording** with holes in it, so that an interface
+  may say it in its own language. Here the check is the tree's own three
+  rules, and a finding says what is wrong in one sentence.
+- **The upstream marks a rule as needing a person** when the document
+  cannot be read in full — a page whose text the reader could not get
+  at. Here a page that cannot be read is left out of the check.
+- **The upstream reads the content of the pages to find what is on
+  them**. Here the rules are read from the tree the battery already
+  reads: the structure tree, the figures of it, and the text of the
+  pages.
+
+### What it cost
+
+- **One command** in a new module (`src/a11y.rs`), and **five tests** in
+  a new test file (`tests/a11y.rs`). The pdf battery now carries **134**
+  commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **Three rules are checked, not thirty.** The rules of the upstream
+  that are not here — the fonts without their Unicode maps, the
+  headings, the tables, the tagged content of a page — are not checked,
+  and the section says so.
+- **A finding is not worded.** It is one sentence of the tree's own, and
+  an interface cannot ask for it in another language.
+- **A page that cannot be read is left out.** The check does not say
+  that it could not read the page.
 
 ---
 

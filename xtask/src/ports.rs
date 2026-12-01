@@ -2591,6 +2591,15 @@ pub const PORTS: &[Port] = &[
         section: "§1192",
     },
     Port {
+        rule: "a document can be checked for accessibility, and the check is a report",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/a11y.rs",
+        command: "pdf.a11y.check",
+        test: "crates/craftkit-plugin-pdf/tests/a11y.rs",
+        section: "§1193",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

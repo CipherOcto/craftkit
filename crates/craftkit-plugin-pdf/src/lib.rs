@@ -125,6 +125,7 @@
 )]
 #![forbid(unsafe_code)]
 
+mod a11y;
 mod aes;
 mod annot;
 mod annotappearance;
@@ -228,6 +229,7 @@ use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
+pub use a11y::PdfA11yCheck;
 pub use annot::PdfAnnotFlags;
 pub use annotappearance::PdfAnnotAppearanceWrite;
 pub use appearance::{PdfFieldAppearance, PdfFieldAppearanceWrite};
@@ -2327,6 +2329,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageWatermark,
     PdfPageBackground,
     PdfPageMarksRemove,
+    PdfA11yCheck,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,
