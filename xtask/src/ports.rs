@@ -2564,6 +2564,15 @@ pub const PORTS: &[Port] = &[
         section: "§1221",
     },
     Port {
+        rule: "a curve is trimmed or extended by a command, never by editing its geometry",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/modify.rs",
+        command: "cad.entity.trim",
+        test: "crates/craftkit-plugin-cad/tests/modify.rs",
+        section: "§1222",
+    },
+    Port {
         rule: "a column is inserted and removed like a row",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

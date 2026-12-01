@@ -4639,6 +4639,7 @@ so.
 | **a column is inserted and removed like a row** | **built.** The column goes before the column that is named, the merges move with it, and the rest of the table is left alone (§1225) | §1225 |
 | **a spline is a drawn entity with its own geometry** | **built.** The spline carries its own control points, the curve runs through every one of them, and the drawing reads and writes the kind (§1221) | §1221 |
 | **a block carries attributes, and an attribute has a value** | **built.** The attribute is a name and a value of the block's own, an empty name or an empty value is refused, and a file's attributes are read into the block and written back out (§1218) | §1218 |
+| **a curve is trimmed or extended by a command, never by editing its geometry** | **built.** The crossing with the cutting edge is worked out for real, the piece the pick was on is taken away, and an extension goes along the entity's own last part (§1222) | §1222 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56209,7 +56210,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 62 |
+| cad | 64 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75207,6 +75208,69 @@ draws a spline, and this tree's cad battery could not.
 - **The other two shapes are not here.** Arc **C** is the rectangle and
   arc **D** is the polygon, and they are arcs of their own — a spline
   is one curve, and it does not stand in for a shape.
+
+---
+
+## 1222. A curve is trimmed or extended by a command, never by editing its geometry
+
+Arc **F** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+trims and extends, and this tree's cad battery could not.
+
+### What was built
+
+- **Two commands**: `cad.entity.trim` and `cad.entity.extend`. A curve
+  is cut by a command, and the command works the cut out for itself.
+- **The crossing is real.** It is the crossing of the entity with the
+  cutting edge, worked out and not guessed at: a line against a line is
+  a crossing of two straight pieces, and a line against a circle is a
+  crossing of a straight piece and a circle.
+- **The piece the pick was on is taken away.** The **pick** is where
+  the caller touched the entity, and the nearest cut on each side of it
+  says where the piece began and where it ended.
+- **A trim that cuts the middle out leaves two pieces**, and the second
+  one is an entity of its own: a thing of the same kind, in the same
+  block, on the same layer, named after the one it came from.
+- **An extension goes along the entity's own last part** and stops at
+  the **first** cutting edge it meets: the end of the entity moves, and
+  nothing else does.
+- **What cannot be cut is refused by name.** A circle and a closed
+  polyline have no end to cut at, and an edge that is not a line, a
+  polyline, a circle or an arc would have to be approximated.
+
+### What the port found
+
+- **The upstream's trim is a command with a mode and a fence.** It has
+  Quick and Standard modes, a crossing window, a fence, and a whole
+  drawing of edges to cut against. Here the **cutting edges are
+  named**, one by one: the tree refuses a name it does not know, and a
+  drawing is not a pile of edges that cut whatever they happen to
+  touch.
+- **The upstream's circle is trimmed into an arc, and its arc is
+  trimmed by its angle.** Here a circle and an arc are refused as the
+  thing being trimmed: this tree cuts things that have ends.
+- **The upstream's trim keeps the pieces on either side of the pick**
+  and drops the one the pick was on. Here it is the same, and the
+  difference is in the answer: the tree says how much was taken away
+  and which piece is the new one.
+
+### What it cost
+
+- **Two commands** in the battery's own module, and **eight tests** in
+  the battery's own test file. The cad battery now carries **64**
+  commands.
+- **No new crate**, **no new dependency** and **no new module**: the
+  cut lives in `src/modify.rs`, where the other changes to an entity
+  live.
+
+### What it does not settle
+
+- **A curve is not trimmed by its angle.** An arc and a circle are
+  refused as the thing being cut, and an arc may still be a cutting
+  edge.
+- **The upstream's modes, fences and crossing windows are not here.**
+  The tree's cut is one pick, one set of named edges and one answer.
+- **An extension does not go backwards.** It goes along the entity's
+  last part, and the start of the entity does not move.
 
 ---
 

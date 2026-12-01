@@ -121,7 +121,9 @@ pub use layersettings::{
 pub use linetypes::CadLinetypeList;
 pub use measurements::{CadMeasureAngle, CadMeasureArea, CadMeasureLength, CadMeasureRadius};
 pub use mirrors::CadEntityMirror;
-pub use modify::{CadEntityMove, CadEntityRemove, CadEntityRotate, CadEntityScale};
+pub use modify::{
+    CadEntityExtend, CadEntityMove, CadEntityRemove, CadEntityRotate, CadEntityScale, CadEntityTrim,
+};
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
 pub use polygons::CadEntityPolygonAdd;
 pub use splines::CadEntitySplineAdd;
@@ -1201,6 +1203,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityRotate,
     CadEntityScale,
     CadEntityRemove,
+    CadEntityTrim,
+    CadEntityExtend,
     CadEntityFront,
     CadEntityBack,
     CadEntityForward,
