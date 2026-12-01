@@ -17,27 +17,32 @@ better, and an honest verdict on each: **port**, **later**, or **skip**.
 reserved for any of it. A pattern worth taking becomes a plan, in
 `docs/plans/`, the way everything else in this tree does.
 
-**This document has been reviewed.** Four reviewers attacked it — its
-citations, its verdicts, the house rules, and what it failed to read — and
-what they found was corrected in place. The review is
-[`survey-ag-ui-review.md`](survey-ag-ui-review.md), and §8 says what changed.
+**This document has been reviewed, three times.** Seven reviewers attacked
+it — its citations, its verdicts, the house rules, what it failed to read,
+what a builder would do with its proposals, and whether the review of it
+was itself true — and what they found was corrected in place. The review is
+[`survey-ag-ui-review.md`](survey-ag-ui-review.md), and §9 says what
+changed.
 
 ---
 
 ## 0. The rule
 
-**A pattern is worth taking when it makes a rule this tree already believes
-enforceable, and not when it makes a rule this tree already has.** The tree
-already has a registry, a guard, a journal, a history tree, a job pool, a
-task registry and a resumable command; an upstream that repeats them is
-telling us nothing new, and an upstream that contradicts them is telling us
-something we have already decided against.
+**A pattern is worth taking when it closes a gap in a rule this tree already
+believes; it is not worth taking when the tree already holds the rule, and
+it is not worth taking when the rule it offers is one this tree has
+deliberately refused.**
 
-The rule cuts both ways, and this survey was corrected for cutting it one
-way only: a pattern the tree **partly** has is neither "already has" nor
-"does not have". Where the tree has half of a rule, the half it lacks is
-named as a gap — and where the tree has all of it, the upstream's pattern is
-a **skip**, not a **later**.
+Three cases, then, and not two: the tree already has the rule — **skip**;
+the tree has *half* the rule, and the half it lacks is named — **port** or
+**later**, with the gap stated; and the upstream's rule contradicts something
+this tree has decided on purpose — **skip**, with the decision quoted.
+
+The tree's own words for the middle case are in `AGENTS.md`: a name that is
+not known is an error, a value that can be derived is not stored, and a
+front end reads the kit's state and acts through the registry. A pattern
+that makes one of those **enforceable at a door** is worth taking; a pattern
+that repeats one of them is not.
 
 ---
 
@@ -51,24 +56,66 @@ a **skip**, not a **later**.
   answers: §41 "The MCP door", §50 "The resumable command", §55 "The other
   door: a session you can drive from another program", §21 "the two doors
   that were missing". Then the source was read for what the index does not
-  answer: the four doors this survey covers, and the SDK's seams.
+  answer: the doors this survey covers, and the SDK's seams.
+- **The `§` convention.** A `§N` in this document is a **README section** —
+  the tree's build log — unless the sentence says otherwise. This
+  document's own sections are numbered 0 to 9 and are named by their
+  headings.
 - **The rule of the citations.** Every claim about the upstream carries a
   `path:line` from the upstream, and every claim about this tree carries a
   `path:line` from this tree. A claim without one is a guess, and a guess
   is not in this document.
-- **The clean room.** The upstream's own reference frontend and its
-  ecosystem are not named here, and nothing of the upstream's code was
-  copied: the survey is of **behaviour** and of **shapes**, and every shape
-  below is re-derived in this tree's own words.
+- **The clean room.** No product on this tree's clean-room list is named
+  here, and the upstream's own reference frontend is not named. Where an
+  upstream **integration** is cited — one of its own examples of a rule in
+  working code — the path is given, because a citation that hides its
+  source is not a citation. Nothing of the upstream's code was copied: the
+  survey is of **behaviour** and of **shapes**, and every shape below is
+  re-derived in this tree's own words.
 
 **What the survey did not read**: the upstream's other language SDKs beyond
 the TypeScript client, its draft specification tree (the gap hunter checked
 it: the draft is 1.0 plus two fields, and changes nothing here), and its
 application examples.
 
+**What this survey did not read of this tree**: the terminal, the browser
+and the window; and the studio, the hello server and the parity harness —
+**six of the nine applications** (`docs/architecture.md:51`). They are named
+here so that a reader knows what is missing from the reading, and the
+parity harness in particular is where "the doors agree" would be enforced.
+
 ---
 
-## 2. The upstream's surface, in one table
+## 2. What this survey is, and what it is not
+
+**It is not about speaking the protocol.** Nothing here proposes that this
+tree should accept the upstream's wire format, and nothing here proposes a
+door that speaks it. The survey is of **patterns** — the shapes a protocol
+makes when it is done well — and every shape is re-derived in this tree's
+own words. If a future arc ever wants wire compatibility, that is a
+different survey with a different question, and this one would be its
+precedent rather than its plan.
+
+**It is not about the a2ui work.** This tree is already implementing an
+agent-facing protocol of its own: the a2ui-compatible surface, planned in
+[`a2ui-compat-layer.md`](a2ui-compat-layer.md) and surveyed in
+[`survey-a2ui.md`](survey-a2ui.md). The two are **not** competitors and the
+survey does not treat them as such. The a2ui work is a **surface**: a wire
+format, a renderer, a catalogue of components. The upstream's patterns are
+about **doors** — versions, deltas, interruptions, refusals — and most of
+them are things the a2ui door would also need if it grew. Where the two
+meet in this survey it is in exactly one place, and it is named: the
+a2ui door's **capability refusal** (5.5 below), which the upstream's
+conventions would answer differently.
+
+**What is read here is the upstream, not its ecosystem.** The upstream is a
+protocol with a specification, a schema, a conformance corpus and a set of
+SDKs; the applications around it are not part of it, and the survey reads
+them only where they show a rule in working code.
+
+---
+
+## 3. The upstream's surface, in one table
 
 | the part of the protocol | what it is | upstream path:line |
 |---|---|---|
@@ -104,8 +151,8 @@ application examples.
 | the receiver's rule | unrecognised material is not an error; a malformed known value is | `docs/spec/1.0/basic/processing.mdx:12` |
 | the stripping rule | an undeclared property must not abort the run | `docs/spec/1.0/basic/processing.mdx:16` |
 | the version negotiation | both sides declare the version they speak; neither echoes the other | `docs/spec/1.0/basic/versioning.mdx:79` |
-| the version's scope | declared **per run**, not per connection | `docs/spec/1.0/basic/versioning.mdx:100` |
-| the downgrade rule | a lossy downgrade warns and names what was lost; a lossless one may be silent | `docs/spec/1.0/basic/versioning.mdx:46` |
+| the version's scope | each run declares its own, not the connection | `docs/spec/1.0/basic/versioning.mdx:104` |
+| the downgrade rule | a lossy downgrade warns and names what was lost; a lossless one may be silent | `docs/spec/1.0/basic/versioning.mdx:38`, `:46` |
 | the capabilities' rule | omitted means **undeclared**, not unsupported | `docs/spec/1.0/basic/capabilities.mdx:26` |
 | the declarations' rule | declarations are informative and never bind a run | `docs/spec/1.0/basic/capabilities.mdx:38` |
 | the capabilities' absence | **no transport binding carries a capabilities exchange** | `docs/spec/1.0/basic/capabilities.mdx:114` |
@@ -120,20 +167,26 @@ application examples.
 | the manifest rule | the fixture listing is pinned in both directions, so a disappearing fixture is a diff | `spec/1.0/fixtures/MANIFEST.txt:1` |
 | the number ledger | the binary transport's field numbers are append-only and generator-owned | `spec/1.0/proto-freeze.txt:1` |
 | the retirement registry | a retired shape names its replacement, where the shim lives and when it expires | `DEPRECATIONS.md:30` |
-| the working enforcement | unknown properties are stripped, never judged; a malformed known value is fatal | `sdks/typescript/packages/client/src/enforce/strip.ts:283` |
-| the working budget | the limit is judged where the value enters, so a NaN cannot switch it off | `sdks/typescript/packages/client/src/enforce/limits.ts:27` |
+| the enforcement, in the upstream's own client | unknown properties are stripped, never judged; a malformed known value is fatal | `sdks/typescript/packages/client/src/enforce/strip.ts:283` |
+| the budget, in the upstream's own client | the limit is judged where the value enters, so a NaN cannot switch it off | `sdks/typescript/packages/client/src/enforce/limits.ts:27` |
 | the working interruption | the implementation tells *declined* from *superseded*, and does not report a supersession as a decline | `integrations/antigravity/python/src/ag_ui_antigravity/ui_bridge.py:146` |
 
 ---
 
-## 3. What this tree already has
+## 4. What this tree already has
 
-**The tree has six front ends** — the a2ui server, the bridge, the MCP
+**The tree has nine applications** (`docs/architecture.md:51`), and the gate
+counts **six of them** as front ends — the a2ui server, the bridge, the MCP
 server, the terminal, the browser and the window
-(`crates/craftkit-gates/src/lib.rs:313`) — and a **transport** that is not a
-front end: the control channel (`docs/architecture.md:302`). This survey
-read **four** of them — the MCP door, the control channel, the a2ui door and
-the bridge — and did **not** read the terminal, the browser or the window.
+(`crates/craftkit-gates/src/lib.rs:313`). The control channel is a
+**transport** and not a front end (`docs/architecture.md:302`).
+
+**What this survey read**: the MCP door, the a2ui door and the bridge — and
+the control channel, which is the transport they all sit on. **What it did
+not read**: the terminal, the browser and the window; and the studio, the
+hello server and the parity harness. The parity harness is named here
+because it is where "the doors agree" would be enforced, and no proposal
+here has been checked against it.
 
 | the door or the seam | what it is | this tree's path:line |
 |---|---|---|
@@ -160,10 +213,11 @@ Four facts about the tree's shape matter for every verdict below.
    `session.state`, `diagnostics.list`, `shutdown` and the three `ui.*`
    methods (`crates/craftkit-control/src/lib.rs:144`) — and there is no
    `subscribe`, no `watch` and no notification anywhere in it. **The crate's
-   own module header says otherwise** (`crates/craftkit-control/src/lib.rs:26`
-   claims that "the `ui.*` methods, and **this one does not**"), which is a
-   stale comment in the tree and not a fact about the tree: the code parses
-   and dispatches all three (`crates/craftkit-control/src/lib.rs:150`).
+   own module header says otherwise**: it reads "The family's channel also
+   has `diagnostics.crash_reports` and the `ui.*` methods, and **this one
+   does not**" (`crates/craftkit-control/src/lib.rs:26`), and the clause it
+   leaves dangling is the one that is wrong — the code parses and dispatches
+   all three (`crates/craftkit-control/src/lib.rs:150`).
 2. **The tree already asks and answers.** A command that needs something it
    alone knows asks the host; the answer comes back in the parameters of the
    next call for the same command id (`crates/craftkit-control/src/lib.rs:705`),
@@ -186,7 +240,7 @@ Four facts about the tree's shape matter for every verdict below.
 
 ---
 
-## 4. The patterns, one by one
+## 5. The patterns, one by one
 
 Twenty-one patterns. Each is judged against §0's rule, and the grounds are
 given so that a reader can disagree with the verdict without re-reading the
@@ -197,11 +251,11 @@ upstream.
 | a run answers with a **stream** of events | `spec/1.0/schema.json:8` | absent: every door answers once | **later** | a run that takes a minute says what it is doing while it does it |
 | the state is a **snapshot plus a delta**, with a resync rule | `spec/1.0/schema.json:399`, `docs/spec/1.0/basic/patterns/snapshots.mdx:64` | partial: `session.state` gives counts, a selection and a history summary (`crates/craftkit-control/src/lib.rs:731`), not the document | **port** | a change is a patch; a patch that does not apply is an **error**, and the next snapshot repairs it |
 | a run that needs a person **ends** with an interrupt, and the answer comes in the next run | `spec/1.0/schema.json:967`, `:1006` | present, and the **same shape**: the command stops with `needs_input` (`crates/craftkit-sdk/src/error.rs:144`) and is run again with the answer, having changed nothing | **skip** (the tree's model) | a command that asks is restarted with the answer, and it changed nothing |
-| every interrupt must be **covered**, and a dropped one must say why | `docs/spec/1.0/basic/patterns/interrupt-resume.mdx:54` | absent: a pending command dropped by another command is dropped **silently** (`crates/craftkit-sdk/src/session.rs:971`) | **port** | a question that is dropped is a **cancelled** question, and it says whether it was declined or superseded |
-| the **capabilities** are optional, and absent means undeclared | `spec/1.0/schema.json:1918`, `docs/spec/1.0/basic/capabilities.mdx:26` | the opposite in one place: the a2ui door **refuses** a client that declares neither catalogue route (`apps/craftkit-a2ui-server/src/lib.rs:482`) | **port** | an absent capability is undeclared, not unsupported; a door that needs one asks for it in the handshake's answer |
-| the **version** is declared by both sides and never echoed | `spec/1.0/schema.json:545`, `docs/spec/1.0/basic/versioning.mdx:79` | absent on the control door: there is no version anywhere in it; the MCP door **echoes** the client's version when it is one it supports (`crates/craftkit-mcp/src/lib.rs:230`) | **port** | the first request carries the client's version and the answer carries the door's own, so a downgrade is visible the moment it happens |
+| every interrupt must be **covered**, and a dropped one must say why | `docs/spec/1.0/basic/patterns/interrupt-resume.mdx:54` | the **coverage** half has no referent today — the tree holds one pending question, not a list — and the **says why** half is absent: a pending command dropped by another command is dropped **silently** (`crates/craftkit-sdk/src/session.rs:971`) | **port** | a question that is dropped is a **cancelled** question, and it says whether it was declined or superseded |
+| the **capabilities** are optional, and absent means undeclared | `spec/1.0/schema.json:1918`, `docs/spec/1.0/basic/capabilities.mdx:26` | the opposite in one place: the a2ui door **refuses** a client that declares neither catalogue route (`apps/craftkit-a2ui-server/src/lib.rs:482`) — and that refusal is landed and tested (`docs/a2ui-compat-layer.md:1464`) | **later** (a decision, not an arc) | an absent capability is undeclared, not unsupported; a door that needs one names it and carries on without it |
+| the **version** is declared by both sides and never echoed | `spec/1.0/schema.json:545`, `docs/spec/1.0/basic/versioning.mdx:80` | absent on the control door: there is no version anywhere in it; the MCP door **echoes** the client's version when it is one it supports (`crates/craftkit-mcp/src/lib.rs:230`) | **port** | the first request carries the client's version and the answer carries the door's own, so a downgrade is visible the moment it happens |
 | the request passes through a **fixed order**: compatibility, then enforcement, then the command | `docs/spec/1.0/basic/processing.mdx:121` | implicit: the session's guard, the typed parameter and the gate's layering | **port** | a request is decoded, then checked, then refused or run; a command never sees what the checks would have removed, because the checks **refuse** |
-| a receiver is **forgiving** and a known value is **exact** | `docs/spec/1.0/basic/processing.mdx:12`, `:16` | **half**: the envelope ignores an unknown field, but the tree **refuses** an undeclared parameter by name (`crates/craftkit-sdk/src/params.rs:234`), and a malformed known value is fatal at the typed read | **skip** (keep the refusal) | a newer peer is not an error; a **name** that is not known is |
+| a receiver is **forgiving** and a known value is **exact** | `docs/spec/1.0/basic/processing.mdx:12`, `:16` | **half**: the envelope ignores an unknown field, but the tree **refuses** an undeclared parameter by name (`crates/craftkit-sdk/src/params.rs:234`), and a malformed known value is fatal at the typed read | **skip** (keep the refusal) | a newer peer is not an error; a **name** that is not known is an error |
 | the application offers **tools to the agent** | `spec/1.0/schema.json:1530` | partial: the control channel has `ui.render`, `ui.click` and `ui.drag`; the MCP door serves **resources** and **prompts** but no client-executed tool | **later** | a front end can offer the agent a tool, and the answer comes in the next call |
 | the agent's own **tools** are a separate list from the client's | `spec/1.0/schema.json:1687` | one list: the registry | **skip** | one registry, one vocabulary |
 | the **subagent** attribution must not disagree with its opener | `spec/1.0/schema.json:800`, `docs/spec/1.0/events/subagents.mdx:66` | absent: no run-inside-a-run attribution, though the tree has plugins and a registry | **later** | a continuation names the run it continues, and a disagreement is refused |
@@ -214,101 +268,143 @@ upstream.
 | the fixture **listing is pinned** | `spec/1.0/fixtures/MANIFEST.txt:1` | the tree's port manifest is forward-only (`xtask/src/ports.rs:27`); there is no manifest for the doors' protocol fixtures | **port** | a fixture that disappears is a diff, not a smaller corpus |
 | the **wire numbers** are append-only, and a retired shape names its replacement | `spec/1.0/proto-freeze.txt:1`, `DEPRECATIONS.md:30` | the tree retires nothing and keeps no list of retired ids | **later** | a retired id is never reused, and the list names what replaces it and when the shim expires |
 | the protocol's **trust rules** are written down | `docs/spec/1.0/index.mdx:98` | the tree writes that control-channel input is hostile (`AGENTS.md:174`) and names its two trust boundaries; it has no statement **about a door** | **port** | what comes in over a door is untrusted input: bounded before it is read, typed before it is run |
-| the upstream ships **working** enforcement, not only prose | `sdks/typescript/packages/client/src/enforce/strip.ts:283`, `limits.ts:19` | the tree has the bounds (`crates/craftkit-sdk/src/params.rs:492` — a million values, the upstream's own default) but no stripping stage | **later** | a peer that sends more than the kit will hold is refused at the door, and the refusal names the bound |
+| the upstream's own client implements enforcement, not only prose | `sdks/typescript/packages/client/src/enforce/strip.ts:283`, `limits.ts:19` | the tree has the bounds (`crates/craftkit-sdk/src/params.rs:492` — a million values, the upstream's own default) but no stripping stage | **later** | a peer that sends more than the kit will hold is refused at the door, and the refusal names the bound |
 
 ---
 
-## 5. The patterns worth taking
+## 6. The patterns worth taking
 
-**Eight proposals**, in the order they would land. Each is written as a
+**Ten proposals**, in the order they would land. Each is written as a
 **rule**, because that is what this tree ports; each is **not** an arc yet —
 an arc is a port-manifest row, a claim row and a reserved section, and that
 is what a plan in `docs/plans/` is for.
 
-**The sizes are honest.** Three of these are small, three are a day's work,
-one is a design, and one is a document.
+**The order is a dependency order**, not a preference: the three small ones
+come first because they touch nothing else; the two documents come next
+because they cost nothing but words; the two medium ones need the snapshot
+and the reply shape to exist; the two day's work are the conformance
+discipline and its listing; and the design comes last, because it is the
+one that decides the shape the others would use.
 
-### 5.1 The doors say what version they are
+**The sizes are honest.** Three are small, one is a document, two are
+medium, two are a day's work, one is a design, and one is a **decision for
+the owner** — it reverses a rule this tree has already landed and tested.
 
-The control channel has no version anywhere in it
-(`crates/craftkit-control/src/lib.rs:1`), and the MCP door answers with the
-**client's** version when it is one it supports
-(`crates/craftkit-mcp/src/lib.rs:230`) — an echo, which is the one thing
-the upstream's rule forbids. The rule:
+**What round three changed.** A builder-adversary read these eight and found
+that three of them were not buildable as written, four were mispriced, and
+two contradicted the tree. They are rebuilt here: 5.1 no longer touches the
+MCP door (whose negotiation is MCP's), 5.2 and 5.3 are split because the
+patch had no base, 5.4 says **who is told**, 5.5 is a decision and not an
+arc, 5.7 states the upstream's actual rule, 5.8 is a Rust constant and not a
+text file, and 5.9 is new — a door crate that refuses an over-long line
+itself. The review's account is in
+[`survey-ag-ui-review.md`](survey-ag-ui-review.md).
 
-> **The first request carries the client's protocol version, and the first
-> answer carries the door's own. Neither is an echo of the other.**
+### 6.1 The control channel says what version it is
 
-The upstream declares per **run** (`docs/spec/1.0/basic/versioning.mdx:100`);
-a request and reply door has no run, so the tree is choosing the
-**connection**, and says so. The tree also has two **relays** — the bridge
-and the MCP server — and the upstream is careful about what a relay
-declares (`docs/concepts/middleware.mdx:177`): a relay that forwards
-passes the version through, and a relay that answers for itself declares
-the version it was built against.
+The control channel has no version anywhere in it, and its `Request` has
+exactly four fields — `id`, `token`, `method`, `params`
+(`crates/craftkit-control/src/lib.rs:180`). The rule:
 
-**Cost**: small for the control door, small for the MCP door, and the two
-relays need to be told which they are.
+> **The first request on a connection carries the client's protocol version
+> beside the launch token, and the first answer carries the channel's own.
+> A request that names no version is refused, by name.**
 
-### 5.2 A change is a patch
+**The MCP door is not in this rule.** Its negotiation is MCP's, and MCP
+requires the server to answer with the version it was asked for when it
+supports it — which is what the tree already does
+(`crates/craftkit-mcp/src/lib.rs:230`). Changing that would break every MCP
+client, and this rule is about the tree's own channel.
 
-`session.state` today answers with the number of nodes, the selection, the
-history's current position and size, and the pending question's id with its
-asked-and-answered counts (`crates/craftkit-control/src/lib.rs:731`). An agent that wants to know
-*what changed* has to ask the whole document again, or read the picture
-through `ui.render`. The rule:
+**The a2ui door is not in this rule either.** It refuses a message that
+names any other version, **per message**
+(`apps/craftkit-a2ui-server/src/lib.rs:417`), and that refusal is a feature,
+not a gap: weakening it to once-per-connection would be a downgrade.
 
-> **A change is a patch against the document as it was. A patch that does
-> not apply is an error, and the next snapshot repairs it.**
+**Cost**: small — one field in the request, one in the answer, and the
+launch token's neighbourhood to put them in.
 
-Two corrections to what this survey first said, both from the review:
+### 6.2 The state a consumer diffs against is a snapshot
 
-- **The tree does not have "the two things a patch needs".** The journal
-  records what was **asked** (`crates/craftkit-sdk/src/journal.rs:69`: an id
-  and the values), never what **changed**; and the history holds whole
-  states, so diffing two of them is a diff over typed nodes, which is a
-  **new representation** and not a small addition.
-- **The upstream's rule is not the tree's rule.** Upstream, a patch that
-  does not apply is warned about and skipped, and the prior value stands
-  (`docs/spec/1.0/basic/patterns/snapshots.mdx:64`). That is a clamp, and
-  this tree does not clamp: the kit refuses to **emit** a patch it cannot
-  apply, and a consumer that cannot apply one says so and resyncs.
+A patch needs a base, and the tree has no named one: `session.state` answers
+the number of nodes, the selection, the history's position and the pending
+question (`crates/craftkit-control/src/lib.rs:731`), and the MCP door serves
+the design as a **resource** (`crates/craftkit-mcp/src/resources.rs:61`). The
+rule:
 
-The patch is computed **in the SDK**, never in a door and never in a front
+> **The state a consumer diffs against is a snapshot with a version on it,
+> and that snapshot is the only thing a patch applies to.**
+
+**Cost**: medium — a snapshot a door can serve, and a version that says
+which one.
+
+### 6.3 A change is a patch, and the patch is a report
+
+The rule:
+
+> **A change is reported as a patch against the snapshot the consumer holds.
+> The kit refuses to emit a patch that does not apply to the snapshot it last
+> gave that consumer. The patch is a report and nothing applies it: the
+> document is changed by a command and by nothing else.**
+
+**The last clause is the one that matters**, and round three added it: a
+patch handed to an agent is the agent holding a shadow of the document,
+which is the same second path into the document that §7 refuses. Saying
+plainly that **nothing applies the patch** keeps the tree's rule — the
+document is changed by a command — and leaves the consumer free to show the
+change to a person.
+
+**The patch is computed in the SDK**, never in a door and never in a front
 end: the UI is thin, and a door that held the diff would hold a derived
 value the kit owns.
 
-**Cost**: a design, not a day. It is the largest of the eight.
+**Cost**: a design, and the largest of the ten. The representation — a
+patch over typed nodes rather than over JSON — is the open question in §8.
 
-### 5.3 A dropped question is a cancelled question
+### 6.4 A dropped question is a cancelled question, and the next reply says so
 
 A command that asks waits (`crates/craftkit-sdk/src/resume.rs:1`), and
 another command may run while it waits — and then the waiting one is
-dropped, **silently** (`crates/craftkit-sdk/src/session.rs:971`). The
-upstream names the same case, and names it as an **outcome**, not a field:
+dropped. The upstream names the same case, and names it as an **outcome**:
 a run stopped on purpose and did not fail is `cancelled`, and it must not
 read as success (`spec/1.0/schema.json:924`). The rule:
 
-> **A question that is dropped is a cancelled question, and it says whether
-> it was declined or superseded.**
+> **A question that is dropped is a cancelled question, and the next reply
+> that mentions that command's id says so — and says whether it was
+> **declined** (the host gave it up) or **superseded** (another command
+> ran).**
 
-**The size is not one field.** `Outcome` has four members and no such field
-(`crates/craftkit-sdk/src/error.rs:144`); the drop happens inside
-`Session::execute`, where there is no caller to notify; and the upstream's
-own implementation carries a third status the wire enum does not — a
-question the user **declined** is cancelled, and a question the user
-**superseded** by sending something else is not a decline, because telling
-the model it was cancelled would have it report a fiction
+**Both paths already exist**, and a builder must not invent a third: the
+host's own give-up is `Session::cancel`
+(`crates/craftkit-sdk/src/session.rs:966`), and the drop that happens
+because another command ran is in `Session::execute`
+(`crates/craftkit-sdk/src/session.rs:971`). The upstream's own
+implementation tells the two apart as well, because telling a model it was
+cancelled when it was superseded makes it report a fiction
 (`integrations/antigravity/python/src/ag_ui_antigravity/ui_bridge.py:146`).
-The upstream also requires **coverage**: the resume list must answer or
-explicitly abandon every interrupt, and omission is not abandonment
-(`docs/spec/1.0/basic/patterns/interrupt-resume.mdx:54`). The tree's
-`Pending` has no such check.
 
-**Cost**: a third outcome kind in the SDK and a payload change in every
-door — a day's work, and a decision about who cancels whom.
+**The shape is a reply, not a field.** `Outcome` is a **struct** of four
+fields — `message`, `data`, `changed`, `needs_input`
+(`crates/craftkit-sdk/src/error.rs:144`) — and the doors have no
+notification channel at all, so the cancellation travels in the next reply
+that mentions that command's id. A fifth field on `Outcome` would change
+every door's payload; a **new reply kind** would not.
 
-### 5.4 An absent capability is undeclared
+**One rule of the tree changes with it.** `resume.rs` says "a pending
+command has changed nothing, so dropping it costs nothing"
+(`crates/craftkit-sdk/src/resume.rs:37`). That stays true of the
+**document** and stops being true of the **conversation**: the host now
+learns that its question will not be answered.
+
+**The coverage half has no referent today.** The upstream's rule is that
+the resume list must answer or abandon **every** interrupt
+(`docs/spec/1.0/basic/patterns/interrupt-resume.mdx:54`); the tree holds
+**one** pending question, not a list, so there is nothing to cover yet.
+
+**Cost**: medium — a reply kind, a door's payload, and a rule in the SDK's
+own prose.
+
+### 6.5 An absent capability is undeclared — **a decision, not an arc**
 
 The a2ui door refuses a client that declares neither catalogue route
 (`apps/craftkit-a2ui-server/src/lib.rs:482`), which is right for a client
@@ -318,68 +414,115 @@ not unsupported, and a declaration never binds a run
 (`docs/spec/1.0/basic/capabilities.mdx:26`, `:38`). The rule:
 
 > **A capability that is not declared is not a capability that is refused; a
-> door that needs one asks for it in the handshake's answer — and a
-> declaration never stops a run.**
+> door that needs one names in its answer the capability it wants, and
+> carries on without it.**
 
-**This one is the tree's own design.** The upstream has **no** capabilities
-exchange in any transport (`docs/spec/1.0/basic/capabilities.mdx:114`), so
-there is no upstream pattern to port here; there is a house rule to write
-down, and the upstream's wording to borrow.
+**This one is the owner's decision, and round three moved it out of the
+"small" column.** It reverses a rule this tree has landed **and tested**:
+the compatibility plan says an agent that accepts neither is refused,
+"with the reason: the door has no third route"
+(`docs/a2ui-compat-layer.md:1464`), and the door's test asserts it
+(`apps/craftkit-a2ui-server/tests/door.rs:68`). Reversing it means the door
+would publish no catalogue at all to such a client, because the catalogue
+is published only when the agent accepts that route — so the door would
+answer with nothing and say why.
 
-**Cost**: small.
+**There is also no upstream pattern to port**: the upstream has **no**
+capabilities exchange in any transport
+(`docs/spec/1.0/basic/capabilities.mdx:114`). This is a house rule to
+decide, not a shape to copy.
 
-### 5.5 The request's order is written down
+**Cost**: a decision, and then a change with a test and a compatibility
+note.
+
+### 6.6 The request's order is written down
 
 The upstream's pipeline is load-bearing and stated as such
 (`docs/spec/1.0/basic/processing.mdx:121`): compatibility runs before
 enforcement, and application code never sees what enforcement would have
 removed. This tree believes the second half and **refuses** rather than
-removes (`AGENTS.md:245`), and its own compatibility stage is empty, because
-the tree retires nothing (§4's wire-numbers row). The rule:
+removes (`AGENTS.md:245`), and its compatibility stage is empty, because
+the tree retires nothing (§5's wire-numbers row). The rule:
 
 > **A request is decoded, then checked, then refused or run. A command never
 > sees what the checks would have removed, because the checks refuse
 > instead of removing.**
 
+**The scope matters, and round three fixed it.** The checks are the ones
+the door already runs, and they apply to the **command's parameters**; the
+**envelope** stays lenient, because an unknown field of a request is not an
+error (`crates/craftkit-control/src/lib.rs:215`).
+
 **Cost**: small — a document and a test, in the door it describes.
 
-### 5.6 Every protocol fixture names its kill
+### 6.7 Every protocol test names the change that would break it
 
 The upstream's conformance corpus carries, per fixture, the one-line change
 that must make it fail, and says why: "a fixture that cannot fail is worse
-than no fixture" (`spec/1.0/conformance/README.md:177`). The tree's own
-gate has the same spirit — the count rules were "proven to bite by breaking
-the numbers on purpose" (§1180) — and the doors' protocol tests do not have
-the discipline written down. The upstream's harness holds three more rules
-the survey's first draft missed: a stream-shaped fixture must not be empty
-(`spec/harness/conformance.test.ts:69`), every fixture names the spec page
-it pins (`spec/harness/conformance.test.ts:114`), and an expected failure
-must name the failure rather than any rejection
-(`spec/harness/conformance.test.ts:349`). The rule:
+than no fixture" (`spec/1.0/conformance/README.md:176`). The tree's own gate
+has the same spirit — the count rules were "proven to bite by breaking the
+numbers on purpose" (§1180). The upstream's harness holds two more rules the
+survey's first draft missed: a stream-shaped fixture must not be empty
+(`spec/harness/conformance.test.ts:69`), and every fixture names the spec
+page it pins (`spec/harness/conformance.test.ts:114`). The rule:
 
-> **Every protocol fixture names the one change that would make it fail, and
-> the test asserts that the change does.**
+> **Every protocol test names the one change that would break it, and the
+> person who writes it makes that change and watches it go red.**
 
-**Cost**: a day's work, and it lands in `crates/craftkit-gates` and
-`xtask` — where a new rule costs a **named exception**, the house's own
-rule for the gates that need one.
+**This is the upstream's actual rule, and round three corrected it.** The
+upstream requires a **name** and a human check — "Before you commit one,
+make that change locally and watch it go red"
+(`spec/1.0/conformance/README.md:179`) — and its harness only asserts that
+the name is not empty (`spec/harness/conformance.test.ts:60`). An earlier
+draft of this survey demanded that the *test* assert the change, which is
+mutation testing: a project, not a day.
 
-### 5.7 The fixture listing is pinned
+**Where the name lives**: the tree is **Rust only** (`AGENTS.md:266`), so
+there are no JSON fixtures and no upstream-shaped manifest; the name is a
+constant or a doc line beside the test, and the gate reads it.
+
+**What it costs the gate**: the gate has **nine rules**
+(`crates/craftkit-gates/src/lib.rs:12`) and a tenth moves that count — and
+the count is in the README, which the tree's own count rule checks.
+
+**Cost**: a day's work, and a new gate rule.
+
+### 6.8 The doors' protocol tests are listed, and the list is checked both ways
 
 The upstream keeps a sorted listing of every fixture file so that a
 disappearing fixture is a diff rather than a silently smaller corpus
-(`spec/1.0/fixtures/MANIFEST.txt:1`), and the harness asserts the listing
-**in both directions** (`spec/harness/conformance.test.ts:562`). The tree
-has the same idea in two places — the port manifest is forward-only
+(`spec/1.0/fixtures/MANIFEST.txt:1`), and its harness asserts the listing
+in both directions (`spec/harness/conformance.test.ts:562`). The tree has
+the same idea in two places — the port manifest is forward-only
 (`xtask/src/ports.rs:27`) and the counted block is gate-checked — and the
-doors' protocol fixtures are in neither. The rule:
+doors' protocol tests are in neither. The rule:
 
-> **The doors' protocol fixtures are listed in a manifest, and the list is
-> checked in both directions.**
+> **The doors' protocol tests are listed, and the list is checked in both
+> directions: a test that is not listed is a problem, and a listed test
+> that is not there is a problem.**
 
-**Cost**: a day's work, in the same place as 5.6.
+**The listing is a Rust constant**, not a text file: the tree is Rust only
+(`AGENTS.md:266`) and a `.txt` in the tree would fail the assets gate with
+no exception to point at. The set is named in the rule — the doors'
+protocol test files — and it is the same registry 6.7 writes into, so the
+two are one artifact and not two.
 
-### 5.8 What the door says about trust
+**Cost**: a day's work, in the same place as 6.7.
+
+### 6.9 A door crate refuses an over-long line itself, and names its bound
+
+The tree's doors refuse an over-long line and say so — the control channel
+names its limit in the error (`crates/craftkit-control/src/lib.rs:320`) —
+but the **limit lives in the application**, not in the crate: the MCP crate
+takes a `&str` and the bound is in the app
+(`crates/craftkit-mcp/src/lib.rs:211`). The rule:
+
+> **A door crate refuses an over-long line itself, and the refusal names
+> the bound.**
+
+**Cost**: small — and it makes 6.10's sentence true of every door.
+
+### 6.10 The trust statement, and where it is true
 
 The upstream's security section is three principles
 (`docs/spec/1.0/index.mdx:98`): the application decides what runs and
@@ -390,20 +533,24 @@ are model-generated and must be treated as untrusted input, never
 interpolated into shell commands, queries or markup unescaped
 (`docs/spec/1.0/events/tool-calls.mdx:263`).
 
-**The tree's premise was wrong, and the review found it.** The tree *does*
-write that control-channel input arrives from outside and is hostile
-(`AGENTS.md:174`), and it names its two trust boundaries
-(`AGENTS.md:179`). What is missing is a statement **about a door**: what
-crosses one is untrusted input, bounded before it is read, typed before it
-is run, and never trusted because it came from an agent. The tree's nearest
-existing statement is about the plugin payload
-(`README.md:5915`), not about a door.
+**The tree already has the sentence.** The README's own arc record states
+it (§1184), and the tree writes that control-channel input arrives from
+outside and is hostile (`AGENTS.md:174`) and names its two trust
+boundaries (`AGENTS.md:179`). What round three found is that the sentence
+is **not yet true of every door**: "bounded before it is read" holds for the
+apps, whose bounds are theirs, and does not hold for the MCP crate, which
+has no bound of its own (`crates/craftkit-mcp/src/lib.rs:211`). The rule:
 
-**Cost**: a document.
+> **What comes in over a door is untrusted input: it is bounded before it is
+> read, typed before it is run, and never trusted because it came from an
+> agent — and a door that cannot make the first clause true says so.**
 
----
+The nearest existing statement in the tree is about the plugin payload
+(`README.md:5931`).
 
-## 6. What not to take, and why
+**Cost**: a document, and 6.9 makes it true.
+
+## 7. What not to take, and why
 
 - **The opaque state.** The upstream lets the agent own a value the
   protocol carries without interpreting it (`spec/1.0/schema.json:131`).
@@ -426,10 +573,27 @@ existing statement is about the plugin payload
   application's tools apart (`spec/1.0/schema.json:1687`). This tree has one
   registry and one vocabulary, and the MCP door's whole argument is that the
   tool list *is* the command list (`crates/craftkit-mcp/src/lib.rs:12`).
+- **The upstream's interruption *shape*.** The upstream ends a run and
+  carries the answer in the next one
+  (`docs/spec/1.0/basic/patterns/interrupt-resume.mdx:6`); this tree's
+  command stops and is run again with the answer
+  (`crates/craftkit-sdk/src/error.rs:144`). The seam is kept and the
+  *shape* is not borrowed — what is taken from the upstream here is the
+  **cancelled** half, and that is 6.4.
+- **The forgiving receiver.** The upstream strips what it does not know
+  (`docs/spec/1.0/basic/processing.mdx:16`); this tree refuses a name it
+  does not know (`AGENTS.md:245`), and refuses it by name. The strip belongs
+  to a peer that may send more than this tree understands; the tree's peers
+  are told what they may send.
+- **The token count and the reasoning artefact.**
+  (`spec/1.0/schema.json:1032`, `:768`). Both belong to the host that talks
+  to a model: the kit makes no model call, and holds no model's output.
+- **The activity and the reasoning as streams.** They are a rendering
+  surface (`spec/1.0/schema.json:648`, `:433`); the tree draws its own.
 
 ---
 
-## 7. What this survey does not settle
+## 8. What this survey does not settle
 
 - **Whether a run should answer with a stream.** The upstream's shape is
   one request and many events, and the stream is not a feature there but
@@ -439,8 +603,12 @@ existing statement is about the plugin payload
   that moves one way (`crates/craftkit-sdk/src/tasks.rs:1`). The question —
   does an agent need progress, or a handle it can ask about? — is a decision
   about the doors, not about the protocol. And if the tree ever takes a
-  stream, the three proposals above that ride on a reply (5.2, 5.3, 5.4)
-  are **shadows** of stream constructs and must be re-derived.
+  stream, two of the proposals are **shadows** of stream constructs and
+  must be re-derived — **6.1**, because the upstream declares its version
+  per run and the tree's rule declares it per connection, and **6.3**,
+  because the upstream's delta *is* a stream event
+  (`spec/1.0/schema.json:399`). The other eight survive a stream
+  unchanged: their content is about the SDK's model, not about a wire.
 - **Whether the control channel's `ui.*` methods are the tree's "the
   application offers the agent a tool".** They exist
   (`crates/craftkit-control/src/lib.rs:150`), and the upstream's shape for
@@ -471,36 +639,74 @@ existing statement is about the plugin payload
 - **Whether the upstream's conformance harness would pass against this
   tree's doors.** It was not run, and its fixtures are about a protocol this
   tree does not speak.
+- **Who decides, and what would move a verdict.** The tree's convention is
+  that the open questions go to the **owner**, and this survey follows it:
+  the six above are the owner's, and so is 6.5, which is a decision rather
+  than a change. Each verdict in §5 has a **falsifier** — the thing that,
+  if it were read or measured, would move it: for the patch, the shape of
+  the document; for the trust statement, the bounds each door actually
+  enforces; for the conformance discipline, what the parity harness would
+  say about the doors. A verdict with no falsifier is a taste, and this
+  document tries not to have one.
 
 ---
 
-## 8. What the review changed
+## 9. What the review changed
 
-Four reviewers attacked this document — its citations, its verdicts, the
-house rules, and what it failed to read. **Twenty-one corrections were
-applied**, and the findings that were wrong were thrown out, with their
-reasons; the
-review is [`survey-ag-ui-review.md`](survey-ag-ui-review.md), and it says
-which is which. The findings that changed a verdict, rather than a word:
+**Three rounds**, and the third found the most. The record is
+[`survey-ag-ui-review.md`](survey-ag-ui-review.md), and it says which
+findings were applied, which were thrown out, and which numbers were wrong
+in the review's own account.
 
-- **The tree has six front ends, not four**, and the control channel is a
-  transport rather than a door. Three of the six were not read, and the
-  document now says so.
-- **The control channel has nine methods**, not six, and its own module
-  header says otherwise — a stale comment in the tree, now named as one.
-- **The tree refuses an undeclared parameter by name**, so the upstream's
-  "forgiving receiver" is a deliberate difference and not a rule the tree
-  already holds.
-- **The tree's human-in-the-loop is the upstream's shape, not a stronger
-  one**: the command stops and is run again with the answer, exactly as the
-  upstream's implementation does.
-- **The MCP door already serves resources and prompts**, which this survey
-  had left out of its own table of the tree.
-- **"Seven arcs" was eight, and the pattern count was wrong twice.** The
-  first draft said twenty-one and the table held twenty; the revision added
-  a row and said twenty. It is twenty-one now, and the count is counted.
-- **The upstream has no capabilities exchange at all**, so 5.4 is the
-  tree's own design and says so.
-- **The patch proposal is a design, not a small change**, and the tree does
-  not have "the two things a patch needs": the journal records what was
-  asked, never what changed.
+**Round one** attacked the citations, the verdicts, the house rules and what
+the survey had failed to read. It changed the survey's account of the tree:
+the doors it read, the control channel's nine methods, the tree's refusal of
+an undeclared parameter, the shape of the tree's human-in-the-loop, and the
+MCP door's resources and prompts.
+
+**Round two** re-audited the corrected text and checked the six claims the
+revision had changed. It found three more wrong citations and two false
+statements the revision had introduced — a count left stale and a tally that
+added to seven over eight.
+
+**Round three** came at the document from three new directions: a
+**builder** who had to implement the ten proposals, an auditor of **the
+review's own truthfulness**, and a **cold reader** with no context. It found
+the worst defects in the document, and they were in the proposals:
+
+- **6.1 would have broken MCP.** The rule said no door may echo the
+  client's version; MCP requires exactly that echo
+  (`crates/craftkit-mcp/src/lib.rs:230`). The rule now covers the control
+  channel only, and names the MCP door and the a2ui door as exclusions.
+- **6.3 had no base.** A patch needs a snapshot to apply to, and no
+  proposal created one; the patch is now two proposals, and the second says
+  that **nothing applies the patch**, so it is a report and not a second way
+  into the document.
+- **6.4 had no addressee and the wrong shape.** The doors have no
+  notification channel, and `Outcome` is a **struct** of four fields, not
+  four kinds; the rule now says who is told, in whose reply, and names the
+  two paths that already exist — `Session::cancel` is *declined* and the
+  drop in `Session::execute` is *superseded*.
+- **6.5 reverses a landed, tested decision.** The a2ui door's refusal of an
+  agent that accepts neither catalogue route is in the compatibility plan
+  and in its test (`docs/a2ui-compat-layer.md:1464`). The proposal is now
+  a **decision for the owner**, not a small change.
+- **6.7 stated the upstream's rule wrongly.** The upstream requires a name
+  and a human check, not that the test assert the change; demanding the
+  latter is mutation testing, and the proposal is now a day's work.
+- **6.8 as upstream would break the tree's Rust-only rule.** The listing is
+  a Rust constant, and the set it lists is named.
+- **6.10's sentence was not yet true of every door** — the MCP crate has no
+  bound of its own — so a new proposal (6.9) makes it true.
+- **The counts were wrong again**: eight proposals became ten, and the
+  pattern table is now 21 rows — **7 port, 6 later, 8 skip** — with one
+  verdict moved from *port* to *later* because it is a decision and not a
+  change.
+
+**And the review document was corrected by the review of the review**: it
+had said nine findings were thrown out when six were applied and three were
+rejected; it had claimed a citation correction that was never applied; it
+had miscounted the history of the pattern table; and it had left the
+round-two re-audit unattributed, which is where its independence claim
+mattered most. All of that is fixed in the review, and the fix is recorded
+there too.

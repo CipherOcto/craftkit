@@ -4632,7 +4632,7 @@ so.
 | **the family is surveyed and planned, one plan per project** | **built.** Thirteen plans name the arcs that would bring the family's work into this tree's batteries, each arc a rule, a landing site and a reserved section, and nothing in them is built (§1181) | §1181 |
 | **the owner has taken the four questions the plans raised** | **built.** No release yet, the view and the options are in scope, the a2ui door may change, and the proof of concept is finished and out of scope: the plans are corrected to say so (§1182) | §1182 |
 | **the family is fully ported: every held-back capability is an arc** | **built.** The plans' second waves bring the 123 arcs the surveys held back — the later rows, the skip rows and the rules that excluded them — so the family is 236 arcs in all, and what is refused is short and named (§1183) | §1183 |
-| **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and eight proposals named — and the survey was then attacked by four reviewers and a re-audit, and twenty-one corrections were applied (§1184) | §1184 |
+| **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and ten proposals named — and the survey was then attacked by seven reviewers over three rounds, and thirty-three corrections were applied (§1184) | §1184 |
 | **the document can be searched, and the search answers with the pages it matched on** | **built.** The search reads the text of every page and answers with the pages it matched on, each page named by its node and by the number it has in the document (§1185) | §1185 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
@@ -74881,14 +74881,17 @@ from a different direction, and a fresh re-audit of the corrected text.
   table with a `path:line` for every claim, this tree's doors and seams in
   another, and **twenty-one patterns** judged one by one — **port**,
   **later** or **skip** — with the rule each would be, in this tree's words.
-- **Eight patterns worth taking**, each written as a rule: the doors say
-  **what version they are**; a **change is a patch**, and a patch that does
-  not apply is an error; a **dropped question is a cancelled question**,
-  and it says whether it was declined or superseded; an **absent capability
-  is undeclared**, not unsupported; the request's **order is written down**
-  — decode, check, refuse or run; every protocol fixture **names the change
-  that would make it fail**; the fixture **listing is pinned**; and the door
-  says **what it treats as untrusted**.
+- **Ten patterns worth taking**, each written as a rule: the control
+  channel says **what version it is**; the state a consumer diffs against
+  is a **versioned snapshot**; a **change is a patch**, and nothing applies
+  it; a **dropped question is a cancelled question**, and the next reply
+  says whether it was declined or superseded; an **absent capability is
+  undeclared** — a decision for the owner, because it reverses a landed
+  rule; the request's **order is written down** — decode, check, refuse or
+  run; every protocol test **names the change that would break it**; the
+  doors' protocol tests are **listed both ways**; a **door crate refuses
+  an over-long line itself**; and the door says **what it treats as
+  untrusted**.
 - **A trust statement for the doors.** What comes in over a door is
   untrusted input: bounded before it is read, typed before it is run, and
   never trusted because it came from an agent. The tree had the two trust
@@ -74921,8 +74924,8 @@ this.
 ### What it cost
 
 - **Two documents** and this section: the survey with its twenty-one judged
-  patterns and eight proposals, and the review that attacked both. No code,
-  no gate rule, and no section reserved for any of the eight.
+  patterns and ten proposals, and the review that attacked both. No code,
+  no gate rule, and no section reserved for any of the ten.
 
 ### What it does not settle
 
