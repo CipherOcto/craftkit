@@ -95,6 +95,7 @@ mod linetypes;
 mod measurements;
 mod mirrors;
 mod modify;
+mod multileader;
 mod offset;
 mod order;
 mod pdfexport;
@@ -131,6 +132,7 @@ pub use mirrors::CadEntityMirror;
 pub use modify::{
     CadEntityExtend, CadEntityMove, CadEntityRemove, CadEntityRotate, CadEntityScale, CadEntityTrim,
 };
+pub use multileader::CadEntityMultileaderAdd;
 pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
 pub use pdfexport::CadExportPdf;
@@ -341,6 +343,79 @@ impl HatchKind {
         }))
     }
 }
+
+/// A **multileader**: a leader that carries more than one head.
+///
+/// The lines that join the heads to the landing are the multileader's
+/// own geometry, and they are worked out from the landing and the
+/// heads every time.
+#[derive(NodeKind)]
+#[node_kind(kind = "cad.entity.multileader", label = "Multileader", layer = "cad", evaluates)]
+pub struct MultileaderKind;
+
+impl MultileaderKind {
+    /// How the multileader is drawn: the line to the landing, a line
+    /// to each head, and the text of each head.
+    fn paint(node: &Node, document: &Document, canvas: &mut dyn craftkit_sdk::Canvas) {
+        let Some(geometry) = node.data.get("geometry") else { return };
+        let Some(origin) = point_in(geometry, "at") else { return };
+        let heads = crate::multileader::heads_of(geometry);
+        if heads.is_empty() {
+            return;
+        }
+        let landing = crate::multileader::landing_of((origin.x, origin.y));
+        let colour = colour_of(document, node);
+        {
+            let path = Path::polygon(&[origin, Point::new(landing.0, landing.1)]);
+            canvas.path(
+                &path,
+                Fill::Solid(Colour::NONE),
+                BlendMode::Normal,
+                Some(Stroke { colour, width: 1.0, ..Default::default() }),
+            );
+        }
+        for head in &heads {
+            let path = Path::polygon(&[Point::new(landing.0, landing.1), Point::new(head.at.0, head.at.1)]);
+            canvas.path(
+                &path,
+                Fill::Solid(Colour::NONE),
+                BlendMode::Normal,
+                Some(Stroke { colour, width: 1.0, ..Default::default() }),
+            );
+            canvas.text(Point::new(head.at.0, head.at.1), &head.text, colour, TEXT_SIZE);
+        }
+    }
+
+    /// Whether a point is **on** the multileader.
+    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+        let Some(geometry) = node.data.get("geometry") else { return false };
+        let Some(origin) = point_in(geometry, "at") else { return false };
+        let heads = crate::multileader::heads_of(geometry);
+        if heads.is_empty() {
+            return false;
+        }
+        let landing = crate::multileader::landing_of((origin.x, origin.y));
+        if distance_to_segment(point, origin, Point::new(landing.0, landing.1)) <= TOLERANCE {
+            return true;
+        }
+        heads.iter().any(|head| {
+            distance_to_segment(point, Point::new(landing.0, landing.1), Point::new(head.at.0, head.at.1))
+                <= TOLERANCE
+        })
+    }
+
+    /// What a multileader **means**: its geometry, and the extents it
+    /// covers.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(json!({
+            "geometry": node.data.get("geometry").cloned().unwrap_or(Json::Null),
+            "extents": extents_of(node),
+        }))
+    }
+}
+
+/// How big the text of a **multileader's head** is drawn.
+const TEXT_SIZE: f64 = 2.0;
 
 /// How wide the lines of a **hatch** are drawn.
 const HATCH_WIDTH: f64 = 0.5;
@@ -1298,6 +1373,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityTrim,
     CadEntityExtend,
     CadEntityOffset,
+    CadEntityMultileaderAdd,
     CadExportPdf,
     CadPatternAdd,
     CadEntityHatchAdd,

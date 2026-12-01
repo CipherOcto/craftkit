@@ -4645,6 +4645,7 @@ so.
 | **a drawing is written as a PDF by the battery's own export door** | **built.** The entities draw themselves on a page of A4 through the kit's own canvas, the scale is derived from the drawing's extents, and what could not be drawn is said (§1226) | §1226 |
 | **a fill is a drawn entity, and its pattern is an entry in a pattern library** | **built.** The pattern is an entry of the drawing's own library, the hatch names it and holds a relation to it, and the lines of the pattern are worked out and stop at the boundary (§1327) | §1327 |
 | **a text entity carries paragraphs, not one line** | **built.** The text carries paragraphs, the lines of a paragraph are worked out at the newlines, and the lines step down by the text's own height (§1328) | §1328 |
+| **a leader carries more than one head, and joins them with its own geometry** | **built.** Every head is joined to the same landing, the landing is derived and not stored, and a head that says nothing is refused (§1329) | §1329 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56215,7 +56216,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 70 |
+| cad | 71 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75630,3 +75631,55 @@ writes text in paragraphs, and this tree's cad battery wrote one line.
   and there is no column of it.
 - **The text's angle is still not drawn.** The tree keeps it, and the
   canvas cannot use it.
+
+---
+
+## 1329. A leader carries more than one head, and joins them with its own geometry
+
+Arc **M** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+has a multileader, and this tree's cad battery had none.
+
+### What was built
+
+- **One command**: `cad.entity.multileader.add`. The multileader
+  points at **one** place and carries **more than one head**, and
+  every head is joined to the same **landing**.
+- **A head has a place and a text.** A head that says nothing is not a
+  head, and it is refused.
+- **A multileader with one head is a leader**, and it is refused: the
+  rule of this arc is *more* than one head.
+- **The landing is derived.** It is above the place the leader points
+  at, by the tree's own rise, and it is not written down: the answer
+  says where it is, and the multileader does not carry it.
+- **The geometry is the multileader's own.** The line to the landing
+  and the line to each head are worked out from the landing and the
+  heads, and they are not stored.
+
+### What the port found
+
+- **The upstream's multileader has a style of its own** — a landing, a
+  content, a leader line, a text and a block of its own — and its
+  heads may be points, blocks or texts. Here a head is a **place and a
+  text**, and the lines that join them are the multileader's own
+  geometry.
+- **The upstream's multileader has a dogleg and a hook**: the leader
+  leaves the landing horizontally before it turns up. Here the leader
+  goes straight from the place it points at to the landing, and the
+  heads are joined to the landing directly.
+
+### What it cost
+
+- **One command** in a new module (`src/multileader.rs`), a new
+  **kind** (`cad.entity.multileader`) that is drawn and hit, and
+  **four tests** in a new test file (`tests/multileader.rs`). The cad
+  battery now carries **71** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **A head is not a block.** The upstream's head may be a block of
+  its own; here it is a place and a text.
+- **The landing is the tree's own.** The rise is a constant of the
+  tree, and the caller does not say where the landing is.
+- **A leader of its own is not here.** A leader is one head, and the
+  command refuses it.

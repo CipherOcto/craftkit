@@ -2626,6 +2626,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/text.rs",
         section: "§1328",
     },
+    Port {
+        rule: "a leader carries more than one head, and joins them with its own geometry",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/multileader.rs",
+        command: "cad.entity.multileader.add",
+        test: "crates/craftkit-plugin-cad/tests/multileader.rs",
+        section: "§1329",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
