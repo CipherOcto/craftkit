@@ -4644,6 +4644,7 @@ so.
 | **regions are combined by a command, and the result is a region** | **built.** The two boundaries are split where they meet and put back together into the loops of the result, a hole is a loop that runs the other way round, and a meeting this tree does not work out is refused by name (§1224) | §1224 |
 | **a drawing is written as a PDF by the battery's own export door** | **built.** The entities draw themselves on a page of A4 through the kit's own canvas, the scale is derived from the drawing's extents, and what could not be drawn is said (§1226) | §1226 |
 | **a fill is a drawn entity, and its pattern is an entry in a pattern library** | **built.** The pattern is an entry of the drawing's own library, the hatch names it and holds a relation to it, and the lines of the pattern are worked out and stop at the boundary (§1327) | §1327 |
+| **a text entity carries paragraphs, not one line** | **built.** The text carries paragraphs, the lines of a paragraph are worked out at the newlines, and the lines step down by the text's own height (§1328) | §1328 |
 
 ### The list of things that are honestly not there: empty
 
@@ -75574,3 +75575,58 @@ fills a shape with a hatch, and this tree's cad battery could not.
   where they start.
 - **A hatch is not a region.** It has a boundary and it fills it with
   lines, and it is not the shape the boolean works on.
+
+---
+
+## 1328. A text entity carries paragraphs, not one line
+
+Arc **L** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+writes text in paragraphs, and this tree's cad battery wrote one line.
+
+### What was built
+
+- **A text carries paragraphs.** The text command says a **list** of
+  paragraphs, and each paragraph may be several lines. A text that
+  says one thing is a text with one paragraph, and it is said with
+  `text` — the text is not a second way of saying it.
+- **The lines are worked out, not stored.** The lines of a paragraph
+  are its lines at the newlines, and the text carries what it says.
+- **A text says its paragraphs or its text, and not both.** A command
+  that says two things about the same text is refused.
+- **A paragraph that says nothing is not a paragraph**, and is
+  refused.
+- **The lines step down by the text's own height.** The height is the
+  **em** — the height of the capitals — and the leading is a part of
+  it: the tree's own number, and not a fact of the text.
+- **A paragraph is followed by a blank line.** A text of two
+  paragraphs is two blocks of lines and a line between them.
+
+### What the port found
+
+- **The upstream's text is a whole subsystem**: a text style, a
+  paragraph style, a column of text, a line of text, a word with its
+  own run of properties, and a way to write a paragraph of mixed
+  fonts. Here a text is **paragraphs of lines**, and the properties
+  of the text are the height and the place it is written.
+- **The upstream's text has an attachment point and a rotation.** Here
+  the text is written at a point, and the tree's canvas has no way to
+  write a turned text — so the angle the tree keeps is not drawn, and
+  this arc does not change that.
+
+### What it cost
+
+- **One command** in a new module (`src/text.rs`), and **six tests**
+  in a new test file (`tests/text.rs`). The cad battery still carries
+  **70** commands: the text command moved, and it did not grow.
+- **The text's drawing moved with it.** The text is drawn from its
+  own module, and the tree's number for the height of a text that does
+  not say is gone with it.
+
+### What it does not settle
+
+- **A text has no style.** There is no text style and no run of
+  properties: a text is paragraphs, a height and a place.
+- **A text is not written in columns.** A text is a block of lines,
+  and there is no column of it.
+- **The text's angle is still not drawn.** The tree keeps it, and the
+  canvas cannot use it.

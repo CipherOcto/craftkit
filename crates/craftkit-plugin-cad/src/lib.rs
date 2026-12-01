@@ -104,6 +104,7 @@ mod splines;
 mod svgexport;
 mod svgimport;
 mod tables;
+mod text;
 
 pub use arcs::CadEntityArcAdd;
 pub use audits::CadAudit;
@@ -141,6 +142,7 @@ pub use svgimport::CadImportSvg;
 pub use tables::{
     CadTableAdd, CadTableDeleteRow, CadTableInsertRow, CadTableMerge, CadTableSet, CadTableUnmerge,
 };
+pub use text::CadEntityTextAdd;
 
 /// The CAD layer.
 ///
@@ -620,12 +622,9 @@ fn draw_geometry(kind: &str, geometry: &Json, colour: Colour, canvas: &mut dyn C
             );
         }
         "cad.entity.text" => {
-            let Some(at) = point_in(geometry, "at") else { return };
-            let Some(text) = geometry.get("text").and_then(|text| text.as_str()) else { return };
-            // The text's **height** is its own: a text that says how
-            // tall it is knows how big it is drawn.
-            let height = geometry.get("height").and_then(|height| height.as_f64()).unwrap_or(TEXT_HEIGHT);
-            canvas.text(at, text, colour, height);
+            // The text is **paragraphs**, and the drawing of them is
+            // worked out from what the text says.
+            crate::text::draw_text(geometry, colour, canvas);
         }
         _ => {}
     }
@@ -708,10 +707,6 @@ fn distance_to_segment(point: Point, from: Point, to: Point) -> f64 {
 /// Sixty-four is enough that a circle looks like a circle at the sizes
 /// a picture is drawn at, and few enough that the picture is quick.
 const CIRCLE_SEGMENTS: usize = 64;
-
-/// How tall a text is drawn when it does not say: the **em**, in the
-/// world's units.
-const TEXT_HEIGHT: f64 = 4.0;
 
 /// A point of a geometry, read from the caller's JSON.
 fn point_in(geometry: &Json, name: &str) -> Option<Point> {
@@ -1020,52 +1015,6 @@ commands! {
                 "cad.entity.circle.add",
             )?;
             Ok(Outcome::changed(format!("added the circle `{}`", self.name.0))
-                .with_data(json!({ "id": entity, "name": self.name.0 })))
-
-        }
-    }
-
-    /// Put a **text** in a block.
-    cad.entity.text.add {
-        area: "cad",
-        layer: "cad",
-        icon: "plus",
-        mutates,
-        undoable,
-        params: {
-            /// The block it goes in.
-            block: NodeRef,
-            /// What to call it.
-            name: Text,
-            /// What it says.
-            text: Text,
-            /// Where it is written.
-            at: Json,
-            /// How big it is.
-            height: Option<Number>,
-        },
-        run: {
-            let (x, y) = point(&self.at, "cad.entity.text.add", "the insertion point")?;
-            let height = match &self.height {
-                Some(height) if height.0.is_finite() && height.0 > 0.0 => height.0,
-                Some(_) => {
-                    return Err(EngineError::Failed {
-                        id: "cad.entity.text.add".to_string(),
-                        message: "a height is a number above zero".to_string(),
-                    });
-                }
-                None => 1.0,
-            };
-            let geometry = json!({ "at": { "x": x, "y": y }, "height": height, "text": self.text.0 });
-            let entity = add_entity(
-                session,
-                self.block.0,
-                &self.name.0,
-                "cad.entity.text",
-                geometry,
-                "cad.entity.text.add",
-            )?;
-            Ok(Outcome::changed(format!("added the text `{}`", self.name.0))
                 .with_data(json!({ "id": entity, "name": self.name.0 })))
 
         }

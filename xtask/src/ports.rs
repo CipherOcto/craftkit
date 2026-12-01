@@ -2617,6 +2617,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/hatch.rs",
         section: "§1327",
     },
+    Port {
+        rule: "a text entity carries paragraphs, not one line",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/text.rs",
+        command: "cad.entity.text.add",
+        test: "crates/craftkit-plugin-cad/tests/text.rs",
+        section: "§1328",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
