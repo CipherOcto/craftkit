@@ -61,6 +61,40 @@ pub(crate) fn tree_root(document: &Document) -> Option<u64> {
     document.walk().find(|node| crate::the_number_of(node) == Some(number)).map(|node| node.id)
 }
 
+/// The **pages** of a document that has no tree of pages: the pages the
+/// document holds, in the order it holds them.
+pub(crate) fn pages_in_hold_order(document: &Document) -> Vec<u64> {
+    document.walk().filter(|node| is_a_page(node)).map(|node| node.id).collect()
+}
+
+/// The **pages** of a document, in the order they are in.
+///
+/// The order is the order of the tree of pages, and the answer says
+/// whether the walk of the tree was **cut**: a tree deeper than the
+/// reader reads has pages in it that are not in the answer.
+pub(crate) fn pages_in_order(document: &Document) -> (Vec<u64>, bool) {
+    let Some(root) = tree_root(document) else {
+        return (pages_in_hold_order(document), false);
+    };
+    let mut walk = Walk::new(document, root);
+    let pages = walk.pages();
+    (pages, walk.truncated)
+}
+
+/// The **number** a page has in the document: the place it is in,
+/// counted from one.
+///
+/// The number is **derived** from the order of the tree of pages, and
+/// it is not written down. A page that is not in the tree has no
+/// number.
+pub(crate) fn the_number_of_the_page(document: &Document, page: u64) -> Option<u64> {
+    let (pages, truncated) = pages_in_order(document);
+    if truncated {
+        return None;
+    }
+    pages.iter().position(|held| *held == page).map(|at| at as u64 + 1)
+}
+
 /// The walk of a **tree of pages**.
 struct Walk<'a> {
     /// The document the tree is in.

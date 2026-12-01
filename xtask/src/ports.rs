@@ -2537,6 +2537,15 @@ pub const PORTS: &[Port] = &[
         section: "§1186",
     },
     Port {
+        rule: "a page can be duplicated, and the copy is a page of the document, not a reference to one",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pagecopy.rs",
+        command: "pdf.pages.duplicate",
+        test: "crates/craftkit-plugin-pdf/tests/pagecopy.rs",
+        section: "§1187",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

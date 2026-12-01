@@ -185,6 +185,7 @@ mod number;
 mod objects;
 mod optional;
 mod outline;
+mod pagecopy;
 mod pagefonts;
 mod pageorder;
 mod pages;
@@ -282,6 +283,7 @@ pub use outline::{PdfOutlineAdd, PdfOutlineRead};
 /// are not in the answer.
 pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
+pub use pagecopy::PdfPagesDuplicate;
 pub use pageorder::{PdfPagesMove, PdfPagesReverse};
 pub use pages::PdfPageRemove;
 pub use pagetext::PdfPageText;
@@ -2325,6 +2327,7 @@ craftkit_sdk::plugin_anchor!(
     PdfTrailerRead,
     PdfConvert,
     PdfFindText,
+    PdfPagesDuplicate,
     PdfPagesMove,
     PdfPagesReverse,
     PdfFieldRead,

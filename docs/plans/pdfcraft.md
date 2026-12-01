@@ -133,6 +133,20 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc C has landed (§1187).** The copy of a page is a page of the
+document: it has an object number of its own, a dictionary of its own,
+and it is in the tree of pages beside the page it came from. Its
+**content** is copied with its bytes, so that what is written to the
+copy is not written to the original; what the page **shows** — the
+resources, the fonts, the images — is shared with the original. The
+**annotations** are left behind, and the answer says how many: a widget
+belongs to a field, a field belongs to the form, and a copy of a page
+that is not in the form is not a page of the document. The upstream
+copies the annotations, the widgets and the fields above them, and
+renames the fields it copies; here the copy has no annotations of its
+own. The number the copy has in the document is derived, and the rule
+the page order is read by is written once, in `src/pageorder.rs`.
+
 **Arc B carries two commands because reversing the page order is a reordering
 of the page order.** The survey lists moving pages and reversing them as two
 rows, and they are two rows; they are one arc because they are one rule — the

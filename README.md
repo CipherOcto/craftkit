@@ -4635,6 +4635,7 @@ so.
 | **the agent-UI protocol is surveyed against the doors, and the survey is reviewed** | **built.** An open event protocol was read against this tree's doors: twenty-one patterns judged and ten proposals named — and the survey was then attacked by seven reviewers over three rounds, and thirty-three corrections were applied (§1184) | §1184 |
 | **the document can be searched, and the search answers with the pages it matched on** | **built.** The search reads the text of every page and answers with the pages it matched on, each page named by its node and by the number it has in the document (§1185) | §1185 |
 | **a page can be moved, and the page order it lands in is the order that is written** | **built.** The order of the pages is the order of the tree of pages, a page lands at the number it takes afterwards, the tree is written flat afterwards, and a page keeps what it inherited from the node it was under (§1186) | §1186 |
+| **a page can be duplicated, and the copy is a page of the document, not a reference to one** | **built.** The copy has an object number and a dictionary of its own, it goes into the tree of pages beside the page it came from, its content is copied with its bytes, and the annotations of a page are left behind (§1187) | §1187 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56217,7 +56218,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 122 |
+| pdf | 123 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75065,6 +75066,65 @@ battery could not.
   here the caller moves one page, and the pages it passes move with it.
 - **The order of the pages of a document with no tree of pages is the
   order the document holds them**, and it is not written anywhere.
+
+---
+
+## 1187. A page can be duplicated, and the copy is a page of the document, not a reference to one
+
+Arc **C** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+duplicates a page, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.pages.duplicate`. The copy is a **page of the
+  document**: it has an **object number** of its own, a **dictionary** of
+  its own, and it is in the **tree of pages**.
+- **The copy goes beside the page it came from**, right after it, in the
+  tree of pages — and the count of the children is how many there are.
+- **The content of the copy is its own.** The content streams of the
+  page are copied, with their bytes, in a file of their own: what is
+  written to the copy is not written to the original.
+- **What the page shows is shared.** The resources, the fonts and the
+  images the page names are the ones the original names.
+- **The annotations of a page belong to the page.** They are not copied,
+  and the answer says how many were left behind.
+- **The number of the copy is derived.** It is the place the copy has in
+  the order of the pages — the same rule the page order is read by, and
+  the rule is written once (`src/pageorder.rs`).
+
+### What the port found
+
+- **The upstream copies the annotations, the widgets and the fields above
+  them**, and it renames the fields it copies so that the two sets of
+  them do not share a name. Here the annotations are left behind: a
+  widget belongs to a field, a field belongs to the form, and a copy of
+  a page that is not in the form is not a page of the document — it is a
+  page with a widget the form does not know.
+- **The upstream copies several pages at once** and puts them in a place
+  the caller names. Here one page is copied and the copy goes beside it,
+  and the rule of the tree is that a command does one thing.
+- **The upstream shares the fonts and the images** with the original and
+  copies what the page owns. Here the same line is drawn: the content
+  is copied and what the page shows is shared.
+
+### What it cost
+
+- **One command** in a new module (`src/pagecopy.rs`), and **five tests**
+  in a new test file (`tests/pagecopy.rs`). The page order's rule is
+  read from `src/pageorder.rs` and is not written again. The pdf battery
+  now carries **123** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The annotations are not copied.** A page with a link or a comment on
+  it is copied without them, and the answer says how many were left
+  behind.
+- **The resources are shared.** A change to the fonts or the images of
+  the original is a change to the copy as well.
+- **The copy goes beside the page it came from.** The upstream can put
+  the copy anywhere in the document; here the place is the place of the
+  page.
 
 ---
 
