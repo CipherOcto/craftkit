@@ -4642,6 +4642,7 @@ so.
 | **a curve is trimmed or extended by a command, never by editing its geometry** | **built.** The crossing with the cutting edge is worked out for real, the piece the pick was on is taken away, and an extension goes along the entity's own last part (§1222) | §1222 |
 | **a curve is offset by a command, and the offset is the requested distance** | **built.** The offset is a new entity at exactly the distance asked for, it goes towards the point the caller names, and a curve whose offset would have to be approximated is refused (§1223) | §1223 |
 | **regions are combined by a command, and the result is a region** | **built.** The two boundaries are split where they meet and put back together into the loops of the result, a hole is a loop that runs the other way round, and a meeting this tree does not work out is refused by name (§1224) | §1224 |
+| **a drawing is written as a PDF by the battery's own export door** | **built.** The entities draw themselves on a page of A4 through the kit's own canvas, the scale is derived from the drawing's extents, and what could not be drawn is said (§1226) | §1226 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56212,7 +56213,7 @@ are checked now by asking the tree what it has.
 | pdf | 119 |
 | film | 113 |
 | layout | 73 |
-| cad | 67 |
+| cad | 68 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -75453,3 +75454,61 @@ table has columns, and this tree's cad battery had rows and nothing else.
 - **A column is not a column of text.** The tree's cell holds its text
   and its merge and nothing else — a formula in a cell is the grid
   battery's own fact, and the table here is a drawing's table.
+
+---
+
+## 1226. A drawing is written as a PDF by the battery's own export door
+
+Arc **J** of the [cadcraft plan](../docs/plans/cadcraft.md): the upstream
+writes a drawing as a PDF, and this tree's cad battery could not.
+
+### What was built
+
+- **One command**: `cad.export.pdf`. The drawing is written as a PDF
+  file, where the caller says.
+- **The entities draw themselves.** The export is a **canvas** — the
+  kit's own seam — and the export asks each kind to paint itself. It
+  is not a second rule for what a drawing looks like, and it cannot
+  drift from the first one.
+- **The drawing is fitted to the page.** The page is **A4**, the
+  drawing is scaled to fit it with a margin, and the scale is
+  **derived**: it is worked out from the extents of the drawing.
+- **What cannot be drawn is said.** A picture is not written into a
+  page of a PDF by this tree, and the answer says what it left out.
+- **The writer writes the shapes the tree has.** A path of several
+  contours — a region with a hole in it — is written as a path, and the
+  fill rule says which parts are inside.
+
+### What the port found
+
+- **The upstream's PDF is a plot.** It has a paper size, a scale, a
+  centre, a pen table and a layout of the sheet. Here the paper is
+  **A4** and the scale is derived from the drawing: the tree has one
+  answer for how big a drawing is, and it is its extents.
+- **The upstream draws the drawing itself.** It walks its own entities
+  and writes each one. Here the **kinds** draw themselves, through the
+  seam every other front end uses, and the export is one more
+  backend of it.
+- **The tree's PDF writer had no path of several contours.** A region
+  with a hole in it is two contours, and a page of a PDF can say so.
+  The writer has that now, with the fill rule the kit's paths carry.
+
+### What it cost
+
+- **One command** in a new module (`src/pdfexport.rs`), and **four
+  tests** in a new test file (`tests/pdfexport.rs`). The cad battery
+  now carries **68** commands.
+- **One method in the tree's PDF writer**: a path of several contours,
+  with the fill rule, and a test of its own.
+- **One dependency**: the cad battery now uses the tree's own PDF
+  writer, which is at the bottom of the tree and was already there.
+
+### What it does not settle
+
+- **There is one page.** A drawing that is bigger than A4 is scaled
+  down to fit it, and there is no second page and no layout of the
+  sheet.
+- **A picture is not written.** The canvas says so, and the answer
+  says what it left out.
+- **The blend modes are not in a PDF.** A gradient is written as the
+  colour at its middle, and a blend is drawn as it is.

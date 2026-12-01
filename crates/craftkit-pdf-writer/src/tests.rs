@@ -357,3 +357,28 @@ fn cjk_text_is_not_replaced_by_question_marks() -> Result<(), Box<dyn Error>> {
     assert_eq!(text_width(Font::Helvetica, 10.0, "签字"), 20.0);
     Ok(())
 }
+
+#[test]
+fn a_path_of_several_contours_is_written() -> Result<(), Box<dyn Error>> {
+    let mut d = PdfDoc::new();
+    let p = d.add_page(200.0, 200.0);
+    // A shape with a hole in it: the outer contour and the hole.
+    p.path(
+        &[
+            vec![[10.0, 10.0], [100.0, 10.0], [100.0, 100.0], [10.0, 100.0]],
+            vec![[40.0, 40.0], [40.0, 60.0], [60.0, 60.0], [60.0, 40.0]],
+        ],
+        Some([200, 200, 200]),
+        Some(([0, 0, 0], 1.0)),
+        false,
+    );
+    // And the even-odd rule, which is the other way of saying what is
+    // inside.
+    p.path(&[vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]]], Some([0, 0, 255]), None, true);
+    let pdf = d.finish();
+    assert!(pdf.starts_with(b"%PDF-1.7"));
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains(" f*"), "the even-odd fill is written");
+    assert!(text.contains(" B"), "and the fill and the stroke together are written");
+    Ok(())
+}

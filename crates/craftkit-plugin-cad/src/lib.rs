@@ -96,6 +96,7 @@ mod mirrors;
 mod modify;
 mod offset;
 mod order;
+mod pdfexport;
 mod polygons;
 mod regions;
 mod splines;
@@ -129,6 +130,7 @@ pub use modify::{
 };
 pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
+pub use pdfexport::CadExportPdf;
 pub use polygons::CadEntityPolygonAdd;
 pub use regions::{CadRegionAdd, CadRegionBoolean};
 pub use splines::CadEntitySplineAdd;
@@ -1293,6 +1295,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityTrim,
     CadEntityExtend,
     CadEntityOffset,
+    CadExportPdf,
     CadRegionAdd,
     CadRegionBoolean,
     CadEntityFront,

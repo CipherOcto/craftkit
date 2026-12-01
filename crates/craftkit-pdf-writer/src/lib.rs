@@ -647,19 +647,65 @@ impl Page {
             n(stroke_width(width)),
             dash_values(dash)
         );
-        self.path(&mut s, pts, false);
+        self.path_into(&mut s, pts, false);
         s.push_str(" S");
         self.op(&s);
     }
 
     /// Writes the path of a polyline into the content.
-    fn path(&self, s: &mut String, pts: &[[f32; 2]], close: bool) {
+    fn path_into(&self, s: &mut String, pts: &[[f32; 2]], close: bool) {
         for (i, p) in pts.iter().enumerate() {
             let _ = write!(s, "{} {} {} ", n(p[0]), n(self.y(p[1])), if i == 0 { "m" } else { "l" });
         }
         if close {
             s.push('h');
         }
+    }
+
+    /// Draws a **path**: one or more contours, filled and/or stroked.
+    ///
+    /// A path of more than one contour is a shape with a hole in it:
+    /// the contours are drawn one after another, and the **fill rule**
+    /// says which parts are inside. The `even_odd` rule counts the
+    /// crossings of a ray, and the other rule — the one a PDF uses
+    /// unless it is told otherwise — counts the winding.
+    pub fn path(
+        &mut self,
+        contours: &[Vec<[f32; 2]>],
+        fill: Option<Rgb>,
+        stroke: Option<(Rgb, f32)>,
+        even_odd: bool,
+    ) {
+        let usable: Vec<&Vec<[f32; 2]>> = contours
+            .iter()
+            .filter(|contour| contour.len() >= 2 && contour.iter().all(|p| finite(p)))
+            .collect();
+        if usable.is_empty() || (fill.is_none() && stroke.is_none()) {
+            return;
+        }
+        let mut s = String::new();
+        if let Some(f) = fill {
+            s.push_str(&rgb_op(f, false));
+            s.push('\n');
+        }
+        if let Some((c, w)) = stroke {
+            let _ = writeln!(s, "{}\n{} w [] 0 d 1 j", rgb_op(c, true), n(stroke_width(w)));
+        }
+        for contour in usable {
+            self.path_into(&mut s, contour, true);
+        }
+        s.push_str(match (fill.is_some(), stroke.is_some()) {
+            (true, true) => " B",
+            (true, false) => {
+                if even_odd {
+                    " f*"
+                } else {
+                    " f"
+                }
+            }
+            _ => " S",
+        });
+        self.op(&s);
     }
 
     /// Draws a closed polygon, filled and/or stroked.
@@ -675,7 +721,7 @@ impl Page {
         if let Some((c, w)) = stroke {
             let _ = writeln!(s, "{}\n{} w [] 0 d 1 j", rgb_op(c, true), n(stroke_width(w)));
         }
-        self.path(&mut s, pts, true);
+        self.path_into(&mut s, pts, true);
         s.push_str(match (fill.is_some(), stroke.is_some()) {
             (true, true) => " B",
             (true, false) => " f",

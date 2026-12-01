@@ -2599,6 +2599,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/tables.rs",
         section: "§1225",
     },
+    Port {
+        rule: "a drawing is written as a PDF by the battery's own export door",
+        from: "docs/plans/cadcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/pdfexport.rs",
+        command: "cad.export.pdf",
+        test: "crates/craftkit-plugin-cad/tests/pdfexport.rs",
+        section: "§1226",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
