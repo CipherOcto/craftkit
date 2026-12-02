@@ -4644,6 +4644,7 @@ so.
 | **a document can be checked for accessibility, and the check is a report** | **built.** The check reports every rule — the document is tagged, every figure has alternate text, every page has text — and every finding names the page and the object it is about (§1193) | §1193 |
 | **the XFDF the battery writes carries the comments as well as the field values** | **built.** The XFDF file has an `<annots>` section with the comments of the document, and the import writes them back into the document as notes (§1194) | §1194 |
 | **the preflight report says what the colours of the document are** | **built.** The command says the device colours the document paints in, the colour spaces it names and the output intent it has, and the preflight reads the same rule (§1195) | §1195 |
+| **a page can be numbered, and the number is stamped on the page** | **built.** The number of a page is derived from the order of the pages, it is drawn into the content of the page in the tree's own Helvetica, and the first number may be chosen (§1196) | §1196 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56226,7 +56227,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 135 |
+| pdf | 136 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75586,6 +75587,58 @@ could not.
   profile itself.
 - **The colours are not converted.** The command says what the document
   paints in, and it does not say what that looks like.
+
+---
+
+## 1196. A page can be numbered, and the number is stamped on the page
+
+Arc **L** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+numbers the pages of a document, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.marks.number`. The number is **stamped** on the
+  page: it is drawn into the content of the page, in the tree's own
+  Helvetica, and the page's resources are given the font — a mark that
+  names a font the page does not have is a mark the reader cannot draw.
+- **The number of a page is derived.** It is the place the page has in
+  the order of the pages, counted from one, and it is not stored.
+- **The number is stamped at the foot of the page**, in the middle,
+  unless the caller says where it goes, and the **size** of it is the
+  tree's own.
+- **The first number may be chosen**, and the pages after it keep their
+  order: each page after the first is one more.
+- **One page may be named**, and every page of the document is numbered
+  when it is not.
+
+### What the port found
+
+- **The upstream numbers the pages with a template** — "A-1", "i" — and
+  the template may hold the count of the pages and the date. Here the
+  number is the number of the page, and the templates of the tree's
+  header and footer carry the rest.
+- **The upstream writes the number into the page's content** as well,
+  and marks it as an artefact, so that the number is not read as the
+  text of the page. Here the mark is an artefact too.
+- **The rule of a mark is written once**: the header, the footer and
+  the number of a page are all written into a page by the same door.
+
+### What it cost
+
+- **One command** in a new module (`src/pagenumbers.rs`), and **four
+  tests** in a new test file (`tests/pagenumbers.rs`). The rule of a
+  mark is now one door in `src/headerfooter.rs`. The pdf battery now
+  carries **136** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The number is a number.** A template that counts the pages or names
+  the date is the header and the footer's own, and not this.
+- **A page with no content cannot be stamped.** There is nothing to
+  draw the number on.
+- **The number is drawn on the page.** It is not read back as a field
+  of the document, and the document does not say what its number is.
 
 ---
 

@@ -323,38 +323,58 @@ fn draw(
     // one, and one more for each page.
     let bates = slots.texts().iter().find_map(|text| bates_start(text)).unwrap_or(1) + index as u64;
     let content = content_of(&slots, &settings, header, page_number, count, bates, (width, height));
-    // The page's **content**: the header is drawn on top of it.
+    draw_on(session, page.0, &content)?;
+    Ok(Outcome::changed("the header or the footer is drawn on the page".to_string()).with_data(json!({
+        "page": page.0,
+        "number": page_number,
+        "count": count,
+        "bates": bates,
+        "bytes": content.len(),
+    })))
+}
+
+/// Write a **mark** into the content of a page.
+///
+/// The mark is the tree's own operators, and the page's own Helvetica
+/// is put into its resources: a mark that names a font the page does
+/// not have is a mark the reader cannot draw.
+///
+/// The rule of a mark is written once, and every mark of the tree — a
+/// header, a footer and the number of a page — is written by it.
+pub fn draw_on(session: &mut Session, page: u64, content: &str) -> Result<(), EngineError> {
+    let id = COMMAND.to_string();
+    let Some(node) = session.document().node(page) else {
+        return Err(EngineError::Failed { id, message: format!("there is no node `{page}`") });
+    };
+    // The page's **content**: the mark is drawn on top of it.
     let streams = content_streams(session.document(), node);
     let Some(stream) = streams.last() else {
-        return Err(EngineError::Failed {
-            id: COMMAND.to_string(),
-            message: "the page has no content to draw on".to_string(),
-        });
+        return Err(EngineError::Failed { id, message: "the page has no content to draw on".to_string() });
     };
     let stream_node = session.document().node(*stream).ok_or_else(|| EngineError::Failed {
-        id: COMMAND.to_string(),
+        id: id.clone(),
         message: format!("there is no node `{stream}`"),
     })?;
     let Some(path) = stream_node.stream.clone() else {
         return Err(EngineError::Failed {
-            id: COMMAND.to_string(),
+            id: id.clone(),
             message: format!("the stream `{stream}` has no file"),
         });
     };
     let limits = crate::filters::Limits::default();
     let bytes = craftkit_sdk::files::read_bounded(std::path::Path::new(&path), limits.max_input as u64)
         .map_err(|message| EngineError::Failed {
-            id: COMMAND.to_string(),
+            id: id.clone(),
             message: format!("the page's content cannot be read: {message}"),
         })?;
     let mut written = bytes.clone();
     written.extend_from_slice(content.as_bytes());
     std::fs::write(&path, &written).map_err(|error| EngineError::Failed {
-        id: COMMAND.to_string(),
+        id: id.clone(),
         message: format!("the page's content cannot be written: {error}"),
     })?;
     // The page's **resources**: the tree's Helvetica.
-    if let Some(page_node) = session.document_mut()?.node_mut(page.0) {
+    if let Some(page_node) = session.document_mut()?.node_mut(page) {
         let mut entries = crate::entries_of(&page_node.data);
         let mut resources = entries
             .iter()
@@ -391,13 +411,7 @@ fn draw(
             "entries": entries.iter().map(|(key, value)| json!([key, value])).collect::<Vec<Json>>(),
         });
     }
-    Ok(Outcome::changed("the header or the footer is drawn on the page".to_string()).with_data(json!({
-        "page": page.0,
-        "number": page_number,
-        "count": count,
-        "bates": bates,
-        "bytes": content.len(),
-    })))
+    Ok(())
 }
 
 /// The **settings** of a header or a footer, as the caller gives them.

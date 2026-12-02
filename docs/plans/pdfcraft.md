@@ -133,6 +133,18 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc L has landed (§1196).** The number of a page is **derived** — the
+place the page has in the order of the pages — and it is **stamped** on
+the page: it is drawn into the content of the page, in the tree's own
+Helvetica, and the page's resources are given the font. The first number
+may be chosen, and each page after it is one more; one page may be
+named, and every page is numbered when it is not. The upstream numbers
+the pages with a **template** — "A-1", "i" — and the template may hold
+the count of the pages and the date; here the number is the number of
+the page, and the templates of the tree's header and footer carry the
+rest. The rule of a mark is written once: the header, the footer and
+the number of a page are all written into a page by the same door.
+
 **Arc K has landed (§1195), and the plan's module was wrong.** The rule
 of the colours was already written, in `src/preflight.rs`, and the
 preflight reads it; the rule is written once, so the command that says

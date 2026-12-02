@@ -192,6 +192,7 @@ mod pagecopy;
 mod pagefonts;
 mod pageimport;
 mod pageinsert;
+mod pagenumbers;
 mod pageorder;
 mod pages;
 mod pagetext;
@@ -294,6 +295,7 @@ pub use links::{PdfLinksAdd, PdfLinksDelete, PdfLinksEdit, PdfLinksList};
 pub use pagecopy::PdfPagesDuplicate;
 pub use pageimport::PdfPagesImport;
 pub use pageinsert::PdfPageBlankInsert;
+pub use pagenumbers::PdfMarksNumber;
 pub use pageorder::{PdfPagesMove, PdfPagesReverse};
 pub use pages::PdfPageRemove;
 pub use pagetext::PdfPageText;
@@ -2368,6 +2370,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageText,
     PdfAttachmentsRead,
     PdfLayersRead,
+    PdfMarksNumber,
     PdfLayersSet,
     PdfFieldAppearanceWrite,
     PdfMarkedRead,

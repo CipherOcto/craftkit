@@ -2618,6 +2618,15 @@ pub const PORTS: &[Port] = &[
         section: "§1195",
     },
     Port {
+        rule: "a page can be numbered, and the number is stamped on the page",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pagenumbers.rs",
+        command: "pdf.marks.number",
+        test: "crates/craftkit-plugin-pdf/tests/pagenumbers.rs",
+        section: "§1196",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
