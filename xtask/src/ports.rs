@@ -2798,6 +2798,15 @@ pub const PORTS: &[Port] = &[
         section: "§1304",
     },
     Port {
+        rule: "pages can be placed on a sheet, several to a page, and the sheet is the page that is written",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/impose.rs",
+        command: "pdf.impose",
+        test: "crates/craftkit-plugin-pdf/tests/impose.rs",
+        section: "§1305",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

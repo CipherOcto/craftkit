@@ -4654,6 +4654,7 @@ so.
 | **the text of a page can be read as characters, and what is read is the characters on the page** | **built.** The characters the page carries are read with the tree's own text rule, a character the tree cannot map is uncertain, the characters drawn in a picture are not read at all, and a page with nothing to read says so (§1302) | §1302 |
 | **a document can be exported to another document format, and what is exported holds the same content** | **built.** The text of every page is written as Markdown or as HTML, the format is the one the extension of the path names, and a page that cannot be read stops the export with nothing written (§1303) | §1303 |
 | **a document can be optimized, and it is smaller afterwards without losing its content** | **built.** The optimized file holds the objects the catalog reaches and no free numbers, and the pages and the text of the document are still in it (§1304) | §1304 |
+| **pages can be placed on a sheet, several to a page, and the sheet is the page that is written** | **built.** Each page becomes a form, the sheet draws the forms in the cells of the grid, the sheet is a page of the document, and a count that does not fit the grid is refused (§1305) | §1305 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56236,7 +56237,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 145 |
+| pdf | 146 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56271,7 +56272,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 16 |
+| craftkit-plugin-pdf | 3 | 17 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56286,7 +56287,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 198 |
+| the tree | 135 | 199 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76752,6 +76753,60 @@ could not.
 - **The free numbers of the document are gone.** The numbers the
   objects had are not in the optimized file, and a reader that expects
   them will not find them.
+
+---
+
+## 1305. Pages can be placed on a sheet, several to a page, and the sheet is the page that is written
+
+Arc **V** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+imposes pages on a sheet, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.impose`. The pages are placed on a sheet, and
+  the sheet is **a page of the document**.
+- **A page that is placed becomes a form**: the content of the page,
+  its resources, and the box it is drawn in. The sheet draws each of
+  the forms where the grid says.
+- **The grid is the grid that is asked for.** The sheet is as wide and
+  as high as the caller says, and it holds so many columns and so many
+  rows; every page is given a cell of its own, and the page is scaled
+  to fit it.
+- **A count that does not fit the sheet is refused.** The grid has so
+  many cells, and a page that does not fit in one is refused and not
+  squeezed in.
+- **The pages are placed in the order they are given.** The first page
+  is in the first cell, and the last one is in the last cell that is
+  used.
+
+### What the port found
+
+- **The upstream imposes on a sheet of its own**: it asks for the
+  paper, the number of pages on it and the order, and it writes a
+  **new document** of sheets. Here the sheet is a **page of the
+  document**, and the pages it holds are still the pages of the
+  document.
+
+### What it cost
+
+- **One command** in a new module (`src/impose.rs`), and **two tests**
+  in a new test file (`tests/impose.rs`). The pdf battery now carries
+  **146** commands.
+- **One rule moved**: the rule that adds a page under the tree of
+  pages was in the command `pdf.page.add`, and it is now a door
+  (`crate::add_a_page`) that the command that adds a page and the
+  command that writes a sheet both read.
+
+### What it does not settle
+
+- **The sheet is one page.** A sheet that holds more pages than the
+  grid has cells is refused; the tree does not write a second sheet
+  on its own.
+- **A page whose content is in several streams cannot be placed.** The
+  form of a page holds one stream, and the tree will not join two
+  files into one behind the caller's back.
+- **The pages are not rotated.** A page is scaled to its cell and
+  drawn there, and nothing else is done to it.
 
 ---
 

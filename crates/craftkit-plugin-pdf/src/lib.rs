@@ -172,6 +172,7 @@ mod hidden;
 mod image;
 mod imageexport;
 mod imagefield;
+mod impose;
 mod information;
 mod inkadd;
 mod intent;
@@ -280,6 +281,7 @@ pub use freetextadd::PdfAnnotFreetextAdd;
 pub use headerfooter::{PdfPageFooter, PdfPageHeader};
 pub use imageexport::PdfImagesExport;
 pub use imagefield::PdfFieldImageAdd;
+pub use impose::PdfImpose;
 pub use information::{PdfInfoRead, PdfInfoSet};
 pub use inkadd::PdfAnnotInkAdd;
 pub use intent::PdfIntentWrite;
@@ -1062,45 +1064,8 @@ commands! {
                     });
                 }
             }
-            let data = serde_json::json!({ "object": number, "entries": entries });
             let name = format!("page {number}");
-            let id = session.document_mut()?.add_node_with(name.clone(), "pdf.object", None, data);
-            if let Some(parent) = parent {
-                // The page names its parent and the parent names the page:
-                // the tree is two edges, as the file has it.
-                for (from, to, key) in [(id, parent, "Parent"), (parent, id, "Kids")] {
-                    let payload = serde_json::json!({ "key": key, "generation": 0 });
-                    let relation = craftkit_sdk::Relation::with_payload(from, to, "ref", payload);
-                    if !session.document_mut()?.add_relation(relation) {
-                        return Err(EngineError::Failed {
-                            id: "pdf.page.add".to_string(),
-                            message: format!("the page `{id}` is already under `{parent}`"),
-                        });
-                    }
-                }
-                // And the **dictionary** says it too: the file is written
-                // from the dictionary, and a tree that is only in the
-                // document is a tree the file does not have.
-                let to_parent = a_reference(session, parent, 0, "pdf.page.add")?;
-                add_reference(session, id, "Parent", to_parent, false)?;
-                let to_page = a_reference(session, id, 0, "pdf.page.add")?;
-                add_reference(session, parent, "Kids", to_page, true)?;
-                // The **count** of the children is derived: it is how many
-                // of them there are.
-                let kids = session
-                    .document()
-                    .relations
-                    .iter()
-                    .filter(|relation| {
-                        relation.kind == "ref"
-                            && relation.from == parent
-                            && relation.payload.get("key").and_then(|key| key.as_str()) == Some("Kids")
-                    })
-                    .count();
-                if let Some(node) = session.document_mut()?.node_mut(parent) {
-                    node.data = with_entry(&node.data, "Count", serde_json::json!(kids));
-                }
-            }
+            let id = add_a_page(session, number, entries, parent, "pdf.page.add")?;
             Ok(Outcome::changed(format!("added the `{name}`"))
                 .with_data(serde_json::json!({ "id": id, "object": number, "parent": parent })))
 
@@ -2029,7 +1994,7 @@ fn where_it_goes(document: &Document, entries: &[(String, serde_json::Value)]) -
 
 /// The value of a **reference**: the number of the object it names, and
 /// its generation.
-fn a_reference(
+pub(crate) fn a_reference(
     session: &Session,
     to: u64,
     generation: u64,
@@ -2055,7 +2020,7 @@ fn a_reference(
 /// value in the dictionary — and the file is written from the
 /// dictionary, so a reference that is only an edge is a reference the
 /// file does not have.
-fn add_reference(
+pub(crate) fn add_reference(
     session: &mut Session,
     from: u64,
     key: &str,
@@ -2077,6 +2042,60 @@ fn add_reference(
         node.data = with_entry(&node.data, key, value);
     }
     Ok(())
+}
+
+/// Add a **page** to the document, under the tree of pages.
+///
+/// The tree's own rule: the page names its parent and the parent names
+/// the page — the tree is two edges, as the file has it — and the
+/// **count** of the children is derived: it is how many of them there
+/// are.
+pub(crate) fn add_a_page(
+    session: &mut Session,
+    number: u64,
+    entries: Vec<serde_json::Value>,
+    parent: Option<u64>,
+    id: &str,
+) -> Result<u64, EngineError> {
+    let data = serde_json::json!({ "object": number, "entries": entries });
+    let name = format!("page {number}");
+    let page = session.document_mut()?.add_node_with(name, "pdf.object", None, data);
+    let Some(parent) = parent else { return Ok(page) };
+    // The page names its parent and the parent names the page: the
+    // tree is two edges, as the file has it.
+    for (from, to, key) in [(page, parent, "Parent"), (parent, page, "Kids")] {
+        let payload = serde_json::json!({ "key": key, "generation": 0 });
+        let relation = craftkit_sdk::Relation::with_payload(from, to, "ref", payload);
+        if !session.document_mut()?.add_relation(relation) {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("the page `{page}` is already under `{parent}`"),
+            });
+        }
+    }
+    // And the **dictionary** says it too: the file is written from the
+    // dictionary, and a tree that is only in the document is a tree
+    // the file does not have.
+    let to_parent = a_reference(session, parent, 0, id)?;
+    add_reference(session, page, "Parent", to_parent, false)?;
+    let to_page = a_reference(session, page, 0, id)?;
+    add_reference(session, parent, "Kids", to_page, true)?;
+    // The **count** of the children is derived: it is how many of them
+    // there are.
+    let kids = session
+        .document()
+        .relations
+        .iter()
+        .filter(|relation| {
+            relation.kind == "ref"
+                && relation.from == parent
+                && relation.payload.get("key").and_then(|key| key.as_str()) == Some("Kids")
+        })
+        .count();
+    if let Some(node) = session.document_mut()?.node_mut(parent) {
+        node.data = with_entry(&node.data, "Count", serde_json::json!(kids));
+    }
+    Ok(page)
 }
 
 /// The **object number** of a node, if it has one.
@@ -2473,6 +2492,7 @@ craftkit_sdk::plugin_anchor!(
     PdfA11yCheck,
     PdfColourConvert,
     PdfImagesExport,
+    PdfImpose,
     PdfExport,
     PdfOptimize,
     PdfPagesExtract,

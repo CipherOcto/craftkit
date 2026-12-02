@@ -246,6 +246,16 @@ objects in a compressed object stream and re-encodes the images; the
 tree has an **inflate** and no deflater, and it does not fake one, so
 the optimized file is the document without what it does not need.
 
+**Arc V has landed (§1305).** The imposition is one command,
+`pdf.impose`, in `src/impose.rs`, and the sheet is a **page of the
+document**: each placed page becomes a **form** — its content, its
+resources and the box it is drawn in — and the sheet draws the forms
+where the grid says, each page scaled to fit its cell. A count that
+does not fit the grid is **refused**, and not squeezed in. The upstream
+imposes on a sheet of its own and writes a **new document** of sheets;
+here the sheet is a page of the document, and the pages it holds are
+still the pages of the document.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
