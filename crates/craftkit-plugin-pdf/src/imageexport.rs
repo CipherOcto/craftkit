@@ -134,45 +134,6 @@ fn format_of(entries: &[(String, Json)]) -> Format {
     if jpeg { Format::Jpeg } else { Format::Png }
 }
 
-/// The **samples** of an image, as eight bits a component.
-///
-/// The tree's own rule: a sample of fewer than eight bits is scaled to
-/// the whole range, and a sample of sixteen is read from its high byte.
-fn samples_of(
-    bytes: &[u8],
-    width: usize,
-    height: usize,
-    row: usize,
-    bits: usize,
-    components: usize,
-) -> Option<Vec<u8>> {
-    let count = width.checked_mul(height)?.checked_mul(components)?;
-    let mut out: Vec<u8> = Vec::with_capacity(count);
-    for line in 0..height {
-        let slice = bytes.get(line * row..line * row + row)?;
-        match bits {
-            8 => out.extend_from_slice(slice.get(..count / height.max(1))?),
-            16 => {
-                for at in 0..width * components {
-                    out.push(*slice.get(at * 2)?);
-                }
-            }
-            1 | 2 | 4 => {
-                let per = 8 / bits;
-                let top = (1u16 << bits) - 1;
-                for at in 0..width * components {
-                    let byte = *slice.get(at / per)?;
-                    let shift = 8 - bits * ((at % per) + 1);
-                    let value = ((byte >> shift) as u16) & top;
-                    out.push(((value as u32 * 255) / top as u32) as u8);
-                }
-            }
-            _ => return None,
-        }
-    }
-    Some(out)
-}
-
 /// The **decode** of an image: the range of every component, and
 /// whether it is the other way round.
 ///
@@ -293,7 +254,7 @@ fn file_of(document: &Document, id: u64) -> Result<(Format, Vec<u8>), String> {
     let Some(bits) = total.checked_div(components) else {
         return Err("the samples of the image have no width".to_string());
     };
-    let Some(samples) = samples_of(&raw, width, height, row, bits, components) else {
+    let Some(samples) = crate::image::expanded_samples(&raw, width, height, row, bits, components) else {
         return Err("the samples of the image cannot be laid out".to_string());
     };
     let decode = decode_of(&entries, components);

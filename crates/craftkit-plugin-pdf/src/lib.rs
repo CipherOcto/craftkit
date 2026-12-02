@@ -152,6 +152,7 @@ mod decrypt;
 mod destinations;
 mod embeddedfileadd;
 mod encrypt;
+mod enhance;
 mod export;
 mod extract;
 mod fdf;
@@ -263,6 +264,7 @@ pub use datefield::PdfFieldDateAdd;
 pub use destinations::PdfDestsRead;
 pub use embeddedfileadd::PdfEmbeddedfileAdd;
 pub use encrypt::PdfEncryptRead;
+pub use enhance::PdfPageEnhance;
 pub use export::PdfExport;
 pub use extract::PdfPagesExtract;
 pub use fieldadd::PdfFieldAdd;
@@ -2495,6 +2497,7 @@ craftkit_sdk::plugin_anchor!(
     PdfImpose,
     PdfExport,
     PdfOptimize,
+    PdfPageEnhance,
     PdfPagesExtract,
     PdfTextReplace,
     PdfCommentLock,

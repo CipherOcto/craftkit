@@ -2807,6 +2807,15 @@ pub const PORTS: &[Port] = &[
         section: "§1305",
     },
     Port {
+        rule: "a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/enhance.rs",
+        command: "pdf.page.enhance",
+        test: "crates/craftkit-plugin-pdf/tests/enhance.rs",
+        section: "§1306",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

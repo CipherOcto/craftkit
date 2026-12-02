@@ -104,6 +104,45 @@ fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> 
     space_of(document, entries).map(|(_, count)| count)
 }
 
+/// The **samples** of an image, as eight bits a component.
+///
+/// The tree's own rule: a sample of fewer than eight bits is scaled to
+/// the whole range, and a sample of sixteen is read from its high byte.
+pub(crate) fn expanded_samples(
+    bytes: &[u8],
+    width: usize,
+    height: usize,
+    row: usize,
+    bits: usize,
+    components: usize,
+) -> Option<Vec<u8>> {
+    let count = width.checked_mul(height)?.checked_mul(components)?;
+    let mut out: Vec<u8> = Vec::with_capacity(count);
+    for line in 0..height {
+        let slice = bytes.get(line * row..line * row + row)?;
+        match bits {
+            8 => out.extend_from_slice(slice.get(..count / height.max(1))?),
+            16 => {
+                for at in 0..width * components {
+                    out.push(*slice.get(at * 2)?);
+                }
+            }
+            1 | 2 | 4 => {
+                let per = 8 / bits;
+                let top = (1u16 << bits) - 1;
+                for at in 0..width * components {
+                    let byte = *slice.get(at / per)?;
+                    let shift = 8 - bits * ((at % per) + 1);
+                    let value = ((byte >> shift) as u16) & top;
+                    out.push(((value as u32 * 255) / top as u32) as u8);
+                }
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
 /// The **XObjects** of a page: the name each has and the node of it.
 ///
 /// The tree's own rule: the XObjects are in the resources of the

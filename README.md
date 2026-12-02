@@ -4655,6 +4655,7 @@ so.
 | **a document can be exported to another document format, and what is exported holds the same content** | **built.** The text of every page is written as Markdown or as HTML, the format is the one the extension of the path names, and a page that cannot be read stops the export with nothing written (§1303) | §1303 |
 | **a document can be optimized, and it is smaller afterwards without losing its content** | **built.** The optimized file holds the objects the catalog reaches and no free numbers, and the pages and the text of the document are still in it (§1304) | §1304 |
 | **pages can be placed on a sheet, several to a page, and the sheet is the page that is written** | **built.** Each page becomes a form, the sheet draws the forms in the cells of the grid, the sheet is a page of the document, and a count that does not fit the grid is refused (§1305) | §1305 |
+| **a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written** | **built.** The picture of the page is turned straight, cleaned or made two tones, and it is written back into the document; the page shows the enhanced picture (§1306) | §1306 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56237,7 +56238,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 146 |
+| pdf | 147 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56272,7 +56273,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 17 |
+| craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56287,7 +56288,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 199 |
+| the tree | 135 | 200 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76807,6 +76808,56 @@ imposes pages on a sheet, and this tree's pdf battery could not.
   files into one behind the caller's back.
 - **The pages are not rotated.** A page is scaled to its cell and
   drawn there, and nothing else is done to it.
+
+---
+
+## 1306. A page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written
+
+Arc **W** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+enhances the page it renders, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.page.enhance`. The picture of the page is
+  enhanced, and it is **written back into the document**, so the page
+  shows the enhanced picture.
+- **The picture of the page is what is enhanced.** Every image the page
+  holds is read, enhanced and written again.
+- **The colours of a picture are gray before they are enhanced.** A
+  picture in red, green and blue, or in cyan, magenta, yellow and
+  black, is turned into gray first, and the picture is written back as
+  a gray one.
+- **The picture is written without a filter.** The tree has an inflate
+  and no deflater, and it does not fake one: the bytes of the enhanced
+  picture are the samples themselves.
+- **The deskew is the angle the tree finds.** The angle is reported,
+  and it is the one that makes the lines of the picture straightest.
+- **A page with no picture cannot be enhanced**, and it is refused by
+  name.
+
+### What the port found
+
+- **The upstream renders the page** and enhances the picture of the
+  rendering. Here the picture the page **holds** is enhanced: the tree
+  has no renderer and it does not fake one.
+
+### What it cost
+
+- **One command** in a new module (`src/enhance.rs`), and **four
+  tests** in a new test file (`tests/enhance.rs`). The pdf battery now
+  carries **147** commands.
+- **One rule moved**: the rule that lays the samples of an image out as
+  eight bits a component was in the export of the images, and it is
+  written once now (`crate::image::expanded_samples`).
+
+### What it does not settle
+
+- **The text of the page is not enhanced.** The tree enhances the
+  picture; the words the page carries are not turned and not cleaned.
+- **The deskew looks at five degrees.** A page that is turned further
+  than that is not straightened by the tree.
+- **The denoise is a median of nine.** It takes the speck away; it is
+  not a model of what noise is.
 
 ---
 

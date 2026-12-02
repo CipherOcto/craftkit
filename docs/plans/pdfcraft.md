@@ -256,6 +256,16 @@ imposes on a sheet of its own and writes a **new document** of sheets;
 here the sheet is a page of the document, and the pages it holds are
 still the pages of the document.
 
+**Arc W has landed (§1306).** The enhancement is one command,
+`pdf.page.enhance`, in `src/enhance.rs`, and what it enhances is the
+**picture** the page holds: the tree has no renderer, and it does not
+fake one. The picture is read, turned straight, cleaned or made two
+tones, and **written back into the document**, so the page shows the
+enhanced picture. The colours of a picture are gray before it is
+enhanced, and the picture is written back as a gray one — without a
+filter, because the tree has an inflate and no deflater. The upstream
+renders the page and enhances the picture of the rendering.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
