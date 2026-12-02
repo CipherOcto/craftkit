@@ -31,8 +31,6 @@
 //!   around it. Here the extracted file is a **new** file with a tree
 //!   of pages of its own, holding the one page.
 
-use std::collections::{HashMap, HashSet};
-
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -41,109 +39,10 @@ use craftkit_sdk::{Document, EngineError, Number, Outcome, Text};
 /// The name of the command, in the messages.
 const COMMAND: &str = "pdf.pages.extract";
 
-/// The **references** a value holds: the object numbers it names.
-///
-/// The tree's own rule: a reference is a pair of numbers, and it may
-/// be written inside a dictionary or inside a list of them.
-fn references_in(value: &Json, out: &mut Vec<u64>) {
-    match value {
-        Json::Object(map) => {
-            if let Some(Json::Array(pair)) = map.get("ref") {
-                if let Some(number) = pair.first().and_then(|number| number.as_f64())
-                    && number.is_finite()
-                    && number >= 0.0
-                    && number.fract() == 0.0
-                {
-                    out.push(number as u64);
-                }
-                return;
-            }
-            for (_name, value) in map {
-                references_in(value, out);
-            }
-        }
-        Json::Array(list) => {
-            for value in list {
-                references_in(value, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// The **objects** the pages of a file reach, by their number.
-///
-/// The tree's own rule: an object is needed when something names it,
-/// and a `Parent` is not a need — the page of a file is under the tree
-/// of the file, and not under what it was under before.
-///
-/// The seeds are the **entries as they are written**, and not the
-/// entries the document holds: the tree of the file holds one page,
-/// and the page under it is the only one that is there.
-fn reachable(
-    document: &Document,
-    by_number: &HashMap<u64, u64>,
-    seeds: &[(u64, Vec<(String, Json)>)],
-) -> Vec<u64> {
-    let mut seen: HashSet<u64> = HashSet::new();
-    let mut queue: Vec<u64> = seeds.iter().map(|(number, _)| *number).collect();
-    let mut out: Vec<u64> = Vec::new();
-    while let Some(number) = queue.pop() {
-        if !seen.insert(number) {
-            continue;
-        }
-        out.push(number);
-        let Some(id) = by_number.get(&number) else { continue };
-        let Some(node) = document.node(*id) else { continue };
-        let entries = match seeds.iter().find(|(held, _)| *held == number) {
-            Some((_, entries)) => entries.clone(),
-            None => crate::entries_of(&node.data),
-        };
-        for (key, value) in entries {
-            if key == "Parent" {
-                continue;
-            }
-            let mut found: Vec<u64> = Vec::new();
-            references_in(&value, &mut found);
-            queue.extend(found);
-        }
-    }
-    out.sort_unstable();
-    out
-}
-
-/// The **nodes** of the document, by the number of their object.
-fn by_number(document: &Document) -> HashMap<u64, u64> {
-    let mut out: HashMap<u64, u64> = HashMap::new();
-    for node in document.walk() {
-        if let Some(number) = crate::the_number_of(node) {
-            out.entry(number).or_insert(node.id);
-        }
-    }
-    out
-}
-
-/// The **object** of the document, as the writer writes it.
-fn object_of(node: &craftkit_sdk::Node) -> Result<crate::writer::Object, EngineError> {
-    let number = crate::the_number_of(node).ok_or_else(|| EngineError::Failed {
-        id: COMMAND.to_string(),
-        message: "an object of the document has no object number".to_string(),
-    })?;
-    // The **bytes** of a stream are in the file they came from.
-    let stream = match &node.stream {
-        Some(path) => {
-            let limits = crate::filters::Limits::default();
-            let bytes =
-                craftkit_sdk::files::read_bounded(std::path::Path::new(path), limits.max_input as u64)
-                    .map_err(|message| EngineError::Failed {
-                        id: COMMAND.to_string(),
-                        message: format!("the stream's bytes cannot be read: {message}"),
-                    })?;
-            Some(bytes)
-        }
-        None => None,
-    };
-    Ok(crate::writer::Object { number, entries: crate::entries_of(&node.data), stream })
+/// The **node** of an object number.
+fn node_of_number(document: &Document, number: u64) -> Option<craftkit_sdk::Node> {
+    let id = document.walk().find(|node| crate::the_number_of(node) == Some(number))?.id;
+    document.node(id).cloned()
 }
 
 /// The **file** that holds one page of the document.
@@ -193,7 +92,6 @@ fn file_of(document: &Document, page: u64) -> Result<Vec<u8>, EngineError> {
             message: "the catalog has no object number".to_string(),
         });
     };
-    let numbers = by_number(document);
 
     // The **page**: its own dictionary, the values it inherited from a
     // node of the tree above it, and the root of the file above it.
@@ -225,13 +123,12 @@ fn file_of(document: &Document, page: u64) -> Result<Vec<u8>, EngineError> {
     // The **objects** the page reaches.
     let mut objects: Vec<crate::writer::Object> = Vec::new();
     let seeds = vec![(page_number, entries.clone()), (root_number, root_entries.clone())];
-    for number in reachable(document, &numbers, &seeds) {
+    for number in crate::reachable(document, &seeds) {
         if number == page_number || number == root_number || number == catalog_number {
             continue;
         }
-        let Some(id) = numbers.get(&number) else { continue };
-        let Some(node) = document.node(*id) else { continue };
-        objects.push(object_of(node)?);
+        let Some(node) = node_of_number(document, number) else { continue };
+        objects.push(crate::object_of_document(&node)?);
     }
     objects.push(crate::writer::Object { number: page_number, entries, stream: None });
     objects.push(crate::writer::Object { number: root_number, entries: root_entries, stream: None });

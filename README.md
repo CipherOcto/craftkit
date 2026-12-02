@@ -4653,6 +4653,7 @@ so.
 | **a document can be signed, and the signature is a thing the battery can read back** | **built.** The signature is a digest of the bytes it covers, the `/ByteRange` says which bytes they are, and the battery reads the signature back as it was written (§1301) | §1301 |
 | **the text of a page can be read as characters, and what is read is the characters on the page** | **built.** The characters the page carries are read with the tree's own text rule, a character the tree cannot map is uncertain, the characters drawn in a picture are not read at all, and a page with nothing to read says so (§1302) | §1302 |
 | **a document can be exported to another document format, and what is exported holds the same content** | **built.** The text of every page is written as Markdown or as HTML, the format is the one the extension of the path names, and a page that cannot be read stops the export with nothing written (§1303) | §1303 |
+| **a document can be optimized, and it is smaller afterwards without losing its content** | **built.** The optimized file holds the objects the catalog reaches and no free numbers, and the pages and the text of the document are still in it (§1304) | §1304 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56235,7 +56236,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 144 |
+| pdf | 145 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76699,6 +76700,58 @@ tree's pdf battery could not.
   lines a page draws are not read as a table.
 - **The Markdown is plain.** The upstream writes headings, emphasis
   and pipe tables; here the text of the pages is written as it is.
+
+---
+
+## 1304. A document can be optimized, and it is smaller afterwards without losing its content
+
+Arc **U** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+rewrites a document so that it is smaller, and this tree's pdf battery
+could not.
+
+### What was built
+
+- **One command**: `pdf.optimize`. The optimized file is written to the
+  path that is given, and the document is not changed.
+- **The optimized file holds what the document needs.** The objects the
+  **catalog** reaches are written — the pages, the outline, the metadata
+  and what they hold — and the objects nothing reaches are not.
+- **The free numbers are not written.** A free number is a number
+  something had; the optimized file has no such number, because it has
+  no object that is gone.
+- **The content is not lost.** The pages of the optimized file are the
+  pages of the document, and their text is the text they had.
+- **A document that cannot be optimized is refused.** A document with no
+  catalog has no root, and there is nothing to write.
+
+### What the port found
+
+- **The upstream compresses**: it writes the objects in a compressed
+  **object stream**, it re-encodes the images, and it drops what it
+  can. The tree has an **inflate** and no deflater, and it does not
+  fake one: the optimized file is the document without what it does not
+  need, and it is not compressed.
+
+### What it cost
+
+- **One command** in a new module (`src/optimize.rs`), and **two
+  tests** in a new test file (`tests/optimize.rs`). The pdf battery now
+  carries **145** commands.
+- **Two rules moved**: the rule that says what an object of the
+  document is when the writer writes it, and the rule that says which
+  objects a thing reaches, are written once now — the first in
+  `crate::object_of_document`, the second in `crate::reachable`. The
+  extract and the optimize both read them.
+
+### What it does not settle
+
+- **The optimized file is not compressed.** The tree cannot deflate, and
+  a file that is written with a stored stream is bigger, not smaller.
+- **The images are not re-encoded.** A picture the document holds is
+  written as it is.
+- **The free numbers of the document are gone.** The numbers the
+  objects had are not in the optimized file, and a reader that expects
+  them will not find them.
 
 ---
 

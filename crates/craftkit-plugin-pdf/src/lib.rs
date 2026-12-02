@@ -191,6 +191,7 @@ mod metrics;
 mod number;
 mod objects;
 mod ocr;
+mod optimize;
 mod optional;
 mod outline;
 mod pagecopy;
@@ -293,6 +294,7 @@ pub use marks::PdfPageMarksRemove;
 pub use markup::PdfMarkupAdd;
 pub use metadata::PdfMetadataWrite;
 pub use number::PdfObjectNumber;
+pub use optimize::PdfOptimize;
 pub use optional::{PdfLayersRead, PdfLayersSet};
 pub use outline::{PdfOutlineAdd, PdfOutlineRead};
 pub use scriptrun::PdfScriptsRun;
@@ -452,6 +454,33 @@ impl Payload {
     }
 }
 
+/// The **object** of the document, as the writer writes it: its number,
+/// its dictionary, and the bytes of its stream.
+///
+/// The tree's own rule: the bytes of a stream are in the file they
+/// came from, and the writer writes them as they are.
+pub(crate) fn object_of_document(node: &Node) -> Result<writer::Object, EngineError> {
+    let number = the_number_of(node).ok_or_else(|| EngineError::Failed {
+        id: "pdf".to_string(),
+        message: "an object of the document has no object number".to_string(),
+    })?;
+    // The **bytes** of a stream are in the file they came from.
+    let stream = match &node.stream {
+        Some(path) => {
+            let limits = filters::Limits::default();
+            let bytes =
+                craftkit_sdk::files::read_bounded(std::path::Path::new(path), limits.max_input as u64)
+                    .map_err(|message| EngineError::Failed {
+                        id: "pdf".to_string(),
+                        message: format!("the stream's bytes cannot be read: {message}"),
+                    })?;
+            Some(bytes)
+        }
+        None => None,
+    };
+    Ok(writer::Object { number, entries: entries_of(&node.data), stream })
+}
+
 /// The **file** the document is written as: its bytes, and the number
 /// of the object that is its root.
 ///
@@ -471,25 +500,10 @@ pub(crate) fn the_file(
         if node.kind != "pdf.object" && node.kind != "pdf.stream" {
             continue;
         }
-        let Some(number) = node.data.get("object").and_then(|number| number.as_u64()) else {
+        if node.data.get("object").and_then(|number| number.as_u64()).is_none() {
             continue;
-        };
-        let entries = entries_of(&node.data);
-        // The **bytes** of a stream are in the file they came from.
-        let stream = match &node.stream {
-            Some(path) => {
-                let limits = filters::Limits::default();
-                let bytes =
-                    craftkit_sdk::files::read_bounded(std::path::Path::new(path), limits.max_input as u64)
-                        .map_err(|message| EngineError::Failed {
-                            id: id.to_string(),
-                            message: format!("the stream's bytes cannot be read: {message}"),
-                        })?;
-                Some(bytes)
-            }
-            None => None,
-        };
-        objects.push(writer::Object { number, entries, stream });
+        }
+        objects.push(object_of_document(node)?);
     }
     if objects.is_empty() {
         return Err(EngineError::Failed {
@@ -2219,6 +2233,80 @@ pub(crate) fn entries_of_value(
     )
 }
 
+/// The **references** a value holds: the object numbers it names.
+///
+/// The tree's own rule: a reference is a pair of numbers, and it may
+/// be written inside a dictionary or inside a list of them.
+pub(crate) fn references_in(value: &serde_json::Value, out: &mut Vec<u64>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            if let Some(serde_json::Value::Array(pair)) = map.get("ref") {
+                if let Some(number) = pair.first().and_then(|number| number.as_f64())
+                    && number.is_finite()
+                    && number >= 0.0
+                    && number.fract() == 0.0
+                {
+                    out.push(number as u64);
+                }
+                return;
+            }
+            for (_name, value) in map {
+                references_in(value, out);
+            }
+        }
+        serde_json::Value::Array(list) => {
+            for value in list {
+                references_in(value, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The **objects** a set of things reaches, by their number.
+///
+/// The tree's own rule: an object is needed when something names it,
+/// and a `Parent` is not a need — a page of a file is under the tree
+/// of the file, and not under what it was under before.
+///
+/// The seeds are the **entries as they are written**, and not the
+/// entries the document holds: the tree of a file holds one page, and
+/// the page under it is the only one that is there.
+pub(crate) fn reachable(document: &Document, seeds: &[(u64, Vec<(String, serde_json::Value)>)]) -> Vec<u64> {
+    // The **nodes** of the document, by the number of their object.
+    let mut by_number: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+    for node in document.walk() {
+        if let Some(number) = the_number_of(node) {
+            by_number.entry(number).or_insert(node.id);
+        }
+    }
+    let mut seen: std::collections::HashSet<u64> = std::collections::HashSet::new();
+    let mut queue: Vec<u64> = seeds.iter().map(|(number, _)| *number).collect();
+    let mut out: Vec<u64> = Vec::new();
+    while let Some(number) = queue.pop() {
+        if !seen.insert(number) {
+            continue;
+        }
+        out.push(number);
+        let Some(id) = by_number.get(&number) else { continue };
+        let Some(node) = document.node(*id) else { continue };
+        let entries = match seeds.iter().find(|(held, _)| *held == number) {
+            Some((_, entries)) => entries.clone(),
+            None => entries_of(&node.data),
+        };
+        for (key, value) in entries {
+            if key == "Parent" {
+                continue;
+            }
+            let mut found: Vec<u64> = Vec::new();
+            references_in(&value, &mut found);
+            queue.extend(found);
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
 /// The evaluator that measures the **object graph**.
 ///
 /// It says how many references point at each object — the in-degree of
@@ -2386,6 +2474,7 @@ craftkit_sdk::plugin_anchor!(
     PdfColourConvert,
     PdfImagesExport,
     PdfExport,
+    PdfOptimize,
     PdfPagesExtract,
     PdfTextReplace,
     PdfCommentLock,

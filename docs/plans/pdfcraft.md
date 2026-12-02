@@ -235,6 +235,17 @@ piece placed with the box the page gave it. A page that cannot be read
 **stops the export**, and nothing is written: an export with a page
 missing is an export with the content dropped.
 
+**Arc U has landed (§1304).** The optimization is one command,
+`pdf.optimize`, in `src/optimize.rs`, and the optimized file holds what
+the document needs: the objects the **catalog** reaches — the pages,
+the outline, the metadata and what they hold — and the objects nothing
+reaches are not written. The **free numbers** are not written either: a
+free number is a number something had, and the optimized file has no
+object that is gone. The upstream **compresses** — it writes the
+objects in a compressed object stream and re-encodes the images; the
+tree has an **inflate** and no deflater, and it does not fake one, so
+the optimized file is the document without what it does not need.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
