@@ -1081,6 +1081,60 @@ commands! {
 
         }
     }
+
+    /// **Read** the **runs** of a block: the character of its text.
+    ///
+    /// The answer is every run of the block, with the words it covers
+    /// and the facts it carries. A fact that was **not set** is
+    /// **absent**: the run does not carry it at all, and "not set" is
+    /// not the same as "set to false".
+    prose.block.runs.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The block.
+            block: NodeRef,
+        },
+        run: {
+            let id = "prose.block.runs.read".to_string();
+            let block = self.block.0;
+            let Some(node) = session.document().node(block) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("there is no block `{block}`"),
+                });
+            };
+            if !node.kind.starts_with("prose.block.") {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the node `{block}` is a `{}` and not a block", node.kind),
+                });
+            }
+            let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_string();
+            let characters: Vec<char> = text.chars().collect();
+            let runs = node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
+            let mut at = 0usize;
+            let mut out: Vec<Json> = Vec::with_capacity(runs.len());
+            for run in &runs {
+                let length = run.get("len").and_then(|len| len.as_u64()).unwrap_or(0) as usize;
+                let end = at.saturating_add(length).min(characters.len());
+                let covered: String = characters[at.min(characters.len())..end].iter().collect();
+                at = end;
+                let mut facts = run.clone();
+                if let Some(map) = facts.as_object_mut() {
+                    map.insert("len".to_string(), Json::from(length as u64));
+                    map.insert("text".to_string(), Json::String(covered));
+                }
+                out.push(facts);
+            }
+            Ok(Outcome::new(format!("the block `{block}` has {} run(s)", out.len())).with_data(json!({
+                "block": block,
+                "runs": out,
+            })))
+
+        }
+    }
 }
 
 /// Put a **block** in a document.
@@ -1200,6 +1254,7 @@ craftkit_sdk::plugin_anchor!(
     ProseEquationSet,
     ProseBlockStyle,
     ProseBlockRuns,
+    ProseBlockRunsRead,
     ProseDocumentProperties,
     ProsePageColumns,
     ProseDocumentSourceSet,

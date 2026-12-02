@@ -2663,6 +2663,15 @@ pub const PORTS: &[Port] = &[
         section: "§1200",
     },
     Port {
+        rule: "a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/characters.rs",
+        command: "prose.run.format",
+        test: "crates/craftkit-plugin-prose/tests/charextended.rs",
+        section: "§1201",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

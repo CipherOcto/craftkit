@@ -24,6 +24,13 @@
 //!   revision is left as it is, and the command is refused rather than
 //!   quietly changing half of it.
 //!
+//! And the **facts that mark a run** are set here too, and they are
+//! facts of the same kind: **strike**, the **vertical alignment** —
+//! `superscript` or `subscript` — **capitals**, **small capitals**, the
+//! **highlight** behind the text and whether the text is **hidden**. A
+//! fact that is not said is **not set**: the run does not carry it at
+//! all, and "not set" is not the same as "set to false".
+//!
 //! # What the port found
 //!
 //! - **The tree has a command for each of the characters.** The tree's
@@ -194,8 +201,114 @@ pub(crate) fn formatted(
     out
 }
 
+/// The **character** of a piece of text: the facts a command puts on a
+/// range of it.
+///
+/// Every fact is a **flag** or a **value**, and a fact that is not said
+/// is **not set**: the run does not carry it at all, and "not set" is
+/// not the same as "set to false".
+struct Character {
+    /// Whether the text is **bold**.
+    bold: Option<bool>,
+    /// Whether the text is **italic**.
+    italic: Option<bool>,
+    /// Whether the text is **underlined**.
+    underline: Option<bool>,
+    /// The **colour** of the text, as `#rrggbb`.
+    colour: Option<String>,
+    /// The **size** of the text.
+    size: Option<f64>,
+    /// Whether the text is **struck through**.
+    strike: Option<bool>,
+    /// Whether the text is **raised** or **lowered**.
+    vert_align: Option<String>,
+    /// Whether the text is in **capitals**.
+    caps: Option<bool>,
+    /// Whether the text is in **small capitals**.
+    small_caps: Option<bool>,
+    /// The **highlight** behind the text, as `#rrggbb`.
+    highlight: Option<String>,
+    /// Whether the text is **hidden**.
+    hidden: Option<bool>,
+}
+
+impl Character {
+    /// The **facts**, as they are put on a run.
+    ///
+    /// - a **colour** is the kit's colour, `#rrggbb`, and a text that is
+    ///   not one is refused;
+    /// - a **size** is a number that is finite and above zero, and one
+    ///   that is not is refused;
+    /// - the **vertical alignment** is one of the tree's two —
+    ///   `superscript` or `subscript` — and anything else is refused
+    ///   **by name**.
+    fn into_map(self, id: &str) -> Result<Json, EngineError> {
+        let mut map = craftkit_sdk::serde_json::Map::new();
+        if let Some(bold) = self.bold {
+            map.insert("bold".to_string(), Json::Bool(bold));
+        }
+        if let Some(italic) = self.italic {
+            map.insert("italic".to_string(), Json::Bool(italic));
+        }
+        if let Some(underline) = self.underline {
+            map.insert("underline".to_string(), Json::Bool(underline));
+        }
+        if let Some(strike) = self.strike {
+            map.insert("strike".to_string(), Json::Bool(strike));
+        }
+        if let Some(caps) = self.caps {
+            map.insert("caps".to_string(), Json::Bool(caps));
+        }
+        if let Some(small_caps) = self.small_caps {
+            map.insert("small_caps".to_string(), Json::Bool(small_caps));
+        }
+        if let Some(hidden) = self.hidden {
+            map.insert("hidden".to_string(), Json::Bool(hidden));
+        }
+        // A **colour** is the kit's colour.
+        for (key, value) in [("colour", self.colour), ("highlight", self.highlight)] {
+            let Some(text) = value else { continue };
+            let text = text.trim().to_string();
+            if let Err(why) = craftkit_sdk::Colour::from_hex(&text) {
+                return Err(EngineError::Failed { id: id.to_string(), message: why });
+            }
+            map.insert(key.to_string(), Json::String(text));
+        }
+        // A **size** is a number above zero.
+        if let Some(size) = self.size {
+            if !size.is_finite() || size <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!("{size} is not a size: a size is a number above zero"),
+                });
+            }
+            map.insert("size".to_string(), Json::from(size));
+        }
+        // The **vertical alignment** is one of the tree's two.
+        if let Some(align) = self.vert_align {
+            let align = align.trim().to_string();
+            if align != "superscript" && align != "subscript" {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!(
+                        "`{align}` is not a vertical alignment: it is `superscript` or `subscript`"
+                    ),
+                });
+            }
+            map.insert("vert_align".to_string(), Json::String(align));
+        }
+        Ok(Json::Object(map))
+    }
+}
+
 commands! {
     /// The **character** of a piece of text.
+    ///
+    /// The facts that **mark** a run are set here too: **strike**, the
+    /// **vertical alignment**, **capitals**, **small capitals**, the
+    /// **highlight** behind the text and whether the text is **hidden**.
+    /// A fact that is not said is not set: the run does not carry it at
+    /// all.
     prose.run.format {
         area: "prose",
         layer: "prose",
@@ -219,6 +332,19 @@ commands! {
             colour: Option<Text>,
             /// The **size** of the text.
             size: Option<Number>,
+            /// Whether the text is **struck through**.
+            strike: Option<Bool>,
+            /// Whether the text is **raised** — `superscript` — or
+            /// **lowered** — `subscript`.
+            vert_align: Option<Text>,
+            /// Whether the text is in **capitals**.
+            caps: Option<Bool>,
+            /// Whether the text is in **small capitals**.
+            small_caps: Option<Bool>,
+            /// The **highlight** behind the text, as `#rrggbb`.
+            highlight: Option<Text>,
+            /// Whether the text is **hidden**.
+            hidden: Option<Bool>,
         },
         run: {
             let id = "prose.run.format".to_string();
@@ -237,34 +363,21 @@ commands! {
             }
             // The **character** that is being put on: what the command says,
             // and nothing else.
-            let mut character = craftkit_sdk::serde_json::Map::new();
-            if let Some(bold) = &self.bold {
-                character.insert("bold".to_string(), Json::Bool(bold.0));
+            let character = Character {
+                bold: self.bold.map(|bold| bold.0),
+                italic: self.italic.map(|italic| italic.0),
+                underline: self.underline.map(|underline| underline.0),
+                colour: self.colour.as_ref().map(|colour| colour.0.clone()),
+                size: self.size.map(|size| size.0),
+                strike: self.strike.map(|strike| strike.0),
+                vert_align: self.vert_align.as_ref().map(|align| align.0.clone()),
+                caps: self.caps.map(|caps| caps.0),
+                small_caps: self.small_caps.map(|caps| caps.0),
+                highlight: self.highlight.as_ref().map(|highlight| highlight.0.clone()),
+                hidden: self.hidden.map(|hidden| hidden.0),
             }
-            if let Some(italic) = &self.italic {
-                character.insert("italic".to_string(), Json::Bool(italic.0));
-            }
-            if let Some(underline) = &self.underline {
-                character.insert("underline".to_string(), Json::Bool(underline.0));
-            }
-            if let Some(colour) = &self.colour {
-                let text = colour.0.trim().to_string();
-                if let Err(why) = craftkit_sdk::Colour::from_hex(&text) {
-                    return Err(EngineError::Failed { id: id.clone(), message: why });
-                }
-                character.insert("colour".to_string(), Json::String(text));
-            }
-            if let Some(size) = &self.size {
-                let size = size.0;
-                if !size.is_finite() || size <= 0.0 {
-                    return Err(EngineError::Failed {
-                        id: id.clone(),
-                        message: format!("{size} is not a size: a size is a number above zero"),
-                    });
-                }
-                character.insert("size".to_string(), Json::from(size));
-            }
-            if character.is_empty() {
+            .into_map(&id)?;
+            if character.as_object().map(|character| character.is_empty()).unwrap_or(true) {
                 return Err(EngineError::Failed {
                     id: id.clone(),
                     message: "the command says nothing to change".to_string(),
@@ -280,7 +393,7 @@ commands! {
                 node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
             // A **tracked change** is not formatted.
             no_revision_in(&runs, start, end, &id)?;
-            let new_runs = formatted(&runs, length, start, end, &Json::Object(character.clone()));
+            let new_runs = formatted(&runs, length, start, end, &character);
             if let Some(node) = session.document_mut()?.node_mut(block) {
                 node.data["runs"] = Json::Array(new_runs);
             }
@@ -288,7 +401,7 @@ commands! {
                 "block": block,
                 "start": start,
                 "length": span,
-                "character": Json::Object(character),
+                "character": character,
             })))
 
         }

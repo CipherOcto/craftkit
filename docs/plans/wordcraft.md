@@ -63,7 +63,7 @@ document the arcs come from, not the survey it follows.
 |---|---|---|---|---|---|---|---|
 | **A** | the recording of tracked changes can be switched on and off, and what the battery stores follows the switch | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/revisions.rs` | `prose.revision.record` | `crates/craftkit-plugin-prose/tests/revisionrecord.rs` | §1199 |
 | **B** | a range of text can carry a hyperlink, and the link is a thing the block can be read back for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/links.rs` | `prose.block.link.add` | `crates/craftkit-plugin-prose/tests/linkadd.rs` | §1200 |
-| **C** | a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format.extended` | `crates/craftkit-plugin-prose/tests/charextended.rs` | §1201 |
+| **C** | a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charextended.rs` | §1201 |
 | **D** | a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.spacing` | `crates/craftkit-plugin-prose/tests/charspacing.rs` | §1202 |
 | **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
@@ -152,6 +152,24 @@ And the **target** is a target the tree may **open** — a web link, a mail
 link, or a place in this document that the document has a bookmark for —
 and a target that may not be opened is refused with the reason it may
 not be opened.
+
+**Arc C has landed (§1201), and the plan's command was a second command.**
+The plan said `prose.run.format.extended`. The characters module says the
+character of a range of text is "set in **one place**", and the six facts
+that mark a run are the same kind of thing as the five that were there:
+so the facts went on `prose.run.format`, and the plan's row is amended
+forward.
+
+And the plan's rule says the facts are "read back as it was set", and
+the tree could **not** read them back: the setter of the runs was there
+and no reader spoke of the character of a piece of text. So the arc lands
+`prose.block.runs.read` as well, and the two commands are named in the
+plan's row.
+
+A fact that is not said is **not set**: the run does not carry it at all,
+and "not set" is not the same as "set to false". A vertical alignment that
+is not one of the tree's two is refused **by name**, and a highlight that
+is not the kit's colour is refused like a colour that is not one.
 
 ## 3. The order, and what each arc ships
 

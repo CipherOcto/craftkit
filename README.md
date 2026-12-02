@@ -4649,6 +4649,7 @@ so.
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
 | **the recording of tracked changes can be switched on and off, and what the battery stores follows the switch** | **built.** The recording is a fact of the document and it is off until a document says it is on, a change made while it is on is stored as a deletion and an insertion by the document's author, and the change may be resolved by the tree's own commands (§1199) | §1199 |
 | **a range of text can carry a hyperlink, and the link is a thing the block can be read back for** | **built.** A link is put on a range of a block, the range is the tree's own start and length in characters, the target is one the tree may open, and the links of a block are read back by `prose.block.links` (§1200) | §1200 |
+| **a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set** | **built.** The six facts are set on a range by the command that sets the character of a piece of text, a fact that was not set is absent and not false, and `prose.block.runs.read` reads the runs of a block back (§1201) | §1201 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56241,7 +56242,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 112 |
+| prose | 113 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -75902,6 +75903,67 @@ only read the links that were already there.
   the run, and the tree does not draw a document.
 - **Nothing takes a link away.** A link stays until the range is written
   again.
+
+---
+
+## 1201. A run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set
+
+Arc **C** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+marks a run with six more facts, and this tree's prose battery could set
+five.
+
+### What was built
+
+- **Six more facts** on the command that sets the character of a piece of
+  text: **strike**, the **vertical alignment** — `superscript` or
+  `subscript` — **capitals**, **small capitals**, the **highlight**
+  behind the text and whether the text is **hidden**.
+- **A fact that is not said is not set.** The run does not carry it at
+  all: "not set" is not the same as "set to false".
+- **A fact set to a value the run does not take is refused**: a vertical
+  alignment that is not one of the tree's two is refused **by name**, a
+  highlight that is not the kit's colour is refused, and a size that is
+  not a number above zero is refused.
+- **The runs of a block can be read back**: `prose.block.runs.read` gives
+  every run with the words it covers and the facts it carries.
+
+### What the port found
+
+- **The tree could set the runs of a block and could not read them.**
+  The setter was there — the low-level door — and no reader spoke of the
+  character of a piece of text. So the arc lands the reader, and the
+  facts it reports are the facts the tree stores.
+- **The plan's command was a second command, and there should not be
+  one.** The characters module says the character of a range of text is
+  "set in one place", and the six facts are the same kind of thing as
+  the five that were there: a caller sets the character of a piece of
+  text in one command, not two.
+- **The upstream's facts are a dozen flags on a run**, and the tree's
+  are eleven: the ones that change the **width** of a run are the next
+  arc, because the width is a measurement and a measurement is a rule of
+  its own.
+- **The upstream's highlight is a name** — `Yellow`, `BrightGreen` — and
+  the tree's is the kit's colour, `#rrggbb`, the same as the colour of
+  the text.
+
+### What it cost
+
+- **Six facts** on the command that was already there, **one new
+  command** (`prose.block.runs.read`), and **four tests** in a new test
+  file (`tests/charextended.rs`). The prose battery now carries **113**
+  commands.
+- **The facts are written once now.** The character of a piece of text is
+  a struct with the facts in it, and the command is its one caller.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The look of the text is a front end's business.** The tree stores
+  that a run is struck through; it does not draw it.
+- **Nothing takes a fact away.** A fact is set by being set again, and
+  the low-level door is the way to take one away.
+- **The width of a run is not here.** The facts that change it are the
+  next arc.
 
 ---
 
