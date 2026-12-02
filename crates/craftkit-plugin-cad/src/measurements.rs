@@ -121,7 +121,7 @@ fn radius_of(geometry: &Json) -> Option<f64> {
 }
 
 /// The distance between two **points**.
-fn distance(from: (f64, f64), to: (f64, f64)) -> f64 {
+pub(crate) fn distance(from: (f64, f64), to: (f64, f64)) -> f64 {
     ((to.0 - from.0).powi(2) + (to.1 - from.1).powi(2)).sqrt()
 }
 
@@ -261,13 +261,7 @@ fn area_of(kind: &str, geometry: &Json) -> Option<f64> {
             // The **shoelace**, the same as a closed polyline's: the
             // area of the rectangle is the area of the polygon its four
             // corners make.
-            let mut twice = 0.0;
-            for index in 0..points.len() {
-                let (x1, y1) = points[index];
-                let (x2, y2) = points[(index + 1) % points.len()];
-                twice += x1 * y2 - x2 * y1;
-            }
-            Some(twice.abs() / 2.0)
+            Some(crate::regions::signed_area(&points).abs())
         }
         "cad.entity.polygon" => {
             let points = crate::polygons::polygon_points(geometry);
@@ -276,13 +270,7 @@ fn area_of(kind: &str, geometry: &Json) -> Option<f64> {
             }
             // The **shoelace**, the same as a closed polyline's: the
             // area of the polygon is the area it encloses.
-            let mut twice = 0.0;
-            for index in 0..points.len() {
-                let (x1, y1) = points[index];
-                let (x2, y2) = points[(index + 1) % points.len()];
-                twice += x1 * y2 - x2 * y1;
-            }
-            Some(twice.abs() / 2.0)
+            Some(crate::regions::signed_area(&points).abs())
         }
         "cad.entity.polyline" => {
             if !is_closed(geometry) {
@@ -296,13 +284,7 @@ fn area_of(kind: &str, geometry: &Json) -> Option<f64> {
             }
             // The **shoelace**: the sum of the triangles from the first
             // point to every side of the polygon.
-            let mut twice = 0.0;
-            for index in 0..points.len() {
-                let (x1, y1) = points[index];
-                let (x2, y2) = points[(index + 1) % points.len()];
-                twice += x1 * y2 - x2 * y1;
-            }
-            Some(twice.abs() / 2.0)
+            Some(crate::regions::signed_area(&points).abs())
         }
         _ => None,
     }

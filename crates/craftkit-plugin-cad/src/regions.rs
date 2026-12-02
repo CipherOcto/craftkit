@@ -37,17 +37,10 @@ use craftkit_derive::commands;
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{EngineError, NodeRef, Outcome, Session, Text};
 
-use crate::geometry::cross_of;
+use crate::geometry::{SAME, cross_of};
 
 /// A **loop**: a closed boundary of points.
 pub(crate) type Loop = Vec<(f64, f64)>;
-
-/// How near two points have to be to be the **same** point.
-///
-/// It is the tree's own number for the rounding of a drawing: a
-/// millimetre is a thousandth of a metre, and a part of a millimetre
-/// is nothing to see.
-const SAME: f64 = 1.0e-6;
 
 /// The **loops** of a region, as its geometry holds them.
 pub(crate) fn loops_of(geometry: &Json) -> Option<Vec<Loop>> {

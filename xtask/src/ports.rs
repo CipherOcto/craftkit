@@ -2825,6 +2825,15 @@ pub const PORTS: &[Port] = &[
         section: "§1307",
     },
     Port {
+        rule: "area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/measure.rs",
+        command: "cad.measure.path.distance",
+        test: "crates/craftkit-plugin-cad/tests/measure.rs",
+        section: "§1308",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

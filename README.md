@@ -4657,6 +4657,7 @@ so.
 | **pages can be placed on a sheet, several to a page, and the sheet is the page that is written** | **built.** Each page becomes a form, the sheet draws the forms in the cells of the grid, the sheet is a page of the document, and a count that does not fit the grid is refused (§1305) | §1305 |
 | **a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written** | **built.** The picture of the page is turned straight, cleaned or made two tones, and it is written back into the document; the page shows the enhanced picture (§1306) | §1306 |
 | **a document can be auto-tagged, and the structure tree written is the tree the battery reads** | **built.** The catalog names the root of the tree, every page is a part, the words of a page are paragraphs and its pictures are figures, and the tree the battery reads is the tree that was written (§1307) | §1307 |
+| **area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere** | **built.** A path of points is measured in the world's units, it closes when its last point is its first one again, and the distance, the perimeter and the area it answers are the numbers the tree gives for the entities of those points (§1308) | §1308 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56242,7 +56243,7 @@ are checked now by asking the tree what it has.
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
-| cad | 74 |
+| cad | 77 |
 | fx | 47 |
 | sound | 144 |
 | vector | 67 |
@@ -56267,7 +56268,7 @@ are checked now by asking the tree what it has.
 | craftkit-pdf-writer | 0 | 5 |
 | craftkit-plugin-a2ui | 1 | 0 |
 | craftkit-plugin-art | 1 | 0 |
-| craftkit-plugin-cad | 0 | 5 |
+| craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
 | craftkit-plugin-fx | 1 | 3 |
@@ -56289,7 +56290,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 200 |
+| the tree | 135 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76911,6 +76912,76 @@ could not.
   paragraph ends, and it does not find headings, lists or tables.
 - **The parent tree is not written.** A reader that walks the tree by
   the parent tree will not find the tree the tree wrote.
+
+---
+
+## 1308. Area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere
+
+Arc **Y** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+measures a page of a document, and this tree's cad battery could not.
+
+### What was built
+
+- **Three commands**: `cad.measure.path.distance`,
+  `cad.measure.path.perimeter` and `cad.measure.path.area`. They measure
+  a **path** — a list of points the caller gives, in order — and they
+  measure it in the world's units.
+- **A path closes when its last point is its first one again.** The
+  closing vertex is dropped, and the boundary is closed by the edge that
+  joins the last point to the first.
+- **A path that does not close is refused.** A perimeter is of a closed
+  boundary, and an area is what a closed boundary **encloses**; an open
+  path has neither, and it is not answered with a zero.
+- **The vertices of a path are different points**, and the boundary of
+  an area does not **cross itself**. Both are refused by name, and a
+  path of more than 2048 points is refused before it is measured.
+- **The answers are the tree's answers.** The area of a path is the area
+  of the closed polyline of those points, and the perimeter of a path is
+  the length of it: the same numbers, from the same rules.
+
+### What the port found
+
+- **The upstream measures a page in a scale.** A PDF page is in points,
+  and the upstream carries a **scale** — a factor for x, a factor for y,
+  a unit, a precision — so that a reading may be in millimetres. The
+  tree's drawing is already in the world's units, so a path is measured
+  in them and there is no scale to carry: a scale would be a second unit
+  system, and the tree has one.
+- **The upstream closes an open polygon for the area**, and it does not
+  say so: the vertices are closed by an edge the caller did not ask for.
+  Here the caller says it.
+- **The upstream writes the measurement into the document** as an
+  annotation, and reads it back. Here a measurement is **derived**: it
+  is worked out from the points every time it is asked for, and it is
+  never stored.
+- **The upstream measures an open polyline's length as a perimeter.**
+  Here a perimeter is of a closed boundary, and the length of an open
+  path is the length of the path — the answer the tree already gives for
+  a polyline.
+- **The plan's commands were wrong.** `cad.measure.area` is the area an
+  **entity** of a drawing encloses, and it has been there since §349; a
+  path is a different thing, and it is measured by `cad.measure.path.*`.
+
+### What it cost
+
+- **Three commands** in a new module (`src/measure.rs`), and **twelve
+  tests** in a new test file (`tests/measure.rs`). The cad battery now
+  carries **77** commands.
+- **The shoelace is written once now.** The area of a rectangle, a
+  polygon and a polyline go through the region rule's `signed_area`, so
+  the area of an entity and the area of a path are the same code and the
+  same number.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **A path is not an entity.** The measures of a path are the caller's
+  points, and nothing is written into the document: there is no
+  measurement in the tree to read back.
+- **The upstream's scale is not here**: no unit, no precision, no ratio,
+  and nothing to calibrate a scale against.
+- **The upstream's measurement annotations are not here**: nothing is
+  written as an annotation, and nothing is read back as one.
 
 ---
 

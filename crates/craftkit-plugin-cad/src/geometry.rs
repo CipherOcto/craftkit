@@ -59,6 +59,13 @@ pub(crate) const HIT: f64 = 1.0;
 /// shorter than this is not a piece.
 pub(crate) const NOTHING: f64 = 1.0e-9;
 
+/// How near two points have to be to be the **same** point.
+///
+/// It is the tree's own number for the rounding of a drawing: a
+/// millimetre is a thousandth of a metre, and a part of a millimetre
+/// is nothing to see.
+pub(crate) const SAME: f64 = 1.0e-6;
+
 /// A **path**: the points of an entity, and how far along it each one
 /// is.
 ///

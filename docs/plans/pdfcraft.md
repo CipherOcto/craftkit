@@ -98,7 +98,7 @@ document the arcs come from, not the survey it follows.
 | **V** | pages can be placed on a sheet, several to a page, and the sheet is the page that is written | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/impose.rs` | `pdf.impose` | `crates/craftkit-plugin-pdf/tests/impose.rs` | §1305 |
 | **W** | a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/enhance.rs` | `pdf.page.enhance` | `crates/craftkit-plugin-pdf/tests/enhance.rs` | §1306 |
 | **X** | a document can be auto-tagged, and the structure tree written is the tree the battery reads | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/autotag.rs` | `pdf.autotag` | `crates/craftkit-plugin-pdf/tests/autotag.rs` | §1307 |
-| **Y** | area, distance and perimeter on a page can be measured, and the answer is the same answer the tree gives elsewhere | `docs/plans/pdfcraft.md` | `craftkit-plugin-cad` | `src/measure.rs` | `cad.measure.area`, `cad.measure.distance`, `cad.measure.perimeter` | `crates/craftkit-plugin-cad/tests/measure.rs` | §1308 |
+| **Y** | area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere | `docs/plans/pdfcraft.md` | `craftkit-plugin-cad` | `src/measure.rs` | `cad.measure.path.distance`, `cad.measure.path.perimeter`, `cad.measure.path.area` | `crates/craftkit-plugin-cad/tests/measure.rs` | §1308 |
 
 The second wave is the rest of the upstream: the eleven capabilities the survey
 held back, with nothing held back any more. The survey's "later" verdicts were
@@ -275,6 +275,30 @@ a page are **figures**. The tree the battery reads is the tree that was
 written. The upstream tags by **recognising the layout** — it finds the
 headings, the lists and the tables of a page; here the tree writes the
 elements it can find without a model.
+
+**Arc Y has landed (§1308), and the plan's commands were wrong.** The tree
+already had `cad.measure.area`: it is the area an **entity** of a
+drawing encloses, and it has been there since §349. The measurement of a
+**path** — a list of points the caller gives — is a different thing, and
+it is three commands of its own: `cad.measure.path.distance`,
+`cad.measure.path.perimeter` and `cad.measure.path.area`, in
+`src/measure.rs`. A path **closes** when its last point is its first one
+again, and a path that does not close has **no perimeter and no area**:
+it is refused, and not answered with a zero. The vertices of a path are
+different points and the boundary of an area does not cross itself, and
+both are refused by name.
+
+The upstream measures a **page of a PDF**, and it measures it in a
+**scale** — a factor for x, a factor for y, a unit and a precision — so
+that a reading may be in millimetres. The tree's drawing is already in
+the world's units, so a path is measured in them and there is no scale to
+carry. The upstream **closes an open polygon** for the area, without
+saying so; here the caller says it. The upstream **writes the
+measurement into the document** as an annotation and reads it back; here
+a measurement is **derived** — worked out from the points every time it
+is asked for, and never stored. And the answers are the tree's own: the
+area of a path is the area of the closed polyline of those points, and
+the perimeter of a path is the length of it.
 
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
@@ -488,7 +512,7 @@ row.
 | V | the pages are placed on the sheet in the order and the count that were asked for; a count that does not fit the sheet is refused; the sheet is read back as the placement that was written |
 | W | a deskewed page is straight; a denoised page carries less noise; a binarized page carries two tones; a page that cannot be enhanced is refused rather than written unchanged without saying so |
 | X | the structure tree written is the tree the battery reads; a tagged figure reads as tagged; a document that cannot be tagged is refused rather than left untagged |
-| Y | the area, the distance and the perimeter are the ones the page's geometry gives; a length that is not on the page is refused; the answer is the same answer the tree gives elsewhere |
+| Y | the distance, the perimeter and the area of a path are the ones the path's points give; a path that does not close encloses nothing and is refused; the answer is the same answer the tree gives elsewhere |
 
 The **refusals** are the tests that matter. A page number past the end of the
 document, a link to a target that does not exist, and a colour conversion
