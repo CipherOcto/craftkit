@@ -226,7 +226,7 @@ fn content_of(
 
 /// The **streams** of the page's content: the nodes of them, in the
 /// order the content is in.
-fn content_streams(document: &Document, page: &craftkit_sdk::Node) -> Vec<u64> {
+pub(crate) fn content_streams(document: &Document, page: &craftkit_sdk::Node) -> Vec<u64> {
     let entries = crate::entries_of(&page.data);
     let Some((_, value)) = entries.into_iter().find(|(key, _)| key == "Contents") else {
         return Vec::new();

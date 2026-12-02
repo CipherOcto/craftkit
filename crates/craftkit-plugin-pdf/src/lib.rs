@@ -138,6 +138,7 @@ mod calculate;
 mod calloutadd;
 mod caretadd;
 mod checkbox;
+mod colourconvert;
 mod combobox;
 mod comments;
 mod commentstatus;
@@ -242,6 +243,7 @@ pub use calculate::{PdfFieldCalculate, PdfFieldValue};
 pub use calloutadd::PdfAnnotCalloutAdd;
 pub use caretadd::PdfAnnotCaretAdd;
 pub use checkbox::PdfFieldCheckboxAdd;
+pub use colourconvert::PdfColourConvert;
 pub use combobox::PdfFieldComboAdd;
 pub use comments::{PdfCommentAdd, PdfCommentInfo, PdfCommentRead};
 pub use commentstatus::{PdfCommentLock, PdfCommentReply, PdfCommentStatus};
@@ -2333,6 +2335,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageBackground,
     PdfPageMarksRemove,
     PdfA11yCheck,
+    PdfColourConvert,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,

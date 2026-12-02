@@ -133,6 +133,16 @@ starts; here one page moves and lands **at** the number it takes
 afterwards. A document with no tree of pages has no order to move a page
 in, and the command says so by name.
 
+**Arc M has landed (§1197).** The conversion is **written into the
+document**: the content of the page is read, the colours in it are
+changed, and the content is written again. The targets are the three
+the tree names — `gray`, `rgb` and `cmyk` — and the luma is the luma of
+the standard, with black staying black. The upstream converts the whole
+page — the content, the pictures, the forms of the resources and the
+appearances of the annotations — and it re-encodes the pictures
+through the codec of the machine; here the **content** is converted,
+and the pictures are not touched at all.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own

@@ -4645,6 +4645,7 @@ so.
 | **the XFDF the battery writes carries the comments as well as the field values** | **built.** The XFDF file has an `<annots>` section with the comments of the document, and the import writes them back into the document as notes (§1194) | §1194 |
 | **the preflight report says what the colours of the document are** | **built.** The command says the device colours the document paints in, the colour spaces it names and the output intent it has, and the preflight reads the same rule (§1195) | §1195 |
 | **a page can be numbered, and the number is stamped on the page** | **built.** The number of a page is derived from the order of the pages, it is drawn into the content of the page in the tree's own Helvetica, and the first number may be chosen (§1196) | §1196 |
+| **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56227,7 +56228,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 136 |
+| pdf | 137 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -75639,6 +75640,62 @@ numbers the pages of a document, and this tree's pdf battery could not.
   draw the number on.
 - **The number is drawn on the page.** It is not read back as a field
   of the document, and the document does not say what its number is.
+
+---
+
+## 1197. The colours of the page content can be converted, and the conversion is written into the document
+
+Arc **M** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+converts the colours of a page, and this tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.colour.convert`. The conversion is **written
+  into the document**: the content of the page is read, the colours in
+  it are changed, and the content is written again.
+- **The targets are the three the tree names**: `gray`, `rgb` and
+  `cmyk`. A target that is not one of them is refused by name.
+- **The colours of the content are converted**: the operators that paint
+  in red, green and blue (`rg` and `RG`), in gray (`g` and `G`) and in
+  CMYK (`k` and `K`). The stroke colours stay stroke colours.
+- **The luma of a colour is the luma of the standard**: a third of the
+  red, a little over half of the green and a ninth of the blue. The
+  gray of a CMYK colour is the two inks laid over each other.
+- **Black stays black.** A colour that is black becomes a black of the
+  target, and not a mix of its inks.
+- **A stream that is filtered is refused**: its bytes are not the
+  content, and writing them back would change what the file says.
+
+### What the port found
+
+- **The upstream converts the whole page**: the content, the pictures,
+  the forms of the resources and the appearances of the annotations, and
+  it makes a copy of what another page draws. Here the **content** is
+  converted: the colours the page paints in are the colours of its
+  operators.
+- **The upstream converts from red, green and blue**, and it leaves the
+  colours that are already in the target alone. Here every colour of
+  the content is converted into the target.
+- **The upstream's pictures are re-encoded** through the codec of the
+  machine, and the ones that cannot be are left as they were. Here the
+  pictures are not touched at all.
+
+### What it cost
+
+- **One command** in a new module (`src/colourconvert.rs`), and **four
+  tests** in a new test file (`tests/colourconvert.rs`). The pdf battery
+  now carries **137** commands.
+- **No new crate** and **no new dependency**.
+
+### What it does not settle
+
+- **The pictures of the page are not converted.** They keep the colours
+  they hold.
+- **The conversion is the tree's own.** It is the luma of the standard
+  and the inks of the naive conversion, and not a colour management
+  profile.
+- **The resources of the page are not changed.** The colour spaces it
+  names stay as they are.
 
 ---
 

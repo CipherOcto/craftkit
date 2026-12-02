@@ -2627,6 +2627,15 @@ pub const PORTS: &[Port] = &[
         section: "§1196",
     },
     Port {
+        rule: "the colours of the page content can be converted, and the conversion is written into the document",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/colourconvert.rs",
+        command: "pdf.colour.convert",
+        test: "crates/craftkit-plugin-pdf/tests/colourconvert.rs",
+        section: "§1197",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
