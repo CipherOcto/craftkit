@@ -4647,6 +4647,7 @@ so.
 | **a page can be numbered, and the number is stamped on the page** | **built.** The number of a page is derived from the order of the pages, it is drawn into the content of the page in the tree's own Helvetica, and the first number may be chosen (§1196) | §1196 |
 | **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
+| **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56229,7 +56230,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 138 |
+| pdf | 139 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76345,6 +76346,65 @@ writes a drawing as a PDF, and this tree's cad battery could not.
   says what it left out.
 - **The blend modes are not in a PDF.** A gradient is written as the
   colour at its middle, and a blend is drawn as it is.
+
+---
+
+## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from
+
+Arc **O** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+takes the pages out of a file and writes them out one by one, and this
+tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.pages.extract`. Each page is written as a
+  **file of its own**, and the document is not changed.
+- **A file holds one page.** The extracted file is a new file: its own
+  catalog, its own tree of pages with the page under it, and the objects
+  the page reaches — its content, its resources, its annotations and
+  what they draw with.
+- **The page keeps what it had.** Its own dictionary, its content, its
+  resources and its annotations are written as they are, and the values
+  it **inherited** from a node of the tree above it are written on the
+  page, because that node is not in the file any more.
+- **A range past the end of the document is refused.** The pages are
+  the pages the tree of pages holds, and a number that is not one of
+  them is an error and not a clamped number. A range that runs
+  backwards is refused too, and so is a range with only one end.
+- **The name of a file is derived**: the number the page had in the
+  document it came from (`page_3.pdf`).
+
+### What the port found
+
+- **The upstream extracts the pages by rendering them**, and the file it
+  writes is a picture of the page. Here the file is a **PDF that holds
+  the page**: the objects of the page are written, and a reader sees the
+  same page.
+- **The upstream writes the page as it was**, with the tree of pages
+  around it. Here the extracted file is a **new** file with a tree of
+  pages of its own, holding the one page.
+
+### What it cost
+
+- **One command** in a new module (`src/extract.rs`), and **four
+  tests** in a new test file (`tests/extract.rs`). The pdf battery now
+  carries **139** commands.
+- **No new crate and no new dependency.** The file is written by the
+  tree's own PDF writer, and the rules it needs — the tree of the pages,
+  the inherited values of a page, the shape of a reference — are the
+  rules the other commands already use.
+
+### What it does not settle
+
+- **The extracted file is a new file.** The catalog of the document is
+  not carried: the outline, the form, the structure tree and the
+  metadata of the document stay in the document.
+- **The file holds the page, and not the document.** The objects the
+  page reaches are written; an object that only another page reached is
+  not in the file.
+- **A page of the file is the first page of the file.** The number the
+  page had in the document it came from is in the name of the file, and
+  not on the page.
 
 ---
 

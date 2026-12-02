@@ -2735,6 +2735,15 @@ pub const PORTS: &[Port] = &[
         section: "§1226",
     },
     Port {
+        rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/extract.rs",
+        command: "pdf.pages.extract",
+        test: "crates/craftkit-plugin-pdf/tests/extract.rs",
+        section: "§1298",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

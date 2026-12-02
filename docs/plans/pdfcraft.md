@@ -159,6 +159,19 @@ small, and the JPEG is kept as the page held it. The rule that says what
 the XObjects of a page are was written in `src/redact.rs`; it is written
 once, in `src/image.rs`, and the redaction reads it there.
 
+**Arc O has landed (§1298).** The extraction is one command,
+`pdf.pages.extract`, in `src/extract.rs`, and each page is written as a
+**file of its own**: a new file with its own catalog, its own tree of
+pages with the page under it, and the objects the page reaches — its
+content, its resources, its annotations and what they draw with. The
+values the page **inherited** from a node of the tree above it are
+written on the page, because that node is not in the file any more. A
+**range** of pages may be given, and a range past the end of the
+document is refused rather than clamped. The upstream extracts the
+pages by rendering them, and the file it writes is a picture of the
+page; here the file is a PDF that holds the page, and a reader sees the
+same page.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own

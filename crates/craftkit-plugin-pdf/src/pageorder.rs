@@ -258,7 +258,7 @@ fn with_entries(data: &Json, entries: &[(String, Json)]) -> Json {
 }
 
 /// A **reference** to an object.
-fn a_reference(number: u64) -> Json {
+pub(crate) fn a_reference(number: u64) -> Json {
     json!({ "ref": [number, 0] })
 }
 
@@ -299,7 +299,7 @@ fn ancestors(document: &Document, page: u64) -> Vec<u64> {
 /// The nearest node that has the key wins, and the **root** is not
 /// counted: the root keeps its attributes, and a page under it still
 /// inherits them.
-fn inherited_from_above(document: &Document, page: u64, root: u64) -> Vec<(String, Json)> {
+pub(crate) fn inherited_from_above(document: &Document, page: u64, root: u64) -> Vec<(String, Json)> {
     let mut out: Vec<(String, Json)> = Vec::new();
     for ancestor in ancestors(document, page) {
         if ancestor == root {

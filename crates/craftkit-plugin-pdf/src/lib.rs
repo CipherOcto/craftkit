@@ -152,6 +152,7 @@ mod decrypt;
 mod destinations;
 mod embeddedfileadd;
 mod encrypt;
+mod extract;
 mod fdf;
 mod fieldadd;
 mod fields;
@@ -255,6 +256,7 @@ pub use datefield::PdfFieldDateAdd;
 pub use destinations::PdfDestsRead;
 pub use embeddedfileadd::PdfEmbeddedfileAdd;
 pub use encrypt::PdfEncryptRead;
+pub use extract::PdfPagesExtract;
 pub use fieldadd::PdfFieldAdd;
 pub use fields::{
     PdfFieldChildren, PdfFieldFlags, PdfFieldInherit, PdfFieldParent, PdfFieldRead, PdfFieldSet,
@@ -2339,6 +2341,7 @@ craftkit_sdk::plugin_anchor!(
     PdfA11yCheck,
     PdfColourConvert,
     PdfImagesExport,
+    PdfPagesExtract,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,
