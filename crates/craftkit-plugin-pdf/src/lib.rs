@@ -213,6 +213,7 @@ mod remove;
 mod replace;
 mod revision6;
 mod rotation;
+mod scriptrun;
 mod scripts;
 mod sha2;
 mod signaturefield;
@@ -290,6 +291,7 @@ pub use metadata::PdfMetadataWrite;
 pub use number::PdfObjectNumber;
 pub use optional::{PdfLayersRead, PdfLayersSet};
 pub use outline::{PdfOutlineAdd, PdfOutlineRead};
+pub use scriptrun::PdfScriptsRun;
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -2388,6 +2390,7 @@ craftkit_sdk::plugin_anchor!(
     PdfMarkedRead,
     PdfPageTransition,
     PdfScriptsRead,
+    PdfScriptsRun,
     PdfFontUnicode,
     PdfPageLabels,
     PdfObjectRemove,

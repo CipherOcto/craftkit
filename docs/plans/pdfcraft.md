@@ -90,7 +90,7 @@ document the arcs come from, not the survey it follows.
 |---|---|---|---|---|---|---|---|
 | **O** | the pages of a document can be extracted into files of their own, and each file holds the page it was made from | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/extract.rs` | `pdf.pages.extract` | `crates/craftkit-plugin-pdf/tests/extract.rs` | §1298 |
 | **P** | the text of a document can be replaced across its pages, and the replacement is written into the document | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/replace.rs` | `pdf.text.replace` | `crates/craftkit-plugin-pdf/tests/replace.rs` | §1299 |
-| **Q** | the scripts a document carries can be run, and what they write is the document's own | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/scripts.rs` | `pdf.scripts.run` | `crates/craftkit-plugin-pdf/tests/scripts.rs` | §1300 |
+| **Q** | the scripts a document carries can be run, and what they write is the document's own | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/scriptrun.rs` | `pdf.scripts.run` | `crates/craftkit-plugin-pdf/tests/scriptrun.rs` | §1300 |
 | **R** | a document can be signed, and the signature is a thing the battery can read back | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/sign.rs` | `pdf.sign` | `crates/craftkit-plugin-pdf/tests/sign.rs` | §1301 |
 | **S** | the text of a page can be read as characters, and what is read is the characters on the page | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/ocr.rs` | `pdf.text.ocr` | `crates/craftkit-plugin-pdf/tests/ocr.rs` | §1302 |
 | **T** | a document can be exported to another document format, and what is exported holds the same content | `docs/plans/pdfcraft.md` | `craftkit-plugin-pdf` | `src/export.rs` | `pdf.export` | `crates/craftkit-plugin-pdf/tests/export.rs` | §1303 |
@@ -183,6 +183,22 @@ one that is filtered, stops the command. The upstream replaces the text
 of the whole document and re-encodes the pages it touched; here the
 **content** is changed, and the pages that are not touched are not
 written at all.
+
+**Arc Q has landed (§1300), and the plan's module was wrong.** The tree
+already has a `src/scripts.rs`, and it is the rule of the **scripts of a
+field** — the `/AA` dictionary of a field and the calls of its
+JavaScript; the runner is `src/scriptrun.rs`, and the plan's row says so
+now. A script of a document is a **list of the tree's own commands**:
+the text of the script is JSON, and every command in it runs through the
+registry, on the session's document — so what a script writes is the
+document's own. A parameter a command wants as a node may be written as
+the **number** of the page, because the number of a page is derived and
+is not written down. A script may not run the runner, and a script that
+fails is a failure that **leaves the document as it was**: the run is
+one step, and a command that fails puts the document back. The upstream
+runs JavaScript in a script realm of the reader's own, where the script
+asks for things and the reader answers; here a script writes to the
+document and to nothing else.
 
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on

@@ -11,7 +11,10 @@
 //!   so;
 //! - a script is **read and not run**: this tree reads what a file
 //!   says, and it does not run what a file says, and a program in a
-//!   file is a program and not a fact;
+//!   file is a program and not a fact. The one exception is a script
+//!   that is a **list of the tree's own commands** — the runner of
+//!   [`crate::scriptrun`] runs that one, because the tree can read
+//!   it;
 //! - the **kids** of the name tree are read, up to eight levels deep:
 //!   a file with many scripts splits its name tree;
 //! - a script that is **not a stream** is skipped, and the answer says

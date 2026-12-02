@@ -4649,6 +4649,7 @@ so.
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
+| **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56231,7 +56232,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 140 |
+| pdf | 141 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56266,7 +56267,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 15 |
+| craftkit-plugin-pdf | 3 | 16 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56281,7 +56282,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 197 |
+| the tree | 135 | 198 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76459,6 +76460,71 @@ not.
 - **The search and the replacement are two commands.** The search
   answers with the pages that hold a term; the replacement changes the
   strings of the content.
+
+---
+
+## 1300. The scripts a document carries can be run, and what they write is the document's own
+
+Arc **Q** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+runs the scripts of a document, and this tree's pdf battery could not.
+
+**The plan's module was wrong**, and the plan says so now: the tree
+already has a `src/scripts.rs`, and it is the rule of the **scripts of a
+field** — the `/AA` dictionary of a field and the calls of its
+JavaScript. The runner is `src/scriptrun.rs`, and the test of the arc is
+`tests/scriptrun.rs`.
+
+### What was built
+
+- **One command**: `pdf.scripts.run`. The scripts of the document are
+  run, and what they write is the document's own.
+- **A script is a list of the tree's own commands.** The text of the
+  script is JSON: a list of `{"id": …, "params": …}`, or an object with
+  a `commands` list in it. Anything else is refused by name. The
+  commands run through the **registry**, on the session's document.
+- **A page is named by its number.** A parameter a command wants as a
+  node may be written as the number of the page, and the runner finds
+  the page: the number of a page is derived from the order of the tree
+  of pages, and it is not written down.
+- **A script may not run the runner.** A script that runs the runner
+  runs itself, and a script that runs for ever is not a script.
+- **A script that fails is a failure, and the document is left as it
+  was.** The whole run is one step: a command that fails puts the
+  document back, and the failure is reported.
+- **A document with no script says so.** It is not a failure: there is
+  nothing to run.
+
+### What the port found
+
+- **The upstream runs JavaScript**, in a script realm of the reader's
+  own: the script asks for things — it shows an alert, it asks for a
+  value, it opens a file — and the reader answers. Here a script is a
+  list of the **tree's own commands**, and it writes to the document and
+  to nothing else.
+- **The tree's own rule about a program in a file stands**: a program
+  in a file is a program and not a fact, and the tree does not run a
+  program it cannot read. The tree can read this one: a list of its
+  own commands.
+
+### What it cost
+
+- **One command** in a new module (`src/scriptrun.rs`), and **three
+  tests** in a new test file (`tests/scriptrun.rs`). The pdf battery now
+  carries **141** commands.
+- **No new crate and no new dependency.** The scripts of a document are
+  read by the rule that was already written (`src/javascript.rs`), and
+  the commands run through the registry of the session.
+
+### What it does not settle
+
+- **A script is not JavaScript.** A file that carries JavaScript is
+  read by `pdf.scripts.read` and is not run: the tree has no JavaScript
+  and will not pretend to have one.
+- **A script may not open a dialog.** A script runs the commands of the
+  registry, and those never ask a question: only a front end's own
+  entry point may ask one.
+- **The pages a script names are the pages of the document as it is.**
+  A script that names a page that is not there is refused.
 
 ---
 
