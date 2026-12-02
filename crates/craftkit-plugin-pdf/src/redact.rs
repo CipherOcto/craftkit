@@ -762,7 +762,7 @@ commands! {
                 };
                 let images = crate::image::xobjects_of_resources(document, &resources);
                 let xobjects: Vec<(String, Json)> = match resources.iter().find(|(key, _)| key == "XObject") {
-                    Some((_, value)) => crate::image::entries_of_value(document, value).unwrap_or_default(),
+                    Some((_, value)) => crate::entries_of_value(document, value).unwrap_or_default(),
                     None => Vec::new(),
                 };
                 let drawn = images_drawn(&operations, &images, document);

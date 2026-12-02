@@ -2762,6 +2762,15 @@ pub const PORTS: &[Port] = &[
         section: "§1300",
     },
     Port {
+        rule: "a document can be signed, and the signature is a thing the battery can read back",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/sign.rs",
+        command: "pdf.sign",
+        test: "crates/craftkit-plugin-pdf/tests/sign.rs",
+        section: "§1301",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -75,10 +75,7 @@ fn signature_of(document: &Document, node: &Node) -> Signature {
     // be named by a reference.
     let dictionary = match entry(&entries, "V") {
         None => Vec::new(),
-        Some(value) => match crate::preflight::node_of(document, value) {
-            Some(node) => entries_of(node),
-            None => Vec::new(),
-        },
+        Some(value) => crate::entries_of_value(document, value).unwrap_or_default(),
     };
     let byte_range = entry(&dictionary, "ByteRange").map(numbers_of).unwrap_or_default();
     let name = entry(&dictionary, "Name").and_then(text_of);

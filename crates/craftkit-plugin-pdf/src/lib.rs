@@ -216,6 +216,7 @@ mod rotation;
 mod scriptrun;
 mod scripts;
 mod sha2;
+mod sign;
 mod signaturefield;
 mod signatures;
 mod stampadd;
@@ -318,6 +319,7 @@ pub use redactmark::PdfAnnotRedactAdd;
 pub use remove::PdfObjectRemove;
 pub use replace::PdfTextReplace;
 pub use rotation::{PdfPageRotate, PdfPageRotation};
+pub use sign::PdfSign;
 pub use signaturefield::PdfFieldSignatureAdd;
 pub use signatures::PdfSignaturesRead;
 pub use stampadd::PdfAnnotStampAdd;
@@ -445,6 +447,90 @@ impl Payload {
     fn keys(&self) -> Vec<String> {
         self.entries.iter().map(|(key, _)| key.clone()).collect()
     }
+}
+
+/// The **file** the document is written as: its bytes, and the number
+/// of the object that is its root.
+///
+/// The tree's own rule: the objects of the document become the objects
+/// of a file, and the file says where each one is. The rule is written
+/// once, and the command that writes the file and the command that
+/// signs it both read it.
+pub(crate) fn the_file(
+    document: &Document,
+    root: Option<f64>,
+    id: &str,
+) -> Result<(Vec<u8>, u64), EngineError> {
+    // The **objects**: every node of the battery, with its number and
+    // its dictionary.
+    let mut objects: Vec<writer::Object> = Vec::new();
+    for node in document.walk() {
+        if node.kind != "pdf.object" && node.kind != "pdf.stream" {
+            continue;
+        }
+        let Some(number) = node.data.get("object").and_then(|number| number.as_u64()) else {
+            continue;
+        };
+        let entries = entries_of(&node.data);
+        // The **bytes** of a stream are in the file they came from.
+        let stream = match &node.stream {
+            Some(path) => {
+                let limits = filters::Limits::default();
+                let bytes =
+                    craftkit_sdk::files::read_bounded(std::path::Path::new(path), limits.max_input as u64)
+                        .map_err(|message| EngineError::Failed {
+                            id: id.to_string(),
+                            message: format!("the stream's bytes cannot be read: {message}"),
+                        })?;
+                Some(bytes)
+            }
+            None => None,
+        };
+        objects.push(writer::Object { number, entries, stream });
+    }
+    if objects.is_empty() {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "the document holds no objects to write".to_string(),
+        });
+    }
+    // The **root**: the one that was named, or the catalog.
+    let root = match root {
+        Some(root) => {
+            if !root.is_finite() || root < 0.0 || root.fract() != 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: "an object number is a whole number".to_string(),
+                });
+            }
+            root as u64
+        }
+        None => objects
+            .iter()
+            .find(|object| {
+                object.entries.iter().any(|(key, value)| key == "Type" && value.as_str() == Some("Catalog"))
+            })
+            .map(|object| object.number)
+            .ok_or_else(|| EngineError::Failed {
+                id: id.to_string(),
+                message: "the document holds no catalog to be the root of the file".to_string(),
+            })?,
+    };
+    // The **information** of the file: the object the trailer names,
+    // when the document has one.
+    let info = document
+        .walk()
+        .find(|node| node.kind == "pdf.info")
+        .and_then(|node| node.data.get("object").and_then(|object| object.as_u64()))
+        .and_then(|object| document.node(object))
+        .and_then(|node| node.data.get("object").and_then(|number| number.as_u64()));
+    let free = free::the_free(document);
+    let trailer = writer::Trailer { root, info, encrypt: None, identifier: None };
+    let file = writer::write(&objects, &free, &trailer).map_err(|error| EngineError::Failed {
+        id: id.to_string(),
+        message: format!("the file cannot be written: {error:?}"),
+    })?;
+    Ok((file, root))
 }
 
 commands! {
@@ -1605,91 +1691,18 @@ commands! {
                     message: "a file has a path".to_string(),
                 });
             }
-            // The **objects**: every node of the battery, with its number
-            // and its dictionary.
-            let mut objects: Vec<writer::Object> = Vec::new();
-            for node in session.document().walk() {
-                if node.kind != "pdf.object" && node.kind != "pdf.stream" {
-                    continue;
-                }
-                let Some(number) = node.data.get("object").and_then(|number| number.as_u64()) else {
-                    continue;
-                };
-                let entries = entries_of(&node.data);
-                // The **bytes** of a stream are in the file they came from.
-                let stream = match &node.stream {
-                    Some(path) => {
-                        let limits = filters::Limits::default();
-                        let bytes = craftkit_sdk::files::read_bounded(
-                            std::path::Path::new(path),
-                            limits.max_input as u64,
-                        )
-                        .map_err(|message| EngineError::Failed {
-                            id: "pdf.file.write".to_string(),
-                            message: format!("the stream's bytes cannot be read: {message}"),
-                        })?;
-                        Some(bytes)
-                    }
-                    None => None,
-                };
-                objects.push(writer::Object { number, entries, stream });
-            }
-            if objects.is_empty() {
-                return Err(EngineError::Failed {
-                    id: "pdf.file.write".to_string(),
-                    message: "the document holds no objects to write".to_string(),
-                });
-            }
-            // The **root**: the one that was named, or the catalog.
-            let root = match &self.root {
-                Some(root) => {
-                    let number = root.0;
-                    if !number.is_finite() || number < 0.0 || number.fract() != 0.0 {
-                        return Err(EngineError::Failed {
-                            id: "pdf.file.write".to_string(),
-                            message: "an object number is a whole number".to_string(),
-                        });
-                    }
-                    number as u64
-                }
-                None => objects
-                    .iter()
-                    .find(|object| {
-                        object
-                            .entries
-                            .iter()
-                            .any(|(key, value)| key == "Type" && value.as_str() == Some("Catalog"))
-                    })
-                    .map(|object| object.number)
-                    .ok_or_else(|| EngineError::Failed {
-                        id: "pdf.file.write".to_string(),
-                        message: "the document holds no catalog to be the root of the file".to_string(),
-                    })?,
-            };
-            // The **information** of the file: the object the trailer
-            // names, when the document has one.
-            let info = session
-                .document()
-                .walk()
-                .find(|node| node.kind == "pdf.info")
-                .and_then(|node| node.data.get("object").and_then(|object| object.as_u64()))
-                .and_then(|object| session.document().node(object))
-                .and_then(|node| node.data.get("object").and_then(|number| number.as_u64()));
-            let free = free::the_free(session.document());
-            let trailer = writer::Trailer { root, info, encrypt: None, identifier: None };
-            let file = writer::write(&objects, &free, &trailer).map_err(|error| EngineError::Failed {
-                id: "pdf.file.write".to_string(),
-                message: format!("the file cannot be written: {error:?}"),
-            })?;
+            let root = self.root.map(|root| root.0);
+            let (file, root) = the_file(session.document(), root, "pdf.file.write")?;
             std::fs::write(&path, &file).map_err(|error| EngineError::Failed {
                 id: "pdf.file.write".to_string(),
                 message: format!("the file cannot be written to `{path}`: {error}"),
             })?;
-            Ok(Outcome::changed(format!("wrote {} object(s)", objects.len())).with_data(serde_json::json!({
+            let free = free::the_free(session.document()).len();
+            Ok(Outcome::changed(format!("wrote {} object(s)", file.len())).with_data(serde_json::json!({
                 "path": path,
                 "root": root,
                 "bytes": file.len(),
-                "free": free.len(),
+                "free": free,
             })))
 
         }
@@ -2179,6 +2192,30 @@ fn with_entry(data: &serde_json::Value, key: &str, value: serde_json::Value) -> 
     serde_json::json!({ "object": data.get("object").cloned().unwrap_or(serde_json::Value::Null), "entries": pairs_of(&entries) })
 }
 
+/// The **entries** of a value: the pairs of a dictionary, whether it is
+/// written where it is used or named by a reference.
+///
+/// The tree's own rule: a dictionary may be written where it is used or
+/// named by a reference, and both are read the same way.
+pub(crate) fn entries_of_value(
+    document: &Document,
+    value: &serde_json::Value,
+) -> Option<Vec<(String, serde_json::Value)>> {
+    if let Some(node) = crate::preflight::node_of(document, value) {
+        return Some(entries_of(&node.data));
+    }
+    let list = value.get("entries")?.as_array()?;
+    Some(
+        list.iter()
+            .filter_map(|entry| {
+                let pair = entry.as_array()?;
+                let key = pair.first()?.as_str()?.to_string();
+                Some((key, pair.get(1)?.clone()))
+            })
+            .collect(),
+    )
+}
+
 /// The evaluator that measures the **object graph**.
 ///
 /// It says how many references point at each object — the in-degree of
@@ -2391,6 +2428,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageTransition,
     PdfScriptsRead,
     PdfScriptsRun,
+    PdfSign,
     PdfFontUnicode,
     PdfPageLabels,
     PdfObjectRemove,

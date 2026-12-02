@@ -116,12 +116,12 @@ pub(crate) fn xobjects_of(document: &Document, page: u64) -> Vec<(String, u64)> 
     else {
         return Vec::new();
     };
-    let Some(resources) = entries_of_value(document, &resources) else { return Vec::new() };
+    let Some(resources) = crate::entries_of_value(document, &resources) else { return Vec::new() };
     let Some(xobjects) = resources.iter().find(|(key, _)| key == "XObject").map(|(_, value)| value.clone())
     else {
         return Vec::new();
     };
-    let Some(xobjects) = entries_of_value(document, &xobjects) else { return Vec::new() };
+    let Some(xobjects) = crate::entries_of_value(document, &xobjects) else { return Vec::new() };
     let mut out: Vec<(String, u64)> = Vec::new();
     for (name, value) in xobjects {
         let Some(number) = crate::number_of(&value) else { continue };
@@ -144,7 +144,7 @@ pub(crate) fn resources_of(document: &Document, node: &Node) -> Vec<(String, Jso
     else {
         return Vec::new();
     };
-    entries_of_value(document, &value).unwrap_or_default()
+    crate::entries_of_value(document, &value).unwrap_or_default()
 }
 
 /// The **XObjects** of a set of resources: the name each has and the
@@ -154,7 +154,7 @@ pub(crate) fn xobjects_of_resources(document: &Document, resources: &[(String, J
     else {
         return Vec::new();
     };
-    let Some(xobjects) = entries_of_value(document, &value) else { return Vec::new() };
+    let Some(xobjects) = crate::entries_of_value(document, &value) else { return Vec::new() };
     let mut out: Vec<(String, u64)> = Vec::new();
     for (name, value) in xobjects {
         let Some(number) = crate::number_of(&value) else { continue };
@@ -164,24 +164,6 @@ pub(crate) fn xobjects_of_resources(document: &Document, resources: &[(String, J
         out.push((name, node.id));
     }
     out
-}
-
-/// The **entries** of a value: the pairs of a dictionary, whether it is
-/// written where it is used or named by a reference.
-pub(crate) fn entries_of_value(document: &Document, value: &Json) -> Option<Vec<(String, Json)>> {
-    if let Some(node) = crate::preflight::node_of(document, value) {
-        return Some(crate::entries_of(&node.data));
-    }
-    let list = value.get("entries")?.as_array()?;
-    Some(
-        list.iter()
-            .filter_map(|entry| {
-                let pair = entry.as_array()?;
-                let key = pair.first()?.as_str()?.to_string();
-                Some((key, pair.get(1)?.clone()))
-            })
-            .collect(),
-    )
 }
 
 /// Whether an XObject is an **image**: the tree's own rule, the

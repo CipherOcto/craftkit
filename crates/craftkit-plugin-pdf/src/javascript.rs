@@ -50,24 +50,6 @@ impl Script {
     }
 }
 
-/// The **entries** of a value: the pairs of a dictionary, whether it
-/// is written where it is used or named by a reference.
-fn entries_of_value(document: &Document, value: &Json) -> Option<Vec<(String, Json)>> {
-    if let Some(node) = crate::preflight::node_of(document, value) {
-        return Some(crate::entries_of(&node.data));
-    }
-    let list = value.get("entries")?.as_array()?;
-    Some(
-        list.iter()
-            .filter_map(|entry| {
-                let pair = entry.as_array()?;
-                let key = pair.first()?.as_str()?.to_string();
-                Some((key, pair.get(1)?.clone()))
-            })
-            .collect(),
-    )
-}
-
 /// The **entry** of a dictionary, by its key.
 fn entry<'a>(entries: &'a [(String, Json)], key: &str) -> Option<&'a Json> {
     entries.iter().find(|(name, _)| name == key).map(|(_, value)| value)
@@ -90,9 +72,9 @@ pub fn scripts_of(document: &Document) -> (Vec<Script>, Vec<String>) {
     let Some(catalog) = crate::preflight::the_catalog(document) else { return (scripts, skipped) };
     let catalog_entries = crate::entries_of(&catalog.data);
     let Some(names) = entry(&catalog_entries, "Names") else { return (scripts, skipped) };
-    let Some(names_entries) = entries_of_value(document, names) else { return (scripts, skipped) };
+    let Some(names_entries) = crate::entries_of_value(document, names) else { return (scripts, skipped) };
     let Some(javascript) = entry(&names_entries, "JavaScript") else { return (scripts, skipped) };
-    let Some(tree) = entries_of_value(document, javascript) else { return (scripts, skipped) };
+    let Some(tree) = crate::entries_of_value(document, javascript) else { return (scripts, skipped) };
     walk(document, &tree, 0, &mut scripts, &mut skipped);
     (scripts, skipped)
 }
@@ -137,7 +119,7 @@ fn walk(
     // parts.
     if let Some(kids) = entry(tree, "Kids").and_then(|kids| kids.as_array()) {
         for kid in kids {
-            let Some(kid_entries) = entries_of_value(document, kid) else { continue };
+            let Some(kid_entries) = crate::entries_of_value(document, kid) else { continue };
             walk(document, &kid_entries, depth + 1, scripts, skipped);
         }
     }

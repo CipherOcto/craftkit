@@ -4650,6 +4650,7 @@ so.
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
+| **a document can be signed, and the signature is a thing the battery can read back** | **built.** The signature is a digest of the bytes it covers, the `/ByteRange` says which bytes they are, and the battery reads the signature back as it was written (§1301) | §1301 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56232,7 +56233,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 141 |
+| pdf | 142 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76525,6 +76526,68 @@ JavaScript. The runner is `src/scriptrun.rs`, and the test of the arc is
   entry point may ask one.
 - **The pages a script names are the pages of the document as it is.**
   A script that names a page that is not there is refused.
+
+---
+
+## 1301. A document can be signed, and the signature is a thing the battery can read back
+
+Arc **R** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+signs a document with a certificate, and this tree's pdf battery could
+not.
+
+### What was built
+
+- **One command**: `pdf.sign`. The document is signed and the signed
+  file is written.
+- **A signature is a digest of the bytes it covers.** The file is
+  written with a **placeholder** where the digest goes, the bytes the
+  placeholder covers are left out of the digest, and the digest is
+  written in its place. The `/ByteRange` says which bytes they are.
+- **The file that is signed is the file that is written.** The digest
+  is of the file the tree writes, and the tree writes the file again
+  with the digest in it — and the file is the same size, because the
+  digest is as long as the placeholder it replaces.
+- **A document that cannot be signed is refused.** A field that is not
+  a signature field has nothing to sign, and a file whose placeholder
+  the tree cannot find is not signed with nothing.
+- **The signature is read back as it was written.** The rule that reads
+  the signatures of a file is the rule of `src/signatures.rs`, and it is
+  written once.
+
+### What the port found
+
+- **The upstream signs with a certificate**: it takes a key and a
+  certificate, and the signature is a PKCS#7 detached signature that a
+  reader can check against the certificate. Here the signature is a
+  **digest**: the tree has no key, and a signature that said it was
+  made with a key the tree does not have would be a lie.
+- **The tree says what its signature is.** The `/SubFilter` of the
+  signature is the tree's own — `craftkit.digest.sha256` — and not one
+  of the names of the specification.
+
+### What it cost
+
+- **One command** in a new module (`src/sign.rs`), and **three tests**
+  in a new test file (`tests/sign.rs`). The pdf battery now carries
+  **142** commands.
+- **One rule moved**: the rule that says how the document is written as
+  a file was in the command `pdf.file.write`, and it is now a door
+  (`crate::the_file`) that the command that writes the file and the
+  command that signs it both read.
+- **One rule moved**: the rule that reads the entries of a dictionary —
+  written where it is used or named by a reference — was written twice,
+  and it is written once now (`crate::entries_of_value`).
+
+### What it does not settle
+
+- **The signature is not a signature a reader can check.** It is a
+  digest: a reader that expects PKCS#7 will not accept it, and the
+  tree does not pretend otherwise.
+- **The bytes are the bytes the tree wrote.** The digest covers the
+  file the tree writes from the document, and not a file the caller had
+  on disk.
+- **The tree does not check the bytes of a signature.** It reads what
+  the file says about it, and it says that it has not checked them.
 
 ---
 

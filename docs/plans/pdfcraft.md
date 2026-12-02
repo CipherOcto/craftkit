@@ -200,6 +200,19 @@ runs JavaScript in a script realm of the reader's own, where the script
 asks for things and the reader answers; here a script writes to the
 document and to nothing else.
 
+**Arc R has landed (§1301).** The signature is one command, `pdf.sign`,
+in `src/sign.rs`, and it is a **digest**: the tree has no key and no
+certificate, and a signature that said it was made with a key the tree
+does not have would be a lie. The file is written with a **placeholder**
+where the digest goes, the bytes the placeholder covers are left out of
+the digest, and the `/ByteRange` says which bytes they are; the file is
+written again with the digest in it, and it is the same size, because
+the digest is as long as the placeholder it replaces. The signature
+carries the tree's own `/SubFilter` — `craftkit.digest.sha256` — and it
+is read back by the rule of `src/signatures.rs`. The upstream signs with
+a certificate and writes a PKCS#7 detached signature that a reader can
+check; here there is nothing to check against, and the tree says so.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
