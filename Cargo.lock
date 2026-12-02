@@ -728,6 +728,8 @@ version = "0.2.0"
 dependencies = [
  "craftkit-deflate",
  "craftkit-derive",
+ "craftkit-png",
+ "craftkit-raster",
  "craftkit-scratch",
  "craftkit-sdk",
 ]

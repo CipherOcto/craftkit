@@ -2636,6 +2636,15 @@ pub const PORTS: &[Port] = &[
         section: "§1197",
     },
     Port {
+        rule: "the images a page carries can be exported, and what is exported is what the page holds",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/imageexport.rs",
+        command: "pdf.images.export",
+        test: "crates/craftkit-plugin-pdf/tests/imageexport.rs",
+        section: "§1198",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -4646,6 +4646,7 @@ so.
 | **the preflight report says what the colours of the document are** | **built.** The command says the device colours the document paints in, the colour spaces it names and the output intent it has, and the preflight reads the same rule (§1195) | §1195 |
 | **a page can be numbered, and the number is stamped on the page** | **built.** The number of a page is derived from the order of the pages, it is drawn into the content of the page in the tree's own Helvetica, and the first number may be chosen (§1196) | §1196 |
 | **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
+| **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56228,7 +56229,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 137 |
+| pdf | 138 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -56263,7 +56264,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
-| craftkit-plugin-pdf | 3 | 14 |
+| craftkit-plugin-pdf | 3 | 15 |
 | craftkit-plugin-prose | 34 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
@@ -56278,7 +56279,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 196 |
+| the tree | 135 | 197 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -75696,6 +75697,72 @@ converts the colours of a page, and this tree's pdf battery could not.
   profile.
 - **The resources of the page are not changed.** The colour spaces it
   names stay as they are.
+
+---
+
+## 1198. The images a page carries can be exported, and what is exported is what the page holds
+
+Arc **N** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+takes the pictures out of a page and writes them out as files, and this
+tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.images.export`. The images are written as files
+  of their own, and the document is not changed.
+- **The images of a page are the images it holds**: the image XObjects
+  of its resources, and the images of the **forms** it draws. Each one
+  is exported **once**, and the forms are followed no deeper than
+  twelve.
+- **What is exported is what the page holds.** An image whose bytes are
+  a JPEG is written as it is, byte for byte. Every other image is
+  **decoded** and written as a PNG, by the tree's own writer.
+- **An image the kit cannot read is not exported**, and the report says
+  which one it was and why. The tree does not write a picture it has
+  not read.
+- **The samples of an image are the colours they hold**: a gray, a
+  red-green-blue or a cyan-magenta-yellow-black. An image whose samples
+  are not colours — an index into a palette, a separation — is not
+  exported, because the tree cannot paint it and will not guess.
+- **The name of a file is derived**: the page it came from and the
+  number of the image on that page (`page_1_image_2.png`).
+
+### What the port found
+
+- **The upstream skips the small images** and writes the rest. Here
+  every image the page holds is exported, and none is skipped for being
+  small: a small picture is a picture.
+- **The upstream re-encodes** every image that is not a JPEG, through
+  the codec of the machine. Here the samples are read and written by
+  the tree's own writer, and the JPEG is kept as it is.
+- **The upstream renders the pages** and takes the pictures out of the
+  rendering. Here the pictures are taken out of the **page's own
+  resources**, and a picture the page never draws is exported as well:
+  it is a picture the page holds.
+
+### What it cost
+
+- **One command** in a new module (`src/imageexport.rs`), and **five
+  tests** in a new test file (`tests/imageexport.rs`). The pdf battery
+  now carries **138** commands.
+- **One new dependency**: `craftkit-raster`, the tree's own PNG writer.
+  It is a library under the plugin's layer, and the plugin-film, the
+  plugin-grid and the plugin-image batteries already use it.
+- **The XObject rule moved**: the rule that says what the XObjects of a
+  page are was written in `src/redact.rs`, and it is now written in
+  `src/image.rs`, where the rule about images lives. The redaction reads
+  it there and does not keep a copy.
+
+### What it does not settle
+
+- **The colours of an image are the tree's own.** A CMYK picture is
+  turned into red, green and blue by the two inks laid over each other,
+  and not by a colour management profile.
+- **The colour space of an ICC-based image is not read.** Its profile
+  says how many components it has, and the tree takes that as gray, red-
+  green-blue or cyan-magenta-yellow-black.
+- **A picture is not placed.** The file holds the pixels of the image,
+  and not where the page drew them.
 
 ---
 

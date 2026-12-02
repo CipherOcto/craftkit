@@ -28,6 +28,19 @@ impl Image {
         Image { width, height, pixels }
     }
 
+    /// A picture of those **pixels**: four bytes a pixel, red, green,
+    /// blue and alpha, in a row.
+    ///
+    /// The bytes are the picture's, and the picture is made of them: a
+    /// picture whose bytes are not four a pixel is not made, and `None`
+    /// says so.
+    pub fn from_pixels(width: usize, height: usize, pixels: Vec<u8>) -> Option<Self> {
+        if pixels.len() != width.saturating_mul(height).saturating_mul(4) {
+            return None;
+        }
+        Some(Image { width, height, pixels })
+    }
+
     /// How wide the picture is.
     pub fn width(&self) -> usize {
         self.width

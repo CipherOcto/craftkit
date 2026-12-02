@@ -1,4 +1,9 @@
-//! The **pixels of an image** under a redaction region.
+//! The **images of a page**, and the **pixels of an image** under a
+//! redaction region.
+//!
+//! The rule that says what the XObjects of a page are, and which of
+//! them are images, is written **here**: it is the rule about images,
+//! and the redaction and the export both read it.
 //!
 //! This is the tree's own rule for an image the region only hits: the
 //! image is decoded, every pixel whose centre maps into the region is
@@ -34,12 +39,30 @@ const MAX_PIXELS: u64 = 64 << 20;
 /// The name of the command, in the messages.
 const COMMAND: &str = "pdf.redact.drawings";
 
-/// The **components** of the colour space of an image.
+/// The **colour space** of an image: the colours its samples hold.
 ///
-/// The tree's own rule: the name of the space says how many
-/// components a sample has, and the profile of an ICC-based space says
-/// it in its own dictionary.
-fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> {
+/// The tree's own rule: the name of the space says what the samples
+/// are, and the profile of an ICC-based space says how many there are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Space {
+    /// One component: a gray.
+    Gray,
+    /// Three components: red, green and blue.
+    Rgb,
+    /// Four components: cyan, magenta, yellow and black.
+    Cmyk,
+    /// The samples are **not colours**: an index into a palette, a
+    /// separation, or a colour the tree does not paint in.
+    Other,
+}
+
+/// The **space** of an image and how many **components** a sample of it
+/// has.
+///
+/// The tree's own rule: the name of the space says how many components
+/// a sample has, and the profile of an ICC-based space says it in its
+/// own dictionary.
+pub(crate) fn space_of(document: &Document, entries: &[(String, Json)]) -> Option<(Space, usize)> {
     let (_, value) = entries.iter().find(|(key, _)| key == "ColorSpace")?;
     let name = match value {
         Json::String(name) => name.clone(),
@@ -47,9 +70,11 @@ fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> 
         _ => return None,
     };
     Some(match name.as_str() {
-        "DeviceGray" | "G" | "CalGray" | "Indexed" | "I" | "Separation" => 1,
-        "DeviceRGB" | "RGB" | "CalRGB" | "Lab" => 3,
-        "DeviceCMYK" | "CMYK" => 4,
+        "DeviceGray" | "G" | "CalGray" => (Space::Gray, 1),
+        "DeviceRGB" | "RGB" | "CalRGB" => (Space::Rgb, 3),
+        "DeviceCMYK" | "CMYK" => (Space::Cmyk, 4),
+        "Lab" => (Space::Other, 3),
+        "Indexed" | "I" | "Separation" => (Space::Other, 1),
         "ICCBased" => {
             // The number of components lives in the profile.
             let Json::Array(list) = value else { return None };
@@ -61,10 +86,128 @@ fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> 
             if !number.is_finite() || number.fract() != 0.0 || number <= 0.0 {
                 return None;
             }
-            number as usize
+            let number = number as usize;
+            let space = match number {
+                1 => Space::Gray,
+                3 => Space::Rgb,
+                4 => Space::Cmyk,
+                _ => Space::Other,
+            };
+            (space, number)
         }
         _ => return None,
     })
+}
+
+/// The **components** of the colour space of an image.
+fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> {
+    space_of(document, entries).map(|(_, count)| count)
+}
+
+/// The **XObjects** of a page: the name each has and the node of it.
+///
+/// The tree's own rule: the XObjects are in the resources of the
+/// page, and a resource may be written where it is used or named by a
+/// reference.
+pub(crate) fn xobjects_of(document: &Document, page: u64) -> Vec<(String, u64)> {
+    let Some(node) = document.node(page) else { return Vec::new() };
+    let entries = crate::entries_of(&node.data);
+    let Some(resources) = entries.iter().find(|(key, _)| key == "Resources").map(|(_, value)| value.clone())
+    else {
+        return Vec::new();
+    };
+    let Some(resources) = entries_of_value(document, &resources) else { return Vec::new() };
+    let Some(xobjects) = resources.iter().find(|(key, _)| key == "XObject").map(|(_, value)| value.clone())
+    else {
+        return Vec::new();
+    };
+    let Some(xobjects) = entries_of_value(document, &xobjects) else { return Vec::new() };
+    let mut out: Vec<(String, u64)> = Vec::new();
+    for (name, value) in xobjects {
+        let Some(number) = crate::number_of(&value) else { continue };
+        let Some(node) = document.walk().find(|node| crate::the_number_of(node) == Some(number)) else {
+            continue;
+        };
+        out.push((name, node.id));
+    }
+    out
+}
+
+/// The **resources** of a node: the dictionaries a page or a form may
+/// draw from.
+///
+/// The tree's own rule: the resources of a form are its own, and the
+/// resources of the page are used when the form has none.
+pub(crate) fn resources_of(document: &Document, node: &Node) -> Vec<(String, Json)> {
+    let entries = crate::entries_of(&node.data);
+    let Some(value) = entries.iter().find(|(key, _)| key == "Resources").map(|(_, value)| value.clone())
+    else {
+        return Vec::new();
+    };
+    entries_of_value(document, &value).unwrap_or_default()
+}
+
+/// The **XObjects** of a set of resources: the name each has and the
+/// node of it.
+pub(crate) fn xobjects_of_resources(document: &Document, resources: &[(String, Json)]) -> Vec<(String, u64)> {
+    let Some(value) = resources.iter().find(|(key, _)| key == "XObject").map(|(_, value)| value.clone())
+    else {
+        return Vec::new();
+    };
+    let Some(xobjects) = entries_of_value(document, &value) else { return Vec::new() };
+    let mut out: Vec<(String, u64)> = Vec::new();
+    for (name, value) in xobjects {
+        let Some(number) = crate::number_of(&value) else { continue };
+        let Some(node) = document.walk().find(|node| crate::the_number_of(node) == Some(number)) else {
+            continue;
+        };
+        out.push((name, node.id));
+    }
+    out
+}
+
+/// The **entries** of a value: the pairs of a dictionary, whether it is
+/// written where it is used or named by a reference.
+pub(crate) fn entries_of_value(document: &Document, value: &Json) -> Option<Vec<(String, Json)>> {
+    if let Some(node) = crate::preflight::node_of(document, value) {
+        return Some(crate::entries_of(&node.data));
+    }
+    let list = value.get("entries")?.as_array()?;
+    Some(
+        list.iter()
+            .filter_map(|entry| {
+                let pair = entry.as_array()?;
+                let key = pair.first()?.as_str()?.to_string();
+                Some((key, pair.get(1)?.clone()))
+            })
+            .collect(),
+    )
+}
+
+/// Whether an XObject is an **image**: the tree's own rule, the
+/// `/Subtype` of the object.
+pub(crate) fn is_an_image(document: &Document, xobject: u64) -> bool {
+    document
+        .node(xobject)
+        .map(|node| {
+            crate::entries_of(&node.data)
+                .iter()
+                .any(|(key, value)| key == "Subtype" && value.as_str() == Some("Image"))
+        })
+        .unwrap_or(false)
+}
+
+/// Whether an XObject is a **form**: the tree's own rule, the
+/// `/Subtype` of the object.
+pub(crate) fn is_a_form(document: &Document, xobject: u64) -> bool {
+    document
+        .node(xobject)
+        .map(|node| {
+            crate::entries_of(&node.data)
+                .iter()
+                .any(|(key, value)| key == "Subtype" && value.as_str() == Some("Form"))
+        })
+        .unwrap_or(false)
 }
 
 /// The **samples** of an image: the bytes of them, and the shape they
@@ -72,7 +215,10 @@ fn components(document: &Document, entries: &[(String, Json)]) -> Option<usize> 
 ///
 /// `None` when the image cannot be read, and the tree's own rule for
 /// an image it cannot read is to take it away.
-fn samples_of(document: &Document, node: &Node) -> Option<(Vec<u8>, usize, usize, usize, usize, bool)> {
+pub(crate) fn samples_of(
+    document: &Document,
+    node: &Node,
+) -> Option<(Vec<u8>, usize, usize, usize, usize, bool)> {
     let entries = crate::entries_of(&node.data);
     // The **codec** of the image: the ones the kit cannot undo are not
     // undone.

@@ -168,6 +168,7 @@ mod freetextadd;
 mod headerfooter;
 mod hidden;
 mod image;
+mod imageexport;
 mod imagefield;
 mod information;
 mod inkadd;
@@ -268,6 +269,7 @@ pub use format::PdfFieldFormat;
 pub use formdata::{PdfFormDataExport, PdfFormDataImport};
 pub use freetextadd::PdfAnnotFreetextAdd;
 pub use headerfooter::{PdfPageFooter, PdfPageHeader};
+pub use imageexport::PdfImagesExport;
 pub use imagefield::PdfFieldImageAdd;
 pub use information::{PdfInfoRead, PdfInfoSet};
 pub use inkadd::PdfAnnotInkAdd;
@@ -2336,6 +2338,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageMarksRemove,
     PdfA11yCheck,
     PdfColourConvert,
+    PdfImagesExport,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,

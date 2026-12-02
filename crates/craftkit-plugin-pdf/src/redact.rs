@@ -143,99 +143,6 @@ fn clip_out(region: [f64; 4], ctm: &crate::content::Matrix) -> Option<Vec<crate:
     Some(ops)
 }
 
-/// The **XObjects** of a page: the name each has and the node of it.
-///
-/// The tree's own rule: the XObjects are in the resources of the
-/// page, and a resource may be written where it is used or named by a
-/// reference.
-fn xobjects_of(document: &Document, page: u64) -> Vec<(String, u64)> {
-    let Some(node) = document.node(page) else { return Vec::new() };
-    let entries = crate::entries_of(&node.data);
-    let Some(resources) = entries.iter().find(|(key, _)| key == "Resources").map(|(_, value)| value.clone())
-    else {
-        return Vec::new();
-    };
-    let Some(resources) = entries_of_value(document, &resources) else { return Vec::new() };
-    let Some(xobjects) = resources.iter().find(|(key, _)| key == "XObject").map(|(_, value)| value.clone())
-    else {
-        return Vec::new();
-    };
-    let Some(xobjects) = entries_of_value(document, &xobjects) else { return Vec::new() };
-    let mut out: Vec<(String, u64)> = Vec::new();
-    for (name, value) in xobjects {
-        let Some(number) = crate::number_of(&value) else { continue };
-        let Some(node) = document.walk().find(|node| crate::the_number_of(node) == Some(number)) else {
-            continue;
-        };
-        out.push((name, node.id));
-    }
-    out
-}
-
-/// The **resources** of a node: the dictionaries a page or a form may
-/// draw from.
-///
-/// The tree's own rule: the resources of a form are its own, and the
-/// resources of the page are used when the form has none.
-fn resources_of(document: &Document, node: &Node) -> Vec<(String, Json)> {
-    let entries = crate::entries_of(&node.data);
-    let Some(value) = entries.iter().find(|(key, _)| key == "Resources").map(|(_, value)| value.clone())
-    else {
-        return Vec::new();
-    };
-    entries_of_value(document, &value).unwrap_or_default()
-}
-
-/// The **XObjects** of a set of resources: the name each has and the
-/// node of it.
-fn xobjects_of_resources(document: &Document, resources: &[(String, Json)]) -> Vec<(String, u64)> {
-    let Some(value) = resources.iter().find(|(key, _)| key == "XObject").map(|(_, value)| value.clone())
-    else {
-        return Vec::new();
-    };
-    let Some(xobjects) = entries_of_value(document, &value) else { return Vec::new() };
-    let mut out: Vec<(String, u64)> = Vec::new();
-    for (name, value) in xobjects {
-        let Some(number) = crate::number_of(&value) else { continue };
-        let Some(node) = document.walk().find(|node| crate::the_number_of(node) == Some(number)) else {
-            continue;
-        };
-        out.push((name, node.id));
-    }
-    out
-}
-
-/// The **entries** of a value: the pairs of a dictionary, whether it is
-/// written where it is used or named by a reference.
-fn entries_of_value(document: &Document, value: &Json) -> Option<Vec<(String, Json)>> {
-    if let Some(node) = crate::preflight::node_of(document, value) {
-        return Some(crate::entries_of(&node.data));
-    }
-    let list = value.get("entries")?.as_array()?;
-    Some(
-        list.iter()
-            .filter_map(|entry| {
-                let pair = entry.as_array()?;
-                let key = pair.first()?.as_str()?.to_string();
-                Some((key, pair.get(1)?.clone()))
-            })
-            .collect(),
-    )
-}
-
-/// Whether an XObject is an **image**: the tree's own rule, the
-/// `/Subtype` of the object.
-fn is_an_image(document: &Document, xobject: u64) -> bool {
-    document
-        .node(xobject)
-        .map(|node| {
-            crate::entries_of(&node.data)
-                .iter()
-                .any(|(key, value)| key == "Subtype" && value.as_str() == Some("Image"))
-        })
-        .unwrap_or(false)
-}
-
 /// A **form** whose content is to be rewritten: what it is, what is
 /// under the region, and the images of it that are cleared.
 struct Form {
@@ -325,7 +232,7 @@ fn images_drawn(
                     operation.operands.first().and_then(|operand| operand.as_str()).unwrap_or_default();
                 let name = name.strip_prefix('/').unwrap_or(name).to_string();
                 let drawn = images.iter().find(|(held, _)| *held == name).map(|(_, id)| *id);
-                if drawn.is_some_and(|id| is_an_image(document, id)) {
+                if drawn.is_some_and(|id| crate::image::is_an_image(document, id)) {
                     out.push((name, drawn.unwrap_or(0), ctm));
                 }
             }
@@ -774,7 +681,7 @@ commands! {
                 });
             };
             let content = content_of(document, page)?;
-            let images = xobjects_of(document, page);
+            let images = crate::image::xobjects_of(document, page);
             // The **images** the page draws, and the ones the region takes
             // away: the tree's own rules — an image the region **covers**
             // is gone, and an image it only **hits** has its covered pixels
@@ -847,15 +754,15 @@ commands! {
                 // The **images** the form draws: the tree's own rule — the
                 // form has resources of its own, and the page's are used
                 // when it has none.
-                let own = resources_of(document, node);
+                let own = crate::image::resources_of(document, node);
                 let resources = if own.is_empty() {
-                    document.node(page).map(|page| resources_of(document, page)).unwrap_or_default()
+                    document.node(page).map(|page| crate::image::resources_of(document, page)).unwrap_or_default()
                 } else {
                     own
                 };
-                let images = xobjects_of_resources(document, &resources);
+                let images = crate::image::xobjects_of_resources(document, &resources);
                 let xobjects: Vec<(String, Json)> = match resources.iter().find(|(key, _)| key == "XObject") {
-                    Some((_, value)) => entries_of_value(document, value).unwrap_or_default(),
+                    Some((_, value)) => crate::image::entries_of_value(document, value).unwrap_or_default(),
                     None => Vec::new(),
                 };
                 let drawn = images_drawn(&operations, &images, document);

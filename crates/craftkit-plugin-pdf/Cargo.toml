@@ -16,8 +16,14 @@ craftkit-derive = { workspace = true }
 # inflate is the one the kit has. It is a **library**, and the linker
 # does not wire it in.
 craftkit-deflate = { workspace = true }
+# The **PNG writer**: the tree's own, in the canvas crate. A **library**,
+# and it is under the plugin's layer.
+craftkit-raster = { path = "../craftkit-raster", version = "0.2.0" }
 
 [dev-dependencies]
+# The **PNG reader**: the test reads back what the export wrote. A
+# **dev** dependency: nothing that ships links it.
+craftkit-png = { path = "../craftkit-png", version = "0.2.0" }
 # The **scratch**: the file or the directory a test works in, taken
 # back when the thread that asked for it ends. A **dev** dependency:
 # nothing that ships links it.

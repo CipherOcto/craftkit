@@ -143,6 +143,22 @@ appearances of the annotations — and it re-encodes the pictures
 through the codec of the machine; here the **content** is converted,
 and the pictures are not touched at all.
 
+**Arc N has landed (§1198).** The export is one command, `pdf.images.export`,
+in `src/imageexport.rs`, and it writes the images of a page as files of
+their own: a **JPEG as it is**, byte for byte, and every other image
+decoded and written as a **PNG** by the tree's own writer. The images of
+a page are the image XObjects of its resources **and of the forms it
+draws**, each exported once, the forms followed no deeper than twelve.
+An image the kit cannot read is **not exported**, and the report says
+which one it was and why — the tree does not write a picture it has not
+read, and an image whose samples are an index into a palette or a
+separation is not a picture the tree can paint, so it is not exported
+either. The upstream skips the small images and re-encodes the rest
+through the codec of the machine; here nothing is skipped for being
+small, and the JPEG is kept as the page held it. The rule that says what
+the XObjects of a page are was written in `src/redact.rs`; it is written
+once, in `src/image.rs`, and the redaction reads it there.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
