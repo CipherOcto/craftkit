@@ -178,7 +178,7 @@ pub use fields::{ProseBlockFieldAdd, ProseBlockFieldRead, ProseBlockFieldSet, Pr
 pub use figures::ProseDocumentFigures;
 pub use finding::{ProseFind, ProseReplace};
 pub use footnotes::{ProseBlockFootnotes, ProseFootnoteAdd};
-pub use links::ProseBlockLinks;
+pub use links::{ProseBlockLinkAdd, ProseBlockLinks};
 pub use mailmerge::ProseMerge;
 pub use media::{ProseMediaAlt, ProseMediaDecorative, ProseMediaPlacement};
 pub use merges::{ProseTableMerge, ProseTableMerges, ProseTableSplit};
@@ -1238,6 +1238,8 @@ craftkit_sdk::plugin_anchor!(
     ProseStyleCharacterRead,
     ProseBlockCharacter,
     ProseRunFormat,
+    ProseBlockLinks,
+    ProseBlockLinkAdd,
     ProseBlockParagraphText,
     ProseBlockRemove,
     ProseBlockMove,

@@ -4648,6 +4648,7 @@ so.
 | **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
 | **the recording of tracked changes can be switched on and off, and what the battery stores follows the switch** | **built.** The recording is a fact of the document and it is off until a document says it is on, a change made while it is on is stored as a deletion and an insertion by the document's author, and the change may be resolved by the tree's own commands (§1199) | §1199 |
+| **a range of text can carry a hyperlink, and the link is a thing the block can be read back for** | **built.** A link is put on a range of a block, the range is the tree's own start and length in characters, the target is one the tree may open, and the links of a block are read back by `prose.block.links` (§1200) | §1200 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56240,7 +56241,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 111 |
+| prose | 112 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -75843,6 +75844,64 @@ battery could not.
 - **The upstream's options are not here**: what is recorded — comments,
   ink, moves, formatting — is one thing here, and the recording is a
   switch and not a set of switches.
+
+---
+
+## 1200. A range of text can carry a hyperlink, and the link is a thing the block can be read back for
+
+Arc **B** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+makes a hyperlink on a range of text, and this tree's prose battery could
+only read the links that were already there.
+
+### What was built
+
+- **One command**: `prose.block.link.add`. It puts a **link** on a range
+  of text, and `prose.block.links` reads the links of a block back.
+- **The range is the tree's own**: a **start** and a **length**, counted
+  in characters, inside the text of the block. The runs are split so that
+  the range lies in whole runs, and the runs inside it carry the link.
+- **A link has a target the tree may open**: a web link, a mail link, or
+  a **place in this document** — `#the-name` — that the document has a
+  bookmark for. A target that may not be opened is **refused**, and the
+  refusal says why.
+- **A tracked change is not linked**, for the tree's own reason: a run
+  that carries a revision is left as it is.
+
+### What the port found
+
+- **The tree could already read the links of a block, and nothing could
+  make one.** The reader, its rules and its reasons were here; the only
+  way in was the low-level door that sets the runs. So the arc adds the
+  writer, and the reader it wrote for now has something to report.
+- **The upstream's link is a character fact of a run**, and so is this
+  one: a run carries the link, and the **range** of a link is *derived*
+  from the runs — it cannot go stale when the text moves.
+- **The upstream's target is a string**, a URL or a `#bookmark`. Here the
+  target is a target the tree may **open**, which is the tree's own rule
+  and it brings its own reasons with it.
+- **The upstream links the selection at the caret.** Here a range is
+  addressed by two numbers, as the character of a piece of text is.
+
+### What it cost
+
+- **One command** in the module that already owned the links
+  (`src/links.rs`), and **six tests** in a new test file (`tests/linkadd.rs`).
+  The prose battery now carries **112** commands.
+- **The range is written once now.** The range of a command and the
+  tracked change that is not formatted are shared rules, and
+  `prose.run.format` and `prose.block.link.add` are two callers of them.
+- **The reader of the links was added to the anchor**, so it is kept on
+  every target like the rest of the battery.
+
+### What it does not settle
+
+- **A link is not a reference.** A link points at a place; it does not
+  show the text of what it points at, and it is not the tree's
+  cross-reference.
+- **The look of a link is a front end's business.** No style is set on
+  the run, and the tree does not draw a document.
+- **Nothing takes a link away.** A link stays until the range is written
+  again.
 
 ---
 

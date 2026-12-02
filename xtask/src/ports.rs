@@ -2654,6 +2654,15 @@ pub const PORTS: &[Port] = &[
         section: "§1199",
     },
     Port {
+        rule: "a range of text can carry a hyperlink, and the link is a thing the block can be read back for",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/links.rs",
+        command: "prose.block.link.add",
+        test: "crates/craftkit-plugin-prose/tests/linkadd.rs",
+        section: "§1200",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

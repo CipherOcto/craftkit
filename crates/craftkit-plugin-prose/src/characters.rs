@@ -98,9 +98,75 @@ fn split_at(pieces: Vec<Piece>, at: usize) -> Vec<Piece> {
     out
 }
 
+/// The **range** of a command: where the text begins and where it ends,
+/// counted in characters.
+///
+/// The range must be **inside the text**: a range that reaches past the
+/// end is refused and not cut short, and a range that is empty changes
+/// nothing and is refused too.
+pub(crate) fn range_of(text: &str, start: f64, length: f64, id: &str) -> Result<(usize, usize), EngineError> {
+    let characters = text.chars().count();
+    if !start.is_finite() || start < 0.0 || start.fract() != 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("{start} is not a place in the text: a place is a whole number of characters"),
+        });
+    }
+    let start = start as usize;
+    if !length.is_finite() || length < 0.0 || length.fract() != 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("{length} is not a length of text: a length is a whole number of characters"),
+        });
+    }
+    let span = length as usize;
+    if span == 0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "the range is empty, and an empty range changes nothing".to_string(),
+        });
+    }
+    let end = start.saturating_add(span);
+    if end > characters {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!(
+                "the range is {span} characters from {start}, and the text has {characters} characters"
+            ),
+        });
+    }
+    Ok((start, end))
+}
+
+/// A **tracked change** is not formatted.
+///
+/// A run that carries a revision is left as it is, and the command is
+/// refused rather than quietly changing half of it.
+pub(crate) fn no_revision_in(runs: &[Json], start: usize, end: usize, id: &str) -> Result<(), EngineError> {
+    let mut at = 0usize;
+    for run in runs {
+        let run_length = run.get("len").and_then(|len| len.as_u64()).unwrap_or(0) as usize;
+        let run_end = at.saturating_add(run_length);
+        if run.get("revision").is_some() && run_end > start && at < end {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "the text is a tracked change, and a tracked change is not formatted".to_string(),
+            });
+        }
+        at = run_end;
+    }
+    Ok(())
+}
+
 /// The **runs** of a block, with the character put on the pieces that
 /// are inside the range.
-fn formatted(runs: &[Json], text_length: usize, start: usize, end: usize, character: &Json) -> Vec<Json> {
+pub(crate) fn formatted(
+    runs: &[Json],
+    text_length: usize,
+    start: usize,
+    end: usize,
+    character: &Json,
+) -> Vec<Json> {
     let mut pieces = pieces_of(text_length, runs);
     pieces = split_at(pieces, start);
     pieces = split_at(pieces, end);
@@ -207,56 +273,13 @@ commands! {
             // The **range**: inside the text, and not empty.
             let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_string();
             let length = text.chars().count();
-            let start = self.start.0;
-            if !start.is_finite() || start < 0.0 || start.fract() != 0.0 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!(
-                        "{start} is not a place in the text: a place is a whole number of characters"
-                    ),
-                });
-            }
-            let start = start as usize;
-            let span = self.length.0;
-            if !span.is_finite() || span < 0.0 || span.fract() != 0.0 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("{span} is not a length of text: a length is a whole number of characters"),
-                });
-            }
-            let span = span as usize;
-            if span == 0 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: "the range is empty, and an empty range changes nothing".to_string(),
-                });
-            }
-            let end = start.saturating_add(span);
-            if end > length {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!(
-                        "the range is {span} characters from {start}, and the text has {length} characters"
-                    ),
-                });
-            }
+            let (start, end) = range_of(&text, self.start.0, self.length.0, &id)?;
+            let span = end - start;
             // The **runs** of the block.
             let runs: Vec<Json> =
                 node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
             // A **tracked change** is not formatted.
-            let mut at = 0usize;
-            for run in &runs {
-                let run_length = run.get("len").and_then(|len| len.as_u64()).unwrap_or(0) as usize;
-                let run_end = at.saturating_add(run_length);
-                if run.get("revision").is_some() && run_end > start && at < end {
-                    return Err(EngineError::Failed {
-                        id: id.clone(),
-                        message: "the text is a tracked change, and a tracked change is not formatted"
-                            .to_string(),
-                    });
-                }
-                at = run_end;
-            }
+            no_revision_in(&runs, start, end, &id)?;
             let new_runs = formatted(&runs, length, start, end, &Json::Object(character.clone()));
             if let Some(node) = session.document_mut()?.node_mut(block) {
                 node.data["runs"] = Json::Array(new_runs);

@@ -132,6 +132,27 @@ refused rather than recorded by nobody. And a paragraph that already
 holds a revision is **not touched**: the tree's own rule, and the reason
 a change is recorded one at a time.
 
+**Arc B has landed (§1200).** The plan's row was right: the module was
+`src/links.rs`, the command `prose.block.link.add` and the test
+`tests/linkadd.rs`.
+
+The tree could already **read** the links of a block — the reader, the
+rules about which targets may be opened and the reasons for the ones that
+may not — and **nothing could make one**: the only way in was the
+low-level door that sets the runs. So the arc adds the writer, and the
+reader now has something to report.
+
+The **range** is the tree's own: a start and a length, counted in
+characters, inside the text of the block, and the runs are split so that
+the range lies in whole runs. The range of a command and the tracked
+change that is not formatted are now **written once**, and
+`prose.run.format` and `prose.block.link.add` are two callers of them.
+
+And the **target** is a target the tree may **open** — a web link, a mail
+link, or a place in this document that the document has a bookmark for —
+and a target that may not be opened is refused with the reason it may
+not be opened.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
