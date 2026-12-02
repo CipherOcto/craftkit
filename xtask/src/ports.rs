@@ -2816,6 +2816,15 @@ pub const PORTS: &[Port] = &[
         section: "§1306",
     },
     Port {
+        rule: "a document can be auto-tagged, and the structure tree written is the tree the battery reads",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/autotag.rs",
+        command: "pdf.autotag",
+        test: "crates/craftkit-plugin-pdf/tests/autotag.rs",
+        section: "§1307",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

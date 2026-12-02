@@ -266,6 +266,16 @@ enhanced, and the picture is written back as a gray one — without a
 filter, because the tree has an inflate and no deflater. The upstream
 renders the page and enhances the picture of the rendering.
 
+**Arc X has landed (§1307).** The tagging is one command, `pdf.autotag`,
+in `src/autotag.rs`, and the structure tree is **written into the
+document**: the catalog names the root of the tree, every page is a
+**part** that says which page it is, the words of a page are
+**paragraphs** — one for each line the page shows — and the pictures of
+a page are **figures**. The tree the battery reads is the tree that was
+written. The upstream tags by **recognising the layout** — it finds the
+headings, the lists and the tables of a page; here the tree writes the
+elements it can find without a model.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own

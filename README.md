@@ -4656,6 +4656,7 @@ so.
 | **a document can be optimized, and it is smaller afterwards without losing its content** | **built.** The optimized file holds the objects the catalog reaches and no free numbers, and the pages and the text of the document are still in it (§1304) | §1304 |
 | **pages can be placed on a sheet, several to a page, and the sheet is the page that is written** | **built.** Each page becomes a form, the sheet draws the forms in the cells of the grid, the sheet is a page of the document, and a count that does not fit the grid is refused (§1305) | §1305 |
 | **a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written** | **built.** The picture of the page is turned straight, cleaned or made two tones, and it is written back into the document; the page shows the enhanced picture (§1306) | §1306 |
+| **a document can be auto-tagged, and the structure tree written is the tree the battery reads** | **built.** The catalog names the root of the tree, every page is a part, the words of a page are paragraphs and its pictures are figures, and the tree the battery reads is the tree that was written (§1307) | §1307 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56238,7 +56239,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 147 |
+| pdf | 148 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76858,6 +76859,58 @@ enhances the page it renders, and this tree's pdf battery could not.
   than that is not straightened by the tree.
 - **The denoise is a median of nine.** It takes the speck away; it is
   not a model of what noise is.
+
+---
+
+## 1307. A document can be auto-tagged, and the structure tree written is the tree the battery reads
+
+Arc **X** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+tags a document by recognising its layout, and this tree's pdf battery
+could not.
+
+### What was built
+
+- **One command**: `pdf.autotag`. The structure tree is **written into
+  the document**, and the tree the battery reads is the tree that was
+  written.
+- **The tree hangs from the catalog's `/StructTreeRoot`**: the element
+  of the document is below it, and the document says that it is marked.
+- **Every page is a part.** The part says which page it is — its
+  `/Pg` — and holds the elements of that page.
+- **The words of a page are paragraphs**, one for each line the page
+  shows: the tree reads the lines of the page with its own text rule,
+  and it does not guess where a paragraph ends.
+- **The pictures of a page are figures.** A picture the page draws is
+  an element of the kind `Figure`, and it may be given its
+  **alternative text** by the command that sets the text of a figure.
+- **A document that cannot be tagged is refused.** A document with no
+  catalog, or with no pages, has no tree to write.
+
+### What the port found
+
+- **The upstream tags by recognising the layout**: it finds the
+  headings, the lists and the tables of a page and writes the elements
+  of each. Here the tree writes the parts, the lines and the figures —
+  the elements the tree can find without a model.
+
+### What it cost
+
+- **One command** in a new module (`src/autotag.rs`), and **three
+  tests** in a new test file (`tests/autotag.rs`). The pdf battery now
+  carries **148** commands.
+- **No new crate and no new dependency.** The tree is read by the rule
+  that was already written (`src/structure.rs`), and the lines of a
+  page are read by the rule of `src/pagetext.rs`.
+
+### What it does not settle
+
+- **The words are not marked content.** The tree has elements, and the
+  words of the page are in them as their text; the content of the
+  page does not point at them.
+- **The paragraphs are the lines.** The tree does not find where a
+  paragraph ends, and it does not find headings, lists or tables.
+- **The parent tree is not written.** A reader that walks the tree by
+  the parent tree will not find the tree the tree wrote.
 
 ---
 

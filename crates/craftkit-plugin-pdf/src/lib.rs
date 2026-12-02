@@ -132,6 +132,7 @@ mod annotappearance;
 mod appearance;
 mod attachmentadd;
 mod attachments;
+mod autotag;
 mod background;
 mod boxes;
 mod calculate;
@@ -247,6 +248,7 @@ pub use annotappearance::PdfAnnotAppearanceWrite;
 pub use appearance::{PdfFieldAppearance, PdfFieldAppearanceWrite};
 pub use attachmentadd::PdfAnnotAttachmentAdd;
 pub use attachments::PdfAttachmentsRead;
+pub use autotag::PdfAutotag;
 pub use background::PdfPageBackground;
 pub use boxes::{PdfPageBox, PdfPageBoxes};
 pub use calculate::{PdfFieldCalculate, PdfFieldValue};
@@ -2500,6 +2502,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageEnhance,
     PdfPagesExtract,
     PdfTextReplace,
+    PdfAutotag,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,
