@@ -4648,6 +4648,7 @@ so.
 | **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
+| **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56230,7 +56231,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 139 |
+| pdf | 140 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76405,6 +76406,59 @@ tree's pdf battery could not.
 - **A page of the file is the first page of the file.** The number the
   page had in the document it came from is in the name of the file, and
   not on the page.
+
+---
+
+## 1299. The text of a document can be replaced across its pages, and the replacement is written into the document
+
+Arc **P** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+replaces the words of a document, and this tree's pdf battery could
+not.
+
+### What was built
+
+- **One command**: `pdf.text.replace`. The replacement is **written
+  into the document**: the content of the page is read, the strings in
+  it are changed, and the content is written again.
+- **The text is the text of the page**: the strings the operators show —
+  `Tj`, `TJ`, `'` and `"`. A word that is split across two strings of a
+  `TJ` is not one word, and it is not replaced.
+- **The case is the case, unless the caller says otherwise.** A
+  replacement that ignores the case says so in its answer.
+- **A term that is nowhere is reported as no matches.** It is not a
+  failure and it is not a silent success: the answer says that no page
+  holds the term, and the document is left as it was.
+- **A document the replacement would break is refused, and nothing is
+  written.** A content stream that cannot be read, or one that is
+  filtered — its bytes are not the content — stops the command before a
+  single byte is written.
+- **The text is a byte string.** A character the tree cannot write in a
+  string is refused by name.
+
+### What the port found
+
+- **The upstream replaces the text of the whole document** and
+  re-encodes the pages it touched. Here the **content** is changed and
+  written again, and the pages that are not touched are not written at
+  all.
+
+### What it cost
+
+- **One command** in a new module (`src/replace.rs`), and **three
+  tests** in a new test file (`tests/replace.rs`). The pdf battery now
+  carries **140** commands.
+- **No new crate and no new dependency.** The content is read and
+  written by the tree's own content reader, and the content streams of
+  a page are the ones the header and the footer already use.
+
+### What it does not settle
+
+- **The text of a page is the text the operators show.** A word that is
+  split across two strings, or that is drawn as a picture, is not
+  replaced.
+- **The search and the replacement are two commands.** The search
+  answers with the pages that hold a term; the replacement changes the
+  strings of the content.
 
 ---
 

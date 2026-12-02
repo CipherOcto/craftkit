@@ -210,6 +210,7 @@ mod redact;
 mod redactmark;
 mod region;
 mod remove;
+mod replace;
 mod revision6;
 mod rotation;
 mod scripts;
@@ -313,6 +314,7 @@ pub use pushbutton::PdfFieldButtonAdd;
 pub use radio::PdfFieldRadioAdd;
 pub use redactmark::PdfAnnotRedactAdd;
 pub use remove::PdfObjectRemove;
+pub use replace::PdfTextReplace;
 pub use rotation::{PdfPageRotate, PdfPageRotation};
 pub use signaturefield::PdfFieldSignatureAdd;
 pub use signatures::PdfSignaturesRead;
@@ -2342,6 +2344,7 @@ craftkit_sdk::plugin_anchor!(
     PdfColourConvert,
     PdfImagesExport,
     PdfPagesExtract,
+    PdfTextReplace,
     PdfCommentLock,
     PdfCommentRead,
     PdfCommentReply,

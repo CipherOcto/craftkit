@@ -172,6 +172,18 @@ pages by rendering them, and the file it writes is a picture of the
 page; here the file is a PDF that holds the page, and a reader sees the
 same page.
 
+**Arc P has landed (§1299).** The replacement is one command,
+`pdf.text.replace`, in `src/replace.rs`, and it is **written into the
+document**: the content of the page is read, the strings the operators
+show are changed, and the content is written again. A term that is
+nowhere is reported as **no matches** — not a failure and not a silent
+success — and a document the replacement would break is **refused
+before a byte is written**: a content stream that cannot be read, or
+one that is filtered, stops the command. The upstream replaces the text
+of the whole document and re-encodes the pages it touched; here the
+**content** is changed, and the pages that are not touched are not
+written at all.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
