@@ -4651,6 +4651,7 @@ so.
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
 | **a document can be signed, and the signature is a thing the battery can read back** | **built.** The signature is a digest of the bytes it covers, the `/ByteRange` says which bytes they are, and the battery reads the signature back as it was written (§1301) | §1301 |
+| **the text of a page can be read as characters, and what is read is the characters on the page** | **built.** The characters the page carries are read with the tree's own text rule, a character the tree cannot map is uncertain, the characters drawn in a picture are not read at all, and a page with nothing to read says so (§1302) | §1302 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56233,7 +56234,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 142 |
+| pdf | 143 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76588,6 +76589,61 @@ not.
   on disk.
 - **The tree does not check the bytes of a signature.** It reads what
   the file says about it, and it says that it has not checked them.
+
+---
+
+## 1302. The text of a page can be read as characters, and what is read is the characters on the page
+
+Arc **S** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+reads the characters of a page with an engine of its own, and this
+tree's pdf battery could not.
+
+**The plan's test row was wrong**, and the plan says so now: the
+upstream reads the characters of a **picture** of the page, and the tree
+has no recognition model — so the row reads "a page with **no text** is
+reported as nothing to read rather than as empty text".
+
+### What was built
+
+- **One command**: `pdf.text.ocr`. The characters of a page are read,
+  and the answer says how sure the tree is of each of them.
+- **The characters read are the characters of the page.** The text of
+  the page is read with the tree's own rule — the pieces the operators
+  show — and every piece is in the answer, with the place of it.
+- **A character the tree cannot map is uncertain.** A piece read with
+  the font's own codes — the codes are not the characters — is reported
+  as **uncertain**, and not as a fact.
+- **The characters drawn in a picture are not read.** The tree has no
+  recognition model, and the answer says how many pictures the page
+  holds and that their characters are not read.
+- **A page with nothing to read says so.** It is not a page of empty
+  text: it is a page with nothing to read.
+
+### What the port found
+
+- **The upstream reads the pages with an engine** — a model of its own,
+  or Tesseract — and it reads the characters of a **picture** of the
+  page. Here the characters of the page's own text are read, and the
+  characters of a picture are not read at all: an answer that said what
+  was in a picture would be a guess.
+
+### What it cost
+
+- **One command** in a new module (`src/ocr.rs`), and **three tests**
+  in a new test file (`tests/ocr.rs`). The pdf battery now carries
+  **143** commands.
+- **No new crate and no new dependency.** The text of a page is read by
+  the rule that was already written (`src/pagetext.rs`), and the
+  pictures of a page are found by the rule of `src/image.rs`.
+
+### What it does not settle
+
+- **The characters of a picture are not read.** The tree has no model,
+  and it will not pretend to have one.
+- **A character of a font with no map is uncertain.** The tree knows
+  the codes of the font and not the characters they stand for.
+- **The reading is the reading of the page's own text.** A character
+  drawn as a path, and not as text, is not a character the tree reads.
 
 ---
 

@@ -189,6 +189,7 @@ mod metadata;
 mod metrics;
 mod number;
 mod objects;
+mod ocr;
 mod optional;
 mod outline;
 mod pagecopy;

@@ -213,6 +213,17 @@ is read back by the rule of `src/signatures.rs`. The upstream signs with
 a certificate and writes a PKCS#7 detached signature that a reader can
 check; here there is nothing to check against, and the tree says so.
 
+**Arc S has landed (§1302), and the plan's test row was wrong.** The
+upstream reads the characters of a **picture** of the page with an
+engine — a model of its own, or Tesseract — and the tree has neither,
+so the row reads "a page with **no text** is reported as nothing to
+read". What the tree reads is the characters the page **carries**: the
+pieces its operators show, read with the tree's own text rule, each
+with the place of it. A piece read with the font's own codes is
+reported as **uncertain** and not as a fact, and the characters drawn
+in a picture are not read at all — the answer says how many pictures
+the page holds, and it does not guess.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
@@ -419,7 +430,7 @@ row.
 | P | the text replaced is the text that was found; a term that is nowhere is reported as no matches rather than a silent success; a document the replacement breaks is refused rather than written |
 | Q | the scripts that ran are the scripts the document carried; a document with no scripts says so; a script that fails is reported as a failure and the document is left as it was |
 | R | the signature is read back as it was written; a document that cannot be signed is refused rather than signed with nothing; the content that was signed is the content that is there afterwards |
-| S | the characters read are the characters on the page; a page with no image is reported as nothing to read rather than as empty text; text that cannot be read is reported as uncertain rather than as fact |
+| S | the characters read are the characters on the page; a page with no text is reported as nothing to read rather than as empty text; text that cannot be read is reported as uncertain rather than as fact |
 | T | the exported document holds the content of the one it came from; a format that cannot hold the content is refused rather than written with the content dropped; the export is read back as a document |
 | U | the optimized document is smaller than it was; it still holds the same pages and the same text; an optimization that cannot be done is refused rather than silently skipped |
 | V | the pages are placed on the sheet in the order and the count that were asked for; a count that does not fit the sheet is refused; the sheet is read back as the placement that was written |

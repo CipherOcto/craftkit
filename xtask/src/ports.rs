@@ -2771,6 +2771,15 @@ pub const PORTS: &[Port] = &[
         section: "§1301",
     },
     Port {
+        rule: "the text of a page can be read as characters, and what is read is the characters on the page",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/ocr.rs",
+        command: "pdf.text.ocr",
+        test: "crates/craftkit-plugin-pdf/tests/ocr.rs",
+        section: "§1302",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
