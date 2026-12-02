@@ -2780,6 +2780,15 @@ pub const PORTS: &[Port] = &[
         section: "§1302",
     },
     Port {
+        rule: "a document can be exported to another document format, and what is exported holds the same content",
+        from: "docs/plans/pdfcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/export.rs",
+        command: "pdf.export",
+        test: "crates/craftkit-plugin-pdf/tests/export.rs",
+        section: "§1303",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

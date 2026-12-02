@@ -4652,6 +4652,7 @@ so.
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
 | **a document can be signed, and the signature is a thing the battery can read back** | **built.** The signature is a digest of the bytes it covers, the `/ByteRange` says which bytes they are, and the battery reads the signature back as it was written (§1301) | §1301 |
 | **the text of a page can be read as characters, and what is read is the characters on the page** | **built.** The characters the page carries are read with the tree's own text rule, a character the tree cannot map is uncertain, the characters drawn in a picture are not read at all, and a page with nothing to read says so (§1302) | §1302 |
+| **a document can be exported to another document format, and what is exported holds the same content** | **built.** The text of every page is written as Markdown or as HTML, the format is the one the extension of the path names, and a page that cannot be read stops the export with nothing written (§1303) | §1303 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56234,7 +56235,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 251 |
 | prose | 110 |
-| pdf | 143 |
+| pdf | 144 |
 | film | 113 |
 | layout | 73 |
 | cad | 74 |
@@ -76644,6 +76645,60 @@ reported as nothing to read rather than as empty text".
   the codes of the font and not the characters they stand for.
 - **The reading is the reading of the page's own text.** A character
   drawn as a path, and not as text, is not a character the tree reads.
+
+---
+
+## 1303. A document can be exported to another document format, and what is exported holds the same content
+
+Arc **T** of the [pdfcraft plan](../docs/plans/pdfcraft.md): the upstream
+exports a document to Word, PowerPoint, HTML, RTF or Markdown, and this
+tree's pdf battery could not.
+
+### What was built
+
+- **One command**: `pdf.export`. The document is written to a file of
+  another format.
+- **The format is what the name of the file says.** The extension of
+  the path names the format: `md` for Markdown and `html` for HTML. A
+  format the tree does not name is refused by name.
+- **What is exported holds the same content.** The text of every page
+  is read with the tree's own rule, and it is written as the format
+  says.
+- **A page that cannot be read stops the export.** The whole export is
+  refused and **nothing is written**: an export with a page missing is
+  an export with the content dropped.
+- **The Markdown** holds the text of the pages, with the line breaks
+  the pages have, and the pages are separated by a rule.
+- **The HTML** holds the text of the pages **where the pages put it**:
+  every piece is placed with the box the page gave it.
+
+### What the port found
+
+- **The upstream exports to Word, PowerPoint, HTML, RTF and Markdown**,
+  and it infers tables from the lines a page draws and puts the
+  pictures inline. Here the tree writes **Markdown** and **HTML**: the
+  text of the pages, and — in HTML — the place of it. The tree has no
+  writer for a Word document and it does not fake one.
+- **The upstream reads the forms fifty deep** and lists the pages it
+  left out. Here a page that cannot be read stops the export.
+
+### What it cost
+
+- **One command** in a new module (`src/export.rs`), and **four tests**
+  in a new test file (`tests/export.rs`). The pdf battery now carries
+  **144** commands.
+- **No new crate and no new dependency.** The text of a page is read by
+  the rule that was already written (`src/pagetext.rs`), and the two
+  formats are written in code, as the tree writes everything.
+
+### What it does not settle
+
+- **The pictures are not in the export.** The tree writes the text of
+  the pages and the place of it; it does not put the pictures inline.
+- **The tables are not tables.** The text of a page is text, and the
+  lines a page draws are not read as a table.
+- **The Markdown is plain.** The upstream writes headings, emphasis
+  and pipe tables; here the text of the pages is written as it is.
 
 ---
 

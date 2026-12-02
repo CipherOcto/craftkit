@@ -224,6 +224,17 @@ reported as **uncertain** and not as a fact, and the characters drawn
 in a picture are not read at all — the answer says how many pictures
 the page holds, and it does not guess.
 
+**Arc T has landed (§1303).** The export is one command, `pdf.export`,
+in `src/export.rs`, and it writes the two formats the tree can write in
+code: **Markdown** and **HTML**. The **extension of the path** names the
+format, and a format the tree does not name is refused by name — the
+tree has no writer for a Word document and it does not fake one. What
+is exported holds the same content: the text of every page, read with
+the tree's own rule, and — in HTML — **where the pages put it**, every
+piece placed with the box the page gave it. A page that cannot be read
+**stops the export**, and nothing is written: an export with a page
+missing is an export with the content dropped.
+
 **Arc L has landed (§1196).** The number of a page is **derived** — the
 place the page has in the order of the pages — and it is **stamped** on
 the page: it is drawn into the content of the page, in the tree's own
