@@ -42,6 +42,11 @@ commands! {
     ///
     /// The runs stay: a run is an interval over the text, and the text it
     /// covers is derived.
+    ///
+    /// And when the document **records** its changes, the change is
+    /// **recorded**: the words that were there are marked deleted and the
+    /// words that are there now are marked inserted, and the paragraph
+    /// says both until the change is resolved.
     prose.block.paragraph.text {
         area: "prose",
         layer: "prose",
@@ -71,15 +76,46 @@ commands! {
             }
             let text = self.text.0.clone();
             let characters = text.chars().count();
+            // The **recording**: a document that records its changes keeps
+            // the change as a revision, and a document that does not is
+            // changed outright.
+            let old_text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_string();
+            let old_runs = node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
+            let recording = crate::revisions::Recording::of_block(session, block);
+            let recorded = match recording {
+                Some(recording) if recording.record && text != old_text => {
+                    let Some(author) = recording.author else {
+                        return Err(EngineError::Failed {
+                            id: id.clone(),
+                            message: "a change is recorded by an author, and the document has none".to_string(),
+                        });
+                    };
+                    Some(crate::revisions::recorded(&old_text, &old_runs, &text, &author, &id)?)
+                }
+                _ => None,
+            };
             let Some(node) = session.document_mut()?.node_mut(block) else {
                 return Err(EngineError::Failed {
                     id: id.clone(),
                     message: format!("there is no node `{block}`"),
                 });
             };
-            node.data["text"] = Json::String(text.clone());
+            let was_recorded = recorded.is_some();
+            match recorded {
+                Some((text, runs)) => {
+                    node.data["text"] = Json::String(text);
+                    node.data["runs"] = Json::Array(runs);
+                }
+                None => {
+                    node.data["text"] = Json::String(text.clone());
+                }
+            }
             Ok(Outcome::changed(format!("the paragraph {block} now says {characters} characters"))
-                .with_data(json!({ "block": block, "characters": characters })))
+                .with_data(json!({
+                    "block": block,
+                    "characters": characters,
+                    "recorded": was_recorded,
+                })))
 
         }
     }

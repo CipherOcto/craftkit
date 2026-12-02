@@ -195,7 +195,7 @@ pub use references::{ProseBlockReferenceAdd, ProseBlockReferenceRead, ProseBlock
 pub use resolving::{
     ProseRevisionAccept, ProseRevisionAcceptAll, ProseRevisionReject, ProseRevisionRejectAll,
 };
-pub use revisions::ProseBlockRevisions;
+pub use revisions::{ProseBlockRevisions, ProseRevisionRecord};
 pub use running::{
     ProseDocumentFooter, ProseDocumentFooterRead, ProseDocumentHeader, ProseDocumentHeaderRead,
 };
@@ -1245,6 +1245,7 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockParagraphIndent,
     ProseBlockParagraphSpacing,
     ProseBlockParagraphLinespacing,
+    ProseRevisionRecord,
     ProseRevisionAccept,
     ProseRevisionReject,
     ProseFind,

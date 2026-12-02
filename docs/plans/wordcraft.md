@@ -109,11 +109,34 @@ craft-libs plan's arcs (`docs/plans/craft-libs.md`); this arc is the battery's
 own commands that use them — the readers are a shared library, the commands are
 this battery's, and the same answer does not live in two places.
 
+**Arc A has landed (§1199), and the plan's switch was on the wrong thing.**
+The plan said the recording is "one fact on the **session**". Here it is
+one fact on the **document**: the tree's facts live in the document, and
+a switch that says how a document is edited belongs to that document and
+not to the session that happens to be holding it. The command is
+`prose.revision.record`, in `src/revisions.rs`, and it reads the recording
+when nothing is said.
+
+And the plan said the battery "already stores" revisions. It stores them
+and it reads them and it resolves them — but **nothing wrote one**: the
+revisions of a run came from `prose.block.runs`, which is the low-level
+door. So the arc lands the recording too: with the recording on, the
+change a paragraph's text makes is **recorded** — the words that were
+there are marked deleted and the words that are there now are marked
+inserted, and the paragraph says both until the change is resolved.
+
+The **author** of a recorded change is the document's own author, because
+the tree has no clock and no user of its own and a change is made by
+somebody; a document with no author cannot record one, and the change is
+refused rather than recorded by nobody. And a paragraph that already
+holds a revision is **not touched**: the tree's own rule, and the reason
+a change is recorded one at a time.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
 |---|---|---|
-| A | the switch that turns the recording of revisions on and off | small — one fact on the session, and the revisions the battery already stores follow it |
+| A | the switch that turns the recording of revisions on and off | small — one fact on the document, and the revisions the battery already stores follow it |
 | B | the hyperlink on a range of text | medium — a range of a run is addressed, and the target is a reference into the document |
 | C | the character facts that mark a run | medium — six facts, each of them a flag the run carries |
 | D | the character facts that change a run's width | medium — two facts, and the width the battery reports has to be computed from them |
@@ -156,7 +179,7 @@ habit. Each arc's test file is written in the same arc that adds the port row.
 
 | arc | the test that must exist |
 |---|---|
-| A | with recording off, an edit stores no revision; with recording on, it stores one; the state that was set is the state that is read back |
+| A | with recording off, an edit stores no revision; with recording on, it stores the deletion and the insertion; the state that was set is the state that is read back |
 | B | a link added to a range is listed by `prose.block.links`; a range that is not in the block is refused; a link with no target is refused |
 | C | each of the six facts is read back as it was set; a fact that was not set is absent, not false; a fact set to a value the run does not take is refused |
 | D | a run with spacing set reports the width that spacing gives; a run with scale set reports the width that scale gives; a run with neither reports the width it had before |

@@ -2645,6 +2645,15 @@ pub const PORTS: &[Port] = &[
         section: "§1198",
     },
     Port {
+        rule: "the recording of tracked changes can be switched on and off, and what the battery stores follows the switch",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/revisions.rs",
+        command: "prose.revision.record",
+        test: "crates/craftkit-plugin-prose/tests/revisionrecord.rs",
+        section: "§1199",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

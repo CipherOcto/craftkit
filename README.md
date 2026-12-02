@@ -4647,6 +4647,7 @@ so.
 | **a page can be numbered, and the number is stamped on the page** | **built.** The number of a page is derived from the order of the pages, it is drawn into the content of the page in the tree's own Helvetica, and the first number may be chosen (§1196) | §1196 |
 | **the colours of the page content can be converted, and the conversion is written into the document** | **built.** The colours the content paints in are converted into gray, red-green-blue or CMYK, and the content is written again (§1197) | §1197 |
 | **the images a page carries can be exported, and what is exported is what the page holds** | **built.** The images of the page and of the forms it draws are exported once each, a JPEG is written as it is, every other image is decoded and written as a PNG, and an image the kit cannot read is not exported at all (§1198) | §1198 |
+| **the recording of tracked changes can be switched on and off, and what the battery stores follows the switch** | **built.** The recording is a fact of the document and it is off until a document says it is on, a change made while it is on is stored as a deletion and an insertion by the document's author, and the change may be resolved by the tree's own commands (§1199) | §1199 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56239,7 +56240,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 110 |
+| prose | 111 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -75774,6 +75775,74 @@ tree's pdf battery could not.
   green-blue or cyan-magenta-yellow-black.
 - **A picture is not placed.** The file holds the pixels of the image,
   and not where the page drew them.
+
+---
+
+## 1199. The recording of tracked changes can be switched on and off, and what the battery stores follows the switch
+
+Arc **A** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+switches the recording of its changes on and off, and this tree's prose
+battery could not.
+
+### What was built
+
+- **One command**: `prose.revision.record`. It switches the **recording**
+  of a document's changes on and off, and it **reads** the recording when
+  nothing is said.
+- **The recording is a fact of the document**, and it is **off** until a
+  document says it is on.
+- **What the battery stores follows the switch.** While the recording is
+  on, the change a paragraph's text makes is **recorded**: the words that
+  were there are marked **deleted** and the words that are there now are
+  marked **inserted**, and the paragraph says both until the change is
+  resolved.
+- **The author of a recorded change is the document's own author.** The
+  tree has no clock and no user of its own, and a change is made by
+  somebody: a document with no author cannot record one, and the change is
+  **refused** rather than recorded by nobody.
+- **A paragraph that already holds a revision is not touched.** The
+  tree's own rule, and the reason a change is recorded one at a time.
+
+### What the port found
+
+- **The upstream's switch is on the session and here it is on the
+  document.** The plan said "one fact on the session"; the tree's facts
+  live in the document, and a switch that says how a document is edited
+  belongs to that document.
+- **The upstream's battery already wrote revisions, and this one did
+  not.** The tree could read a revision, resolve it, and refuse to touch
+  a paragraph that held one — but the only way to *write* one was the
+  low-level door, `prose.block.runs`. So the arc lands the recording too,
+  and the switch is not a switch over nothing.
+- **The upstream records a change where it happens** — at the caret, in
+  the run being typed into. Here the tree has no caret and no selection:
+  the change is the change a paragraph's text makes, and the recording
+  says what that change did.
+- **The upstream has an author list and a date.** Here the author is the
+  document's own, and there is no date: the tree has no clock.
+
+### What it cost
+
+- **One command** in the module that already owned the revisions
+  (`src/revisions.rs`), and **seven tests** in a new test file
+  (`tests/revisionrecord.rs`). The prose battery now carries **111**
+  commands.
+- **One other command changed**: `prose.block.paragraph.text` follows the
+  switch. With the recording off it does what it did before.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **Only the text of a paragraph is recorded.** The find-and-replace
+  command and the command that puts character facts on a range do not
+  record changes yet.
+- **One change at a time.** A paragraph that holds a revision is not
+  touched, so a second change waits for the first to be resolved.
+- **The upstream's markup is not here**: what a change looks like on the
+  page is a front end's business, and the tree does not draw a document.
+- **The upstream's options are not here**: what is recorded — comments,
+  ink, moves, formatting — is one thing here, and the recording is a
+  switch and not a set of switches.
 
 ---
 
