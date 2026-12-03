@@ -2735,6 +2735,15 @@ pub const PORTS: &[Port] = &[
         section: "§1208",
     },
     Port {
+        rule: "the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/dropcap.rs",
+        command: "prose.block.paragraph.dropcap",
+        test: "crates/craftkit-plugin-prose/tests/dropcap.rs",
+        section: "§1209",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -71,7 +71,7 @@ document the arcs come from, not the survey it follows.
 | **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.borders`, `prose.block.paragraph.borders.read` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
 | **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading`, `prose.block.paragraph.shading.read` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
 | **J** | a page break and a column break can be placed, and the break is where it was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/page.rs` | `prose.page.break`, `prose.page.break.read` | `crates/craftkit-plugin-prose/tests/pagebreak.rs` | §1208 |
-| **K** | the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/paragraph.rs` | `prose.block.paragraph.dropcap` | `crates/craftkit-plugin-prose/tests/dropcap.rs` | §1209 |
+| **K** | the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/dropcap.rs` | `prose.block.paragraph.dropcap`, `prose.block.paragraph.dropcap.read` | `crates/craftkit-plugin-prose/tests/dropcap.rs` | §1209 |
 | **L** | a page can be numbered line by line, and the numbering starts and ends where it was asked to | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/pagenumbers.rs` | `prose.page.linenumber` | `crates/craftkit-plugin-prose/tests/linenumber.rs` | §1210 |
 
 **Two survey rows become two arcs each, and that is why there are twelve.**
@@ -279,6 +279,24 @@ is the words the writer wrote, and a break is not a word.
 The upstream also has the **section break** — `nextPage`, `continuous`,
 `evenPage`, `oddPage` — and a section is a thing this tree does not
 have: a document here is one list of blocks with one page.
+
+**Arc K has landed (§1209).** The plan's **module** was wrong:
+`src/paragraph.rs` is the module about the paragraph **of a style**, and
+the cap is a fact of a **block**. The cap has a module of its own,
+`src/dropcap.rs`, and the plan's row is amended forward to name it.
+
+The plan's **command** was right — `prose.block.paragraph.dropcap` — and
+the **reader** is a command of its own,
+`prose.block.paragraph.dropcap.read`, and the plan's row is amended
+forward to name the two.
+
+The upstream keeps the cap in the **paragraph's properties**, and the
+properties are a style's; here the cap is a fact of the **block**, for
+the reason the break is: a cap belongs to the paragraph it stands in.
+
+The upstream's cap has a **lines** count that is **clamped** to one to
+ten and a distance that is clamped as well. Here both are **refused**
+outside their range, because the tree refuses and does not clamp.
 
 ## 3. The order, and what each arc ships
 

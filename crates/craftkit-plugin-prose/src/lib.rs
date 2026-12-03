@@ -120,6 +120,7 @@ mod comments;
 mod contents;
 pub mod contrast;
 mod dashes;
+mod dropcap;
 mod editing;
 mod endnotes;
 mod equations;
@@ -173,6 +174,7 @@ pub use citestyles::{
 pub use columns::ProsePageColumns;
 pub use comments::{ProseCommentDelete, ProseCommentGet, ProseCommentSet};
 pub use dashes::ProseBlockDashes;
+pub use dropcap::{ProseBlockParagraphDropcap, ProseBlockParagraphDropcapRead};
 pub use editing::{
     ProseBlockMove, ProseBlockParagraphAlign, ProseBlockParagraphIndent, ProseBlockParagraphLinespacing,
     ProseBlockParagraphSpacing, ProseBlockParagraphText, ProseBlockRemove,
@@ -233,6 +235,7 @@ pub use bookmarks::MAX_BOOKMARK_NAME;
 pub use captions::{MAX_CAPTION_LABEL, MAX_CAPTION_TEXT};
 pub use columns::{MAX_COLUMN_SPACE, MAX_PAGE_COLUMNS};
 pub use contents::MAX_CONTENT_LEVEL;
+pub use dropcap::{MAX_DROP_CAP_DISTANCE, MAX_DROP_CAP_LINES};
 pub use endnotes::MAX_ENDNOTE_TEXT;
 pub use equations::{MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_PARTS};
 pub use fields::MAX_CODE;
@@ -1337,6 +1340,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockParagraphShading,
     ProseBlockParagraphShadingRead,
     ProsePageBreak,
+    ProseBlockParagraphDropcap,
+    ProseBlockParagraphDropcapRead,
     ProsePageBreakRead,
     ProseTableRowAdd,
     ProseTableRowRemove,

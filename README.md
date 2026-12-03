@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and forty-two caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and forty-four caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4657,6 +4657,7 @@ so.
 | **a paragraph can be given borders, and the borders are read back as they were written** | **built.** A paragraph takes a border on each of its four sides, the style, the width and the colour of a border are the same rules for the page and for the paragraph, and the borders are read back as they were written (§1206) | §1206 |
 | **a paragraph can be shaded, and the shading is read back as it was written** | **built.** A paragraph is painted with a colour behind its text, an empty colour takes the shading away, and the shading is read back as it was written (§1207) | §1207 |
 | **a page break and a column break can be placed, and the break is where it was asked for** | **built.** A break stands before the block it is asked for, a page break sends the text to the next page and a column break to the next column, and the break is read back as it was written (§1208) | §1208 |
+| **the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph** | **built.** A cap stands in the lines that are named, it is dropped into the text or hung in the margin, it may stand away from the text and in a font of its own, and the cap is read back as it was written (§1209) | §1209 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56249,7 +56250,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 125 |
+| prose | 127 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56286,7 +56287,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 41 | 7 |
+| craftkit-plugin-prose | 43 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56300,7 +56301,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 142 | 202 |
+| the tree | 144 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76377,6 +76378,62 @@ breaks a page and a column, and this tree's prose battery had no break at all.
   odd page.
 - **A break is a fact of a block, not of a place in the text.** It cannot
   stand in the middle of a paragraph.
+
+---
+
+## 1209. The first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph
+
+Arc **K** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+drops a cap into the first paragraph of a page, and this tree's prose battery
+had no cap.
+
+### What was built
+
+- **Two commands**: `prose.block.paragraph.dropcap` sets the cap of a
+  paragraph and `prose.block.paragraph.dropcap.read` reads it back.
+- A cap stands in the **lines** that are named — from one to ten — and it is
+  `dropped` into the text unless a **position** says otherwise, and it stands
+  `margin`-hung when it is.
+- A cap may stand **away** from the text — in points, from zero to a yard and
+  a half — and in a **font** of its own.
+- **A cap with no lines is no cap.** The lines are what make the cap, so
+  naming no lines takes the cap away, and naming a position, a distance or a
+  font with no lines is refused.
+- **A number outside its range is refused**: the tree clamps a number and
+  says nothing, and this arc does not.
+
+### What the port found
+
+- **The upstream keeps the cap in the paragraph's properties**, and the
+  properties are a **style's**. Here the cap is a fact of the **block** — a
+  cap belongs to the paragraph it stands in, and a style is shared by every
+  paragraph that wears it.
+- **The upstream clamps.** Its lines are clamped to one to ten and its
+  distance is clamped to zero to 1584 points. Here both are **refused**
+  outside their range, because the tree refuses and does not clamp.
+- **The upstream's cap may be given a font**, and a cap without one stands in
+  the font of the text it caps. Here that is the same: the font is named, and
+  a cap without one has none of its own.
+
+### What it cost
+
+- **One module** (`src/dropcap.rs`), **two commands**, **six tests** in a new
+  test file (`tests/dropcap.rs`) and **two more** in the battery's own limits
+  (`tests/limits.rs`). The prose battery now carries **127** commands.
+- **Two new caps**: `MAX_DROP_CAP_LINES` and `MAX_DROP_CAP_DISTANCE`, and
+  both are named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The tree draws nothing.** The cap is a fact — the lines, the position,
+  the distance and the font — and the front end that draws the page draws
+  the letter.
+- **The tree does not lay a page out**, so it cannot say that the cap is on
+  the **first** paragraph of a page: the cap is a fact of the paragraph, and
+  which paragraph opens a page is the front end's business.
+- **There is no cap in the margin of the page**, and no cap that hangs in the
+  gutter.
 
 ---
 
