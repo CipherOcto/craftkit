@@ -2726,6 +2726,15 @@ pub const PORTS: &[Port] = &[
         section: "§1207",
     },
     Port {
+        rule: "a page break and a column break can be placed, and the break is where it was asked for",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/page.rs",
+        command: "prose.page.break",
+        test: "crates/craftkit-plugin-prose/tests/pagebreak.rs",
+        section: "§1208",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

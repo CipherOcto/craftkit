@@ -4656,6 +4656,7 @@ so.
 | **a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for** | **built.** A tab stop stands at a position in the paragraph's own measure and carries an alignment and a leader, the leader is a fact and the tree draws nothing, and a stop past the measure is refused (§1205) | §1205 |
 | **a paragraph can be given borders, and the borders are read back as they were written** | **built.** A paragraph takes a border on each of its four sides, the style, the width and the colour of a border are the same rules for the page and for the paragraph, and the borders are read back as they were written (§1206) | §1206 |
 | **a paragraph can be shaded, and the shading is read back as it was written** | **built.** A paragraph is painted with a colour behind its text, an empty colour takes the shading away, and the shading is read back as it was written (§1207) | §1207 |
+| **a page break and a column break can be placed, and the break is where it was asked for** | **built.** A break stands before the block it is asked for, a page break sends the text to the next page and a column break to the next column, and the break is read back as it was written (§1208) | §1208 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56248,7 +56249,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 123 |
+| prose | 125 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -76322,6 +76323,60 @@ nothing else.
 - **The text of a paragraph is not shaded on its own.** A run carries the
   facts of the text, and a colour behind a run is not one of them.
 - **There is no pattern and no transparency.** A shading is one flat colour.
+
+---
+
+## 1208. A page break and a column break can be placed, and the break is where it was asked for
+
+Arc **J** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+breaks a page and a column, and this tree's prose battery had no break at all.
+
+### What was built
+
+- **Two commands**: `prose.page.break` places a break and
+  `prose.page.break.read` reads it back.
+- **Two kinds of break**: `page`, which sends the text that follows to the
+  next page, and `column`, which sends it to the next column. A kind that is
+  not one of the tree's is refused by name.
+- **The break stands before the block that is named**, and it is the
+  break's own kind that is said: a block has one break, and saying another
+  kind replaces it.
+- **A kind of `none` takes the break away**, and the block is then a block
+  that has none.
+- **A break may stand before a paragraph or before a table** — it is a fact
+  of a block, and a table is a block.
+
+### What the port found
+
+- **The upstream's break is a character in the text.** A page break and a
+  column break are two characters the writer inserts into the words. Here the
+  break is a **fact of the block it stands before**: the text of a document is
+  the words the writer wrote, and a break is not a word — it is where the
+  text goes next.
+- **The upstream has the section break** — `nextPage`, `continuous`,
+  `evenPage`, `oddPage` — and a **section** is a thing this tree does not
+  have: a document here is one list of blocks with one page. What the
+  upstream says with a section, this tree says with a break.
+- **The upstream's `pageBreakBefore` is a property of the paragraph**, and
+  here it is a break that stands before the block: the same idea, and the
+  tree's own shape for it.
+
+### What it cost
+
+- **No new module**: the break lands in the module that already held the
+  page (`src/page.rs`), because a break is a page's business. **Two
+  commands**, **six tests** in a new test file (`tests/pagebreak.rs`). The
+  prose battery now carries **125** commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The tree draws nothing and lays out nothing.** The break says where the
+  text goes; the front end that lays out the page decides what a page is.
+- **There is no section break**, and no page that starts on an even or an
+  odd page.
+- **A break is a fact of a block, not of a place in the text.** It cannot
+  stand in the middle of a paragraph.
 
 ---
 

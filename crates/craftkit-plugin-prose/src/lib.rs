@@ -192,7 +192,7 @@ pub use numberformat::ProseNumberFormat;
 pub use numbering::{ProseBlockNumber, ProseBlockNumbering, ProseListAdd};
 pub use numbers::of as number_in_format;
 pub use outline::{ProseDocumentOutline, ProseStyleLevel, ProseStyleLevelRead};
-pub use page::{ProsePageGet, ProsePageSet};
+pub use page::{ProsePageBreak, ProsePageBreakRead, ProsePageGet, ProsePageSet};
 pub use pagenumbers::ProsePageNumbers;
 pub use paragraph::{ProseBlockParagraph, ProseStyleParagraph, ProseStyleParagraphRead};
 pub use properties::ProseDocumentProperties;
@@ -1336,6 +1336,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockParagraphBordersRead,
     ProseBlockParagraphShading,
     ProseBlockParagraphShadingRead,
+    ProsePageBreak,
+    ProsePageBreakRead,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

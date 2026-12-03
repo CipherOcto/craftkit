@@ -6,11 +6,16 @@
 //!
 //! The page is a fact of the **document**, and the tree's default page
 //! is the tree's default page: US Letter, with an inch of margin.
+//!
+//! A **break** stands before a block: a **page** break, which sends
+//! the text that follows to the next page, or a **column** break,
+//! which sends it to the next column. The break is a fact of the
+//! **block** it stands before, and a block with no break has none.
 
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, NodeRef, Number, Outcome, Session};
+use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Session, Text};
 
 /// The **width** of the tree's default page, in points: US Letter.
 pub const DEFAULT_WIDTH: f64 = 612.0;
@@ -23,6 +28,14 @@ pub const DEFAULT_MARGIN: f64 = 72.0;
 
 /// The most a page may be, in points: a yard and a half of paper.
 pub const MAX_POINTS: f64 = 20_000.0;
+
+/// The **kinds** of break the tree has: `page` and `column`.
+pub const BREAKS: [&str; 2] = ["page", "column"];
+
+/// The **break** of a block, if it has one.
+pub fn break_of(node: &Node) -> Option<String> {
+    node.data.get("break").and_then(|kind| kind.as_str()).map(|kind| kind.to_string())
+}
 
 /// The **page** of a document.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -259,6 +272,117 @@ commands! {
                 // first page's number, which is derived.
                 "numbers": background.as_ref().map(|node| crate::pagenumbers::read_of(node)),
             })))
+
+        }
+    }
+
+    /// **Place** a **break** before a block.
+    ///
+    /// A **page** break sends the text that follows to the next page,
+    /// and a **column** break sends it to the next column. The break
+    /// stands **before** the block that is named, and it is the
+    /// break's own kind that is said: a block has one break, and
+    /// saying another kind replaces it.
+    ///
+    /// A kind of `none` takes the break away, and the block is then a
+    /// block that has none.
+    prose.page.break {
+        area: "prose",
+        layer: "prose",
+        icon: "lines",
+        mutates,
+        undoable,
+        params: {
+            /// The block the break stands before.
+            block: NodeRef,
+            /// The kind of the break: `page`, `column` or `none`.
+            ///
+            /// `none` takes the break away.
+            kind: Text,
+        },
+        run: {
+            let id = "prose.page.break".to_string();
+            let block = self.block.0;
+            let Some(node) = session.document().node(block) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{block}`"),
+                });
+            };
+            if !node.kind.starts_with("prose.block.") {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{block}` is a `{}` and not a block", node.kind),
+                });
+            }
+            let kind = self.kind.0.trim().to_ascii_lowercase();
+            if kind == "none" {
+                let Some(node) = session.document_mut()?.node_mut(block) else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!("there is no node `{block}`"),
+                    });
+                };
+                node.data.as_object_mut().map(|map| map.remove("break"));
+                return Ok(Outcome::changed(format!("the block `{block}` has no break"))
+                    .with_data(json!({ "block": block, "break": Json::Null })));
+            }
+            if !BREAKS.contains(&kind.as_str()) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "there is no break `{kind}`: the breaks are {} and none",
+                        BREAKS.join(", ")
+                    ),
+                });
+            }
+            let Some(node) = session.document_mut()?.node_mut(block) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{block}`"),
+                });
+            };
+            node.data["break"] = Json::String(kind.clone());
+            Ok(Outcome::changed(format!("the block `{block}` has a {kind} break before it"))
+                .with_data(json!({ "block": block, "break": kind })))
+
+        }
+    }
+
+    /// **Read** the **break** of a block.
+    ///
+    /// The break is read back as it was written: the kind of the break
+    /// that stands before the block, and nothing at all when the block
+    /// has none.
+    prose.page.break.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The block the break stands before.
+            block: NodeRef,
+        },
+        run: {
+            let id = "prose.page.break.read".to_string();
+            let block = self.block.0;
+            let Some(node) = session.document().node(block) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{block}`"),
+                });
+            };
+            if !node.kind.starts_with("prose.block.") {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{block}` is a `{}` and not a block", node.kind),
+                });
+            }
+            let kind = break_of(node);
+            Ok(Outcome::new(match &kind {
+                Some(kind) => format!("the block `{block}` has a {kind} break before it"),
+                None => format!("the block `{block}` has no break"),
+            })
+            .with_data(json!({ "block": block, "break": kind })))
 
         }
     }
