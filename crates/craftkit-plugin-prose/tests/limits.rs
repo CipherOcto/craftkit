@@ -14,9 +14,10 @@ use craftkit_plugin_prose::{
     MAX_CHARACTER_SPACING, MAX_CODE, MAX_COLUMN_SPACE, MAX_CONTENT_LEVEL, MAX_DATE, MAX_DROP_CAP_DISTANCE,
     MAX_DROP_CAP_LINES, MAX_ENDNOTE_TEXT, MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL,
     MAX_FOOTNOTE_TEXT, MAX_FORMULA, MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH, MAX_INDENT,
-    MAX_INDEX_ENTRY, MAX_LEVELS, MAX_LINE_SPACING, MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS,
-    MAX_PARAGRAPH_SPACE, MAX_PARTS, MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR,
-    MAX_SOURCE_PART, MAX_START, MAX_STYLE_CHAIN, MAX_TAB_STOPS, MAX_TAG, MAX_VALUE, MAX_YEAR,
+    MAX_INDEX_ENTRY, MAX_LEVELS, MAX_LINE_COUNT_BY, MAX_LINE_DISTANCE, MAX_LINE_SPACING, MAX_LINE_START,
+    MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS, MAX_POINTS,
+    MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START, MAX_STYLE_CHAIN,
+    MAX_TAB_STOPS, MAX_TAG, MAX_VALUE, MAX_YEAR,
 };
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
@@ -767,4 +768,52 @@ fn a_drop_cap_over_the_distance_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("distance"), "{message}");
     assert!(message.contains(&MAX_DROP_CAP_DISTANCE.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A line numbering's **start** over `MAX_LINE_START` is refused.
+#[test]
+fn a_line_numbering_start_over_the_limit_is_refused() {
+    let mut session = session();
+    let document = a_document(&mut session);
+    let error = session
+        .execute(
+            "prose.page.linenumber",
+            &json!({ "document": document, "start": (MAX_LINE_START + 1) as f64 }),
+        )
+        .expect_err("that start is too big");
+    let message = error.to_string();
+    assert!(message.contains("start"), "{message}");
+    assert!(message.contains(&MAX_LINE_START.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A line numbering's **count by** over `MAX_LINE_COUNT_BY` is refused.
+#[test]
+fn a_line_numbering_count_over_the_limit_is_refused() {
+    let mut session = session();
+    let document = a_document(&mut session);
+    let error = session
+        .execute(
+            "prose.page.linenumber",
+            &json!({ "document": document, "count_by": (MAX_LINE_COUNT_BY + 1) as f64 }),
+        )
+        .expect_err("that count is too big");
+    let message = error.to_string();
+    assert!(message.contains("count by"), "{message}");
+    assert!(message.contains(&MAX_LINE_COUNT_BY.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A line numbering's **distance** over `MAX_LINE_DISTANCE` is refused.
+#[test]
+fn a_line_numbering_distance_over_the_limit_is_refused() {
+    let mut session = session();
+    let document = a_document(&mut session);
+    let error = session
+        .execute(
+            "prose.page.linenumber",
+            &json!({ "document": document, "distance": MAX_LINE_DISTANCE + 1.0 }),
+        )
+        .expect_err("that distance is too big");
+    let message = error.to_string();
+    assert!(message.contains("distance"), "{message}");
+    assert!(message.contains(&MAX_LINE_DISTANCE.to_string()), "the refusal names the bound: {message}");
 }

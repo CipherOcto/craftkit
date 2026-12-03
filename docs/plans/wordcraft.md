@@ -72,7 +72,7 @@ document the arcs come from, not the survey it follows.
 | **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading`, `prose.block.paragraph.shading.read` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
 | **J** | a page break and a column break can be placed, and the break is where it was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/page.rs` | `prose.page.break`, `prose.page.break.read` | `crates/craftkit-plugin-prose/tests/pagebreak.rs` | §1208 |
 | **K** | the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/dropcap.rs` | `prose.block.paragraph.dropcap`, `prose.block.paragraph.dropcap.read` | `crates/craftkit-plugin-prose/tests/dropcap.rs` | §1209 |
-| **L** | a page can be numbered line by line, and the numbering starts and ends where it was asked to | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/pagenumbers.rs` | `prose.page.linenumber` | `crates/craftkit-plugin-prose/tests/linenumber.rs` | §1210 |
+| **L** | a page can be numbered line by line, and the numbering starts and ends where it was asked to | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/linenumbers.rs` | `prose.page.linenumber`, `prose.page.linenumber.read` | `crates/craftkit-plugin-prose/tests/linenumber.rs` | §1210 |
 
 **Two survey rows become two arcs each, and that is why there are twelve.**
 The survey's character-formatting row names two kinds of fact: the ones that
@@ -297,6 +297,25 @@ the reason the break is: a cap belongs to the paragraph it stands in.
 The upstream's cap has a **lines** count that is **clamped** to one to
 ten and a distance that is clamped as well. Here both are **refused**
 outside their range, because the tree refuses and does not clamp.
+
+**Arc L has landed (§1210).** The plan's **module** was wrong:
+`src/pagenumbers.rs` is the module about the **numbers of the pages**,
+and the numbering of the **lines** is another thing. The line numbering
+has a module of its own, `src/linenumbers.rs`, and the plan's row is
+amended forward to name it.
+
+The plan's **command** was right — `prose.page.linenumber` — and the
+**reader** is a command of its own, `prose.page.linenumber.read`, and
+the plan's row is amended forward to name the two.
+
+The upstream has three modes — `restartPage`, `restartSection` and
+`continuous` — and the tree has **two**: `page` and `continuous`. The
+upstream's "the count starts again at the section" is the same as the
+count running on here, because a document in this tree is one section;
+the tree says so rather than naming a thing it does not have.
+
+And the upstream **clamps** its start, its count and its distance. Here
+all three are **refused** outside their range.
 
 ## 3. The order, and what each arc ships
 

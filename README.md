@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and forty-four caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and forty-seven caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4658,6 +4658,7 @@ so.
 | **a paragraph can be shaded, and the shading is read back as it was written** | **built.** A paragraph is painted with a colour behind its text, an empty colour takes the shading away, and the shading is read back as it was written (§1207) | §1207 |
 | **a page break and a column break can be placed, and the break is where it was asked for** | **built.** A break stands before the block it is asked for, a page break sends the text to the next page and a column break to the next column, and the break is read back as it was written (§1208) | §1208 |
 | **the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph** | **built.** A cap stands in the lines that are named, it is dropped into the text or hung in the margin, it may stand away from the text and in a font of its own, and the cap is read back as it was written (§1209) | §1209 |
+| **a page can be numbered line by line, and the numbering starts and ends where it was asked to** | **built.** The lines of a document are numbered down the page, the count starts again on every page or runs on down the document, it starts at the number it is given and goes on every nth line, and the numbering is read back as it was written (§1210) | §1210 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56250,7 +56251,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 127 |
+| prose | 129 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56287,7 +56288,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 43 | 7 |
+| craftkit-plugin-prose | 46 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56301,7 +56302,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 144 | 202 |
+| the tree | 147 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76434,6 +76435,61 @@ had no cap.
   which paragraph opens a page is the front end's business.
 - **There is no cap in the margin of the page**, and no cap that hangs in the
   gutter.
+
+---
+
+## 1210. A page can be numbered line by line, and the numbering starts and ends where it was asked to
+
+Arc **L** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+numbers the lines down the page, and this tree's prose battery had no such
+numbering.
+
+### What was built
+
+- **Two commands**: `prose.page.linenumber` sets the numbering of the lines
+  and `prose.page.linenumber.read` reads it back.
+- The numbering has a **mode**: `none`, which turns it off, `page`, which
+  starts the count again on every page, or `continuous`, which lets the count
+  run on down the document.
+- The numbering has a **start** — the number the first line has — a **count
+  by** — how many lines go between one number and the next — and a
+  **distance** — how far the number stands from the text, in points.
+- **A part that is not named keeps what it was**, and a mode of `none` turns
+  the numbering off.
+- **A number outside its range is refused**: the tree clamps a number and
+  says nothing, and this arc does not.
+
+### What the port found
+
+- **The upstream has three modes and the tree has two.** The upstream's
+  `restartSection` is the same as the count running on here, because a
+  document in this tree is **one section** — and the tree says so rather
+  than naming a thing it does not have.
+- **The upstream clamps.** Its start is clamped to one to thirty-two
+  thousand seven hundred and sixty-seven, its count by to one to a hundred
+  and its distance to zero to a yard and a half. Here all three are
+  **refused** outside their range.
+- **The upstream's distance of zero means "the writer's own"**, and so does
+  the tree's: zero is the tree's own distance.
+
+### What it cost
+
+- **One module** (`src/linenumbers.rs`), **two commands**, **six tests** in a
+  new test file (`tests/linenumber.rs`) and **three more** in the battery's
+  own limits (`tests/limits.rs`). The prose battery now carries **129**
+  commands.
+- **Three new caps**: `MAX_LINE_START`, `MAX_LINE_COUNT_BY` and
+  `MAX_LINE_DISTANCE`, and all three are named by a test beside the
+  battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The tree does not lay a page out**, so it cannot number the lines: the
+  numbering says where the count starts and how it goes on, and the front
+  end that lays the page out numbers the lines it drew.
+- **There is no section**, so the count cannot start again at one.
+- **The number is not drawn**, and the tree does not say how wide it is.
 
 ---
 

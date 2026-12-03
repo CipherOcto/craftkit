@@ -2744,6 +2744,15 @@ pub const PORTS: &[Port] = &[
         section: "§1209",
     },
     Port {
+        rule: "a page can be numbered line by line, and the numbering starts and ends where it was asked to",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/linenumbers.rs",
+        command: "prose.page.linenumber",
+        test: "crates/craftkit-plugin-prose/tests/linenumber.rs",
+        section: "§1210",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
