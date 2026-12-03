@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and thirty-five caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and thirty-seven caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4650,6 +4650,7 @@ so.
 | **the recording of tracked changes can be switched on and off, and what the battery stores follows the switch** | **built.** The recording is a fact of the document and it is off until a document says it is on, a change made while it is on is stored as a deletion and an insertion by the document's author, and the change may be resolved by the tree's own commands (§1199) | §1199 |
 | **a range of text can carry a hyperlink, and the link is a thing the block can be read back for** | **built.** A link is put on a range of a block, the range is the tree's own start and length in characters, the target is one the tree may open, and the links of a block are read back by `prose.block.links` (§1200) | §1200 |
 | **a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set** | **built.** The six facts are set on a range by the command that sets the character of a piece of text, a fact that was not set is absent and not false, and `prose.block.runs.read` reads the runs of a block back (§1201) | §1201 |
+| **a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give** | **built.** The spacing and the scale are set on a range by the command that sets the character of a piece of text, and the width of a run and of the text of a block is derived from the words and the facts that give them their width (§1202) | §1202 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56279,7 +56280,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 34 | 7 |
+| craftkit-plugin-prose | 36 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56293,7 +56294,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 135 | 202 |
+| the tree | 137 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -75964,6 +75965,70 @@ five.
   the low-level door is the way to take one away.
 - **The width of a run is not here.** The facts that change it are the
   next arc.
+
+---
+
+## 1202. A run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give
+
+Arc **D** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+has two facts that change how wide a run is, and this tree's prose battery
+had neither the facts nor a width to report.
+
+### What was built
+
+- **Two more facts** on the command that sets the character of a piece of
+  text: the **spacing** of the letters, in points, and the **scale** of
+  them, in per cent.
+- **The width of a run is derived**, and it is worked out from the words
+  the run covers and the facts that give them their width. It is never
+  stored.
+- **The width of the text of a block is the width of its pieces**: the
+  runs, and the text that no run covers.
+- **The width is reported** by `prose.block.runs.read`, for every run and
+  for the block.
+- **A fact set to a value the run does not take is refused**: a scale of
+  nothing is not a scale, and a spacing of more than a hundred points is
+  not a spacing.
+
+### What the port found
+
+- **The tree's font measures the cap height, not the em.** The tree's
+  typeface is drawn on a grid whose em *is* the cap height, because that
+  is the number a caller has in mind when it says how big a letter is.
+  The upstream's size is the em of a typeface, and the two are not the
+  same number; the tree says which one it is.
+- **The battery had no width to report at all.** The upstream lays its
+  text out and knows how wide a run is; the tree's prose battery had no
+  measurement of text in it, so the arc lands the measurement — and the
+  battery now depends on the tree's own typeface, which is how the rest
+  of the tree measures text.
+- **The character of a run is what the run says and what its style
+  says.** The size of a run without a size of its own is the size of its
+  style, and the size of a style without one is the tree's default.
+- **A spacing is added after every character**, so it makes a run wider
+  by that much per character; and a scale is a percentage of the width
+  the words have.
+
+### What it cost
+
+- **Two facts** on the command that was already there, and **the width**
+  in the reader of the runs. **Five tests** in a new test file
+  (`tests/charspacing.rs`). The prose battery now carries **113**
+  commands.
+- **One dependency**: the tree's own typeface, `craftkit-font`, which is
+  how the rest of the tree measures text.
+- **The character of a piece of text is written once now**: the run's own
+  facts over its style's, in one place.
+
+### What it does not settle
+
+- **The width is the width of the tree's typeface.** A program that
+  draws with another face draws another width; the tree measures with
+  the face it has.
+- **The width of a line is not here.** The width of a run is, and a
+  paragraph's measure and the breaking of its lines are not.
+- **Nothing takes a fact away**, and the width follows whatever the
+  facts say at the moment it is asked for.
 
 ---
 

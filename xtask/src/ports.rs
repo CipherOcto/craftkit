@@ -2672,6 +2672,15 @@ pub const PORTS: &[Port] = &[
         section: "§1201",
     },
     Port {
+        rule: "a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/characters.rs",
+        command: "prose.run.format",
+        test: "crates/craftkit-plugin-prose/tests/charspacing.rs",
+        section: "§1202",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

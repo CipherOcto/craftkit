@@ -64,7 +64,7 @@ document the arcs come from, not the survey it follows.
 | **A** | the recording of tracked changes can be switched on and off, and what the battery stores follows the switch | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/revisions.rs` | `prose.revision.record` | `crates/craftkit-plugin-prose/tests/revisionrecord.rs` | §1199 |
 | **B** | a range of text can carry a hyperlink, and the link is a thing the block can be read back for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/links.rs` | `prose.block.link.add` | `crates/craftkit-plugin-prose/tests/linkadd.rs` | §1200 |
 | **C** | a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charextended.rs` | §1201 |
-| **D** | a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.spacing` | `crates/craftkit-plugin-prose/tests/charspacing.rs` | §1202 |
+| **D** | a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charspacing.rs` | §1202 |
 | **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
 | **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/stops.rs` | `prose.block.stops.set` | `crates/craftkit-plugin-prose/tests/stopleaders.rs` | §1205 |
@@ -170,6 +170,24 @@ A fact that is not said is **not set**: the run does not carry it at all,
 and "not set" is not the same as "set to false". A vertical alignment that
 is not one of the tree's two is refused **by name**, and a highlight that
 is not the kit's colour is refused like a colour that is not one.
+
+**Arc D has landed (§1202), and the plan's command was a second command.**
+The plan said `prose.run.spacing`. The facts that change a width are
+character facts, and the character of a piece of text is set in **one
+place**: so the spacing and the scale went on `prose.run.format`, and
+the plan's row is amended forward.
+
+And the plan said "the width **the battery reports**" — and the battery
+reported **no** width: there was no measurement of text in the prose
+battery at all. So the arc lands the measurement too, and the battery
+now depends on the tree's own typeface, which is how the rest of the
+tree measures text. The width of a run is **derived** from the words it
+covers and the facts that give them their width, and the width of the
+text of a block is the width of its **pieces**.
+
+The tree's font measures the **cap height**, not the em — the em of the
+tree's typeface is its cap height — and the upstream's size is the em of
+a typeface. The tree says which one it is.
 
 ## 3. The order, and what each arc ships
 

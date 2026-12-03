@@ -162,6 +162,7 @@ pub use bookmarks::{ProseBlockBookmark, ProseBlockBookmarkDelete, ProseDocumentB
 pub use borders::ProsePageBorders;
 pub use captions::{ProseBlockCaption, ProseDocumentCaptions};
 pub use characters::ProseRunFormat;
+pub use characters::{MAX_CHARACTER_SCALE, MAX_CHARACTER_SPACING};
 pub use citestyles::{
     ProseCitationStyles, ProseDocumentCitation, ProseDocumentCitestyleRead, ProseDocumentCitestyleSet,
 };
@@ -1084,10 +1085,10 @@ commands! {
 
     /// **Read** the **runs** of a block: the character of its text.
     ///
-    /// The answer is every run of the block, with the words it covers
-    /// and the facts it carries. A fact that was **not set** is
-    /// **absent**: the run does not carry it at all, and "not set" is
-    /// not the same as "set to false".
+    /// The answer is every run of the block, with the words it covers,
+    /// the facts it carries and the **width** those facts give. A fact
+    /// that was **not set** is **absent**: the run does not carry it at
+    /// all, and "not set" is not the same as "set to false".
     prose.block.runs.read {
         area: "prose",
         layer: "prose",
@@ -1114,6 +1115,7 @@ commands! {
             let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_string();
             let characters: Vec<char> = text.chars().collect();
             let runs = node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
+            let document = session.document();
             let mut at = 0usize;
             let mut out: Vec<Json> = Vec::with_capacity(runs.len());
             for run in &runs {
@@ -1121,16 +1123,23 @@ commands! {
                 let end = at.saturating_add(length).min(characters.len());
                 let covered: String = characters[at.min(characters.len())..end].iter().collect();
                 at = end;
+                // The **width** the run's facts give.
+                let width = crate::characters::width_of(document, block, Some(run), &covered);
                 let mut facts = run.clone();
                 if let Some(map) = facts.as_object_mut() {
                     map.insert("len".to_string(), Json::from(length as u64));
                     map.insert("text".to_string(), Json::String(covered));
+                    map.insert("width".to_string(), width.map_or(Json::Null, Json::from));
                 }
                 out.push(facts);
             }
+            // The **width** of the text of the block: the width of its
+            // pieces.
+            let width = crate::characters::width_of_block(document, block, &text, &runs);
             Ok(Outcome::new(format!("the block `{block}` has {} run(s)", out.len())).with_data(json!({
                 "block": block,
                 "runs": out,
+                "width": width.map_or(Json::Null, Json::from),
             })))
 
         }

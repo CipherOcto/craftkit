@@ -31,6 +31,12 @@
 //! fact that is not said is **not set**: the run does not carry it at
 //! all, and "not set" is not the same as "set to false".
 //!
+//! And the **facts that change the width of a run** are facts as well:
+//! the **spacing** of the letters, in points, and the **scale** of
+//! them, in per cent. And the **width** of a run is **derived** from
+//! the words it covers and the facts that give them their width: it is
+//! worked out every time it is asked for, and it is never stored.
+//!
 //! # What the port found
 //!
 //! - **The tree has a command for each of the characters.** The tree's
@@ -48,6 +54,20 @@ use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Text};
+
+/// The **size** of a run that says none: the tree's own default, in
+/// points.
+///
+/// The size is the **cap height** of the letters, because that is the
+/// tree's font: the em of the tree's typeface is its cap height.
+pub const DEFAULT_SIZE: f64 = 11.0;
+
+/// How much **character spacing** a run may have, in points, in either
+/// direction.
+pub const MAX_CHARACTER_SPACING: f64 = 100.0;
+
+/// How much **character scale** a run may have, in per cent.
+pub const MAX_CHARACTER_SCALE: f64 = 1000.0;
 
 #[derive(Debug, Clone)]
 /// A **piece** of the text: a stretch of it, and the run that covers
@@ -230,6 +250,10 @@ struct Character {
     highlight: Option<String>,
     /// Whether the text is **hidden**.
     hidden: Option<bool>,
+    /// The **spacing** of the letters, in points.
+    spacing: Option<f64>,
+    /// The **scale** of the letters, in per cent.
+    scale: Option<f64>,
 }
 
 impl Character {
@@ -297,8 +321,132 @@ impl Character {
             }
             map.insert("vert_align".to_string(), Json::String(align));
         }
+        // The **spacing** is a number of points, and it may be negative:
+        // letters that are closer together are condensed.
+        if let Some(spacing) = self.spacing {
+            if !spacing.is_finite() || spacing.abs() > MAX_CHARACTER_SPACING {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!(
+                        "{spacing} is not a spacing: a spacing is a number of points at most {MAX_CHARACTER_SPACING}"
+                    ),
+                });
+            }
+            map.insert("spacing".to_string(), Json::from(spacing));
+        }
+        // The **scale** is a percentage of the width the words have.
+        if let Some(scale) = self.scale {
+            if !scale.is_finite() || scale <= 0.0 || scale > MAX_CHARACTER_SCALE {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!(
+                        "{scale} is not a scale: a scale is a percentage above zero and at most {MAX_CHARACTER_SCALE}"
+                    ),
+                });
+            }
+            map.insert("scale".to_string(), Json::from(scale));
+        }
         Ok(Json::Object(map))
     }
+}
+
+/// The **character** of a run: its own facts over the style's.
+///
+/// The facts of the run are the ones that are said, and the style says
+/// the rest: the character of a piece of text is what it says of itself
+/// and what its style says of it.
+fn character_of_run(
+    document: &craftkit_sdk::Document,
+    block: u64,
+    run: &Json,
+) -> craftkit_sdk::serde_json::Map<String, Json> {
+    let mut character = character_of_style(document, block);
+    if let Some(map) = run.as_object() {
+        for (key, value) in map {
+            if key == "len" {
+                continue;
+            }
+            character.insert(key.clone(), value.clone());
+        }
+    }
+    character
+}
+
+/// The **character** of the text of a block: what its style says.
+///
+/// The text that no run covers is written as the style says it is.
+fn character_of_style(
+    document: &craftkit_sdk::Document,
+    block: u64,
+) -> craftkit_sdk::serde_json::Map<String, Json> {
+    match crate::styles::style_of_block(document, block) {
+        Some(style) => {
+            crate::styles::effective_character(document, style.id).as_object().cloned().unwrap_or_default()
+        }
+        None => craftkit_sdk::serde_json::Map::new(),
+    }
+}
+
+/// The **width** of a piece of text, in points: what its character
+/// gives.
+///
+/// The width is the width of the **words**, at the size the piece is
+/// written at, and then the two facts that change a width are applied:
+///
+/// - the **scale** is a percentage: a piece at two hundred is twice as
+///   wide;
+/// - the **spacing** is in points, and it is added **after every
+///   character**, so it makes the piece wider by that much per
+///   character.
+///
+/// And a piece whose size is not a number above zero has **no width**:
+/// that is not a width of zero, and it is said so rather than shown.
+pub fn width_of(
+    document: &craftkit_sdk::Document,
+    block: u64,
+    run: Option<&Json>,
+    text: &str,
+) -> Option<f64> {
+    let character = match run {
+        Some(run) => character_of_run(document, block, run),
+        None => character_of_style(document, block),
+    };
+    let size = character.get("size").and_then(|size| size.as_f64()).unwrap_or(DEFAULT_SIZE);
+    let metrics = craftkit_font::Metrics::new(size)?;
+    let font = craftkit_font::Font::builtin();
+    let base = craftkit_font::width(text, font, &metrics);
+    let scale = character.get("scale").and_then(|scale| scale.as_f64()).unwrap_or(100.0);
+    let spacing = character.get("spacing").and_then(|spacing| spacing.as_f64()).unwrap_or(0.0);
+    let characters = text.chars().count() as f64;
+    Some(base * scale / 100.0 + spacing * characters)
+}
+
+/// The **width** of a block's text, in points: the width of its
+/// **pieces**.
+///
+/// The pieces are the runs and the text that no run covers, and each of
+/// them is as wide as its character says it is.
+pub fn width_of_block(
+    document: &craftkit_sdk::Document,
+    block: u64,
+    text: &str,
+    runs: &[Json],
+) -> Option<f64> {
+    let characters: Vec<char> = text.chars().collect();
+    let mut at = 0usize;
+    let mut total = 0.0;
+    for run in runs {
+        let length = run.get("len").and_then(|len| len.as_u64()).unwrap_or(0) as usize;
+        let end = at.saturating_add(length).min(characters.len());
+        let covered: String = characters[at.min(characters.len())..end].iter().collect();
+        at = end;
+        total += width_of(document, block, Some(run), &covered)?;
+    }
+    if at < characters.len() {
+        let covered: String = characters[at..].iter().collect();
+        total += width_of(document, block, None, &covered)?;
+    }
+    Some(total)
 }
 
 commands! {
@@ -345,6 +493,10 @@ commands! {
             highlight: Option<Text>,
             /// Whether the text is **hidden**.
             hidden: Option<Bool>,
+            /// The **spacing** of the letters, in points.
+            spacing: Option<Number>,
+            /// The **scale** of the letters, in per cent.
+            scale: Option<Number>,
         },
         run: {
             let id = "prose.run.format".to_string();
@@ -375,6 +527,8 @@ commands! {
                 small_caps: self.small_caps.map(|caps| caps.0),
                 highlight: self.highlight.as_ref().map(|highlight| highlight.0.clone()),
                 hidden: self.hidden.map(|hidden| hidden.0),
+                spacing: self.spacing.map(|spacing| spacing.0),
+                scale: self.scale.map(|scale| scale.0),
             }
             .into_map(&id)?;
             if character.as_object().map(|character| character.is_empty()).unwrap_or(true) {

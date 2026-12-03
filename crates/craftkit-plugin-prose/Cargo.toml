@@ -7,8 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-# The SDK and the macro. **Nothing else** — the application never names a
-# symbol of this crate, and this crate never names a symbol of the
+# The SDK and the macro — and the tree's own typeface, which is how the
+# battery measures the width of a run of text. The application never names
+# a symbol of this crate, and this crate never names a symbol of the
 # application.
 craftkit-sdk = { workspace = true }
 craftkit-derive = { workspace = true }
+craftkit-font = { workspace = true }

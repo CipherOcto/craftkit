@@ -10,12 +10,12 @@
 //! cap that changes the test and not only the prose.
 
 use craftkit_plugin_prose::{
-    MAX_AUTHORITY_ENTRY, MAX_BOOKMARK_NAME, MAX_CAPTION_LABEL, MAX_CAPTION_TEXT, MAX_CODE, MAX_COLUMN_SPACE,
-    MAX_CONTENT_LEVEL, MAX_DATE, MAX_ENDNOTE_TEXT, MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL,
-    MAX_FOOTNOTE_TEXT, MAX_INDENT, MAX_INDEX_ENTRY, MAX_LEVELS, MAX_LINE_SPACING, MAX_LINK_TARGET,
-    MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS, MAX_POINTS, MAX_PROPERTY_NAME,
-    MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START, MAX_STYLE_CHAIN, MAX_TAG, MAX_VALUE,
-    MAX_YEAR,
+    MAX_AUTHORITY_ENTRY, MAX_BOOKMARK_NAME, MAX_CAPTION_LABEL, MAX_CAPTION_TEXT, MAX_CHARACTER_SCALE,
+    MAX_CHARACTER_SPACING, MAX_CODE, MAX_COLUMN_SPACE, MAX_CONTENT_LEVEL, MAX_DATE, MAX_ENDNOTE_TEXT,
+    MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL, MAX_FOOTNOTE_TEXT, MAX_INDENT, MAX_INDEX_ENTRY,
+    MAX_LEVELS, MAX_LINE_SPACING, MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE,
+    MAX_PARTS, MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART,
+    MAX_START, MAX_STYLE_CHAIN, MAX_TAG, MAX_VALUE, MAX_YEAR,
 };
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
@@ -101,6 +101,48 @@ fn a_line_spacing_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("from zero to"), "{message}");
     assert!(message.contains(&MAX_LINE_SPACING.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A **character spacing** over `MAX_CHARACTER_SPACING` is refused.
+#[test]
+fn a_character_spacing_over_the_limit_is_refused() {
+    let mut session = session();
+    let block = a_paragraph(&mut session);
+    let error = session
+        .execute(
+            "prose.run.format",
+            &json!({
+                "block": block,
+                "start": 0,
+                "length": 1,
+                "spacing": MAX_CHARACTER_SPACING + 1.0,
+            }),
+        )
+        .expect_err("that spacing is too big");
+    let message = error.to_string();
+    assert!(message.contains("a number of points at most"), "{message}");
+    assert!(message.contains(&MAX_CHARACTER_SPACING.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A **character scale** over `MAX_CHARACTER_SCALE` is refused.
+#[test]
+fn a_character_scale_over_the_limit_is_refused() {
+    let mut session = session();
+    let block = a_paragraph(&mut session);
+    let error = session
+        .execute(
+            "prose.run.format",
+            &json!({
+                "block": block,
+                "start": 0,
+                "length": 1,
+                "scale": MAX_CHARACTER_SCALE + 1.0,
+            }),
+        )
+        .expect_err("that scale is too big");
+    let message = error.to_string();
+    assert!(message.contains("a percentage above zero"), "{message}");
+    assert!(message.contains(&MAX_CHARACTER_SCALE.to_string()), "the refusal names the bound: {message}");
 }
 
 /// A bookmark **name** over `MAX_BOOKMARK_NAME` is refused.
