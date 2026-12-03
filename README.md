@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and forty-one caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and forty-two caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4653,6 +4653,7 @@ so.
 | **a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give** | **built.** The spacing and the scale are set on a range by the command that sets the character of a piece of text, and the width of a run and of the text of a block is derived from the words and the facts that give them their width (§1202) | §1202 |
 | **a cell can hold a table formula, and the formula is read back as the formula it is** | **built.** A formula is put in a cell and read back as it is, the value of the cell is derived from it, and a formula that cannot be worked out is refused and never stored (§1203) | §1203 |
 | **a table can be sorted by a column, and the rows come back in the order the sort names** | **built.** The rows of a table are sorted by a column and come back in the order the sort names, the sort keeps the rows that are equal in the order they had, and a column that is not in the table is refused (§1204) | §1204 |
+| **a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for** | **built.** A tab stop stands at a position in the paragraph's own measure and carries an alignment and a leader, the leader is a fact and the tree draws nothing, and a stop past the measure is refused (§1205) | §1205 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56245,7 +56246,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 116 |
+| prose | 119 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56282,7 +56283,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 40 | 7 |
+| craftkit-plugin-prose | 41 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56296,7 +56297,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 141 | 202 |
+| the tree | 142 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76148,6 +76149,71 @@ sorts the rows of a table, and this tree's prose battery could not.
   them into, and no sort that puts a row back where it was.
 - **The header is a row of the table**, and it is kept out of the sort
   because the table says it is a header and not because it is named.
+
+---
+
+## 1205. A paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for
+
+Arc **G** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+gives a paragraph tab stops and the leaders they carry, and this tree's prose
+battery had neither.
+
+### What was built
+
+- **Three commands**: `prose.block.tabs.set` writes a stop, `prose.block.tabs.clear`
+  takes one away, and `prose.block.tabs.read` reads them back.
+- A **stop** stands at a **position** in points, counted from the paragraph's own
+  **left indent** — the edge the text of the paragraph stands on.
+- A stop carries an **alignment** — `left`, `centre`, `right`, `decimal` or
+  `bar` — and a **leader** — `none`, `dots`, `dashes`, `underscore` or
+  `middle_dot`. A stop that is asked for without a leader carries `none`.
+- **A stop past the measure of the paragraph is refused**, and so is a stop
+  before the paragraph's own edge. The **measure** is the page's text less the
+  indents the paragraph has, and it is **derived**: it is worked out every
+  time it is asked for, and it is never stored.
+- **Two stops closer than half a point are the same stop**, and the second one
+  replaces the first.
+- **The tree draws nothing.** A leader is a **fact** — the name of the line
+  that is to be drawn between the text and the stop — and the front end that
+  draws the page draws it.
+
+### What the port found
+
+- **The upstream writes the stops in one command** — a list of them, and the
+  list may replace the stops, set some of them, clear some of them and clear
+  them all, and it may change the **default interval** of the document's tabs.
+  Here one stop is written at a time, with a **typed parameter** for each of
+  its facts, and the default interval is not here: a default interval is a
+  fact of the document, and no command of this battery holds one yet.
+- **The upstream's bound is a distance** — a position is within ±1584 points.
+  Here the bound is the paragraph's own **measure**, and it is a bound the
+  reader can see: the reader is told what the measure is.
+- **The names are the tree's own.** The upstream says `center`, `dot`,
+  `hyphen` and `middleDot`; the tree says `centre`, `dots`, `dashes` and
+  `middle_dot`, because the tree's own alignment is `centre` and its own
+  facts are named in the same way everywhere else.
+- **The upstream keeps a stop that clears an inherited one.** This tree has no
+  inherited stops: a style carries a paragraph's alignment, its indents and
+  its spacing, and it does not carry its tab stops.
+
+### What it cost
+
+- **One module** (`src/tabstops.rs`), **three commands**, **nine tests** in a
+  new test file (`tests/tabstops.rs`) and **one more** in the battery's own
+  limits (`tests/limits.rs`). The prose battery now carries **119** commands.
+- **One new cap**: `MAX_TAB_STOPS`, the most tab stops a paragraph may carry,
+  and it is named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The leader is not drawn.** The battery says what the leader is and where
+  the stop stands; the front end draws the line.
+- **The stops are the paragraph's own.** A style carries none, a paragraph
+  inherits none, and a stop in a table cell is measured against the page and
+  not against the cell.
+- **The alignment is a name.** Nothing here says where the decimal point of a
+  number stands under a `decimal` stop, or how wide a `bar` is.
 
 ---
 

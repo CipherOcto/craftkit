@@ -152,6 +152,7 @@ mod statistics;
 mod stops;
 mod styles;
 mod tables;
+mod tabstops;
 mod theme;
 mod titles;
 
@@ -215,6 +216,7 @@ pub use tables::{
     ProseTableFormula, ProseTableFormulaRead, ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
     ProseTableSort,
 };
+pub use tabstops::{ProseBlockTabsClear, ProseBlockTabsRead, ProseBlockTabsSet};
 pub use theme::ProseDocumentTheme;
 pub use titles::ProseDocumentTitle;
 
@@ -245,6 +247,7 @@ pub use properties::{MAX_PROPERTY_NAME, MAX_VALUE};
 pub use revisions::{MAX_DATE, MAX_REVISION_AUTHOR};
 pub use sources::{MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_TAG, MAX_YEAR};
 pub use styles::MAX_STYLE_CHAIN;
+pub use tabstops::MAX_TAB_STOPS;
 
 /// The prose layer.
 ///
@@ -1324,6 +1327,9 @@ craftkit_sdk::plugin_anchor!(
     ProseTableFormula,
     ProseTableFormulaRead,
     ProseTableSort,
+    ProseBlockTabsSet,
+    ProseBlockTabsClear,
+    ProseBlockTabsRead,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

@@ -67,7 +67,7 @@ document the arcs come from, not the survey it follows.
 | **D** | a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charspacing.rs` | §1202 |
 | **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula`, `prose.table.formula.read` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
-| **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/stops.rs` | `prose.block.stops.set` | `crates/craftkit-plugin-prose/tests/stopleaders.rs` | §1205 |
+| **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tabstops.rs` | `prose.block.tabs.set`, `prose.block.tabs.clear`, `prose.block.tabs.read` | `crates/craftkit-plugin-prose/tests/tabstops.rs` | §1205 |
 | **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.border` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
 | **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
 | **J** | a page break and a column break can be placed, and the break is where it was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/page.rs` | `prose.page.break` | `crates/craftkit-plugin-prose/tests/pagebreak.rs` | §1208 |
@@ -214,6 +214,27 @@ had — and the **header row** is not sorted, because the table says it is
 a header. And a cell that holds a **formula** is sorted by the value its
 formula gives, because that value is derived and it is the value the
 cell has.
+
+**Arc G has landed (§1205).** The plan's **module** was wrong: `src/stops.rs`
+is the **full stop** — the tree's AutoCorrect rule that turns two spaces
+into a full stop — and it is not about tab stops at all. The tab stops
+live in a module of their own, `src/tabstops.rs`, and the plan's row is
+amended forward to name it.
+
+The plan's **command** was wrong too: `prose.block.stops.set` would have
+been a second door under the name the full stop already has. The tab
+stops are `prose.block.tabs.set`, `prose.block.tabs.clear` and
+`prose.block.tabs.read` — the writer, the taker-away and the reader —
+and the plan's row is amended forward to name the three.
+
+A **leader** is a **fact** here — the name of the line that is to be
+drawn between the text and the stop — and the tree draws nothing. A
+front end that draws the page draws the leader.
+
+A stop stands at a position counted from the paragraph's own **left
+indent**, and a stop **past the measure** of the paragraph is refused.
+The measure is the page's text less the indents the paragraph has, and
+it is derived: it is worked out every time it is asked for.
 
 ## 3. The order, and what each arc ships
 

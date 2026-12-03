@@ -2699,6 +2699,15 @@ pub const PORTS: &[Port] = &[
         section: "§1204",
     },
     Port {
+        rule: "a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/tabstops.rs",
+        command: "prose.block.tabs.set",
+        test: "crates/craftkit-plugin-prose/tests/tabstops.rs",
+        section: "§1205",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

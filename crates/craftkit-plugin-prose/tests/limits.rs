@@ -16,7 +16,7 @@ use craftkit_plugin_prose::{
     MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH, MAX_INDENT, MAX_INDEX_ENTRY, MAX_LEVELS,
     MAX_LINE_SPACING, MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS,
     MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START,
-    MAX_STYLE_CHAIN, MAX_TAG, MAX_VALUE, MAX_YEAR,
+    MAX_STYLE_CHAIN, MAX_TAB_STOPS, MAX_TAG, MAX_VALUE, MAX_YEAR,
 };
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
@@ -701,4 +701,29 @@ fn a_chain_of_styles_stops_at_the_limit() {
     let chain = outcome.data["chain"].as_array().expect("the chain is a list");
     assert_eq!(chain.len(), MAX_STYLE_CHAIN + 1, "the chain stops at the limit: {chain:?}");
     assert!(!chain.iter().any(|id| id.as_u64() == Some(base)), "the walk was cut before the base: {chain:?}");
+}
+
+/// A paragraph with **more than `MAX_TAB_STOPS`** tab stops is refused.
+///
+/// The stops of a paragraph are numerous, and a paragraph with a
+/// hundred thousand of them would be a hole in the document.
+#[test]
+fn a_paragraph_with_too_many_tab_stops_is_refused() {
+    let mut session = session();
+    let document = a_document(&mut session);
+    let outcome = session
+        .execute("prose.block.paragraph.add", &json!({ "document": document, "text": "a paragraph" }))
+        .expect("the paragraph is added");
+    let block = outcome.data["id"].as_u64().expect("the paragraph has an id");
+    for index in 0..MAX_TAB_STOPS {
+        session
+            .execute("prose.block.tabs.set", &json!({ "block": block, "position": index as f64 + 1.0 }))
+            .expect("the stop is set");
+    }
+    let error = session
+        .execute("prose.block.tabs.set", &json!({ "block": block, "position": MAX_TAB_STOPS as f64 + 1.0 }))
+        .expect_err("that is one stop too many");
+    let message = error.to_string();
+    assert!(message.contains("at most"), "{message}");
+    assert!(message.contains(&MAX_TAB_STOPS.to_string()), "the refusal names the bound: {message}");
 }
