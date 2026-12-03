@@ -4671,6 +4671,7 @@ so.
 | **a document can be auto-tagged, and the structure tree written is the tree the battery reads** | **built.** The catalog names the root of the tree, every page is a part, the words of a page are paragraphs and its pictures are figures, and the tree the battery reads is the tree that was written (§1307) | §1307 |
 | **area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere** | **built.** A path of points is measured in the world's units, it closes when its last point is its first one again, and the distance, the perimeter and the area it answers are the numbers the tree gives for the entities of those points (§1308) | §1308 |
 | **the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set** | **built.** A paragraph is read from the left to the right or from the right to the left, a direction that is not one of the tree's is refused, and the alignment the paragraph is seen with on the page is derived from the direction (§1309) | §1309 |
+| **a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written** | **built.** The style of a table is the style the table is in, a cell takes a border on each of its four sides and a colour behind its text, and the shape of a cell moves with the cell when a row or a column goes in or comes out (§1310) | §1310 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56252,7 +56253,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 131 |
+| prose | 136 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -77751,6 +77752,72 @@ direction anywhere.
   table, of a cell or of a run.
 - **Only the paragraph's own alignment is swapped.** There is no
   right-to-left page, and no right-to-left column.
+
+---
+
+## 1310. A table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written
+
+Arc **N** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+gives a table a style and gives a cell borders and a shading, and this tree's
+prose battery could give a table a header row and its cells a value.
+
+### What was built
+
+- **Five commands**: `prose.table.style.read`, `prose.cell.border`,
+  `prose.cell.border.read`, `prose.cell.shading` and `prose.cell.shading.read`.
+- **A cell takes a border on each of its four sides**, and the rules are the
+  rules of the page's borders and of the paragraph's: the style, the width and
+  the colour of a border are **one rule**, and the code is one code.
+- **A cell takes a shading** — the colour it is painted with — and an **empty
+  colour takes the shading away**.
+- **The shape of a cell moves with the cell.** A row that goes in pushes the
+  shapes of the cells below it down, a row that comes out takes the shape of
+  that row with it, and the same is true of a column. That is the rule the
+  **merges** already follow, and the shape of a cell is as much a fact of the
+  cell as the value in it is.
+- **A cell that is not there is refused**, and a border that is not the tree's
+  and a colour that is not a colour are refused by name.
+
+### What the port found
+
+- **A table's style was already in the tree.** The style of a block is an
+  **edge** — `prose.styled_by` — and a table is a block, so `prose.block.style`
+  puts a style on a table already. What was missing was the **reader**:
+  `prose.table.style.read` says what style the table is in, and by its name.
+  There is **no second door** to a fact that has one.
+- **The upstream's table style has options** — a header row, a total row,
+  banded rows, a first column, a last column and banded columns. Here the
+  table's header row is the flag the battery already had
+  (`prose.table.header`), and the **look** of a style — the bands and the
+  special columns — is not here: a look is a fact of a *style*, and the
+  styles of this tree carry a character and a paragraph and nothing else.
+- **The upstream's cell borders are given by kind** — `all`, `outside`,
+  `inside`, `none`, `top`, `bottom`, `left`, `right` — over a **selection of
+  cells**. Here a cell has its **four** sides, and the borders of a cell are
+  the borders of that cell: the tree has no selection of cells, and a cell is
+  found by its row and its column.
+- **The upstream's cell shading is `RRGGBB`**, and the tree's colour is
+  `#rrggbb`, because that is the tree's own way of naming a colour.
+
+### What it cost
+
+- **Three modules touched**: `src/tables.rs` (the reader of the table's
+  style), `src/borders.rs` (the borders of a cell, beside the rules of a
+  border) and `src/background.rs` (the shading of a cell, beside the rule of
+  a colour) — and **one new module**, `src/cellshapes.rs`, which holds the
+  shape of a cell and the rule that the shape moves with the cell.
+- **Five commands**, **ten tests** in a new test file (`tests/tablestyle.rs`).
+  The prose battery now carries **136** commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The tree draws nothing.** The borders and the shading are facts, and the
+  front end that draws the page draws them.
+- **The look of a table style is not here** — no banded rows, no first column
+  and no last column.
+- **A cell is addressed by its row and its column.** It has no identity of its
+  own, and there is no selection of cells to give a border to all at once.
 
 ---
 

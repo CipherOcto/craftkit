@@ -2951,6 +2951,15 @@ pub const PORTS: &[Port] = &[
         section: "§1309",
     },
     Port {
+        rule: "a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/tables.rs",
+        command: "prose.table.style.read",
+        test: "crates/craftkit-plugin-prose/tests/tablestyle.rs",
+        section: "§1310",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

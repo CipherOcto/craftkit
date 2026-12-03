@@ -470,6 +470,122 @@ commands! {
         }
     }
 
+    /// **Set** the **borders** of a cell of a table.
+    ///
+    /// The `kind` gives every side of the cell a border (`box`) or
+    /// takes them all away (`none`), and the `sides` names the sides
+    /// one by one. The rules are the rules of the page's borders and of
+    /// the paragraph's: the style, the width and the colour of a border
+    /// are one rule.
+    ///
+    /// The shape of a cell **moves with the cell**: a row that goes in
+    /// pushes the shapes of the cells below it down, and a row that
+    /// comes out takes the shape of that row with it.
+    prose.cell.border {
+        area: "prose",
+        layer: "prose",
+        icon: "rect",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+            /// `box` for a border on every side, `none` for none at all.
+            kind: Option<Text>,
+            /// The style of the border.
+            style: Option<Text>,
+            /// The width of the border, in points.
+            width: Option<Number>,
+            /// The colour of the border, as `#rrggbb`.
+            ///
+            /// An empty colour takes the colour away.
+            colour: Option<Text>,
+            /// The borders of the sides named: `{"top": {…}, "left": null}`.
+            sides: Option<Json>,
+        },
+        run: {
+            let id = "prose.cell.border".to_string();
+            let table = self.table.0;
+            let row = crate::tables::index_of(&id, self.row, "row")?;
+            let column = crate::tables::index_of(&id, self.column, "column")?;
+            crate::tables::the_cell(session, &id, table, row, column)?;
+            if self.kind.is_none() && self.sides.is_none() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a border is named or it is not".to_string(),
+                });
+            }
+            if self.kind.is_some() && self.sides.is_some() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "the kind and the sides are not both given".to_string(),
+                });
+            }
+            let parts = the_parts(&self.style, &self.width, &self.colour, &id)?;
+            let node = crate::tables::the_table(session, &id, table)?;
+            let shapes = crate::cellshapes::shapes_of(node);
+            let current = crate::cellshapes::shape_at(&shapes, row, column)
+                .and_then(|shape| shape.get("borders").cloned())
+                .unwrap_or_else(|| json!({}));
+            let borders = apply(
+                &current,
+                self.kind.as_ref().map(|kind| kind.0.as_str()),
+                self.sides.as_ref(),
+                &parts,
+                &id,
+            )?;
+            let empty = borders.as_object().map(|map| map.is_empty()).unwrap_or(true);
+            let shapes = crate::cellshapes::with_borders(
+                &shapes,
+                row,
+                column,
+                if empty { None } else { Some(borders.clone()) },
+            );
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            Ok(Outcome::changed(format!("the cell {row},{column} of the table `{table}` has its borders"))
+                .with_data(json!({ "table": table, "row": row, "column": column, "borders": borders })))
+
+        }
+    }
+
+    /// **Read** the **borders** of a cell of a table.
+    ///
+    /// The borders are read back as they were written: the sides that
+    /// have a border, and the style, the width and the colour of each
+    /// of them.
+    prose.cell.border.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+        },
+        run: {
+            let id = "prose.cell.border.read".to_string();
+            let table = self.table.0;
+            let row = crate::tables::index_of(&id, self.row, "row")?;
+            let column = crate::tables::index_of(&id, self.column, "column")?;
+            crate::tables::the_cell(session, &id, table, row, column)?;
+            let node = crate::tables::the_table(session, &id, table)?;
+            let shapes = crate::cellshapes::shapes_of(node);
+            let borders = crate::cellshapes::shape_at(&shapes, row, column)
+                .and_then(|shape| shape.get("borders").cloned())
+                .unwrap_or_else(|| json!({}));
+            Ok(Outcome::new(format!("the cell {row},{column} of the table `{table}`"))
+                .with_data(json!({ "table": table, "row": row, "column": column, "borders": borders })))
+
+        }
+    }
+
     /// **Read** the **borders** of a paragraph.
     ///
     /// The borders are read back as they were written: the sides that

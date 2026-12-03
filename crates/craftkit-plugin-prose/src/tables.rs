@@ -494,10 +494,13 @@ commands! {
             }
             // The **merges** move with the rows.
             let merges = crate::merges::merges_after_row_added(&crate::merges::merges_of(node), at);
+            // The **shapes** of the cells move with the rows.
+            let shapes = crate::cellshapes::after_row_added(&crate::cellshapes::shapes_of(node), at);
             let empty: Vec<Json> = (0..width).map(|_| Json::Null).collect();
             rows.insert(at, empty);
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
             Ok(Outcome::changed(format!("put a row in the table `{table}`"))
                 .with_data(json!({ "table": table, "at": at, "rows": rows.len() })))
 
@@ -539,9 +542,13 @@ commands! {
                 });
             }
             let merges = crate::merges::merges_after_row_removed(&merges, row);
+            // The **shapes** of the cells move with the rows: the shape
+            // of the row that goes goes with it.
+            let shapes = crate::cellshapes::after_row_removed(&crate::cellshapes::shapes_of(node), row);
             rows.remove(row);
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
             Ok(Outcome::changed(format!("took a row out of the table `{table}`"))
                 .with_data(json!({ "table": table, "row": row, "rows": rows.len() })))
 
@@ -580,13 +587,48 @@ commands! {
             }
             // The **merges** move with the columns.
             let merges = crate::merges::merges_after_column_added(&crate::merges::merges_of(node), at);
+            // The **shapes** of the cells move with the columns.
+            let shapes = crate::cellshapes::after_column_added(&crate::cellshapes::shapes_of(node), at);
             for row in rows.iter_mut() {
                 row.insert(at, Json::Null);
             }
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
             Ok(Outcome::changed(format!("put a column in the table `{table}`"))
                 .with_data(json!({ "table": table, "at": at, "width": width + 1 })))
+
+        }
+    }
+
+    /// **Read** the **style** of a table.
+    ///
+    /// The style of a table is the style the table is **in**, and it is
+    /// the same style a paragraph is in: a style is a node and the style
+    /// of a block is an edge. A table with no style says so.
+    prose.table.style.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The table.
+            table: NodeRef,
+        },
+        run: {
+            let id = "prose.table.style.read".to_string();
+            let table = self.table.0;
+            the_table(session, &id, table)?;
+            let style = style_of(session.document(), table);
+            let name = style.as_ref().map(|style| style.name.clone());
+            Ok(Outcome::new(match &name {
+                Some(name) => format!("the table `{table}` is in the style `{name}`"),
+                None => format!("the table `{table}` is in no style"),
+            })
+            .with_data(json!({
+                "table": table,
+                "style": style.as_ref().map(|style| style.id),
+                "name": name,
+            })))
 
         }
     }
@@ -629,11 +671,15 @@ commands! {
                 });
             }
             let merges = crate::merges::merges_after_column_removed(&merges, column);
+            // The **shapes** of the cells move with the columns: the
+            // shape of the column that goes goes with it.
+            let shapes = crate::cellshapes::after_column_removed(&crate::cellshapes::shapes_of(node), column);
             for row in rows.iter_mut() {
                 row.remove(column);
             }
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
             Ok(Outcome::changed(format!("took a column out of the table `{table}`"))
                 .with_data(json!({ "table": table, "column": column, "width": width - 1 })))
 
@@ -678,7 +724,7 @@ pub(crate) fn rows_of(node: &Node, id: &str) -> Result<Vec<Vec<Json>>, EngineErr
 }
 
 /// The **table** a node is, if it is one.
-fn the_table<'a>(session: &'a Session, id: &str, node: u64) -> Result<&'a Node, EngineError> {
+pub(crate) fn the_table<'a>(session: &'a Session, id: &str, node: u64) -> Result<&'a Node, EngineError> {
     let Some(found) = session.document().node(node) else {
         return Err(EngineError::Failed {
             id: id.to_string(),
@@ -696,7 +742,7 @@ fn the_table<'a>(session: &'a Session, id: &str, node: u64) -> Result<&'a Node, 
 
 /// An **index** a command is about: a whole number, counting from
 /// nothing.
-fn index_of(id: &str, number: Number, what: &str) -> Result<usize, EngineError> {
+pub(crate) fn index_of(id: &str, number: Number, what: &str) -> Result<usize, EngineError> {
     if !number.0.is_finite() || number.0 < 0.0 || number.0.fract() != 0.0 {
         return Err(EngineError::Failed {
             id: id.to_string(),
@@ -704,6 +750,47 @@ fn index_of(id: &str, number: Number, what: &str) -> Result<usize, EngineError> 
         });
     }
     Ok(number.0 as usize)
+}
+
+/// The **cell** a command is about: the table, and the row and the
+/// column the cell is in.
+///
+/// A cell that is not there is refused: a table whose rows are not the
+/// same length has no cell at some place.
+pub(crate) fn the_cell(
+    session: &Session,
+    id: &str,
+    table: u64,
+    row: usize,
+    column: usize,
+) -> Result<(), EngineError> {
+    let node = the_table(session, id, table)?;
+    let rows = rows_of(node, id)?;
+    let Some(cells) = rows.get(row) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the table `{table}` has no row `{row}`"),
+        });
+    };
+    if column >= cells.len() {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the row `{row}` of the table `{table}` has no column `{column}`"),
+        });
+    }
+    Ok(())
+}
+
+/// The **style** of a table: the style it is in, and its name.
+///
+/// The style of a block is a **relation**, and a table is a block: the
+/// style of a table is the style the block carries.
+pub fn style_of(document: &craftkit_sdk::Document, table: u64) -> Option<Node> {
+    let relation = document
+        .relations
+        .iter()
+        .find(|relation| relation.kind == "prose.styled_by" && relation.from == table)?;
+    document.node(relation.to).cloned()
 }
 
 /// Put a table's **merges** back into a table.

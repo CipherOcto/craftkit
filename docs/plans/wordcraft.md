@@ -93,7 +93,7 @@ in the prose battery.
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
 | **M** | the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/direction.rs` | `prose.block.paragraph.direction`, `prose.block.paragraph.direction.read` | `crates/craftkit-plugin-prose/tests/direction.rs` | §1309 |
-| **N** | a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.style`, `prose.cell.border`, `prose.cell.shading` | `crates/craftkit-plugin-prose/tests/tablestyle.rs` | §1310 |
+| **N** | a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.style.read`, `prose.cell.border`, `prose.cell.border.read`, `prose.cell.shading`, `prose.cell.shading.read` | `crates/craftkit-plugin-prose/tests/tablestyle.rs` | §1310 |
 | **O** | the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/merge.rs` | `prose.merge.recipients`, `prose.merge.rules`, `prose.merge.run` | `crates/craftkit-plugin-prose/tests/merge.rs` | §1311 |
 | **P** | the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/proofing.rs` | `prose.proof.check`, `prose.thesaurus.lookup` | `crates/craftkit-plugin-prose/tests/proofing.rs` | §1312 |
 | **Q** | the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs (`docs/plans/craft-libs.md`) — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/formats.rs` | `prose.document.read`, `prose.document.write` | `crates/craftkit-plugin-prose/tests/formats.rs` | §1313 |
@@ -331,6 +331,31 @@ And the upstream **swaps** the alignment of a right-to-left paragraph
 when it reads it on the page. Here that swap is **derived**: the reader
 reports the alignment as it is seen on the page, and it is never
 stored.
+
+**Arc N has landed (§1310).** The plan's **commands** were wrong in the
+first of them, and the plan's row is amended forward.
+
+**A table's style was already there.** The style of a block is an
+**edge** — `prose.styled_by` — and a table is a block, so
+`prose.block.style` puts a style on a table already, and there is **no
+second door** to it. What was missing was the **reader**:
+`prose.table.style.read` says what style the table is in, and by its
+name.
+
+**A cell's borders and its shading are new**, and they are two commands
+each: `prose.cell.border` and `prose.cell.border.read`, and
+`prose.cell.shading` and `prose.cell.shading.read`. The borders land in
+the module that already held the rules of a border (`src/borders.rs`)
+and the shading in the module that already held the rule of a colour
+(`src/background.rs`), because the style of a border, the width of a
+border and the colour of a border are one rule and the rule is written
+once.
+
+And the **shape of a cell moves with the cell**: a row that goes in
+pushes the shapes of the cells below it down, and a row that comes out
+takes the shape of that row with it — the rule the **merges** already
+follow, and the shape of a cell is as much a fact of the cell as the
+value in it is.
 
 ## 3. The order, and what each arc ships
 

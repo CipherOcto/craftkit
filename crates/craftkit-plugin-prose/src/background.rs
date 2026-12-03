@@ -25,7 +25,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Bool, EngineError, NodeRef, Outcome, Session, Text};
+use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Session, Text};
 
 /// The most characters a watermark's text may hold.
 const MOST_CHARACTERS: usize = 200;
@@ -267,6 +267,89 @@ commands! {
             node.data["paragraph_shading"] = json!(colour);
             Ok(Outcome::changed(format!("the paragraph `{block}` is shaded {colour}"))
                 .with_data(json!({ "block": block, "shading": colour })))
+
+        }
+    }
+
+    /// **Shade** a **cell** of a table with a **colour**.
+    ///
+    /// The colour is painted behind the text of the cell. An **empty**
+    /// colour takes the shading away, and the cell is then a cell that
+    /// is not shaded.
+    ///
+    /// The shape of a cell **moves with the cell**: a row that goes in
+    /// pushes the shapes of the cells below it down, and a row that
+    /// comes out takes the shape of that row with it.
+    prose.cell.shading {
+        area: "prose",
+        layer: "prose",
+        icon: "paint",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+            /// The colour of the shading, as `#rrggbb`.
+            ///
+            /// An empty colour takes the shading of the cell away.
+            colour: Text,
+        },
+        run: {
+            let id = "prose.cell.shading".to_string();
+            let table = self.table.0;
+            let row = crate::tables::index_of(&id, self.row, "row")?;
+            let column = crate::tables::index_of(&id, self.column, "column")?;
+            crate::tables::the_cell(session, &id, table, row, column)?;
+            let text = self.colour.0.trim();
+            let colour = if text.is_empty() { None } else { Some(colour_of(text, &id)?) };
+            let node = crate::tables::the_table(session, &id, table)?;
+            let shapes = crate::cellshapes::shapes_of(node);
+            let shapes = crate::cellshapes::with_shading(&shapes, row, column, colour.clone());
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            Ok(Outcome::changed(match &colour {
+                Some(colour) => format!("the cell {row},{column} of the table `{table}` is shaded {colour}"),
+                None => format!("the cell {row},{column} of the table `{table}` is not shaded"),
+            })
+            .with_data(json!({ "table": table, "row": row, "column": column, "shading": colour })))
+
+        }
+    }
+
+    /// **Read** the **shading** of a **cell** of a table.
+    ///
+    /// The shading is read back as it was written: the colour the cell
+    /// is painted with, and nothing at all when the cell is not shaded.
+    prose.cell.shading.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+        },
+        run: {
+            let id = "prose.cell.shading.read".to_string();
+            let table = self.table.0;
+            let row = crate::tables::index_of(&id, self.row, "row")?;
+            let column = crate::tables::index_of(&id, self.column, "column")?;
+            crate::tables::the_cell(session, &id, table, row, column)?;
+            let node = crate::tables::the_table(session, &id, table)?;
+            let shapes = crate::cellshapes::shapes_of(node);
+            let shading = crate::cellshapes::shape_at(&shapes, row, column)
+                .and_then(|shape| shape.get("shading").and_then(|shading| shading.as_str()).map(|s| s.to_string()));
+            Ok(Outcome::new(match &shading {
+                Some(colour) => format!("the cell {row},{column} of the table `{table}` is shaded {colour}"),
+                None => format!("the cell {row},{column} of the table `{table}` is not shaded"),
+            })
+            .with_data(json!({ "table": table, "row": row, "column": column, "shading": shading })))
 
         }
     }

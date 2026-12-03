@@ -113,6 +113,7 @@ mod bookmarks;
 mod borders;
 mod captions;
 mod cases;
+mod cellshapes;
 mod characters;
 mod citestyles;
 mod columns;
@@ -163,10 +164,14 @@ pub use accessibility::ProseAccessibility;
 pub use authorities::{ProseAuthorityMark, ProseDocumentAuthorities};
 pub use autolists::ProseBlockList;
 pub use background::{
-    ProseBlockParagraphShading, ProseBlockParagraphShadingRead, ProsePageBackground, ProsePageWatermark,
+    ProseBlockParagraphShading, ProseBlockParagraphShadingRead, ProseCellShading, ProseCellShadingRead,
+    ProsePageBackground, ProsePageWatermark,
 };
 pub use bookmarks::{ProseBlockBookmark, ProseBlockBookmarkDelete, ProseDocumentBookmarks};
-pub use borders::{ProseBlockParagraphBorders, ProseBlockParagraphBordersRead, ProsePageBorders};
+pub use borders::{
+    ProseBlockParagraphBorders, ProseBlockParagraphBordersRead, ProseCellBorder, ProseCellBorderRead,
+    ProsePageBorders,
+};
 pub use captions::{ProseBlockCaption, ProseDocumentCaptions};
 pub use characters::ProseRunFormat;
 pub use characters::{MAX_CHARACTER_SCALE, MAX_CHARACTER_SPACING};
@@ -222,7 +227,7 @@ pub use styles::{
 pub use tables::{
     ProseTableAlt, ProseTableCellGet, ProseTableCellSet, ProseTableColumnAdd, ProseTableColumnRemove,
     ProseTableFormula, ProseTableFormulaRead, ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
-    ProseTableSort,
+    ProseTableSort, ProseTableStyleRead,
 };
 pub use tabstops::{ProseBlockTabsClear, ProseBlockTabsRead, ProseBlockTabsSet};
 pub use theme::ProseDocumentTheme;
@@ -1348,6 +1353,11 @@ craftkit_sdk::plugin_anchor!(
     ProsePageLinenumber,
     ProseBlockParagraphDirection,
     ProseBlockParagraphDirectionRead,
+    ProseTableStyleRead,
+    ProseCellBorder,
+    ProseCellBorderRead,
+    ProseCellShading,
+    ProseCellShadingRead,
     ProsePageLinenumberRead,
     ProseBlockParagraphDropcap,
     ProseBlockParagraphDropcapRead,
