@@ -2708,6 +2708,15 @@ pub const PORTS: &[Port] = &[
         section: "§1205",
     },
     Port {
+        rule: "a paragraph can be given borders, and the borders are read back as they were written",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/borders.rs",
+        command: "prose.block.paragraph.borders",
+        test: "crates/craftkit-plugin-prose/tests/paragraphborder.rs",
+        section: "§1206",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

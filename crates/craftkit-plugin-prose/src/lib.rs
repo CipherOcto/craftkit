@@ -161,7 +161,7 @@ pub use authorities::{ProseAuthorityMark, ProseDocumentAuthorities};
 pub use autolists::ProseBlockList;
 pub use background::{ProsePageBackground, ProsePageWatermark};
 pub use bookmarks::{ProseBlockBookmark, ProseBlockBookmarkDelete, ProseDocumentBookmarks};
-pub use borders::ProsePageBorders;
+pub use borders::{ProseBlockParagraphBorders, ProseBlockParagraphBordersRead, ProsePageBorders};
 pub use captions::{ProseBlockCaption, ProseDocumentCaptions};
 pub use characters::ProseRunFormat;
 pub use characters::{MAX_CHARACTER_SCALE, MAX_CHARACTER_SPACING};
@@ -1330,6 +1330,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockTabsSet,
     ProseBlockTabsClear,
     ProseBlockTabsRead,
+    ProseBlockParagraphBorders,
+    ProseBlockParagraphBordersRead,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

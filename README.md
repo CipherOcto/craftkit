@@ -4654,6 +4654,7 @@ so.
 | **a cell can hold a table formula, and the formula is read back as the formula it is** | **built.** A formula is put in a cell and read back as it is, the value of the cell is derived from it, and a formula that cannot be worked out is refused and never stored (§1203) | §1203 |
 | **a table can be sorted by a column, and the rows come back in the order the sort names** | **built.** The rows of a table are sorted by a column and come back in the order the sort names, the sort keeps the rows that are equal in the order they had, and a column that is not in the table is refused (§1204) | §1204 |
 | **a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for** | **built.** A tab stop stands at a position in the paragraph's own measure and carries an alignment and a leader, the leader is a fact and the tree draws nothing, and a stop past the measure is refused (§1205) | §1205 |
+| **a paragraph can be given borders, and the borders are read back as they were written** | **built.** A paragraph takes a border on each of its four sides, the style, the width and the colour of a border are the same rules for the page and for the paragraph, and the borders are read back as they were written (§1206) | §1206 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56246,7 +56247,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 119 |
+| prose | 121 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -76214,6 +76215,63 @@ battery had neither.
   not against the cell.
 - **The alignment is a name.** Nothing here says where the decimal point of a
   number stands under a `decimal` stop, or how wide a `bar` is.
+
+---
+
+## 1206. A paragraph can be given borders, and the borders are read back as they were written
+
+Arc **H** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+gives a paragraph borders, and this tree's prose battery could give them to a
+page and to nothing else.
+
+### What was built
+
+- **Two commands**: `prose.block.paragraph.borders` writes the borders of a
+  paragraph and `prose.block.paragraph.borders.read` reads them back.
+- A paragraph takes a border on each of its **four sides** — `top`, `bottom`,
+  `left` and `right` — and each border has a **style**, a **width** and a
+  **colour**.
+- **The rules are the rules of the page's borders**, and they are written
+  **once**: the styles are the tree's own, the width is from a quarter of a
+  point to six, and a colour is `#rrggbb`.
+- **A border is set part by part.** A style that is not named leaves the style
+  as it was, and a border that is new takes the tree's: `single`, a point
+  wide, and no colour of its own. A side that is given **nothing** takes no
+  border at all.
+- **The borders of a paragraph are the paragraph's own.** They are not the
+  page's borders, and they are not inherited from a style.
+
+### What the port found
+
+- **The upstream's sides are more than four.** It names a border **between**
+  paragraphs, and it has kinds for the outside of a group of paragraphs and
+  for the line between them. Here a paragraph has its four sides and the
+  between-paragraph border is not here: a border between two paragraphs is a
+  fact about two paragraphs, and the tree has no such fact.
+- **The upstream writes a border with a space**: the distance between the
+  border and the text. The tree's page borders do not have it either, and the
+  paragraph's borders do not have it: the space is not a fact of this tree.
+- **The upstream's styles are the tree's styles** — `single`, `double`,
+  `dotted`, `dashed`, `thick`, `triple`, `dotDash` and `wave` — so the names
+  needed no change.
+
+### What it cost
+
+- **No new module**: the paragraph's borders land in the module that already
+  held the page's (`src/borders.rs`), because the rules of a border are one
+  rule and the code is one code. **Two commands**, **seven tests** in a new
+  test file (`tests/paragraphborder.rs`). The prose battery now carries
+  **121** commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The tree draws nothing.** A border is a fact — a style, a width and a
+  colour — and the front end that draws the page draws it.
+- **There is no border between paragraphs**, and no border that belongs to a
+  group of paragraphs rather than to one.
+- **The space between the border and the text is not here**, and neither is
+  the space between the border and the page's edge.
 
 ---
 

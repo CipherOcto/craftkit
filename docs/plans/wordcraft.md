@@ -68,7 +68,7 @@ document the arcs come from, not the survey it follows.
 | **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula`, `prose.table.formula.read` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
 | **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tabstops.rs` | `prose.block.tabs.set`, `prose.block.tabs.clear`, `prose.block.tabs.read` | `crates/craftkit-plugin-prose/tests/tabstops.rs` | §1205 |
-| **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.border` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
+| **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.borders`, `prose.block.paragraph.borders.read` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
 | **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
 | **J** | a page break and a column break can be placed, and the break is where it was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/page.rs` | `prose.page.break` | `crates/craftkit-plugin-prose/tests/pagebreak.rs` | §1208 |
 | **K** | the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/paragraph.rs` | `prose.block.paragraph.dropcap` | `crates/craftkit-plugin-prose/tests/dropcap.rs` | §1209 |
@@ -235,6 +235,21 @@ A stop stands at a position counted from the paragraph's own **left
 indent**, and a stop **past the measure** of the paragraph is refused.
 The measure is the page's text less the indents the paragraph has, and
 it is derived: it is worked out every time it is asked for.
+
+**Arc H has landed (§1206).** The plan's **module** was right — the
+borders of a paragraph are borders, and `src/borders.rs` is the module
+about them — but the module was not free: it already held the borders
+of the **page**, and it holds them still. The paragraph's borders live
+beside the page's, in the same module, because the rules of a border
+are **written once**: the style of a border, the width of a border and
+the colour of a border are the same rules for the page and for the
+paragraph.
+
+The plan's **command** was wrong: a paragraph has a border on each of
+its four sides, as a page has, so the command is `prose.block.paragraph.borders`
+and not `prose.block.paragraph.border` — and the borders are read back
+by `prose.block.paragraph.borders.read`, as the page's are read back by
+`prose.page.get`. The plan's row is amended forward to name the two.
 
 ## 3. The order, and what each arc ships
 
