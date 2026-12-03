@@ -15,9 +15,9 @@ use craftkit_plugin_prose::{
     MAX_DROP_CAP_LINES, MAX_ENDNOTE_TEXT, MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL,
     MAX_FOOTNOTE_TEXT, MAX_FORMULA, MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH, MAX_INDENT,
     MAX_INDEX_ENTRY, MAX_LEVELS, MAX_LINE_COUNT_BY, MAX_LINE_DISTANCE, MAX_LINE_SPACING, MAX_LINE_START,
-    MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS, MAX_POINTS,
-    MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START, MAX_STYLE_CHAIN,
-    MAX_TAB_STOPS, MAX_TAG, MAX_VALUE, MAX_YEAR,
+    MAX_LINK_TARGET, MAX_MERGE_ROWS, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS,
+    MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START,
+    MAX_STYLE_CHAIN, MAX_TAB_STOPS, MAX_TAG, MAX_VALUE, MAX_YEAR,
 };
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
@@ -816,4 +816,18 @@ fn a_line_numbering_distance_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("distance"), "{message}");
     assert!(message.contains(&MAX_LINE_DISTANCE.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A data source with **more than `MAX_MERGE_ROWS`** rows is refused.
+#[test]
+fn a_data_source_over_the_row_limit_is_refused() {
+    let mut session = session();
+    let document = a_document(&mut session);
+    let rows: Vec<Json> = (0..=MAX_MERGE_ROWS).map(|number| json!([number])).collect();
+    let error = session
+        .execute("prose.merge.recipients", &json!({ "document": document, "fields": ["Name"], "rows": rows }))
+        .expect_err("that is one row too many");
+    let message = error.to_string();
+    assert!(message.contains("rows"), "{message}");
+    assert!(message.contains(&MAX_MERGE_ROWS.to_string()), "the refusal names the bound: {message}");
 }

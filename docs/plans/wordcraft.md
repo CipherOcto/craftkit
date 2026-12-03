@@ -94,7 +94,7 @@ in the prose battery.
 |---|---|---|---|---|---|---|---|
 | **M** | the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/direction.rs` | `prose.block.paragraph.direction`, `prose.block.paragraph.direction.read` | `crates/craftkit-plugin-prose/tests/direction.rs` | §1309 |
 | **N** | a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.style.read`, `prose.cell.border`, `prose.cell.border.read`, `prose.cell.shading`, `prose.cell.shading.read` | `crates/craftkit-plugin-prose/tests/tablestyle.rs` | §1310 |
-| **O** | the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/merge.rs` | `prose.merge.recipients`, `prose.merge.rules`, `prose.merge.run` | `crates/craftkit-plugin-prose/tests/merge.rs` | §1311 |
+| **O** | the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/merge.rs` | `prose.merge.recipients`, `prose.merge.recipients.read`, `prose.merge.rules`, `prose.merge.rules.read`, `prose.merge.run` | `crates/craftkit-plugin-prose/tests/merge.rs` | §1311 |
 | **P** | the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/proofing.rs` | `prose.proof.check`, `prose.thesaurus.lookup` | `crates/craftkit-plugin-prose/tests/proofing.rs` | §1312 |
 | **Q** | the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs (`docs/plans/craft-libs.md`) — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/formats.rs` | `prose.document.read`, `prose.document.write` | `crates/craftkit-plugin-prose/tests/formats.rs` | §1313 |
 
@@ -356,6 +356,28 @@ pushes the shapes of the cells below it down, and a row that comes out
 takes the shape of that row with it — the rule the **merges** already
 follow, and the shape of a cell is as much a fact of the cell as the
 value in it is.
+
+**Arc O has landed (§1311).** The plan's **module** was right —
+`src/merge.rs` was free, and it is the module about the merge, beside
+the module about the **fields** of a merge (`src/mailmerge.rs`).
+
+The plan's **commands** were right in their three steps, and each of
+them has a **reader** beside it: `prose.merge.recipients` and
+`prose.merge.recipients.read`, `prose.merge.rules` and
+`prose.merge.rules.read`, and `prose.merge.run`. The plan's row is
+amended forward to name the five.
+
+The upstream's rules are **two** things: the rules that say which rows
+merge and in what order, and the rules that are written **into the
+text** — `IF`, `SKIPIF`, `NEXTIF`, `NEXT` and `MERGEREC`. Here the
+rules are the first of the two: a rule is a **field**, an **operation**
+and a **value**, and the operations are the tree's own. The rules that
+live in the text are not here, and the tree says so rather than naming
+a thing it does not have.
+
+And the upstream's merge can write to a **file**. Here the merge is
+finished into a **written document** — a new document of the tree —
+because a document is a thing this tree has and a file is not.
 
 ## 3. The order, and what each arc ships
 

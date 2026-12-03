@@ -2960,6 +2960,15 @@ pub const PORTS: &[Port] = &[
         section: "§1310",
     },
     Port {
+        rule: "the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/merge.rs",
+        command: "prose.merge.recipients",
+        test: "crates/craftkit-plugin-prose/tests/merge.rs",
+        section: "§1311",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

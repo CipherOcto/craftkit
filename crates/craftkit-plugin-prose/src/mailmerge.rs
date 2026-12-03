@@ -127,7 +127,7 @@ pub fn address_block(headers: &[String], row: &[Json]) -> String {
 }
 
 /// The **text** of a block with its merge fields filled in.
-fn merged_text(node: &craftkit_sdk::Node, headers: &[String], row: &[Json]) -> String {
+pub(crate) fn merged_text(node: &craftkit_sdk::Node, headers: &[String], row: &[Json]) -> String {
     let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default();
     let characters: Vec<char> = text.chars().collect();
     // The **fields**, from the last to the first: the offsets of the

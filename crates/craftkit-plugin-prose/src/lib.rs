@@ -136,6 +136,7 @@ mod linenumbers;
 mod links;
 mod mailmerge;
 mod media;
+mod merge;
 mod merges;
 mod notes;
 mod numberformat;
@@ -198,6 +199,10 @@ pub use linenumbers::{ProsePageLinenumber, ProsePageLinenumberRead};
 pub use links::{ProseBlockLinkAdd, ProseBlockLinks};
 pub use mailmerge::ProseMerge;
 pub use media::{ProseMediaAlt, ProseMediaDecorative, ProseMediaPlacement};
+pub use merge::MAX_MERGE_ROWS;
+pub use merge::{
+    ProseMergeRecipients, ProseMergeRecipientsRead, ProseMergeRules, ProseMergeRulesRead, ProseMergeRun,
+};
 pub use merges::{ProseTableMerge, ProseTableMerges, ProseTableSplit};
 pub use numberformat::ProseNumberFormat;
 pub use numbering::{ProseBlockNumber, ProseBlockNumbering, ProseListAdd};
@@ -657,13 +662,7 @@ commands! {
                     message: "a document has a name".to_string(),
                 });
             }
-            let id = session.document_mut()?.add_node_with_under(
-                None,
-                name.clone(),
-                "prose.document",
-                None,
-                json!({}),
-            );
+            let id = add_document(session, &name, "prose.document.add")?;
             Ok(Outcome::changed(format!("added the document `{name}`"))
                 .with_data(json!({ "id": id, "name": name })))
 
@@ -1168,6 +1167,45 @@ commands! {
 }
 
 /// Put a **block** in a document.
+/// Add a **document**, and say which one it is.
+///
+/// The rule of a document is written once, and the merge writes a
+/// document as well as the door that adds one.
+pub(crate) fn add_document(session: &mut Session, name: &str, id: &str) -> Result<u64, EngineError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(EngineError::Failed { id: id.to_string(), message: "a document has a name".to_string() });
+    }
+    Ok(session.document_mut()?.add_node_with_under(None, name.to_string(), "prose.document", None, json!({})))
+}
+
+/// Add a **block** to a document, and say which one it is.
+pub(crate) fn add_block_to(
+    session: &mut Session,
+    document: u64,
+    kind: &str,
+    data: Json,
+    id: &str,
+) -> Result<u64, EngineError> {
+    let Some(node) = session.document().node(document) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no document `{document}`"),
+        });
+    };
+    if node.kind != "prose.document" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{document}` is not a document"),
+        });
+    }
+    let name = match kind {
+        "prose.block.paragraph" => "a paragraph",
+        _ => "a table",
+    };
+    Ok(session.document_mut()?.add_node_with_under(Some(document), name.to_string(), kind, None, data))
+}
+
 fn add_block(
     session: &mut Session,
     document: u64,
@@ -1358,6 +1396,11 @@ craftkit_sdk::plugin_anchor!(
     ProseCellBorderRead,
     ProseCellShading,
     ProseCellShadingRead,
+    ProseMergeRecipients,
+    ProseMergeRecipientsRead,
+    ProseMergeRules,
+    ProseMergeRulesRead,
+    ProseMergeRun,
     ProsePageLinenumberRead,
     ProseBlockParagraphDropcap,
     ProseBlockParagraphDropcapRead,

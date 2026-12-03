@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and forty-seven caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and forty-eight caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4672,6 +4672,7 @@ so.
 | **area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere** | **built.** A path of points is measured in the world's units, it closes when its last point is its first one again, and the distance, the perimeter and the area it answers are the numbers the tree gives for the entities of those points (§1308) | §1308 |
 | **the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set** | **built.** A paragraph is read from the left to the right or from the right to the left, a direction that is not one of the tree's is refused, and the alignment the paragraph is seen with on the page is derived from the direction (§1309) | §1309 |
 | **a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written** | **built.** The style of a table is the style the table is in, a cell takes a border on each of its four sides and a colour behind its text, and the shape of a cell moves with the cell when a row or a column goes in or comes out (§1310) | §1310 |
+| **the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document** | **built.** The recipients of a merge are the rows of the data source and the names of its columns, the rules say which rows merge and in what order, and the merge is finished into a written document that holds the letter once for every row the rules chose (§1311) | §1311 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56253,7 +56254,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 136 |
+| prose | 141 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56290,7 +56291,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 46 | 7 |
+| craftkit-plugin-prose | 47 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56304,7 +56305,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 147 | 202 |
+| the tree | 148 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -77818,6 +77819,76 @@ prose battery could give a table a header row and its cells a value.
   and no last column.
 - **A cell is addressed by its row and its column.** It has no identity of its
   own, and there is no selection of cells to give a border to all at once.
+
+---
+
+## 1311. The mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document
+
+Arc **O** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream's
+mail merge is a workflow of three steps, and this tree's prose battery could
+fill the fields of a document and say the result — it could not **write** a
+merge.
+
+### What was built
+
+- **Five commands**: `prose.merge.recipients` chooses the recipients,
+  `prose.merge.recipients.read` reads them back, `prose.merge.rules` writes the
+  rules, `prose.merge.rules.read` reads them back, and `prose.merge.run` runs
+  the merge.
+- **The recipients** are the rows of the data source and the names of its
+  columns. A row is a list of values and the fields name the columns, or a row
+  is an object and the fields are the names of its keys. The recipients are a
+  fact of the **document**.
+- **The rules** say which rows merge and in what order. A rule is a **field**,
+  an **operation** and a **value**, and the operations are the tree's own:
+  `equal`, `not_equal`, `less`, `greater`, `less_or_equal`, `greater_or_equal`,
+  `blank`, `not_blank`, `contains` and `not_contains`. The rules of a record
+  are joined by **and** unless a rule says **or**. The **sort** says the order
+  the rows merge in.
+- **The merge is finished into a written document**: a new document holding the
+  blocks of the source once for every row the rules chose. A block with no merge
+  field is copied as it is; a block with one is written with its text filled
+  in.
+- **A rule on a field that is not there is refused**, an operation that is not
+  one of the tree's is refused by name, and a merge with no recipients is
+  refused.
+
+### What the port found
+
+- **The upstream's rules are two things.** They are the rules that say which
+  rows merge and in what order — and the rules that are written **into the
+  text**: `IF`, `SKIPIF`, `NEXTIF`, `NEXT` and `MERGEREC`. Here the rules are
+  the first of the two, and the rules that live in the text are not here: the
+  tree says so rather than naming a thing it does not have.
+- **The upstream's merge can write to a file.** Here the merge is finished
+  into a **written document** — a new document of the tree — because a
+  document is a thing this tree has and a file is not.
+- **The upstream's data source is a file or a range.** Here it is the rows
+  themselves: a list of lists or a list of objects, and the rows are a fact of
+  the document that is merged.
+
+### What it cost
+
+- **One module** (`src/merge.rs`), **five commands**, **eight tests** in a new
+  test file (`tests/merge.rs`) and **one more** in the battery's own limits
+  (`tests/limits.rs`). The prose battery now carries **141** commands.
+- **One new cap**: `MAX_MERGE_ROWS`, the most rows a data source may hold, and
+  it is named by a test beside the battery.
+- **The rule of a document and the rule of a block are written once**: the
+  helpers that add a document and add a block (`add_document` and
+  `add_block_to`) are the ones the doors use, and the merge uses them too.
+
+### What it does not settle
+
+- **The rules that live in the text are not here**: a merge field cannot say
+  "if the city is Lisbon, write this".
+- **The written document is a document of the tree**, and it is not saved to a
+  file, and it is not a template: the merge writes what the source holds.
+- **A block with a merge field is written with its text filled in**, and the
+  **runs** of that block — the formatting of its words — are not carried over.
+- **The merge does not write a table's cells**, and it does not write a media
+  block or an equation: it writes the paragraphs and the tables of the
+  source.
 
 ---
 
