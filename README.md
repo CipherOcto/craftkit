@@ -4659,6 +4659,7 @@ so.
 | **a page break and a column break can be placed, and the break is where it was asked for** | **built.** A break stands before the block it is asked for, a page break sends the text to the next page and a column break to the next column, and the break is read back as it was written (§1208) | §1208 |
 | **the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph** | **built.** A cap stands in the lines that are named, it is dropped into the text or hung in the margin, it may stand away from the text and in a font of its own, and the cap is read back as it was written (§1209) | §1209 |
 | **a page can be numbered line by line, and the numbering starts and ends where it was asked to** | **built.** The lines of a document are numbered down the page, the count starts again on every page or runs on down the document, it starts at the number it is given and goes on every nth line, and the numbering is read back as it was written (§1210) | §1210 |
+| **a layer carries an in point and an out point** | **built.** The in point and the out point of a layer are frames of the composition it is in, they are read back as they were set, a point outside the composition is refused, and a layer with no points is shown for the whole of it (§1211) | §1211 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56262,7 +56263,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 47 |
+| fx | 49 |
 | sound | 144 |
 | vector | 67 |
 
@@ -76497,6 +76498,58 @@ numbering.
   end that lays the page out numbers the lines it drew.
 - **There is no section**, so the count cannot start again at one.
 - **The number is not drawn**, and the tree does not say how wide it is.
+
+---
+
+## 1211. A layer carries an in point and an out point
+
+Arc **A** of the [effectcraft plan](../docs/plans/effectcraft.md): the upstream
+gives a layer an in point and an out point, and this tree's fx battery had
+neither — its time was the composition's time and nothing else.
+
+### What was built
+
+- **Two commands**: `fx.layer.inout` writes the points of a layer and
+  `fx.layer.inout.get` reads them back.
+- The points are **frames of the composition the layer is in**, and a point
+  that is not a whole number of frames is refused.
+- **The in point is not before the start** of the composition and **the out
+  point is not after the end** of it: a layer is shown inside the composition
+  it is in.
+- **The out point is after the in point**: a layer with no time in it is not a
+  layer that is shown.
+- **A layer with no points of its own is shown for the whole of its
+  composition**: its in point is the start and its out point is the end.
+- **A point that is not named keeps the one the layer had.**
+
+### What the port found
+
+- **The upstream's points are times, not frames** — they are ticks of its own
+  clock, and a stretch is a percentage of them. Here a point is a **frame**,
+  because a composition here is a number of frames long and a time that is
+  not a frame is not a place in it.
+- **The upstream's layer carries its points from the start**, and its commands
+  work on a **selection** of layers. Here the points are facts of the
+  **layer**, and the command names the layer it is about: the tree has no
+  selection of layers, and a layer is found by the composition it is in.
+- **The upstream's out point may be after the end of the composition.** Here a
+  point outside the composition is **refused**: a layer is shown inside the
+  composition it is in.
+
+### What it cost
+
+- **One module** (`src/layer_time.rs`), **two commands** and **six tests** in
+  a new test file (`tests/layer_time.rs`). The fx battery now carries **49**
+  commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The points are frames, and nothing else.** There is no time remapping
+  here, and a layer's stretch is not a fact yet.
+- **The points are the layer's own**, and a style does not carry them.
+- **Nothing draws them.** The tree does not lay a composition out, and the
+  points are the facts a front end would draw.
 
 ---
 

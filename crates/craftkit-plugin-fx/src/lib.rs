@@ -137,6 +137,7 @@ mod eases;
 mod effects;
 mod expressions;
 mod keys;
+mod layer_time;
 mod markers;
 mod masks;
 mod parent;
@@ -157,6 +158,7 @@ use keys::keys_of;
 pub use keys::{
     FxKeyframeAuto, FxKeyframeContinuous, FxKeyframeInterp, FxKeyframeRemove, FxKeyframeSet, FxPropAt,
 };
+pub use layer_time::{FxLayerInout, FxLayerInoutGet};
 pub use markers::{FxMarkerAdd, FxMarkerSet, MarkerKind, MarkersEvaluator};
 pub use masks::{FxMaskAdd, FxMaskInvert, FxMaskList, FxMaskLock, FxMaskMode, FxMaskRemove, MaskKind};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
@@ -785,6 +787,8 @@ craftkit_sdk::plugin_anchor!(
     FxTimeEnd,
     FxTimeStep,
     FxLayerList,
+    FxLayerInout,
+    FxLayerInoutGet,
     FxLayerArrange,
     FxLayerRename,
     FxLayerSelect,

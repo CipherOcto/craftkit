@@ -2753,6 +2753,15 @@ pub const PORTS: &[Port] = &[
         section: "§1210",
     },
     Port {
+        rule: "a layer carries an in point and an out point",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/layer_time.rs",
+        command: "fx.layer.inout",
+        test: "crates/craftkit-plugin-fx/tests/layer_time.rs",
+        section: "§1211",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
