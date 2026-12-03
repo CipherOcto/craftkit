@@ -2681,6 +2681,15 @@ pub const PORTS: &[Port] = &[
         section: "§1202",
     },
     Port {
+        rule: "a cell can hold a table formula, and the formula is read back as the formula it is",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/tables.rs",
+        command: "prose.table.formula",
+        test: "crates/craftkit-plugin-prose/tests/tableformula.rs",
+        section: "§1203",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

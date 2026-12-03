@@ -65,7 +65,7 @@ document the arcs come from, not the survey it follows.
 | **B** | a range of text can carry a hyperlink, and the link is a thing the block can be read back for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/links.rs` | `prose.block.link.add` | `crates/craftkit-plugin-prose/tests/linkadd.rs` | §1200 |
 | **C** | a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charextended.rs` | §1201 |
 | **D** | a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/characters.rs` | `prose.run.format`, `prose.block.runs.read` | `crates/craftkit-plugin-prose/tests/charspacing.rs` | §1202 |
-| **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
+| **E** | a cell can hold a table formula, and the formula is read back as the formula it is | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.formula`, `prose.table.formula.read` | `crates/craftkit-plugin-prose/tests/tableformula.rs` | §1203 |
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
 | **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/stops.rs` | `prose.block.stops.set` | `crates/craftkit-plugin-prose/tests/stopleaders.rs` | §1205 |
 | **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.border` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
@@ -188,6 +188,22 @@ text of a block is the width of its **pieces**.
 The tree's font measures the **cap height**, not the em — the em of the
 tree's typeface is its cap height — and the upstream's size is the em of
 a typeface. The tree says which one it is.
+
+**Arc E has landed (§1203).** The plan's module was right — `src/tables.rs`
+— and the plan's command was the writer of the formula; the **reader** is
+a command of its own, `prose.table.formula.read`, and the plan's row is
+amended forward to name the two.
+
+The **value** of a cell that holds a formula is **derived**: the formula
+is the only thing stored, and the value is worked out every time it is
+asked for. The upstream stores the result in the cell and works it out
+again when the fields are updated — here there is nothing to update.
+
+The functions are the tree's own: `SUM`, `AVERAGE`, `COUNT`, `MIN`, `MAX`
+and `PRODUCT`, over a range, a direction or a number. And every reading
+is **bounded** — the formula is not long, the brackets are not deep, the
+cells a formula reads are not many, and a formula that reads itself is
+refused.
 
 ## 3. The order, and what each arc ships
 

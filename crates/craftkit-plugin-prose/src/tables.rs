@@ -151,14 +151,26 @@ commands! {
                     message: format!("the table `{table}` has no row `{row}`"),
                 });
             };
-            let Some(cell) = cells.get(column) else {
+            if column >= cells.len() {
                 return Err(EngineError::Failed {
                     id,
                     message: format!("the row `{row}` of the table `{table}` has no column `{column}`"),
                 });
+            }
+            // The **value** of the cell: what it holds, or what its
+            // formula gives.
+            let (value, reason) = match crate::formula::value_of(&rows, row, column) {
+                Ok(value) => (value, Json::Null),
+                Err(why) => (Json::Null, Json::String(why)),
             };
             Ok(Outcome::new(format!("the cell {row},{column} of the table `{table}`"))
-                .with_data(json!({ "table": table, "row": row, "column": column, "value": cell.clone() })))
+                .with_data(json!({
+                    "table": table,
+                    "row": row,
+                    "column": column,
+                    "value": value,
+                    "reason": reason,
+                })))
 
         }
     }
@@ -199,10 +211,148 @@ commands! {
                     message: format!("the row `{row}` of the table `{table}` has no column `{column}`"),
                 });
             }
+            if crate::formula::formula_of(&self.value).is_some() {
+                // A **formula** is set by `prose.table.formula`, which
+                // works it out before it stores it.
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a formula is set by prose.table.formula".to_string(),
+                });
+            }
             cells[column] = self.value.clone();
             write_rows(session, &id, table, &rows)?;
             Ok(Outcome::changed(format!("set the cell {row},{column} of the table `{table}`"))
                 .with_data(json!({ "table": table, "row": row, "column": column })))
+
+        }
+    }
+
+    /// Put a **formula** in a cell.
+    ///
+    /// The **value** of the cell is then **derived**: it is worked out
+    /// from the formula every time it is asked for, and it is never
+    /// stored.
+    ///
+    /// A formula that cannot be worked out is **refused** — a syntax
+    /// error, a function the tree does not have, a cell that is not
+    /// there — and it is never stored.
+    prose.table.formula {
+        area: "prose",
+        layer: "prose",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+            /// The **formula**, as it is written: `=SUM(ABOVE)`.
+            formula: Text,
+        },
+        run: {
+            let id = "prose.table.formula".to_string();
+            let table = self.table.0;
+            let row = index_of(&id, self.row, "row")?;
+            let column = index_of(&id, self.column, "column")?;
+            let node = the_table(session, &id, table)?;
+            let mut rows = rows_of(node, &id)?;
+            let Some(cells) = rows.get(row) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the table `{table}` has no row `{row}`"),
+                });
+            };
+            if column >= cells.len() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the row `{row}` of the table `{table}` has no column `{column}`"),
+                });
+            }
+            let formula = self.formula.0.trim().to_string();
+            if formula.is_empty() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a formula says something".to_string(),
+                });
+            }
+            if formula.chars().count() > crate::formula::MAX_FORMULA {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("a formula is at most {} characters long", crate::formula::MAX_FORMULA),
+                });
+            }
+            // The formula is **worked out** before it is stored: a
+            // formula that names a cell that is not there is refused.
+            let value = crate::formula::evaluate(&rows, row, column, &formula)
+                .map_err(|why| EngineError::Failed { id: id.clone(), message: why })?;
+            rows[row][column] = json!({ "formula": formula });
+            write_rows(session, &id, table, &rows)?;
+            Ok(Outcome::changed(format!("the cell {row},{column} of the table `{table}` has a formula"))
+                .with_data(json!({
+                    "table": table,
+                    "row": row,
+                    "column": column,
+                    "value": value,
+                })))
+
+        }
+    }
+
+    /// **Read** the **formula** of a cell, and the value it gives.
+    ///
+    /// A cell with **no formula** has no value to give, and the answer
+    /// says so.
+    prose.table.formula.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+        },
+        run: {
+            let id = "prose.table.formula.read".to_string();
+            let table = self.table.0;
+            let row = index_of(&id, self.row, "row")?;
+            let column = index_of(&id, self.column, "column")?;
+            let node = the_table(session, &id, table)?;
+            let rows = rows_of(node, &id)?;
+            let Some(cells) = rows.get(row) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the table `{table}` has no row `{row}`"),
+                });
+            };
+            let Some(cell) = cells.get(column) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the row `{row}` of the table `{table}` has no column `{column}`"),
+                });
+            };
+            let formula = crate::formula::formula_of(cell);
+            let (value, reason) = match &formula {
+                None => (Json::Null, Json::Null),
+                Some(formula) => match crate::formula::evaluate(&rows, row, column, formula) {
+                    Ok(value) => (Json::from(value), Json::Null),
+                    Err(why) => (Json::Null, Json::String(why)),
+                },
+            };
+            Ok(Outcome::new(format!("the cell {row},{column} of the table `{table}`"))
+                .with_data(json!({
+                    "table": table,
+                    "row": row,
+                    "column": column,
+                    "formula": formula,
+                    "value": value,
+                    "reason": reason,
+                })))
 
         }
     }

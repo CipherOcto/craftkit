@@ -127,6 +127,7 @@ mod fields;
 mod figures;
 mod finding;
 mod footnotes;
+mod formula;
 mod index;
 mod links;
 mod mailmerge;
@@ -179,6 +180,7 @@ pub use fields::{ProseBlockFieldAdd, ProseBlockFieldRead, ProseBlockFieldSet, Pr
 pub use figures::ProseDocumentFigures;
 pub use finding::{ProseFind, ProseReplace};
 pub use footnotes::{ProseBlockFootnotes, ProseFootnoteAdd};
+pub use formula::{MAX_FORMULA, MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH};
 pub use links::{ProseBlockLinkAdd, ProseBlockLinks};
 pub use mailmerge::ProseMerge;
 pub use media::{ProseMediaAlt, ProseMediaDecorative, ProseMediaPlacement};
@@ -210,7 +212,7 @@ pub use styles::{
 };
 pub use tables::{
     ProseTableAlt, ProseTableCellGet, ProseTableCellSet, ProseTableColumnAdd, ProseTableColumnRemove,
-    ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
+    ProseTableFormula, ProseTableFormulaRead, ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
 };
 pub use theme::ProseDocumentTheme;
 pub use titles::ProseDocumentTitle;
@@ -1318,6 +1320,8 @@ craftkit_sdk::plugin_anchor!(
     ProseReplace,
     ProseTableCellGet,
     ProseTableCellSet,
+    ProseTableFormula,
+    ProseTableFormulaRead,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

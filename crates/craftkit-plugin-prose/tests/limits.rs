@@ -12,12 +12,13 @@
 use craftkit_plugin_prose::{
     MAX_AUTHORITY_ENTRY, MAX_BOOKMARK_NAME, MAX_CAPTION_LABEL, MAX_CAPTION_TEXT, MAX_CHARACTER_SCALE,
     MAX_CHARACTER_SPACING, MAX_CODE, MAX_COLUMN_SPACE, MAX_CONTENT_LEVEL, MAX_DATE, MAX_ENDNOTE_TEXT,
-    MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL, MAX_FOOTNOTE_TEXT, MAX_INDENT, MAX_INDEX_ENTRY,
-    MAX_LEVELS, MAX_LINE_SPACING, MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE,
-    MAX_PARTS, MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART,
-    MAX_START, MAX_STYLE_CHAIN, MAX_TAG, MAX_VALUE, MAX_YEAR,
+    MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_FIGURE_LABEL, MAX_FOOTNOTE_TEXT, MAX_FORMULA,
+    MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH, MAX_INDENT, MAX_INDEX_ENTRY, MAX_LEVELS,
+    MAX_LINE_SPACING, MAX_LINK_TARGET, MAX_OUTLINE_LEVEL, MAX_PAGE_COLUMNS, MAX_PARAGRAPH_SPACE, MAX_PARTS,
+    MAX_POINTS, MAX_PROPERTY_NAME, MAX_REVISION_AUTHOR, MAX_SOURCE_AUTHOR, MAX_SOURCE_PART, MAX_START,
+    MAX_STYLE_CHAIN, MAX_TAG, MAX_VALUE, MAX_YEAR,
 };
-use craftkit_sdk::serde_json::json;
+use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
 
 /// The battery's **anchor**: the one name that keeps its commands
@@ -145,6 +146,68 @@ fn a_character_scale_over_the_limit_is_refused() {
     assert!(message.contains(&MAX_CHARACTER_SCALE.to_string()), "the refusal names the bound: {message}");
 }
 
+/// A **formula** over `MAX_FORMULA` is refused.
+#[test]
+fn a_formula_over_the_limit_is_refused() {
+    let mut session = session();
+    let table = a_table(&mut session);
+    let formula = format!("=1{}", "0".repeat(MAX_FORMULA));
+    let error = session
+        .execute("prose.table.formula", &json!({ "table": table, "row": 0, "column": 0, "formula": formula }))
+        .expect_err("that formula is too long");
+    let message = error.to_string();
+    assert!(message.contains("at most"), "{message}");
+    assert!(message.contains(&MAX_FORMULA.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A formula deeper than `MAX_FORMULA_DEPTH` is refused.
+#[test]
+fn a_formula_deeper_than_the_limit_is_refused() {
+    let mut session = session();
+    let table = a_table(&mut session);
+    let formula = format!("{}1{}", "(".repeat(MAX_FORMULA_DEPTH + 1), ")".repeat(MAX_FORMULA_DEPTH + 1));
+    let error = session
+        .execute("prose.table.formula", &json!({ "table": table, "row": 0, "column": 0, "formula": formula }))
+        .expect_err("that formula is too deep");
+    let message = error.to_string();
+    assert!(message.contains("deeper"), "{message}");
+    assert!(message.contains(&MAX_FORMULA_DEPTH.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A formula that reads more than `MAX_FORMULA_CELLS` cells is refused.
+#[test]
+fn a_formula_that_reads_too_many_cells_is_refused() {
+    let mut session = session();
+    // A table of a thousand rows, and a formula that reads them all
+    // again and again.
+    let document = a_document(&mut session);
+    let rows: Vec<Vec<Json>> = (0..1000).map(|_| vec![json!(1), json!(0)]).collect();
+    let outcome = session
+        .execute("prose.block.table.add", &json!({ "document": document, "rows": rows }))
+        .expect("the table is added");
+    let table = outcome.data["id"].as_u64().expect("the table has an id");
+    let formula = format!("={}", ["SUM(A1:A1000)"; 11].join("+"));
+    let error = session
+        .execute("prose.table.formula", &json!({ "table": table, "row": 0, "column": 1, "formula": formula }))
+        .expect_err("that formula reads too many cells");
+    let message = error.to_string();
+    assert!(message.contains("cells"), "{message}");
+    assert!(message.contains(&MAX_FORMULA_CELLS.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A formula that reads more than `MAX_FORMULA_CHAIN` formulas is refused.
+#[test]
+fn a_formula_that_reads_too_many_formulas_is_refused() {
+    let mut session = session();
+    let table = a_table(&mut session);
+    let error = session
+        .execute("prose.table.formula", &json!({ "table": table, "row": 0, "column": 0, "formula": "=A1+1" }))
+        .expect_err("that formula reads itself");
+    let message = error.to_string();
+    assert!(message.contains("reads"), "{message}");
+    assert!(message.contains(&MAX_FORMULA_CHAIN.to_string()), "the refusal names the bound: {message}");
+}
+
 /// A bookmark **name** over `MAX_BOOKMARK_NAME` is refused.
 #[test]
 fn a_bookmark_name_over_the_limit_is_refused() {
@@ -177,6 +240,15 @@ fn a_document(session: &mut Session) -> u64 {
         .execute("prose.document.add", &json!({ "name": "the document" }))
         .expect("the document is added");
     outcome.data["id"].as_u64().expect("the document has an id")
+}
+
+/// A **table** of one cell.
+fn a_table(session: &mut Session) -> u64 {
+    let document = a_document(session);
+    let outcome = session
+        .execute("prose.block.table.add", &json!({ "document": document, "rows": [[0]] }))
+        .expect("the table is added");
+    outcome.data["id"].as_u64().expect("the table has an id")
 }
 
 /// A **label** over `MAX_CAPTION_LABEL` long is refused.
