@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and forty-eight caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4673,6 +4673,7 @@ so.
 | **the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set** | **built.** A paragraph is read from the left to the right or from the right to the left, a direction that is not one of the tree's is refused, and the alignment the paragraph is seen with on the page is derived from the direction (§1309) | §1309 |
 | **a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written** | **built.** The style of a table is the style the table is in, a cell takes a border on each of its four sides and a colour behind its text, and the shape of a cell moves with the cell when a row or a column goes in or comes out (§1310) | §1310 |
 | **the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document** | **built.** The recipients of a merge are the rows of the data source and the names of its columns, the rules say which rows merge and in what order, and the merge is finished into a written document that holds the letter once for every row the rules chose (§1311) | §1311 |
+| **the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words** | **built.** The grammar rules are the tree's own, a word the dictionary holds as wrong is reported with its correction, a word the dictionary does not hold is not reported, and the thesaurus answers with the words it holds (§1312) | §1312 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56254,7 +56255,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 141 |
+| prose | 143 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56291,7 +56292,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 47 | 7 |
+| craftkit-plugin-prose | 49 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56305,7 +56306,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 148 | 202 |
+| the tree | 150 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -77889,6 +77890,65 @@ merge.
 - **The merge does not write a table's cells**, and it does not write a media
   block or an equation: it writes the paragraphs and the tables of the
   source.
+
+---
+
+## 1312. The proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words
+
+Arc **P** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+proofs a document with hunspell and a thesaurus, and this tree's prose battery
+had no proofing at all.
+
+### What was built
+
+- **Two commands**: `prose.proof.check` checks the proofing of a block and
+  `prose.thesaurus.lookup` looks a word up in a thesaurus.
+- **The grammar rules are the tree's own**, and they are always checked: a
+  word **twice** in a row (`doubled_word`), a sentence that **starts with a
+  lower-case letter** (`lower_case_start`), a **space before** the punctuation
+  (`space_before_punctuation`) and **no space after** it (`no_space_after`).
+- **The spelling is the caller's dictionary.** The dictionary is the words it
+  holds as wrong and the correction for each of them; a word the dictionary
+  holds as wrong is reported with its correction, and **a word the dictionary
+  does not hold is not reported** — a dictionary is not the whole of a
+  language.
+- **Every issue says where it is**: the start and the end of the characters it
+  covers, counted from the beginning of the text.
+- **The thesaurus is the caller's too**: the lookup answers with the words it
+  holds, and a word it does not hold is **refused**.
+
+### What the port found
+
+- **The upstream's dictionaries are hunspell dictionaries** and its corpus is
+  its own, and the tree cannot fetch them: the plan says the words are "a
+  named dependency, not the battery's own words", and the **caller gives
+  them**. The tree carries the **rules** — the rule that says what is wrong
+  with a word — and not the words.
+- **The upstream's check is over a whole document** and it walks the story.
+  Here a check is over a **block**, because a block is what the tree has and
+  what a front end selects.
+- **The upstream can add a word to the dictionary** and ignore a word for the
+  session. Neither is here: the dictionary belongs to the caller, so the
+  caller keeps it.
+
+### What it cost
+
+- **One module** (`src/proofing.rs`), **two commands**, **nine tests** in a
+  new test file (`tests/proofing.rs`) and **two more** in the battery's own
+  limits (`tests/limits.rs`). The prose battery now carries **143** commands.
+- **Two new caps**: `MAX_DICTIONARY_WORDS` and `MAX_PROOF_ISSUES`, and both
+  are named by a test beside the battery.
+- **No new crate and no new dependency** — and no network.
+
+### What it does not settle
+
+- **The tree carries no words.** The dictionary and the thesaurus are given by
+  the caller, and the tree does not fetch them and does not keep them.
+- **The grammar rules cannot tell `that that` from `had had`.** A word twice
+  in a row is reported, and only a dictionary could say that one of them is
+  right.
+- **The rules are the tree's own**, and they are not the upstream's: the
+  upstream's grammar is hunspell's, and it is not here.
 
 ---
 

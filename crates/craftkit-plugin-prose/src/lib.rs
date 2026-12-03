@@ -146,6 +146,7 @@ mod outline;
 mod page;
 mod pagenumbers;
 mod paragraph;
+mod proofing;
 mod properties;
 mod quotes;
 mod references;
@@ -211,6 +212,8 @@ pub use outline::{ProseDocumentOutline, ProseStyleLevel, ProseStyleLevelRead};
 pub use page::{ProsePageBreak, ProsePageBreakRead, ProsePageGet, ProsePageSet};
 pub use pagenumbers::ProsePageNumbers;
 pub use paragraph::{ProseBlockParagraph, ProseStyleParagraph, ProseStyleParagraphRead};
+pub use proofing::{MAX_DICTIONARY_WORDS, MAX_PROOF_ISSUES};
+pub use proofing::{ProseProofCheck, ProseThesaurusLookup};
 pub use properties::ProseDocumentProperties;
 pub use quotes::ProseBlockQuotes;
 pub use references::{ProseBlockReferenceAdd, ProseBlockReferenceRead, ProseBlockReferenceSet};
@@ -1401,6 +1404,8 @@ craftkit_sdk::plugin_anchor!(
     ProseMergeRules,
     ProseMergeRulesRead,
     ProseMergeRun,
+    ProseProofCheck,
+    ProseThesaurusLookup,
     ProsePageLinenumberRead,
     ProseBlockParagraphDropcap,
     ProseBlockParagraphDropcapRead,

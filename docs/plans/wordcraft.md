@@ -379,6 +379,26 @@ And the upstream's merge can write to a **file**. Here the merge is
 finished into a **written document** — a new document of the tree —
 because a document is a thing this tree has and a file is not.
 
+**Arc P has landed (§1312).** The plan's **module** was right —
+`src/proofing.rs` was free — and its **commands** were right too:
+`prose.proof.check` and `prose.thesaurus.lookup`. The plan's row is
+amended forward only to say where the **dictionary** comes from.
+
+The plan says the dictionaries are "a named dependency, not the
+battery's own words", and the tree cannot fetch them: so the
+**caller gives the dictionary**. `prose.proof.check` takes the
+dictionary — the words it holds as wrong, and the correction for each
+of them — and a word the dictionary does not hold is **not** reported,
+because a dictionary is not the whole of a language. The
+**grammar** needs no dictionary at all: the tree's own rules — a word
+twice in a row, a sentence that starts with a lower-case letter, a
+space before the punctuation and no space after it — are always
+checked.
+
+And the **thesaurus** is the caller's too: `prose.thesaurus.lookup`
+takes the corpus and answers with the words it holds, and a word it
+does not hold is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

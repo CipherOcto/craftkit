@@ -2969,6 +2969,15 @@ pub const PORTS: &[Port] = &[
         section: "§1311",
     },
     Port {
+        rule: "the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/proofing.rs",
+        command: "prose.proof.check",
+        test: "crates/craftkit-plugin-prose/tests/proofing.rs",
+        section: "§1312",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
