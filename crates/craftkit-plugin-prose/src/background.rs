@@ -1,8 +1,9 @@
-//! The **background** of a page.
+//! The **background** of a page, and the **shading** of a paragraph.
 //!
 //! The page a document is printed on may be painted with a **colour**,
 //! and it may carry a **watermark**: a text drawn over it, across it
-//! or upright.
+//! or upright. A paragraph may be **shaded**: painted with a colour of
+//! its own, behind its text.
 //!
 //! # The rules
 //!
@@ -18,6 +19,8 @@
 //!   longer text is refused rather than shortened.
 //! - **The watermark of the tree is diagonal and grey**: a watermark
 //!   that is made and given neither keeps the tree's two facts.
+//! - **The shading of a paragraph is its own.** It is not the colour of
+//!   the page, and it is not inherited from a style.
 
 use craftkit_derive::commands;
 
@@ -73,6 +76,28 @@ pub fn watermark_of(node: &craftkit_sdk::Node) -> Option<Json> {
         "diagonal": watermark.get("diagonal").and_then(|diagonal| diagonal.as_bool()).unwrap_or(true),
         "colour": watermark.get("colour").and_then(|colour| colour.as_str()).unwrap_or(GREY),
     }))
+}
+
+/// The **shading** of a paragraph, if it has one.
+pub fn shading_of(node: &craftkit_sdk::Node) -> Option<String> {
+    node.data.get("paragraph_shading").and_then(|colour| colour.as_str()).map(|colour| colour.to_string())
+}
+
+/// The **paragraph** a command is about, and its node.
+fn the_paragraph(session: &Session, block: u64, id: &str) -> Result<craftkit_sdk::Node, EngineError> {
+    let Some(node) = session.document().node(block) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no node `{block}`"),
+        });
+    };
+    if node.kind != "prose.block.paragraph" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{block}` is a `{}` and not a paragraph", node.kind),
+        });
+    }
+    Ok(node.clone())
 }
 
 commands! {
@@ -196,6 +221,79 @@ commands! {
                 "document": document,
                 "watermark": watermark,
             })))
+
+        }
+    }
+
+    /// **Shade** a paragraph with a **colour**.
+    ///
+    /// The colour is painted behind the text of the paragraph. An
+    /// **empty** colour takes the shading away, and the paragraph is
+    /// then a paragraph that is not shaded.
+    prose.block.paragraph.shading {
+        area: "prose",
+        layer: "prose",
+        icon: "paint",
+        mutates,
+        undoable,
+        params: {
+            /// The paragraph.
+            block: NodeRef,
+            /// The colour of the shading, as `#rrggbb`.
+            ///
+            /// An empty colour takes the shading of the paragraph away.
+            colour: Text,
+        },
+        run: {
+            let id = "prose.block.paragraph.shading".to_string();
+            let block = self.block.0;
+            the_paragraph(session, block, &id)?;
+            let text = self.colour.0.trim();
+            if text.is_empty() {
+                let Some(node) = session.document_mut()?.node_mut(block) else {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!("there is no node `{block}`"),
+                    });
+                };
+                node.data.as_object_mut().map(|map| map.remove("paragraph_shading"));
+                return Ok(Outcome::changed(format!("the paragraph `{block}` is not shaded"))
+                    .with_data(json!({ "block": block, "shading": Json::Null })));
+            }
+            let colour = colour_of(text, &id)?;
+            let Some(node) = session.document_mut()?.node_mut(block) else {
+                return Err(EngineError::Failed { id, message: format!("there is no node `{block}`") });
+            };
+            node.data["paragraph_shading"] = json!(colour);
+            Ok(Outcome::changed(format!("the paragraph `{block}` is shaded {colour}"))
+                .with_data(json!({ "block": block, "shading": colour })))
+
+        }
+    }
+
+    /// **Read** the **shading** of a paragraph.
+    ///
+    /// The shading is read back as it was written: the colour the
+    /// paragraph is painted with, and nothing at all when it is not
+    /// shaded.
+    prose.block.paragraph.shading.read {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        params: {
+            /// The paragraph.
+            block: NodeRef,
+        },
+        run: {
+            let id = "prose.block.paragraph.shading.read".to_string();
+            let block = self.block.0;
+            let node = the_paragraph(session, block, &id)?;
+            let shading = shading_of(&node);
+            Ok(Outcome::new(match &shading {
+                Some(colour) => format!("the paragraph `{block}` is shaded {colour}"),
+                None => format!("the paragraph `{block}` is not shaded"),
+            })
+            .with_data(json!({ "block": block, "shading": shading })))
 
         }
     }

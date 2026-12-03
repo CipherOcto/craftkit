@@ -69,7 +69,7 @@ document the arcs come from, not the survey it follows.
 | **F** | a table can be sorted by a column, and the rows come back in the order the sort names | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.sort` | `crates/craftkit-plugin-prose/tests/tablesort.rs` | §1204 |
 | **G** | a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tabstops.rs` | `prose.block.tabs.set`, `prose.block.tabs.clear`, `prose.block.tabs.read` | `crates/craftkit-plugin-prose/tests/tabstops.rs` | §1205 |
 | **H** | a paragraph can be given borders, and the borders are read back as they were written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/borders.rs` | `prose.block.paragraph.borders`, `prose.block.paragraph.borders.read` | `crates/craftkit-plugin-prose/tests/paragraphborder.rs` | §1206 |
-| **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
+| **I** | a paragraph can be shaded, and the shading is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/background.rs` | `prose.block.paragraph.shading`, `prose.block.paragraph.shading.read` | `crates/craftkit-plugin-prose/tests/paragraphshading.rs` | §1207 |
 | **J** | a page break and a column break can be placed, and the break is where it was asked for | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/page.rs` | `prose.page.break` | `crates/craftkit-plugin-prose/tests/pagebreak.rs` | §1208 |
 | **K** | the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/paragraph.rs` | `prose.block.paragraph.dropcap` | `crates/craftkit-plugin-prose/tests/dropcap.rs` | §1209 |
 | **L** | a page can be numbered line by line, and the numbering starts and ends where it was asked to | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/pagenumbers.rs` | `prose.page.linenumber` | `crates/craftkit-plugin-prose/tests/linenumber.rs` | §1210 |
@@ -250,6 +250,20 @@ its four sides, as a page has, so the command is `prose.block.paragraph.borders`
 and not `prose.block.paragraph.border` — and the borders are read back
 by `prose.block.paragraph.borders.read`, as the page's are read back by
 `prose.page.get`. The plan's row is amended forward to name the two.
+
+**Arc I has landed (§1207).** The plan's **module** was right — the
+shading of a paragraph is a background, and `src/background.rs` is the
+module about them — and the module was not free: it already held the
+**page's** colour and the page's watermark, and it holds them still.
+
+The plan's **command** was right — `prose.block.paragraph.shading` — and
+the **reader** is a command of its own, `prose.block.paragraph.shading.read`,
+and the plan's row is amended forward to name the two.
+
+The upstream's shading is a fact about **the text or the paragraph** —
+it says which of the two is shaded — and here the shading is always the
+paragraph's, because a run carries the facts of the text and the
+paragraph carries the facts of the paragraph.
 
 ## 3. The order, and what each arc ships
 

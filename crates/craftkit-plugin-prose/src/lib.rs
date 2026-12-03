@@ -159,7 +159,9 @@ mod titles;
 pub use accessibility::ProseAccessibility;
 pub use authorities::{ProseAuthorityMark, ProseDocumentAuthorities};
 pub use autolists::ProseBlockList;
-pub use background::{ProsePageBackground, ProsePageWatermark};
+pub use background::{
+    ProseBlockParagraphShading, ProseBlockParagraphShadingRead, ProsePageBackground, ProsePageWatermark,
+};
 pub use bookmarks::{ProseBlockBookmark, ProseBlockBookmarkDelete, ProseDocumentBookmarks};
 pub use borders::{ProseBlockParagraphBorders, ProseBlockParagraphBordersRead, ProsePageBorders};
 pub use captions::{ProseBlockCaption, ProseDocumentCaptions};
@@ -1332,6 +1334,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockTabsRead,
     ProseBlockParagraphBorders,
     ProseBlockParagraphBordersRead,
+    ProseBlockParagraphShading,
+    ProseBlockParagraphShadingRead,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

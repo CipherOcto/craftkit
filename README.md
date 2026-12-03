@@ -4655,6 +4655,7 @@ so.
 | **a table can be sorted by a column, and the rows come back in the order the sort names** | **built.** The rows of a table are sorted by a column and come back in the order the sort names, the sort keeps the rows that are equal in the order they had, and a column that is not in the table is refused (§1204) | §1204 |
 | **a paragraph's tab stops carry leaders, and a leader is drawn where the stop was asked for** | **built.** A tab stop stands at a position in the paragraph's own measure and carries an alignment and a leader, the leader is a fact and the tree draws nothing, and a stop past the measure is refused (§1205) | §1205 |
 | **a paragraph can be given borders, and the borders are read back as they were written** | **built.** A paragraph takes a border on each of its four sides, the style, the width and the colour of a border are the same rules for the page and for the paragraph, and the borders are read back as they were written (§1206) | §1206 |
+| **a paragraph can be shaded, and the shading is read back as it was written** | **built.** A paragraph is painted with a colour behind its text, an empty colour takes the shading away, and the shading is read back as it was written (§1207) | §1207 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56247,7 +56248,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 121 |
+| prose | 123 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -76272,6 +76273,55 @@ page and to nothing else.
   group of paragraphs rather than to one.
 - **The space between the border and the text is not here**, and neither is
   the space between the border and the page's edge.
+
+---
+
+## 1207. A paragraph can be shaded, and the shading is read back as it was written
+
+Arc **I** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+shades a paragraph, and this tree's prose battery could paint the page and
+nothing else.
+
+### What was built
+
+- **Two commands**: `prose.block.paragraph.shading` paints a paragraph behind
+  its text and `prose.block.paragraph.shading.read` reads the shading back.
+- **The shading is a colour**, and the colour is the tree's own: `#rrggbb`,
+  and a colour that is not one is refused by name.
+- **An empty colour takes the shading away**, and the paragraph is then a
+  paragraph that is not shaded.
+- **The shading of a paragraph is its own.** It is not the colour of the page,
+  and it is not inherited from a style.
+
+### What the port found
+
+- **The upstream shades the text or the paragraph, and it says which.** It
+  shades the text that is selected when the selection is inside one
+  paragraph, and the paragraphs when the user asks for the paragraphs — as
+  Word does. Here the shading is always the **paragraph's**: a run carries
+  the facts of the text, and the paragraph carries the facts of the
+  paragraph.
+- **The upstream's colour is `RRGGBB`**, with no `#`. The tree's colour is
+  `#rrggbb`, because that is the tree's own way of naming a colour, and the
+  page's background already says so.
+
+### What it cost
+
+- **No new module**: the shading of a paragraph lands in the module that
+  already held the page's colour and the page's watermark
+  (`src/background.rs`), because a shading is a background and the rule of a
+  colour is one rule. **Two commands**, **five tests** in a new test file
+  (`tests/paragraphshading.rs`). The prose battery now carries **123**
+  commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The tree draws nothing.** The shading is a colour, and the front end that
+  draws the page paints it.
+- **The text of a paragraph is not shaded on its own.** A run carries the
+  facts of the text, and a colour behind a run is not one of them.
+- **There is no pattern and no transparency.** A shading is one flat colour.
 
 ---
 

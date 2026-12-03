@@ -2717,6 +2717,15 @@ pub const PORTS: &[Port] = &[
         section: "§1206",
     },
     Port {
+        rule: "a paragraph can be shaded, and the shading is read back as it was written",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/background.rs",
+        command: "prose.block.paragraph.shading",
+        test: "crates/craftkit-plugin-prose/tests/paragraphshading.rs",
+        section: "§1207",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
