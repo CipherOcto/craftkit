@@ -4652,6 +4652,7 @@ so.
 | **a run carries the character facts that mark it — strike, super/subscript, caps, small caps, highlight and hidden — and each one is read back as it was set** | **built.** The six facts are set on a range by the command that sets the character of a piece of text, a fact that was not set is absent and not false, and `prose.block.runs.read` reads the runs of a block back (§1201) | §1201 |
 | **a run carries the character facts that change its width — character spacing and scale — and the width the battery reports is the width the facts give** | **built.** The spacing and the scale are set on a range by the command that sets the character of a piece of text, and the width of a run and of the text of a block is derived from the words and the facts that give them their width (§1202) | §1202 |
 | **a cell can hold a table formula, and the formula is read back as the formula it is** | **built.** A formula is put in a cell and read back as it is, the value of the cell is derived from it, and a formula that cannot be worked out is refused and never stored (§1203) | §1203 |
+| **a table can be sorted by a column, and the rows come back in the order the sort names** | **built.** The rows of a table are sorted by a column and come back in the order the sort names, the sort keeps the rows that are equal in the order they had, and a column that is not in the table is refused (§1204) | §1204 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56244,7 +56245,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 115 |
+| prose | 116 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -76095,6 +76096,58 @@ not.
 - **Nothing keeps a formula up to date**, because nothing is stored: the
   value is worked out when it is asked for, and a table that changes
   under a formula changes its value.
+
+---
+
+## 1204. A table can be sorted by a column, and the rows come back in the order the sort names
+
+Arc **F** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+sorts the rows of a table, and this tree's prose battery could not.
+
+### What was built
+
+- **One command**: `prose.table.sort`. It sorts the rows of a table by a
+  column, and the **rows come back** in the order the sort names.
+- **The sort is stable**: rows whose cells are equal keep the order they
+  had.
+- **The header row is not sorted**: it is the header, and the rows under
+  it are the ones that are sorted.
+- **A column that is not in the table is refused**, and the rows are as
+  they were.
+- **The order is the tree's own**: a cell that holds **nothing** comes
+  last, a cell that holds a **number** comes before a cell that holds a
+  **text**, two numbers are ordered by their value, and two texts are
+  ordered without regard to their case.
+
+### What the port found
+
+- **The upstream sorts by a list of keys** — a column, and whether the
+  order is reversed — and it keeps a **header row** out of the sort.
+  Here one column is the key and the header is kept out ✔.
+- **The upstream's sort reads the cells it sorts as text** and sorts
+  them as text. Here a cell that holds a **formula** is sorted by the
+  **value its formula gives**, because that value is derived and it is
+  the value the cell has.
+- **The tree has an order for texts in another battery** — the grid
+  compares them without regard to their case — and a plugin may not
+  depend on another plugin, so the order is written in this battery too.
+
+### What it cost
+
+- **One command** in the module that already owned the tables
+  (`src/tables.rs`), and **six tests** in a new test file
+  (`tests/tablesort.rs`). The prose battery now carries **116**
+  commands.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **One column is the key.** A sort by two columns is a sort by the
+  first of them and then by the second, and that is not here.
+- **The rows are the table's rows.** There is no other order to sort
+  them into, and no sort that puts a row back where it was.
+- **The header is a row of the table**, and it is kept out of the sort
+  because the table says it is a header and not because it is named.
 
 ---
 

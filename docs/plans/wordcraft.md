@@ -205,6 +205,16 @@ is **bounded** — the formula is not long, the brackets are not deep, the
 cells a formula reads are not many, and a formula that reads itself is
 refused.
 
+**Arc F has landed (§1204).** The plan's row was right: the module was
+`src/tables.rs`, the command `prose.table.sort` and the test
+`tests/tablesort.rs`.
+
+The sort is **stable** — rows whose cells are equal keep the order they
+had — and the **header row** is not sorted, because the table says it is
+a header. And a cell that holds a **formula** is sorted by the value its
+formula gives, because that value is derived and it is the value the
+cell has.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

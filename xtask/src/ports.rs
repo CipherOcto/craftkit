@@ -2690,6 +2690,15 @@ pub const PORTS: &[Port] = &[
         section: "§1203",
     },
     Port {
+        rule: "a table can be sorted by a column, and the rows come back in the order the sort names",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/tables.rs",
+        command: "prose.table.sort",
+        test: "crates/craftkit-plugin-prose/tests/tablesort.rs",
+        section: "§1204",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

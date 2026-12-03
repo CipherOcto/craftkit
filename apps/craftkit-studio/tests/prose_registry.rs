@@ -147,6 +147,7 @@ const EXPECTED: &[&str] = &[
     r##"prose.table.merges | Merges | prose | command | prose | list | **Read** the **merged cells** of a table. | - | prose | table(node-ref)! help="The table." | mutates=false | undoable=false | journal=true | example=false"##,
     r##"prose.table.row.add | Add | prose | command | prose | plus | Put a **row** in a table. | - | prose | table(node-ref)! help="The table.",at(number)? help="Where the row goes: the rows below it move down. The end of the table when it is not said." | mutates=true | undoable=true | journal=true | example=false"##,
     r##"prose.table.row.remove | Remove | prose | command | prose | minus | Take a **row** out of a table. | - | prose | table(node-ref)! help="The table.",row(number)! help="The row that goes." | mutates=true | undoable=true | journal=true | example=false"##,
+    r##"prose.table.sort | Sort | prose | command | prose | arrows | **Sort** the rows of a table by a column. | - | prose | table(node-ref)! help="The table.",column(number)! help="The column the rows are sorted by.",descending(bool)? help="Whether the order is the other way round." | mutates=true | undoable=true | journal=true | example=false"##,
     r##"prose.table.split | Split | prose | command | prose | minus | **Split** a merged cell of a table. | - | prose | table(node-ref)! help="The table.",row(number)! help="The row the cell is in, counting from nothing.",column(number)! help="The column the cell is in, counting from nothing." | mutates=true | undoable=true | journal=true | example=false"##,
 ];
 

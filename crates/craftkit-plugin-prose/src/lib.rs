@@ -213,6 +213,7 @@ pub use styles::{
 pub use tables::{
     ProseTableAlt, ProseTableCellGet, ProseTableCellSet, ProseTableColumnAdd, ProseTableColumnRemove,
     ProseTableFormula, ProseTableFormulaRead, ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
+    ProseTableSort,
 };
 pub use theme::ProseDocumentTheme;
 pub use titles::ProseDocumentTitle;
@@ -1322,6 +1323,7 @@ craftkit_sdk::plugin_anchor!(
     ProseTableCellSet,
     ProseTableFormula,
     ProseTableFormulaRead,
+    ProseTableSort,
     ProseTableRowAdd,
     ProseTableRowRemove,
     ProseTableColumnAdd,

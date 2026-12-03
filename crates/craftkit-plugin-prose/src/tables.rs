@@ -36,6 +36,40 @@ pub fn has_a_header(node: &Node) -> bool {
     node.data.get("header").and_then(|header| header.as_bool()).unwrap_or(false)
 }
 
+/// The **order** of two cells of a column.
+///
+/// The order is the tree's own:
+///
+/// - a cell that holds **nothing** comes **last**: a table that is
+///   sorted puts the rows that have something first;
+/// - a cell that holds a **number** comes before a cell that holds a
+///   **text**, and two numbers are ordered by their value;
+/// - two **texts** are ordered without regard to their case, and two
+///   texts that are the same without regard to their case are ordered
+///   by their letters.
+fn order_of(one: &Json, other: &Json) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (one, other) {
+        (Json::Null, Json::Null) => Ordering::Equal,
+        // A cell that holds **nothing** comes last.
+        (Json::Null, _) => Ordering::Greater,
+        (_, Json::Null) => Ordering::Less,
+        // A **number** comes before a **text**.
+        (Json::Number(one), Json::Number(other)) => {
+            one.as_f64().unwrap_or(0.0).total_cmp(&other.as_f64().unwrap_or(0.0))
+        }
+        (Json::Number(_), _) => Ordering::Less,
+        (_, Json::Number(_)) => Ordering::Greater,
+        // Two **texts**: without regard to their case, and then by their
+        // letters.
+        (Json::String(one), Json::String(other)) => {
+            let folded = one.to_lowercase().cmp(&other.to_lowercase());
+            if folded == Ordering::Equal { one.cmp(other) } else { folded }
+        }
+        (one, other) => one.to_string().cmp(&other.to_string()),
+    }
+}
+
 /// The **alt text** of a table: what it says about itself.
 ///
 /// A table that says nothing has no alt text, and the answer is
@@ -352,6 +386,77 @@ commands! {
                     "formula": formula,
                     "value": value,
                     "reason": reason,
+                })))
+
+        }
+    }
+
+    /// **Sort** the rows of a table by a column.
+    ///
+    /// The rows come back in the order the sort names, and a column
+    /// that is not in the table is **refused**.
+    ///
+    /// The sort is **stable**: rows whose cells are equal keep the
+    /// order they had.
+    ///
+    /// And the **header row** is not sorted: it is the header, and the
+    /// rows under it are the ones that are sorted.
+    prose.table.sort {
+        area: "prose",
+        layer: "prose",
+        icon: "arrows",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The column the rows are sorted by.
+            column: Number,
+            /// Whether the order is the other way round.
+            descending: Option<Bool>,
+        },
+        run: {
+            let id = "prose.table.sort".to_string();
+            let table = self.table.0;
+            let column = index_of(&id, self.column, "column")?;
+            let node = the_table(session, &id, table)?;
+            let rows = rows_of(node, &id)?;
+            // The column must be in the table.
+            let width = rows.first().map(|row| row.len()).unwrap_or(0);
+            if column >= width {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the table `{table}` has no column `{column}`"),
+                });
+            }
+            // The **header row** is not sorted.
+            let first = if has_a_header(node) { 1 } else { 0 };
+            // The **values** the rows are ordered by: what a cell holds,
+            // or what its formula gives.
+            let mut ordered: Vec<(Json, Vec<Json>)> = Vec::with_capacity(rows.len());
+            for (index, row) in rows.iter().enumerate().skip(first) {
+                let value = crate::formula::value_of(&rows, index, column)
+                    .map_err(|why| EngineError::Failed { id: id.clone(), message: why })?;
+                ordered.push((value, row.clone()));
+            }
+            // The sort is **stable**: rows whose cells are equal keep the
+            // order they had.
+            let descending = self.descending.map(|descending| descending.0).unwrap_or(false);
+            if descending {
+                ordered.sort_by(|one, other| order_of(&other.0, &one.0));
+            } else {
+                ordered.sort_by(|one, other| order_of(&one.0, &other.0));
+            }
+            let mut sorted: Vec<Vec<Json>> = rows[..first].to_vec();
+            sorted.extend(ordered.into_iter().map(|(_, row)| row));
+            write_rows(session, &id, table, &sorted)?;
+            Ok(Outcome::changed(format!("the rows of the table `{table}` are sorted by the column `{column}`"))
+                .with_data(json!({
+                    "table": table,
+                    "column": column,
+                    "descending": descending,
+                    // The rows come back in the order the sort names.
+                    "rows": sorted,
                 })))
 
         }
