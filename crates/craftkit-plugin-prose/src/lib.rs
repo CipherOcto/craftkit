@@ -120,6 +120,7 @@ mod comments;
 mod contents;
 pub mod contrast;
 mod dashes;
+mod direction;
 mod dropcap;
 mod editing;
 mod endnotes;
@@ -175,6 +176,7 @@ pub use citestyles::{
 pub use columns::ProsePageColumns;
 pub use comments::{ProseCommentDelete, ProseCommentGet, ProseCommentSet};
 pub use dashes::ProseBlockDashes;
+pub use direction::{ProseBlockParagraphDirection, ProseBlockParagraphDirectionRead};
 pub use dropcap::{ProseBlockParagraphDropcap, ProseBlockParagraphDropcapRead};
 pub use editing::{
     ProseBlockMove, ProseBlockParagraphAlign, ProseBlockParagraphIndent, ProseBlockParagraphLinespacing,
@@ -1344,6 +1346,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockParagraphShadingRead,
     ProsePageBreak,
     ProsePageLinenumber,
+    ProseBlockParagraphDirection,
+    ProseBlockParagraphDirectionRead,
     ProsePageLinenumberRead,
     ProseBlockParagraphDropcap,
     ProseBlockParagraphDropcapRead,

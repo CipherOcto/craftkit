@@ -4670,6 +4670,7 @@ so.
 | **a page can be enhanced — deskewed, denoised, binarized — and the enhanced page is what is written** | **built.** The picture of the page is turned straight, cleaned or made two tones, and it is written back into the document; the page shows the enhanced picture (§1306) | §1306 |
 | **a document can be auto-tagged, and the structure tree written is the tree the battery reads** | **built.** The catalog names the root of the tree, every page is a part, the words of a page are paragraphs and its pictures are figures, and the tree the battery reads is the tree that was written (§1307) | §1307 |
 | **area, distance and perimeter on a path can be measured, and the answer is the same answer the tree gives elsewhere** | **built.** A path of points is measured in the world's units, it closes when its last point is its first one again, and the distance, the perimeter and the area it answers are the numbers the tree gives for the entities of those points (§1308) | §1308 |
+| **the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set** | **built.** A paragraph is read from the left to the right or from the right to the left, a direction that is not one of the tree's is refused, and the alignment the paragraph is seen with on the page is derived from the direction (§1309) | §1309 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56251,7 +56252,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 129 |
+| prose | 131 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -77698,6 +77699,58 @@ measures a page of a document, and this tree's cad battery could not.
   and nothing to calibrate a scale against.
 - **The upstream's measurement annotations are not here**: nothing is
   written as an annotation, and nothing is read back as one.
+
+---
+
+## 1309. The direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set
+
+Arc **M** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream reads
+a paragraph from the right to the left, and this tree's prose battery had no
+direction anywhere.
+
+### What was built
+
+- **Two commands**: `prose.block.paragraph.direction` sets the direction of a
+  paragraph and `prose.block.paragraph.direction.read` reads it back.
+- A paragraph is read from the **`left_to_right`** or from the
+  **`right_to_left`**, and a direction that is not one of the tree's is refused
+  by name.
+- **A paragraph with no direction of its own is read from the left to the
+  right**: that is the tree's own.
+- **The alignment as it is seen on the page is derived.** A paragraph that
+  stands to the left and is read from the right to the left stands to the
+  **right** on the page. The alignment that is seen is never stored.
+
+### What the port found
+
+- **The upstream has two commands and the tree has one.** It has `para.rtl`
+  and `para.ltr`; here the direction is **named** — `left_to_right` or
+  `right_to_left` — because a paragraph has one direction and the tree names
+  the things it has.
+- **The upstream swaps the alignment** when it reads a right-to-left
+  paragraph on the page, and it keeps the swap in the paragraph's properties.
+  Here the swap is **derived**: the reader works it out every time it is
+  asked, and it is never stored.
+- **The upstream keeps the direction in the paragraph's properties**, which
+  are a style's. Here the direction is a fact of the **block**, for the same
+  reason the break and the cap are: a direction belongs to the paragraph it
+  is read in.
+
+### What it cost
+
+- **One module** (`src/direction.rs`), **two commands**, **five tests** in a
+  new test file (`tests/direction.rs`). The prose battery now carries **131**
+  commands.
+- **No new crate, no new dependency and no new cap.**
+
+### What it does not settle
+
+- **The tree draws nothing and lays out nothing.** The direction is a fact,
+  and the front end that draws the page lays the text out in it.
+- **The direction is not inherited from a style**, and it is not a fact of a
+  table, of a cell or of a run.
+- **Only the paragraph's own alignment is swapped.** There is no
+  right-to-left page, and no right-to-left column.
 
 ---
 

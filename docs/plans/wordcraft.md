@@ -92,7 +92,7 @@ in the prose battery.
 
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
-| **M** | the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/direction.rs` | `prose.block.paragraph.direction` | `crates/craftkit-plugin-prose/tests/direction.rs` | §1309 |
+| **M** | the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/direction.rs` | `prose.block.paragraph.direction`, `prose.block.paragraph.direction.read` | `crates/craftkit-plugin-prose/tests/direction.rs` | §1309 |
 | **N** | a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/tables.rs` | `prose.table.style`, `prose.cell.border`, `prose.cell.shading` | `crates/craftkit-plugin-prose/tests/tablestyle.rs` | §1310 |
 | **O** | the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/merge.rs` | `prose.merge.recipients`, `prose.merge.rules`, `prose.merge.run` | `crates/craftkit-plugin-prose/tests/merge.rs` | §1311 |
 | **P** | the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words | `docs/plans/wordcraft.md` | `craftkit-plugin-prose` | `src/proofing.rs` | `prose.proof.check`, `prose.thesaurus.lookup` | `crates/craftkit-plugin-prose/tests/proofing.rs` | §1312 |
@@ -316,6 +316,21 @@ the tree says so rather than naming a thing it does not have.
 
 And the upstream **clamps** its start, its count and its distance. Here
 all three are **refused** outside their range.
+
+**Arc M has landed (§1309).** The plan's **module** was right —
+`src/direction.rs` was free — and its **command** was right too:
+`prose.block.paragraph.direction` sets the direction. The **reader** is
+a command of its own, `prose.block.paragraph.direction.read`, and the
+plan's row is amended forward to name the two.
+
+The upstream has **two commands** — `para.rtl` and `para.ltr` — and a
+paragraph here has **one**: the direction that is named, `left_to_right`
+or `right_to_left`. A name that is not one of the tree's is refused.
+
+And the upstream **swaps** the alignment of a right-to-left paragraph
+when it reads it on the page. Here that swap is **derived**: the reader
+reports the alignment as it is seen on the page, and it is never
+stored.
 
 ## 3. The order, and what each arc ships
 

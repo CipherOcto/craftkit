@@ -2942,6 +2942,15 @@ pub const PORTS: &[Port] = &[
         section: "§1308",
     },
     Port {
+        rule: "the direction of a paragraph is a fact of the paragraph — left to right or right to left — and it is read back as it was set",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/direction.rs",
+        command: "prose.block.paragraph.direction",
+        test: "crates/craftkit-plugin-prose/tests/direction.rs",
+        section: "§1309",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
