@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Twenty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-one caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4689,6 +4689,7 @@ so.
 | **a leader carries more than one head, and joins them with its own geometry** | **built.** Every head is joined to the same landing, the landing is derived and not stored, and a head that says nothing is refused (§1329) | §1329 |
 | **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
 | **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
+| **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56303,10 +56304,11 @@ are checked now by asking the tree what it has.
 | craftkit-text-layout | 1 | 0 |
 | craftkit-vst3 | 0 | 1 |
 | craftkit-vst3-fixture | 1 | 0 |
+| craftkit-word | 1 | 0 |
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 150 | 202 |
+| the tree | 151 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -78233,3 +78235,65 @@ rounds and breaks corners, and this tree's cad battery could not.
   are cut at the tangent points and nowhere else.
 - **A fillet does not keep the polyline's identity.** It becomes three
   entities, and the polyline that was there is gone.
+
+---
+
+## 1354. The word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc
+
+Arc **K** of the [craft-libs plan](../docs/plans/craft-libs.md): the upstream
+reads and writes the office document formats, and the whole craftkit tree had
+no reader or writer for a single one of them.
+
+### What was built
+
+- **One crate**, `craftkit-word`, at **L2** — above the package reader and the
+  XML reader, which are one layer down.
+- **A neutral model**: a document is blocks, a block is a paragraph or a
+  table, a paragraph is runs and an alignment, and a run is some text with
+  the facts of its characters. It is **not** the kit's document model, and it
+  knows nothing about the kit.
+- **Three formats are read and written**: `docx` — a package with XML in it —
+  `markdown`, and plain `text`. A format the library does not hold is
+  **refused by name**.
+- **The DOCX reader** opens the package with the tree's own package reader,
+  reads `word/document.xml` with the tree's own XML reader, and walks it: a
+  `p` is a paragraph, an `r` is a run, its `t` children are the text, and a
+  `tbl` of `tr` rows of `tc` cells is a table.
+- **The DOCX writer** writes the same parts back, and the package it writes
+  holds its parts **stored** — the format does not ask for compression, and a
+  stored part is a part that cannot be wrong.
+
+### What the port found
+
+- **The upstream's DOCX reader is a bridge between two models**: it parses the
+  package with a shared library and then converts the shared model into the
+  application's model. Here there is **one model** and one crate: the
+  conversion is not a thing this tree has.
+- **The upstream's formats are many**: docx, odt, rtf, markdown, LaTeX, HTML,
+  plain text, MathML and MHT. Here three of them are here and the rest are
+  **not**: the library refuses a format it does not hold rather than guess at
+  one, and the battery's door (§1313) says so.
+- **The upstream writes a package with compression.** Here the parts are
+  stored: the format does not ask for it, and the tree's package reader reads
+  a stored part as well as it reads a compressed one.
+
+### What it cost
+
+- **One crate** (`crates/craftkit-word`), **three modules** — the model, the
+  DOCX reader and writer, and the markup — and **eleven tests** in a new
+  test file (`crates/craftkit-word/tests/word.rs`).
+- **One new cap**: `MAX_DOCUMENT_PART`, the most a document part may hold,
+  and it is named by a test beside the crate.
+- **Two dependencies**, both the tree's own: `craftkit-zip` and
+  `craftkit-xml`. **No new external dependency and no network.**
+
+### What it does not settle
+
+- **The model is not the kit's.** A plugin that wants the document on a
+  canvas works out the mapping for itself; the battery's door (§1313) is
+  where that mapping is written down.
+- **The formats are three.** OpenDocument, RTF, LaTeX, HTML and MathML are
+  not here, and a file in one of them is refused by name.
+- **The document part carries no styles, no images and no sections**, and a
+  package that is **encrypted** is refused by the package reader.
+

@@ -71,7 +71,7 @@ collaboration, and neither is this tree's business.
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
 | **J** | the OpenDocument workbook is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-ods` | `src/lib.rs` | `ods.workbook.read` | `crates/craftkit-ods/tests/ods.rs` | §1353 |
-| **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `word.document.read` | `crates/craftkit-word/tests/word.rs` | §1354 |
+| **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `craftkit-word::Word::read` | `crates/craftkit-word/tests/word.rs` | §1354 |
 | **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `psd.image.read` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
 | **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `raw.image.read` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
 | **N** | the other audio codecs are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-audio` | `src/lib.rs` | `audio.codec.read` | `crates/craftkit-audio/tests/audio.rs` | §1357 |
@@ -126,6 +126,21 @@ capability per arc in the abstract: the TIFF, WebP and mesh libraries are the
 formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
+
+**Arc K has landed (§1354).** The plan's **crate** was right —
+`craftkit-word` — and so was its **module** and its **test**. The plan's
+**command** named a thing that does not exist: a library contributes no
+command to the registry, so the arc's entry point is the **symbol** —
+`craftkit-word::Word::read` — and the plan's row is amended forward.
+
+The library is at **L2**, above the package reader and the XML reader, for
+the same reason the workbook reader is: a document is a **package**, and the
+package is a reader of its own.
+
+The **formats** here are three — `docx`, `markdown` and plain `text` — and
+the rest of the upstream's are **not**: a format the library does not hold is
+refused by name, and the battery's door over it is the word plan's arc
+(§1313).
 
 ## 3. The order, and what each arc ships
 

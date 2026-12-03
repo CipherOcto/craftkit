@@ -950,6 +950,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-word"
+version = "0.2.0"
+dependencies = [
+ "craftkit-xml",
+ "craftkit-zip",
+]
+
+[[package]]
 name = "craftkit-xlsx"
 version = "0.2.0"
 dependencies = [

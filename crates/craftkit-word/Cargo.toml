@@ -1,0 +1,13 @@
+[package]
+name = "craftkit-word"
+description = "The word-processing document: read and written, in the office formats. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **package reader**: a DOCX file is a ZIP archive.
+craftkit-zip = { workspace = true }
+# The **XML reader**: the part of a DOCX that holds the document.
+craftkit-xml = { workspace = true }

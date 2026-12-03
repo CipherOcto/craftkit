@@ -3022,6 +3022,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/filletchamfer.rs",
         section: "§1331",
     },
+    Port {
+        rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-word",
+        module: "src/lib.rs",
+        command: "craftkit-word::Word::read",
+        test: "crates/craftkit-word/tests/word.rs",
+        section: "§1354",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
