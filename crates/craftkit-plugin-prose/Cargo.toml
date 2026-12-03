@@ -14,3 +14,14 @@ license.workspace = true
 craftkit-sdk = { workspace = true }
 craftkit-derive = { workspace = true }
 craftkit-font = { workspace = true }
+# The **word-processing document**: the readers and the writers of the
+# office formats, and the model they share. It is a library above the
+# package and the XML, and the battery's door over it is one command
+# (§1313).
+craftkit-word = { workspace = true }
+
+[dev-dependencies]
+# The **scratch**: the file a test works in, taken back when the thread
+# that asked for it ends. A **dev** dependency: nothing that ships links
+# it.
+craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }

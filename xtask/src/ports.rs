@@ -2978,6 +2978,15 @@ pub const PORTS: &[Port] = &[
         section: "§1312",
     },
     Port {
+        rule: "the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places",
+        from: "docs/plans/wordcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/formats.rs",
+        command: "prose.document.read",
+        test: "crates/craftkit-plugin-prose/tests/formats.rs",
+        section: "§1313",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

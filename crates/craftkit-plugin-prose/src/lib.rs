@@ -130,6 +130,7 @@ mod fields;
 mod figures;
 mod finding;
 mod footnotes;
+mod formats;
 mod formula;
 mod index;
 mod linenumbers;
@@ -195,6 +196,7 @@ pub use fields::{ProseBlockFieldAdd, ProseBlockFieldRead, ProseBlockFieldSet, Pr
 pub use figures::ProseDocumentFigures;
 pub use finding::{ProseFind, ProseReplace};
 pub use footnotes::{ProseBlockFootnotes, ProseFootnoteAdd};
+pub use formats::{ProseDocumentRead, ProseDocumentWrite};
 pub use formula::{MAX_FORMULA, MAX_FORMULA_CELLS, MAX_FORMULA_CHAIN, MAX_FORMULA_DEPTH};
 pub use linenumbers::{ProsePageLinenumber, ProsePageLinenumberRead};
 pub use links::{ProseBlockLinkAdd, ProseBlockLinks};
@@ -258,6 +260,7 @@ pub use equations::{MAX_EQUATION_DEPTH, MAX_EQUATION_TEXT, MAX_PARTS};
 pub use fields::MAX_CODE;
 pub use figures::MAX_FIGURE_LABEL;
 pub use footnotes::MAX_FOOTNOTE_TEXT;
+pub use formats::MAX_DOCUMENT_FILE;
 pub use index::MAX_INDEX_ENTRY;
 pub use linenumbers::{MAX_LINE_COUNT_BY, MAX_LINE_DISTANCE, MAX_LINE_START};
 pub use links::MAX_LINK_TARGET;
@@ -1405,6 +1408,8 @@ craftkit_sdk::plugin_anchor!(
     ProseMergeRulesRead,
     ProseMergeRun,
     ProseProofCheck,
+    ProseDocumentRead,
+    ProseDocumentWrite,
     ProseThesaurusLookup,
     ProsePageLinenumberRead,
     ProseBlockParagraphDropcap,

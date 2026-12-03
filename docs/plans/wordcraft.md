@@ -399,6 +399,20 @@ And the **thesaurus** is the caller's too: `prose.thesaurus.lookup`
 takes the corpus and answers with the words it holds, and a word it
 does not hold is refused.
 
+**Arc Q has landed (§1313).** The plan's **module**, **commands** and
+**test** were all right: `src/formats.rs`, `prose.document.read` and
+`prose.document.write`, and `tests/formats.rs`.
+
+The **readers and the writers** are the craft-libs plan's arc: the
+crate `craftkit-word` (§1354) is the shared library, and it holds the
+package, the XML and the model. This battery is the **door** over it,
+and it is the only one: the same answer does not live in two places.
+
+The **formats** are three — `docx`, `markdown` and `text` — and the
+rest of the upstream's are **refused by name**. The upstream reads and
+writes far more of them, and the upstream's DOCX reader is a bridge
+between two models; here there is one model and one door.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

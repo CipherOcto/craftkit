@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-one caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-two caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4674,6 +4674,7 @@ so.
 | **a table carries a style, and a cell carries borders and a shading, and each of them is read back as it was written** | **built.** The style of a table is the style the table is in, a cell takes a border on each of its four sides and a colour behind its text, and the shape of a cell moves with the cell when a row or a column goes in or comes out (§1310) | §1310 |
 | **the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document** | **built.** The recipients of a merge are the rows of the data source and the names of its columns, the rules say which rows merge and in what order, and the merge is finished into a written document that holds the letter once for every row the rules chose (§1311) | §1311 |
 | **the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words** | **built.** The grammar rules are the tree's own, a word the dictionary holds as wrong is reported with its correction, a word the dictionary does not hold is not reported, and the thesaurus answers with the words it holds (§1312) | §1312 |
+| **the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places** | **built.** A document is read from a file of an office format and written to one, the readers and the writers are the tree's own shared library, and a format the library does not hold is refused by name (§1313, §1354) | §1313 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56256,7 +56257,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 251 |
-| prose | 143 |
+| prose | 145 |
 | pdf | 148 |
 | film | 113 |
 | layout | 73 |
@@ -56293,7 +56294,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 49 | 7 |
+| craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 1 | 12 |
@@ -56308,7 +56309,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 151 | 202 |
+| the tree | 152 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -77951,6 +77952,65 @@ had no proofing at all.
   right.
 - **The rules are the tree's own**, and they are not the upstream's: the
   upstream's grammar is hunspell's, and it is not here.
+
+---
+
+## 1313. The office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places
+
+Arc **Q** of the [wordcraft plan](../docs/plans/wordcraft.md): the upstream
+reads and writes the office document formats, and this tree's prose battery had
+no door to any of them.
+
+### What was built
+
+- **Two commands**: `prose.document.read` reads a document of an office format
+  from a file, and `prose.document.write` writes a document of the tree to one.
+- **The format is named, or it is taken from what the path ends with**, and a
+  format the library does not hold is **refused by name**.
+- **A file is read within a bound**, and the bound is checked on the file's own
+  length before the file is read.
+- **A document that is read is a new document of the tree**: the paragraphs and
+  the tables of the file become its blocks, and the runs of a paragraph become
+  the runs of a block.
+- **A document that is written is the document of the tree**: its blocks, its
+  paragraphs and its tables, and nothing else.
+- **The readers and the writers are the tree's own shared library**
+  (`craftkit-word`, §1354) — the package, the XML and the model are theirs —
+  and this battery is the **door**.
+
+### What the port found
+
+- **The upstream's readers are many** — one crate for DOCX, one for the
+  formats, and each of them with its own model — and they are **bridged** into
+  the upstream's document model. Here there is **one** library with **one**
+  model and **one** door: the same answer does not live in two places, because
+  there is only one place.
+- **The upstream's formats are many** — docx, odt, rtf, markdown, LaTeX, HTML,
+  plain text, MathML and MHT. Here three of them are here and the rest are
+  **refused by name**, and the door says so.
+- **The upstream reads and writes the files itself.** Here too: the file is
+  read through the kit's own bounded reader, and the file is written where the
+  caller says.
+
+### What it cost
+
+- **One module** (`src/formats.rs`), **two commands**, **six tests** in a new
+  test file (`tests/formats.rs`) and **one more** in the battery's own limits
+  (`tests/limits.rs`). The prose battery now carries **145** commands.
+- **One new cap**: `MAX_DOCUMENT_FILE`, the most a document file may hold, and
+  it is named by a test beside the battery.
+- **One new dependency**, and it is the tree's own: `craftkit-word`. **No new
+  external dependency and no network.**
+
+### What it does not settle
+
+- **The formats are three.** A file in OpenDocument, in RTF, in LaTeX or in
+  HTML is refused by name.
+- **The document part carries no styles, no images and no sections**, and a
+  document that is read loses everything the model does not hold: the
+  properties of its paragraphs, its tables' widths and the like.
+- **The door writes a file**, and it writes it as it is: a file that is already
+  there is replaced.
 
 ---
 
