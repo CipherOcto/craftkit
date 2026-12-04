@@ -149,6 +149,7 @@ mod spatial;
 mod stack;
 mod styles;
 mod switches;
+mod three_d;
 mod time;
 mod time_ops;
 
@@ -175,6 +176,10 @@ pub use spatial::{FxKeyframeTangent, FxKeyframeTangentAuto, FxKeyframeTangentGet
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
 pub use styles::{FxLayerStyle, FxLayerStyleGet, FxLayerStyleRemove, FxStyleLight};
 pub use switches::{FxCompSwitch, FxLayerSwitch, SwitchesEvaluator};
+pub use three_d::{
+    CameraKind, FxCameraCreate, FxCameraGet, FxCameraRemove, FxLayerDepth, FxLightCreate, FxLightGet,
+    FxLightRemove, LightKind,
+};
 pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
 pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLayerTimeStretch};
 
@@ -827,7 +832,16 @@ craftkit_sdk::plugin_anchor!(
     FxLayerSelect,
     FxLayerDeselect,
     FxSelectionGet,
-    FxPanel
+    FxPanel,
+    CameraKind,
+    LightKind,
+    FxLayerDepth,
+    FxCameraCreate,
+    FxCameraGet,
+    FxCameraRemove,
+    FxLightCreate,
+    FxLightGet,
+    FxLightRemove
 );
 
 #[cfg(test)]

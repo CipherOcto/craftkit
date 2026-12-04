@@ -167,6 +167,20 @@ the upstream **clamps** it. The styles carry **no colours and no
 gradients**: a style's parameters are numbers, yes-or-nos and popups, and
 the tree draws nothing.
 | **I** | a layer may be three-dimensional, and the composition may carry cameras and lights | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/three_d.rs` | `fx.layer.three_d`, `fx.camera.create`, `fx.light.create` | `crates/craftkit-plugin-fx/tests/three_d.rs` | §1316 |
+**Arc I has landed (§1316).** The plan's **module** and **test** were right,
+and the plan's **command** was amended forward: an id in this tree is
+dotted and lower case with **no underscores**, so `fx.layer.three_d` is
+`fx.layer.depth` — and the command is named for the fact it writes, which
+is the layer's **depth**. The other two commands were as the plan named
+them.
+
+A camera and a light are **nodes of their own kinds** under the
+composition, and not layers: the stack of a composition is the stack of
+its layers. Each is **named**, and a name that is not there is refused.
+The upstream's cameras and lights are layers, and their settings are
+bundles — a type, a preset, a depth of field, a colour; here a camera
+carries a zoom, a position and a point of interest, and a light carries
+its kind, an intensity, a position and a point of interest.
 | **J** | the paths of a shape are read and written in the vector battery | `docs/plans/effectcraft.md` | `craftkit-plugin-vector` | `src/paths.rs` | `vector.path.trim`, `vector.path.repeat`, `vector.path.round`, `vector.path.offset`, `vector.stroke.gradient` | `crates/craftkit-plugin-vector/tests/paths.rs` | §1317 |
 | **J** | a shape layer is a layer whose content is a path | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/shapes.rs` | `fx.layer.shape` | `crates/craftkit-plugin-fx/tests/shapes.rs` | §1317 |
 | **K** | a range selector is a range of a text run | `docs/plans/effectcraft.md` | `craftkit-plugin-text` | `src/selector.rs` | `text.range.selector` | `crates/craftkit-plugin-text/tests/selector.rs` | §1318 |

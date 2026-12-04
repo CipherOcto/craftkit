@@ -4683,6 +4683,7 @@ so.
 | **the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places** | **built.** A document is read from a file of an office format and written to one, the readers and the writers are the tree's own shared library, and a format the library does not hold is refused by name (§1313, §1354) | §1313 |
 | **an effect is a catalogue entry with its parameters, kinds and defaults** | **built.** The catalogue is the table the battery reads from — an entry is an id, a name, a category and its parameters, and every parameter has a kind, a bound and a default — and a parameter written into an effect is checked against it: a parameter the catalogue does not have is refused, and so is a value that is not of the parameter's kind (§1314) | §1314 |
 | **a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light** | **built.** A layer carries the nine styles as a group of parameters, each parameter has a kind, a bound and a default and is checked against the table, and the light a layer uses is derived — the layer's own light if it has one, and the composition's global light if it has not (§1315) | §1315 |
+| **a layer may be three-dimensional, and the composition may carry cameras and lights** | **built.** A layer that is three-dimensional keeps its transform and gains a depth of its own, and a composition carries cameras and lights as nodes of their own kinds — each named, and a name that is not there refused (§1316) | §1316 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56270,7 +56271,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 64 |
+| fx | 71 |
 | sound | 144 |
 | vector | 67 |
 
@@ -78546,6 +78547,74 @@ light** into every layer, and this tree's fx battery had neither.
 - **The light is not animated**: it is a fact of the composition, and not
   a property with keyframes on it.
 - **There is no "Show All"**: the styles are put on one at a time.
+
+---
+
+## 1316. A layer may be three-dimensional, and the composition may carry cameras and lights
+
+Arc **I** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream has three-dimensional layers, and cameras and lights in the
+composition, and this tree's fx battery had none.
+
+### What was built
+
+- **Seven commands**: `fx.layer.depth` makes a layer three-dimensional,
+  `fx.camera.create` and `fx.light.create` make a camera and a light in a
+  composition, `fx.camera.get` and `fx.light.get` read them back by
+  **name**, and `fx.camera.remove` and `fx.light.remove` take them away.
+- A layer that is three-dimensional **keeps the transform it had** — its
+  position, its scale, its rotation — and gains a **depth** of its own,
+  which is a fact of the layer's payload: it is saved with the layer and
+  read back with it.
+- A camera and a light are **nodes of their own kinds** (`fx.camera` and
+  `fx.light`) under the composition. They are **not** layers: the stack
+  of a composition is the stack of its layers.
+- A **name** is what addresses them, and a name that is not there is
+  **refused** — and the refusal names the cameras or the lights there are.
+- A **point** is three numbers: where a camera is, and what it looks at;
+  where a light is, and what it points at. A value that is not a point of
+  three numbers is refused.
+
+### What the port found
+
+- **The upstream's cameras and lights are layers.** They stand in the
+  stack with everything else, and they are removed like any other layer.
+  Here they are nodes of their own kinds, so that the stack stays the
+  stack of layers.
+- **The upstream's camera is a bundle of settings** — a type, a preset, a
+  focal length, a depth of field, a zoom — and its **light** is a bundle
+  too, one of them a **colour**. Here a camera carries a **zoom**, a
+  **position** and a **point of interest**, and a light carries its
+  **kind**, an **intensity**, a position and a point of interest: the
+  tree's facts are numbers, yes-or-nos and lists, and a colour is not one.
+- **The upstream switches a whole composition between classic and
+  advanced three dimensions.** Here a layer is three-dimensional or it is
+  not, and the composition is not asked.
+- **The upstream's three-dimensional layer has a three-dimensional
+  position.** Here the depth is the layer's **own** field, and the
+  transform is left as it was — so a layer that becomes three-dimensional
+  does not lose where it was.
+
+### What it cost
+
+- **One new module**: `src/three_d.rs` holds the depth, the cameras, the
+  lights and the two new kinds of node.
+- **Seven commands and sixteen tests** in the arc's test file
+  (`tests/three_d.rs`). The fx battery now carries **71** commands.
+- **No new cap**: the depth of a layer is the tree's own units and is not
+  bounded.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **Nothing is drawn in the third dimension**: the tree's layers are not
+  drawn at all, and a camera does not look at anything.
+- **There is no view**: the upstream has a three-dimensional view, and a
+  camera made from it, and neither is here.
+- **A camera's settings are given when it is made** and are not changed
+  afterwards: a camera that is wrong is taken away and made again.
+- **The camera's zoom is not a focal length** and the light has no cone,
+  no falloff and no shadows: the tree's facts are small on purpose.
 
 ---
 

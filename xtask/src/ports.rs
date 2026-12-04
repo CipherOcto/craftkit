@@ -3059,6 +3059,15 @@ pub const PORTS: &[Port] = &[
         section: "§1315",
     },
     Port {
+        rule: "a layer may be three-dimensional, and the composition may carry cameras and lights",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/three_d.rs",
+        command: "fx.layer.depth",
+        test: "crates/craftkit-plugin-fx/tests/three_d.rs",
+        section: "§1316",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
