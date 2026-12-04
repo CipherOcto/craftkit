@@ -204,6 +204,23 @@ from them: the path the node holds is the path that was drawn, and it is not
 rewritten.
 | **K** | a range selector is a range of a text run | `docs/plans/effectcraft.md` | `craftkit-plugin-text` | `src/selector.rs` | `text.range.selector` | `crates/craftkit-plugin-text/tests/selector.rs` | §1318 |
 | **K** | a text layer is a layer whose content is text, and it carries text animators | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/text.rs` | `fx.layer.text`, `fx.layer.text.animator` | `crates/craftkit-plugin-fx/tests/text.rs` | §1318 |
+**Arc K has landed (§1318), on both halves.** The plan's **module**,
+**command** and **test** were right on both, and the commands are the
+plan's own names.
+
+The plan's test row said that the animators **read** the selector, and
+that is **amended forward**: an animator **carries** its selector — the
+range of characters it applies to — and the range is a range of the
+layer's **own** text. The reason is the tree's own rule: a plugin may
+not depend on another plugin, so the fx battery cannot ask the text
+battery for the range of a paragraph. The range of a paragraph and the
+range of a layer's text are ranges of two different things.
+
+The upstream's range selector lives **inside** an animator and is
+addressed by its **position** in the animator's own list of selectors;
+here a range selector is a **named node** of the text battery, and an
+animator carries one range. The upstream **clamps** a range that is not
+there; the tree **refuses** it.
 | **L** | one layer may be the matte of another | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/matte.rs` | `fx.layer.matte` | `crates/craftkit-plugin-fx/tests/matte.rs` | §1319 |
 | **M** | an expression is written in a script language, not in the battery's arithmetic | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/script.rs` | `fx.prop.expression.script` | `crates/craftkit-plugin-fx/tests/script.rs` | §1320 |
 | **N** | the reader and the writer of the format are a shared library, and the battery's commands use it | `docs/plans/effectcraft.md` | `craftkit-lottie` | `src/lib.rs` | `lottie.read`, `lottie.write` | `crates/craftkit-lottie/tests/lottie.rs` | §1321 |
@@ -248,7 +265,7 @@ list gave: the **plug-in state kept in the composition**.
 | **H** | a layer's style group and the composition's global light | medium — a style group is a new thing on a layer, and every style needs the light |
 | **I** | three-dimensional layers, cameras and lights | large — a new layer kind, and a camera and a light are new things in a composition |
 | **J** | the shape's paths in the vector battery, and the shape layer in the fx battery | medium — the paths are new to the vector battery, the shape layer is a new kind |
-| **K** | the range selector in the text battery, and the text layer and its animators in the fx battery | medium — a selector is a text-battery thing, and the animators read it |
+| **K** | the range selector in the text battery, and the text layer and its animators in the fx battery | medium — a selector is a text-battery thing, and the animator carries it |
 | **L** | one layer as the matte of another | medium — a third relation between layers, and a rendering decision with it |
 | **M** | an expression written in a script language | large — a second language, and the battery's own arithmetic stays beside it |
 | **N** | the format as a shared library crate, and the battery's commands that use it | large — a new crate, its layer row, and its architecture row |
@@ -282,7 +299,7 @@ The house rule: the crate's own rule has a test.
 | **H** | a style group round-trips on its layer; the global light is the composition's and one light answers for every layer that has no light of its own |
 | **I** | a three-dimensional layer keeps its own transform and its own depth; a camera and a light are named and read back, and an unknown one is refused |
 | **J** | the paths round-trip through the vector battery; a trim, a repeat, a round corner, an offset and a gradient stroke each change what the path is; the shape layer holds the path it was given |
-| **K** | a range selector names a range of a text run and refuses a range that is not there; the text layer holds its text, and its animators read the selector |
+| **K** | a range selector names a range of a text run and refuses a range that is not there; the text layer holds its text, and its animator carries its selector |
 | **L** | a matte relation round-trips; the layer that is the matte and the layer that uses it are named both ways; a matte that would make a cycle is refused |
 | **M** | a script expression is evaluated and yields the value the script language gives; an unknown name in the script is an error and not a panic |
 | **N** | the shared library reads the format and writes it, and the two agree; the battery's import command puts what the reader read into a composition, and the export command writes what the composition holds |

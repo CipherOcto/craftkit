@@ -93,6 +93,7 @@
 #![forbid(unsafe_code)]
 
 mod draw;
+mod selector;
 
 use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_payload::{Limits, Payload, Refusal};
@@ -103,6 +104,8 @@ use craftkit_sdk::{
 };
 use craftkit_text_layout::{Breaks, Item, LayoutError, Method, Params, Rag, break_paragraph};
 use std::collections::HashMap;
+
+use selector::{GetRangeSelector, SelectorKind, SetRangeSelector};
 
 /// The text layer.
 ///
@@ -312,13 +315,13 @@ fn caret_place(document: &Document, caret: &Node) -> Option<draw::Caret> {
     draw::caret(&drawn, character)
 }
 
-/// The paragraph a caret is in: the node that **holds** it.
+/// The paragraph a node is in: the node that **holds** it.
 ///
 /// The caret is a child of the paragraph, and the document has no
 /// parent pointer, so the paragraph is found by looking for the node
 /// that holds it.
-fn paragraph_of<'a>(document: &'a Document, caret: &Node) -> Option<&'a Node> {
-    document.walk().find(|node| node.children.iter().any(|child| child.id == caret.id))
+pub(crate) fn paragraph_of<'a>(document: &'a Document, node: &Node) -> Option<&'a Node> {
+    document.walk().find(|parent| parent.children.iter().any(|child| child.id == node.id))
 }
 
 /// The character a caret stands before.
@@ -575,7 +578,7 @@ fn metric_of(document: &Document, paragraph: &Node) -> Option<Metric> {
 /// The list is **bounded**: a paragraph with more words than the limit
 /// allows is not read, and the paragraph has no lines — a document that
 /// a file made enormous is not a paragraph anybody can lay out.
-fn words_of(node: &Node) -> Option<Vec<String>> {
+pub(crate) fn words_of(node: &Node) -> Option<Vec<String>> {
     let payload = Payload::new(&node.data, LIMITS);
     let words = payload.words("words").ok()?;
     Some(words.into_iter().map(|word| word.to_string()).collect())
@@ -594,7 +597,7 @@ fn text_of(words: &[String]) -> String {
 ///
 /// The spaces between the words are characters too: a caret stands
 /// before one.
-fn length_of(words: &[String]) -> usize {
+pub(crate) fn length_of(words: &[String]) -> usize {
     words.iter().map(|word| word.chars().count()).sum::<usize>() + words.len().saturating_sub(1)
 }
 
@@ -1913,6 +1916,9 @@ craftkit_sdk::plugin_anchor!(
     MoveCaret,
     TypeText,
     DeleteBackward,
+    SelectorKind,
+    SetRangeSelector,
+    GetRangeSelector,
     LinesEvaluator,
     TextPanel
 );

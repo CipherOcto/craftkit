@@ -150,6 +150,7 @@ mod spatial;
 mod stack;
 mod styles;
 mod switches;
+mod text;
 mod three_d;
 mod time;
 mod time_ops;
@@ -160,7 +161,7 @@ pub use eases::{FxKeyframeEasy, FxKeyframeHold};
 pub use effects::{
     FxEffectAdd, FxEffectDuplicate, FxEffectRemove, FxEffectReorder, FxEffectReset, FxEffectToggle,
 };
-pub use expressions::{FxPropBake, FxPropExpression, FxPropExpressionDelete};
+pub use expressions::{FxPropBake, FxPropExpression, FxPropExpressionDelete, FxPropExpressionReport};
 use keys::keys_of;
 pub use keys::{
     FxKeyframeAuto, FxKeyframeContinuous, FxKeyframeInterp, FxKeyframeRemove, FxKeyframeSet, FxPropAt,
@@ -173,10 +174,12 @@ pub use masks::{
 };
 pub use parent::{FxLayerParent, FxLayerParentDelete};
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
+pub use shapes::FxLayerShape;
 pub use spatial::{FxKeyframeTangent, FxKeyframeTangentAuto, FxKeyframeTangentGet};
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
 pub use styles::{FxLayerStyle, FxLayerStyleGet, FxLayerStyleRemove, FxStyleLight};
 pub use switches::{FxCompSwitch, FxLayerSwitch, SwitchesEvaluator};
+pub use text::{FxLayerText, FxLayerTextAnimator};
 pub use three_d::{
     CameraKind, FxCameraCreate, FxCameraGet, FxCameraRemove, FxLayerDepth, FxLightCreate, FxLightGet,
     FxLightRemove, LightKind,
@@ -786,9 +789,11 @@ craftkit_sdk::plugin_anchor!(
     CompKind,
     LayerKind,
     FxCompAdd,
+    FxCompSwitch,
     FxLayerAdd,
     FxPropSet,
     FxPropGet,
+    FxPropSpatial,
     FxEffectCatalog,
     FxEffectAdd,
     FxEffectRemove,
@@ -803,8 +808,15 @@ craftkit_sdk::plugin_anchor!(
     FxKeyframeContinuous,
     FxKeyframeEasy,
     FxKeyframeHold,
+    FxKeyframeInterp,
+    FxKeyframeTangent,
+    FxKeyframeTangentAuto,
+    FxKeyframeTangentGet,
     FxPropAt,
     FxPropBake,
+    FxPropExpression,
+    FxPropExpressionDelete,
+    FxPropExpressionReport,
     MaskKind,
     FxMaskAdd,
     FxMaskRemove,
@@ -812,6 +824,9 @@ craftkit_sdk::plugin_anchor!(
     FxMaskInvert,
     FxMaskLock,
     FxMaskList,
+    FxMaskFeather,
+    FxMaskExpansion,
+    FxMaskOpacity,
     FxTimeSet,
     FxTimeGet,
     FxTimeStart,
@@ -826,6 +841,9 @@ craftkit_sdk::plugin_anchor!(
     FxLayerTimeGet,
     FxLayerArrange,
     FxLayerRename,
+    FxLayerBlend,
+    FxLayerParent,
+    FxLayerParentDelete,
     FxLayerStyle,
     FxLayerStyleRemove,
     FxLayerStyleGet,
@@ -833,6 +851,15 @@ craftkit_sdk::plugin_anchor!(
     FxLayerSelect,
     FxLayerDeselect,
     FxSelectionGet,
+    FxLayerShape,
+    FxLayerText,
+    FxLayerTextAnimator,
+    FxLayerSwitch,
+    SwitchesEvaluator,
+    MarkerKind,
+    FxMarkerAdd,
+    FxMarkerSet,
+    MarkersEvaluator,
     FxPanel,
     CameraKind,
     LightKind,

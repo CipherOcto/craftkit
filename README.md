@@ -4702,6 +4702,8 @@ so.
 | **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
 | **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
+| **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
+| **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56273,7 +56275,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 72 |
+| fx | 74 |
 | sound | 144 |
 | vector | 71 |
 
@@ -78701,6 +78703,96 @@ neither.
   and a path is made of vertices.
 - **The shape is not drawn**, and the layer's own transform is not the
   shape's transform.
+
+---
+
+## 1318. A range selector is a range of a text run, and a text layer is a layer whose content is text
+
+Arc **K** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream has text layers, text animators and range selectors, and this
+tree had neither.
+
+### What was built
+
+- **Two commands in the text battery**: `text.range.selector` puts a
+  **named range** of a paragraph's text in the paragraph, and
+  `text.range.selector.get` reads it back.
+- A range selector is a **node** of its own kind (`text.selector`) under
+  the paragraph, and it holds the two ends of the range: the character
+  it begins at and the character it ends at.
+- The characters are the paragraph's **text**: its words with a space
+  between them, and the spaces are characters too — the same characters
+  the caret counts.
+- **Two commands in the fx battery**: `fx.layer.text` gives a layer a
+  **text** — the words are its content — and `fx.layer.text.animator`
+  puts an **animator** on a text layer.
+- An animator is a group in the layer's property tree
+  (`contents/text/animators/#1`), and it carries the **property** it
+  drives, the **value** it drives it to, and its **selector**: the range
+  of characters it applies to.
+- The animator's property is one of five — `position`, `scale`,
+  `rotation`, `opacity`, `tracking` — and the value is checked against
+  it: a position is a point of two numbers and an opacity is a
+  percentage.
+- The **anchor** of the fx battery now names **every** item of the
+  battery.
+
+### What the port found
+
+- **The upstream's range selector lives inside a text animator** and is
+  addressed by its **position** in the animator's own list of selectors:
+  the second selector is the second one, and a selector that moves is a
+  different selector. Here a range selector is a **named node**, and a
+  name is what addresses it.
+- **The upstream's selectors combine** — add, subtract, intersect, min,
+  max, difference — and there are three kinds of them: a range, a
+  wiggly and an expression. Here an animator carries **one** selector,
+  and there is nothing to combine.
+- **The upstream's range is in percent**, and it may count characters,
+  words or lines. Here the range is in **characters**, and there is one
+  unit.
+- **The upstream clamps the range** when it reads it: a start past the
+  end of the text is the end of the text. Here a range that is not there
+  is **refused**.
+- **The upstream's animator has thirty kinds of property**, most of them
+  a colour. Here it has five, and a colour is not one of the tree's
+  facts.
+- **The text is the text battery's and the layer is the fx battery's**,
+  and a plugin may not depend on another plugin: so the range of a
+  paragraph and the range of a layer's own text are ranges of two
+  different things, and the fx battery cannot ask the text battery for
+  one.
+- **The battery's anchor had fallen behind its commands.** The anchor is
+  the one name that keeps a plugin's items linked into the program, and
+  an item that is not named in it may be dropped by the linker — silently,
+  and on the browser only. Seventeen of the battery's items were not in
+  it, and there is now a test that says the anchor names every one.
+
+### What it cost
+
+- **Two new modules**: `src/selector.rs` in the text battery, and
+  `src/text.rs` in the fx battery.
+- **Four commands and twenty-six tests** — two commands and eleven
+  tests in the text battery's `tests/selector.rs`, two commands and
+  thirteen tests in the fx battery's `tests/text.rs`, and two tests in
+  the fx battery's `tests/anchor.rs`. The fx battery now carries **74**
+  commands, and the text battery now carries **12** commands.
+- **A new kind of node**: `text.selector`.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no wiggly selector and no expression selector**: an
+  expression selector is a per-character expression, and the tree's
+  expressions are the battery's own arithmetic.
+- **The text is not drawn**, and the animator's value changes nothing
+  that is painted: the tree draws no text layer, and a setting of a
+  thing that is not drawn is a fact of no use.
+- **The range is not animated**: an animated range is a property with
+  keyframes on it, and the tree's keyframes are on a layer's properties.
+- **The range of a paragraph and the range of a layer's text are two
+  ranges**: a plugin may not depend on another plugin, so the fx
+  battery's animator carries a range of its own layer's own text.
 
 ---
 
