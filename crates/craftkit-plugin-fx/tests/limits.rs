@@ -5,7 +5,7 @@
 //! checked before they are used, and a limit that no test names is a
 //! limit nothing proves holds.
 
-use craftkit_plugin_fx::MAX_CHARS;
+use craftkit_plugin_fx::{MAX_CHARS, MAX_TIME_STRETCH};
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -62,4 +62,30 @@ fn an_expression_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("at most"), "{message}");
     assert!(message.contains(&MAX_CHARS.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A **stretch** over `MAX_TIME_STRETCH` is refused.
+#[test]
+fn a_stretch_over_the_limit_is_refused() {
+    let mut session = session();
+    let outcome = session
+        .execute("fx.comp.add", &json!({ "width": 1920, "height": 1080, "duration": 100 }))
+        .expect("the comp is added");
+    let comp = outcome.data["id"].as_u64().expect("the comp has an id");
+    let outcome = session
+        .execute("fx.layer.add", &json!({ "comp": comp, "name": "the layer" }))
+        .expect("the layer is added");
+    let layer = outcome.data["id"].as_u64().expect("the layer has an id");
+    session
+        .execute("fx.layer.inout", &json!({ "comp": comp, "layer": layer, "in_point": 0, "out_point": 10 }))
+        .expect("the points are set");
+    let error = session
+        .execute(
+            "fx.layer.time.stretch",
+            &json!({ "comp": comp, "layer": layer, "stretch": MAX_TIME_STRETCH + 1.0 }),
+        )
+        .expect_err("that stretch is too big");
+    let message = error.to_string();
+    assert!(message.contains("stretch"), "{message}");
+    assert!(message.contains(&MAX_TIME_STRETCH.to_string()), "the refusal names the bound: {message}");
 }

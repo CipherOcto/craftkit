@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-two caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-three caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4660,6 +4660,7 @@ so.
 | **the first paragraph of a page can carry a drop cap, and the cap is a fact of the paragraph** | **built.** A cap stands in the lines that are named, it is dropped into the text or hung in the margin, it may stand away from the text and in a font of its own, and the cap is read back as it was written (§1209) | §1209 |
 | **a page can be numbered line by line, and the numbering starts and ends where it was asked to** | **built.** The lines of a document are numbered down the page, the count starts again on every page or runs on down the document, it starts at the number it is given and goes on every nth line, and the numbering is read back as it was written (§1210) | §1210 |
 | **a layer carries an in point and an out point** | **built.** The in point and the out point of a layer are frames of the composition it is in, they are read back as they were set, a point outside the composition is refused, and a layer with no points is shown for the whole of it (§1211) | §1211 |
+| **a layer's in and out points are stretched, reversed or frozen** | **built.** The time of a layer is stretched by a factor, reversed or held on one frame, the operations need the layer's own points, and the shown length of a layer is derived from its points and its stretch (§1212) | §1212 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56263,7 +56264,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 49 |
+| fx | 53 |
 | sound | 144 |
 | vector | 67 |
 
@@ -56290,7 +56291,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 1 | 3 |
+| craftkit-plugin-fx | 2 | 3 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56310,7 +56311,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 152 | 202 |
+| the tree | 153 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76550,6 +76551,62 @@ neither — its time was the composition's time and nothing else.
 - **The points are the layer's own**, and a style does not carry them.
 - **Nothing draws them.** The tree does not lay a composition out, and the
   points are the facts a front end would draw.
+
+---
+
+## 1212. A layer's in and out points are stretched, reversed or frozen
+
+Arc **B** of the [effectcraft plan](../docs/plans/effectcraft.md): the upstream
+stretches a layer's time, reverses it and freezes it, and this tree's fx
+battery could not do any of the three.
+
+### What was built
+
+- **Four commands**: `fx.layer.time.stretch` stretches the time of a layer,
+  `fx.layer.time.reverse` reverses it, `fx.layer.time.freeze` holds it on one
+  frame, and `fx.layer.time.get` reads all of it back.
+- A **stretch** is a **factor**: two is twice as fast, and a half is half as
+  fast. A factor of zero or less is refused, and so is one above the tree's
+  own bound.
+- A **reversal** is a switch: it may be put on and taken off.
+- A **freeze** holds one **frame of the layer's own** — a frame outside the
+  layer's points is refused — and naming no frame takes the freeze away.
+- **The operations need the layer's own points**: a layer that has none is
+  refused, because a layer with no time of its own has nothing to remap.
+- **The shown length of a layer is derived** — its own length divided by its
+  stretch — and it is never stored.
+
+### What the port found
+
+- **The upstream's stretch is a percentage or a duration**, and it may hold
+  the layer at its in point, at the current time or at its out point. Here the
+  stretch is a **factor** and the freeze names a **frame**: the tree's own
+  facts, and a factor is the one that a shown length can be worked out from.
+- **The upstream's commands work on a selection of layers**, and they move
+  the layer's own points as they go — a stretch changes the out point, not the
+  speed. Here the points stay where they are and the **remap** is a separate
+  fact: the tree keeps a layer's time and what is done to it apart.
+- **The upstream's reversal is a command of its own** — there is no command
+  that puts it back. Here the reversal is a **switch**, because a fact that
+  cannot be taken off is a fact that cannot be corrected.
+
+### What it cost
+
+- **One module** (`src/time_ops.rs`), **four commands** and **six more tests**
+  in the arc A test file (`tests/layer_time.rs`). The fx battery now carries
+  **53** commands.
+- **One new cap**: `MAX_TIME_STRETCH`, the most a stretch may be, and it is
+  named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The tree does not lay a composition out.** The remap is a fact, and the
+  front end that draws the composition is the one that obeys it.
+- **There is no time remapping curve**: a layer's speed is one factor for its
+  whole time, and not a curve over it.
+- **The freeze holds one frame of the layer's own time**, and it does not
+  hold the layer's *output* still in any other way.
 
 ---
 

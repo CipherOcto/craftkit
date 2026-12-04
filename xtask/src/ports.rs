@@ -2762,6 +2762,15 @@ pub const PORTS: &[Port] = &[
         section: "§1211",
     },
     Port {
+        rule: "a layer's in and out points are stretched, reversed or frozen",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/time_ops.rs",
+        command: "fx.layer.time.stretch",
+        test: "crates/craftkit-plugin-fx/tests/layer_time.rs",
+        section: "§1212",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

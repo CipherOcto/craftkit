@@ -154,3 +154,137 @@ fn a_point_that_is_not_named_keeps_what_it_had() {
     assert_eq!(in_point, Json::from(10), "the in point kept");
     assert_eq!(out_point, Json::from(60), "and the out point is the new one");
 }
+
+/// The **time** of a layer, as the command reads it.
+fn time_of(session: &mut Session, comp: u64, layer: u64) -> Json {
+    let outcome = session
+        .execute("fx.layer.time.get", &json!({ "comp": comp, "layer": layer }))
+        .expect("the time is read");
+    outcome.data.clone()
+}
+
+/// A layer with its own **points**, and the ids of the two.
+fn a_layer_with_points(session: &mut Session, comp: u64) -> u64 {
+    let layer = a_layer(session, comp);
+    session
+        .execute("fx.layer.inout", &json!({ "comp": comp, "layer": layer, "in_point": 10, "out_point": 40 }))
+        .expect("the points are set");
+    layer
+}
+
+/// A **stretch** of less than or equal to zero is refused.
+#[test]
+fn a_stretch_of_zero_or_less_is_refused() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer_with_points(&mut session, comp);
+
+    let error = session
+        .execute("fx.layer.time.stretch", &json!({ "comp": comp, "layer": layer, "stretch": 0.0 }))
+        .expect_err("a stretch of zero is not a stretch");
+    assert!(error.to_string().contains("factor"), "the refusal says why, and it says {error}");
+
+    let error = session
+        .execute("fx.layer.time.stretch", &json!({ "comp": comp, "layer": layer, "stretch": -2.0 }))
+        .expect_err("a stretch below zero is not a stretch");
+    assert!(error.to_string().contains("factor"), "the refusal says why, and it says {error}");
+
+    assert_eq!(time_of(&mut session, comp, layer)["stretch"], Json::from(1.0), "and the time is as it was");
+}
+
+/// A **reversed** layer reads back reversed, and it may be put back.
+#[test]
+fn a_reversed_layer_reads_back_reversed() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer_with_points(&mut session, comp);
+
+    session
+        .execute("fx.layer.time.reverse", &json!({ "comp": comp, "layer": layer, "reversed": true }))
+        .expect("the time is reversed");
+    assert_eq!(time_of(&mut session, comp, layer)["reversed"], Json::Bool(true), "the time runs backwards");
+
+    session
+        .execute("fx.layer.time.reverse", &json!({ "comp": comp, "layer": layer, "reversed": false }))
+        .expect("the time is put back");
+    assert_eq!(time_of(&mut session, comp, layer)["reversed"], Json::Bool(false), "and it runs forwards");
+}
+
+/// A **frozen** layer holds its frame.
+#[test]
+fn a_frozen_layer_holds_its_frame() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer_with_points(&mut session, comp);
+
+    session
+        .execute("fx.layer.time.freeze", &json!({ "comp": comp, "layer": layer, "frame": 20 }))
+        .expect("the layer holds the frame");
+    assert_eq!(time_of(&mut session, comp, layer)["frozen"], Json::from(20), "and it holds it");
+
+    session
+        .execute("fx.layer.time.freeze", &json!({ "comp": comp, "layer": layer }))
+        .expect("the freeze is taken away");
+    assert_eq!(time_of(&mut session, comp, layer)["frozen"], Json::Null, "and it holds nothing");
+}
+
+/// A frame that is **not one of the layer's own** is refused.
+#[test]
+fn a_frame_that_is_not_the_layers_own_is_refused() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer_with_points(&mut session, comp);
+
+    let error = session
+        .execute("fx.layer.time.freeze", &json!({ "comp": comp, "layer": layer, "frame": 90 }))
+        .expect_err("the frame is not one of the layer's own");
+    assert!(error.to_string().contains("one of its own"), "the refusal says why, and it says {error}");
+}
+
+/// A layer with **no points of its own** is refused by the operations
+/// that need them.
+#[test]
+fn a_layer_with_no_points_is_refused_by_the_operations_that_need_them() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer(&mut session, comp);
+
+    let error = session
+        .execute("fx.layer.time.stretch", &json!({ "comp": comp, "layer": layer, "stretch": 2.0 }))
+        .expect_err("the layer has no time of its own");
+    assert!(error.to_string().contains("in point"), "the refusal says why, and it says {error}");
+
+    let error = session
+        .execute("fx.layer.time.reverse", &json!({ "comp": comp, "layer": layer, "reversed": true }))
+        .expect_err("the layer has no time of its own");
+    assert!(error.to_string().contains("in point"), "the refusal says why, and it says {error}");
+
+    let error = session
+        .execute("fx.layer.time.freeze", &json!({ "comp": comp, "layer": layer, "frame": 20 }))
+        .expect_err("the layer has no time of its own");
+    assert!(error.to_string().contains("in point"), "the refusal says why, and it says {error}");
+}
+
+/// The **shown length** of a layer is derived from its points and its
+/// stretch.
+#[test]
+fn the_shown_length_is_derived() {
+    let mut session = session();
+    let comp = a_comp(&mut session);
+    let layer = a_layer_with_points(&mut session, comp);
+
+    assert_eq!(
+        time_of(&mut session, comp, layer)["shown_length"],
+        Json::from(30.0),
+        "the layer is thirty frames long"
+    );
+
+    session
+        .execute("fx.layer.time.stretch", &json!({ "comp": comp, "layer": layer, "stretch": 2.0 }))
+        .expect("the time is stretched");
+    assert_eq!(
+        time_of(&mut session, comp, layer)["shown_length"],
+        Json::from(15.0),
+        "and it is half as long at twice the speed"
+    );
+}

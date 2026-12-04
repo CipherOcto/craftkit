@@ -72,7 +72,18 @@ they are written below. The port manifest's rows take this document as their
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
 | **A** | a layer carries an in point and an out point | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/layer_time.rs` | `fx.layer.inout`, `fx.layer.inout.get` | `crates/craftkit-plugin-fx/tests/layer_time.rs` | §1211 |
-| **B** | a layer's in and out points are stretched, reversed or frozen | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/time_ops.rs` | `fx.layer.time.stretch`, `fx.layer.time.reverse`, `fx.layer.time.freeze` | `crates/craftkit-plugin-fx/tests/layer_time.rs` | §1212 |
+**Arc A has landed (§1211).** The plan's **module** and **test** were right,
+and the plan's **command** was right too — `fx.layer.inout` — with a
+**reader** beside it, `fx.layer.inout.get`, and the plan's row is amended
+forward to name the two.
+
+The upstream's points are **times** — ticks of its own clock — and here a
+point is a **frame**, because a composition here is a number of frames long.
+And the upstream's out point may be **after the end** of the composition;
+here a point outside the composition is **refused**, because a layer is shown
+inside the composition it is in.
+
+| **B** | a layer's in and out points are stretched, reversed or frozen | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/time_ops.rs` | `fx.layer.time.stretch`, `fx.layer.time.reverse`, `fx.layer.time.freeze`, `fx.layer.time.get` | `crates/craftkit-plugin-fx/tests/layer_time.rs` | §1212 |
 | **C** | a mask's feather and its expansion are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/masks.rs` | `fx.mask.feather`, `fx.mask.expansion` | `crates/craftkit-plugin-fx/tests/masks.rs` | §1213 |
 | **D** | a mask's opacity is written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/masks.rs` | `fx.mask.opacity` | `crates/craftkit-plugin-fx/tests/masks.rs` | §1214 |
 | **E** | a keyframe's spatial tangents are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/spatial.rs` | `fx.keyframe.tangent` | `crates/craftkit-plugin-fx/tests/spatial.rs` | §1215 |

@@ -146,6 +146,7 @@ mod spatial;
 mod stack;
 mod switches;
 mod time;
+mod time_ops;
 
 pub use blend::FxLayerBlend;
 pub use eases::{FxKeyframeEasy, FxKeyframeHold};
@@ -166,6 +167,7 @@ pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
 pub use switches::{FxCompSwitch, FxLayerSwitch, SwitchesEvaluator};
 pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
+pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLayerTimeStretch};
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -173,6 +175,7 @@ pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
 /// be named from outside the battery: a reader who wants to know the
 /// bound of a thing may say the name of it and use the number.
 pub use expressions::MAX_CHARS;
+pub use time_ops::MAX_TIME_STRETCH;
 
 /// The compositing layer.
 ///
@@ -789,6 +792,10 @@ craftkit_sdk::plugin_anchor!(
     FxLayerList,
     FxLayerInout,
     FxLayerInoutGet,
+    FxLayerTimeStretch,
+    FxLayerTimeReverse,
+    FxLayerTimeFreeze,
+    FxLayerTimeGet,
     FxLayerArrange,
     FxLayerRename,
     FxLayerSelect,
