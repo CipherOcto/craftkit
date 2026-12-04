@@ -147,3 +147,87 @@ fn a_mask_may_be_taken_away() {
     let masks = masks_of(&mut session, layer);
     assert_eq!(masks.as_array().expect("the masks are there").len(), 0, "and the layer has none");
 }
+
+/// The **feather** of a mask may be set, and it is read back.
+#[test]
+fn the_feather_of_a_mask_may_be_set() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    session
+        .execute("fx.mask.feather", &json!({ "layer": layer, "mask": mask, "feather": 12.5 }))
+        .expect("the feather is set");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["feather"], json!(12.5), "and the feather is read back");
+}
+
+/// A **negative** feather is refused.
+#[test]
+fn a_negative_feather_is_refused() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let error = session
+        .execute("fx.mask.feather", &json!({ "layer": layer, "mask": mask, "feather": -1.0 }))
+        .expect_err("a feather is not negative");
+    assert!(error.to_string().contains("negative"), "and the error says why");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["feather"], Json::Null, "and the mask keeps the feather it had");
+}
+
+/// The **expansion** of a mask may be set, and it is read back.
+#[test]
+fn the_expansion_of_a_mask_may_be_set() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    session
+        .execute("fx.mask.expansion", &json!({ "layer": layer, "mask": mask, "expansion": -4.0 }))
+        .expect("the expansion is set");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["expansion"], json!(-4.0), "and the expansion is read back");
+}
+
+/// A mask with **no feather** keeps the field it had.
+#[test]
+fn a_mask_with_no_feather_keeps_the_field_it_had() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["feather"], Json::Null, "a new mask has no feather");
+    let outcome = session
+        .execute("fx.mask.feather", &json!({ "layer": layer, "mask": mask }))
+        .expect("the feather is read");
+    assert_eq!(outcome.data["feather"], Json::Null, "and naming no feather changes nothing");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["feather"], Json::Null, "and the mask still has none");
+}
+
+/// A feather of **zero** is a value, and it is not the same thing as none.
+#[test]
+fn a_feather_of_zero_is_a_value() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    session
+        .execute("fx.mask.feather", &json!({ "layer": layer, "mask": mask, "feather": 0.0 }))
+        .expect("the feather is set");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["feather"], json!(0.0), "and it is read back as zero");
+}

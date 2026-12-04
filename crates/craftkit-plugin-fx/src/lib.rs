@@ -161,7 +161,10 @@ pub use keys::{
 };
 pub use layer_time::{FxLayerInout, FxLayerInoutGet};
 pub use markers::{FxMarkerAdd, FxMarkerSet, MarkerKind, MarkersEvaluator};
-pub use masks::{FxMaskAdd, FxMaskInvert, FxMaskList, FxMaskLock, FxMaskMode, FxMaskRemove, MaskKind};
+pub use masks::{
+    FxMaskAdd, FxMaskExpansion, FxMaskFeather, FxMaskInvert, FxMaskList, FxMaskLock, FxMaskMode,
+    FxMaskRemove, MaskKind,
+};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
@@ -175,6 +178,7 @@ pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLaye
 /// be named from outside the battery: a reader who wants to know the
 /// bound of a thing may say the name of it and use the number.
 pub use expressions::MAX_CHARS;
+pub use masks::{MAX_MASK_EXPANSION, MAX_MASK_FEATHER};
 pub use time_ops::MAX_TIME_STRETCH;
 
 /// The compositing layer.

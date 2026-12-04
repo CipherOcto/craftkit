@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-three caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-five caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4661,6 +4661,7 @@ so.
 | **a page can be numbered line by line, and the numbering starts and ends where it was asked to** | **built.** The lines of a document are numbered down the page, the count starts again on every page or runs on down the document, it starts at the number it is given and goes on every nth line, and the numbering is read back as it was written (§1210) | §1210 |
 | **a layer carries an in point and an out point** | **built.** The in point and the out point of a layer are frames of the composition it is in, they are read back as they were set, a point outside the composition is refused, and a layer with no points is shown for the whole of it (§1211) | §1211 |
 | **a layer's in and out points are stretched, reversed or frozen** | **built.** The time of a layer is stretched by a factor, reversed or held on one frame, the operations need the layer's own points, and the shown length of a layer is derived from its points and its stretch (§1212) | §1212 |
+| **a mask's feather and its expansion are written down** | **built.** The feather of a mask is the width of its softness and is never negative, the expansion is how far the edge moves and may be negative, a measure that is not named keeps the field the mask had, and a mask with no measure has none (§1213) | §1213 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56264,7 +56265,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 53 |
+| fx | 55 |
 | sound | 144 |
 | vector | 67 |
 
@@ -56291,7 +56292,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 2 | 3 |
+| craftkit-plugin-fx | 4 | 3 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56311,7 +56312,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 153 | 202 |
+| the tree | 155 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76607,6 +76608,77 @@ battery could not do any of the three.
   whole time, and not a curve over it.
 - **The freeze holds one frame of the layer's own time**, and it does not
   hold the layer's *output* still in any other way.
+
+---
+
+## 1213. A mask's feather and its expansion are written down
+
+Arc **C** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream writes down the feather of a mask and the expansion of a mask, and
+this tree's fx battery kept the two fields and no way to reach them.
+
+### What was built
+
+- **Two commands**: `fx.mask.feather` sets the feather of a mask and
+  `fx.mask.expansion` sets its expansion. The masks of a layer are read
+  back by `fx.mask.list`, which now reports the two measures as they were
+  written.
+- The **feather** is the width of the softness at the edge of the mask, in
+  pixels. A feather is **never negative** — a soft edge has a width, and a
+  width is not less than nothing — and one above the tree's own bound is
+  refused.
+- The **expansion** is how far the edge moves outward, in pixels, and it
+  may be **negative**: an expansion may take the edge in as well as push it
+  out. One above the tree's own bound, either way, is refused.
+- **A measure that is not named keeps the field the mask had**, and a mask
+  that never had a measure **has none**: the field is absent, and it is
+  not read as a zero.
+- **A feather of zero is a value**, and it is not the same thing as none —
+  the tree's rule that "nothing" is an option and not a zero, applied to a
+  measure.
+
+### What the port found
+
+- **The upstream's feather is a pair of numbers**, an inner and an outer
+  feather, and the upstream's own test says they are linked by default and
+  may be unlinked. Here the feather is **one** number: the tree has one
+  softness and not two, and the pair of the upstream is a decision the
+  upstream makes and this arc does not.
+- **The upstream's feather and expansion are one command** — a
+  `layer.mask.set` with a `field` that names `feather`, `opacity` or
+  `expansion` — and one value that is cast to the kind of the field it
+  names. Here each measure has **its own command**, because the tree's
+  commands are **structs whose fields are their parameters**: a command
+  that sets one thing says one thing, and an agent is told which.
+- **The upstream's mask is reset** by a command that puts the feather, the
+  opacity and the expansion back to their defaults at once. Here the two
+  measures are separate facts, and a mask that has no feather has none —
+  there is no default to be reset to.
+- **The upstream's feather is clamped** at zero in its own test — "never
+  negative" — and the tree **refuses** instead, because a value that is
+  out of range is an error and not a silently changed value.
+
+### What it cost
+
+- **No new module**: the commands live in the module the plan named
+  (`src/masks.rs`), beside the other commands of a mask, so the rule is
+  written once.
+- **Two commands and five tests** in the arc's test file
+  (`tests/masks.rs`), and **two more** in the battery's limits test file.
+  The fx battery now carries **55** commands.
+- **Two new caps**: `MAX_MASK_FEATHER` and `MAX_MASK_EXPANSION`, the most
+  a feather may be wide and the most an expansion may be either way, and
+  each is named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The feather is one number**, and the upstream's inner and outer
+  feathers are not here: a mask's edge has one softness.
+- **The measures are plain numbers on the mask**, and they are not
+  keyframes: a mask's feather does not move over time in this arc.
+- **Nothing draws them.** The tree does not lay a composition out, and the
+  feather and the expansion are the facts a front end would draw.
 
 ---
 

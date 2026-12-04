@@ -2771,6 +2771,15 @@ pub const PORTS: &[Port] = &[
         section: "§1212",
     },
     Port {
+        rule: "a mask's feather and its expansion are written down",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/masks.rs",
+        command: "fx.mask.feather",
+        test: "crates/craftkit-plugin-fx/tests/masks.rs",
+        section: "§1213",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -5,7 +5,7 @@
 //! checked before they are used, and a limit that no test names is a
 //! limit nothing proves holds.
 
-use craftkit_plugin_fx::{MAX_CHARS, MAX_TIME_STRETCH};
+use craftkit_plugin_fx::{MAX_CHARS, MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_TIME_STRETCH};
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -88,4 +88,44 @@ fn a_stretch_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("stretch"), "{message}");
     assert!(message.contains(&MAX_TIME_STRETCH.to_string()), "the refusal names the bound: {message}");
+}
+
+// A **feather** over `MAX_MASK_FEATHER` is refused.
+#[test]
+fn a_feather_over_the_limit_is_refused() {
+    let mut session = session();
+    let layer = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let error = session
+        .execute(
+            "fx.mask.feather",
+            &json!({ "layer": layer, "mask": mask, "feather": MAX_MASK_FEATHER + 1.0 }),
+        )
+        .expect_err("that feather is too wide");
+    let message = error.to_string();
+    assert!(message.contains("feather"), "{message}");
+    assert!(message.contains(&MAX_MASK_FEATHER.to_string()), "the refusal names the bound: {message}");
+}
+
+/// An **expansion** over `MAX_MASK_EXPANSION` is refused, either way.
+#[test]
+fn an_expansion_over_the_limit_is_refused() {
+    let mut session = session();
+    let layer = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let error = session
+        .execute(
+            "fx.mask.expansion",
+            &json!({ "layer": layer, "mask": mask, "expansion": -(MAX_MASK_EXPANSION + 1.0) }),
+        )
+        .expect_err("that expansion is too big");
+    let message = error.to_string();
+    assert!(message.contains("expansion"), "{message}");
+    assert!(message.contains(&MAX_MASK_EXPANSION.to_string()), "the refusal names the bound: {message}");
 }

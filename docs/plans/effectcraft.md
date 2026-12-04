@@ -85,6 +85,16 @@ inside the composition it is in.
 
 | **B** | a layer's in and out points are stretched, reversed or frozen | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/time_ops.rs` | `fx.layer.time.stretch`, `fx.layer.time.reverse`, `fx.layer.time.freeze`, `fx.layer.time.get` | `crates/craftkit-plugin-fx/tests/layer_time.rs` | §1212 |
 | **C** | a mask's feather and its expansion are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/masks.rs` | `fx.mask.feather`, `fx.mask.expansion` | `crates/craftkit-plugin-fx/tests/masks.rs` | §1213 |
+**Arc C has landed (§1213).** The plan's **module**, **commands** and **test**
+were all right. The two measures are **optional**: a measure that is not named
+keeps the field the mask had, and a mask that never had a measure has none,
+so the field is absent and it is not read as a zero.
+
+The upstream's feather is a **pair** — an inner and an outer feather, linked
+by default — and here the feather is **one** number: the tree has one
+softness and not two. The upstream's feather is **clamped** at zero and the
+tree **refuses** a negative one.
+
 | **D** | a mask's opacity is written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/masks.rs` | `fx.mask.opacity` | `crates/craftkit-plugin-fx/tests/masks.rs` | §1214 |
 | **E** | a keyframe's spatial tangents are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/spatial.rs` | `fx.keyframe.tangent` | `crates/craftkit-plugin-fx/tests/spatial.rs` | §1215 |
 | **F** | an expression's errors are a report a user can read | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/expressions.rs` | `fx.prop.expression.report` | `crates/craftkit-plugin-fx/tests/expressions.rs` | §1216 |

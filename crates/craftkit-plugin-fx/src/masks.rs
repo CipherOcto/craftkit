@@ -26,14 +26,36 @@
 //!   the value is not said and **set** when it is.
 //! - the masks of a layer are the layer's **children**, and a layer
 //!   with no masks has none.
+//! - a mask's **feather** and its **expansion** are **optional**: a
+//!   mask with no feather is a mask whose edge is sharp, and that is
+//!   not the same thing as a feather of zero pixels. A value of zero
+//!   is a value; the absence of one is the absence.
+//! - a **feather is never negative** — a soft edge has a width, and a
+//!   width is not less than nothing — and an **expansion** may be
+//!   negative, because an expansion may take the edge in as well as
+//!   push it out.
+//!
+//! # The two measures, and why they are not one
+//!
+//! The **feather** is the width of the softness at the edge of the
+//! mask, in pixels. The **expansion** is how far the edge moves
+//! outward (or inward) before it is drawn, in pixels. They are two
+//! facts, and the tree keeps them apart: a soft edge that is wide and
+//! an edge that has moved are not the same picture.
 
 use craftkit_derive::{NodeKind, commands};
 
 use craftkit_sdk::serde_json::{self, Value as Json, json};
-use craftkit_sdk::{Bool, Document, EngineError, Node, NodeRef, Outcome, Session, Text};
+use craftkit_sdk::{Bool, Document, EngineError, Node, NodeRef, Number, Outcome, Session, Text};
 
 /// The **modes** a mask may have, in the tree's own order.
 pub const MODES: [&str; 7] = ["None", "Add", "Subtract", "Intersect", "Lighten", "Darken", "Difference"];
+
+/// The **most** a mask's feather may be, in pixels.
+pub const MAX_MASK_FEATHER: f64 = 1000.0;
+
+/// The **most** a mask's expansion may be, in pixels, either way.
+pub const MAX_MASK_EXPANSION: f64 = 1000.0;
 
 /// The mode a name says, if it says one of the tree's.
 ///
@@ -185,9 +207,7 @@ commands! {
                 "mode": mode,
                 "inverted": false,
                 "locked": false,
-                "feather": 0.0,
                 "opacity": 100.0,
-                "expansion": 0.0,
             });
             let count = session
                 .document()
@@ -320,7 +340,131 @@ commands! {
         }
     }
 
+    /// **Set** the **feather** of a mask.
+    ///
+    /// The feather is the **width of the softness** at the edge of the
+    /// mask, in pixels. A feather is never negative — a soft edge has a
+    /// width, and a width is not less than nothing — and one above the
+    /// tree's own bound is refused.
+    ///
+    /// A feather that is **not named** keeps the field the mask had: a
+    /// mask with no feather has none, and a feather of zero pixels is a
+    /// value, and it is not the same thing as none.
+    fx.mask.feather {
+        area: "fx",
+        layer: "fx",
+        icon: "mask",
+        mutates,
+        undoable,
+        params: {
+            /// The layer the mask is on.
+            layer: NodeRef,
+            /// The mask.
+            mask: NodeRef,
+            /// The width of the softness, in pixels.
+            feather: Option<Number>,
+        },
+        run: {
+            let id = "fx.mask.feather".to_string();
+            let layer = self.layer.0;
+            let mask = self.mask.0;
+            the_mask(session, &id, layer, mask)?;
+            let Some(feather) = self.feather else {
+                let node = the_mask(session, &id, layer, mask)?;
+                let had = node.data.get("feather").cloned().unwrap_or(Json::Null);
+                return Ok(Outcome::new(format!("the feather of the mask `{mask}` is {had}"))
+                    .with_data(json!({ "layer": layer, "mask": mask, "feather": had })));
+            };
+            let feather = feather.0;
+            if feather < 0.0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("a feather is not negative, and {feather} is"),
+                });
+            }
+            if feather > MAX_MASK_FEATHER {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "a feather is at most {MAX_MASK_FEATHER} pixels wide, and {feather} is not"
+                    ),
+                });
+            }
+            let Some(node) = session.document_mut()?.node_mut(mask) else {
+                return Err(EngineError::Failed {
+                    id: "fx.mask.feather".to_string(),
+                    message: format!("there is no mask `{mask}` on the layer `{layer}`"),
+                });
+            };
+            node.data["feather"] = json!(feather);
+            Ok(Outcome::changed(format!("the feather of the mask `{mask}` is {feather} pixels"))
+                .with_data(json!({ "layer": layer, "mask": mask, "feather": feather })))
+
+        }
+    }
+
+    /// **Set** the **expansion** of a mask.
+    ///
+    /// The expansion is how far the edge of the mask moves outward, in
+    /// pixels, and it may be **negative**: an expansion may take the
+    /// edge in as well as push it out. One above the tree's own bound,
+    /// either way, is refused.
+    ///
+    /// An expansion that is **not named** keeps the field the mask had:
+    /// a mask with no expansion has none, and an expansion of zero
+    /// pixels is a value, and it is not the same thing as none.
+    fx.mask.expansion {
+        area: "fx",
+        layer: "fx",
+        icon: "mask",
+        mutates,
+        undoable,
+        params: {
+            /// The layer the mask is on.
+            layer: NodeRef,
+            /// The mask.
+            mask: NodeRef,
+            /// How far the edge moves outward, in pixels; negative takes
+            /// it in.
+            expansion: Option<Number>,
+        },
+        run: {
+            let id = "fx.mask.expansion".to_string();
+            let layer = self.layer.0;
+            let mask = self.mask.0;
+            the_mask(session, &id, layer, mask)?;
+            let Some(expansion) = self.expansion else {
+                let node = the_mask(session, &id, layer, mask)?;
+                let had = node.data.get("expansion").cloned().unwrap_or(Json::Null);
+                return Ok(Outcome::new(format!("the expansion of the mask `{mask}` is {had}"))
+                    .with_data(json!({ "layer": layer, "mask": mask, "expansion": had })));
+            };
+            let expansion = expansion.0;
+            if expansion.abs() > MAX_MASK_EXPANSION {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "an expansion is at most {MAX_MASK_EXPANSION} pixels either way, and {expansion} is not"
+                    ),
+                });
+            }
+            let Some(node) = session.document_mut()?.node_mut(mask) else {
+                return Err(EngineError::Failed {
+                    id: "fx.mask.expansion".to_string(),
+                    message: format!("there is no mask `{mask}` on the layer `{layer}`"),
+                });
+            };
+            node.data["expansion"] = json!(expansion);
+            Ok(Outcome::changed(format!("the expansion of the mask `{mask}` is {expansion} pixels"))
+                .with_data(json!({ "layer": layer, "mask": mask, "expansion": expansion })))
+
+        }
+    }
+
     /// **Read** the masks of a layer.
+    ///
+    /// The masks are read back as they were written, and a measure a
+    /// mask does not have is **absent**: it is not read as a zero.
     fx.mask.list {
         area: "fx",
         layer: "fx",
