@@ -4682,6 +4682,7 @@ so.
 | **the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words** | **built.** The grammar rules are the tree's own, a word the dictionary holds as wrong is reported with its correction, a word the dictionary does not hold is not reported, and the thesaurus answers with the words it holds (§1312) | §1312 |
 | **the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places** | **built.** A document is read from a file of an office format and written to one, the readers and the writers are the tree's own shared library, and a format the library does not hold is refused by name (§1313, §1354) | §1313 |
 | **an effect is a catalogue entry with its parameters, kinds and defaults** | **built.** The catalogue is the table the battery reads from — an entry is an id, a name, a category and its parameters, and every parameter has a kind, a bound and a default — and a parameter written into an effect is checked against it: a parameter the catalogue does not have is refused, and so is a value that is not of the parameter's kind (§1314) | §1314 |
+| **a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light** | **built.** A layer carries the nine styles as a group of parameters, each parameter has a kind, a bound and a default and is checked against the table, and the light a layer uses is derived — the layer's own light if it has one, and the composition's global light if it has not (§1315) | §1315 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56269,7 +56270,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 60 |
+| fx | 64 |
 | sound | 144 |
 | vector | 67 |
 
@@ -56296,7 +56297,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 6 | 3 |
+| craftkit-plugin-fx | 6 | 5 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56316,7 +56317,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 202 |
+| the tree | 157 | 204 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -78417,6 +78418,9 @@ read but a list.
 - A **filter** narrows the table: the entries whose id, name or category
   hold it, and a filter that holds nothing gives an empty table and not an
   error.
+- **The switch of an effect is the toggle's business**: a property may not
+  write `enabled` either — the catalogue does not have it — and
+  `fx.effect.toggle` is the one door to it.
 
 ### What the port found
 
@@ -78463,6 +78467,85 @@ read but a list.
   fourth kind.
 - **A value that is not there is not checked**: a property whose value is
   absent holds nothing, and nothing is not a zero.
+
+---
+
+## 1315. A layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light
+
+Arc **H** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream puts a group of **layer styles** on a layer and copies a **global
+light** into every layer, and this tree's fx battery had neither.
+
+### What was built
+
+- **Four commands**: `fx.layer.style` puts a style on a layer,
+  `fx.layer.style.remove` takes it away, `fx.layer.style.get` reads the
+  styles of a layer, and `fx.style.light` is the light.
+- **A style table**: the nine styles the upstream names — a bevel and
+  emboss, a colour overlay, a drop shadow, a gradient overlay, an inner
+  glow, an inner shadow, an outer glow, a satin and a stroke — and every
+  style's **parameters**, their kinds, their bounds and their defaults. The
+  table is the **gate**, as the effect catalogue is: a parameter the
+  style does not take is refused, and so is a value that is not of the
+  parameter's kind.
+- A style is a group in the layer's property tree
+  (`layerStyles/drop_shadow/opacity`), so every parameter of it is
+  addressable like any other property.
+- **The light is the composition's**: the composition carries a **global
+  light**, and every layer that has no light of its own answers with it. A
+  layer may have a **light of its own**, and then that is the light that
+  answers for it — and the light a layer uses is **derived**, and never a
+  copy written down into the layer.
+- An **altitude** is between 0 and 90 — 0 is the horizon and 90 is
+  straight above — and an **angle** turns all the way round. A value
+  outside them is **refused**, and not clamped.
+
+### What the port found
+
+- **The upstream copies the global light into every layer.** It writes the
+  angle and the altitude into each layer's blending options, so that a
+  layer holds a light of its own that is really the composition's. Here
+  the light is **derived**: the layer's own light if it has one, and the
+  composition's if it has not — and the answer says which of the two it
+  is.
+- **The upstream's global light is animatable**, and so it is a property
+  with keyframes and a value at a time. Here the light is a **fact** of
+  the composition, and it is read and written as one.
+- **The upstream clamps the altitude into 0..90** and writes the clamped
+  value down. Here an altitude outside it is refused: the tree refuses and
+  it does not clamp.
+- **The upstream's styles carry colours, gradients and blend modes**, and
+  each style has an angle of its own and a switch that says whether the
+  global light is used. Here a style's parameters are a number, a yes or a
+  no, or one of a list, and **every style uses the light of its layer**.
+- **The upstream switches a style on when it is chosen again**, and adds
+  every style at once with "Show All". Here a style that is already on the
+  layer is **refused** — the tree does not change a thing the caller did
+  not ask about — and the switch of a style is a parameter like any
+  other.
+
+### What it cost
+
+- **One new module**: `src/styles.rs` holds the style table, the gate and
+  the four commands. The **kind** of a parameter is the effect catalogue's
+  own (`ParamKind`), so the rule "a value that is not of the kind is
+  refused" is written once.
+- **Four commands and fifteen tests** in the arc's test file
+  (`tests/styles.rs`). The fx battery now carries **64** commands.
+- **No new cap**: the bounds of a light are the light's own facts and not
+  caps of the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The styles carry no colours and no gradients**: a style's parameters
+  are numbers, yes-or-nos and popups, and there is no fourth kind.
+- **Every layer takes a style**: the upstream asks whether the layer is
+  one that can take them at all, and here a layer is not drawn and so
+  every layer takes them.
+- **The light is not animated**: it is a fact of the composition, and not
+  a property with keyframes on it.
+- **There is no "Show All"**: the styles are put on one at a time.
 
 ---
 

@@ -3050,6 +3050,15 @@ pub const PORTS: &[Port] = &[
         section: "§1314",
     },
     Port {
+        rule: "a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/styles.rs",
+        command: "fx.layer.style",
+        test: "crates/craftkit-plugin-fx/tests/styles.rs",
+        section: "§1315",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

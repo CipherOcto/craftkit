@@ -373,6 +373,10 @@ commands! {
             // `catalog`).
             crate::catalog::check_parameter(&props, &segments, &path, &self.value)
                 .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+            // And a keyframe of a **parameter of a style** holds what
+            // that parameter holds (the module `styles`).
+            crate::styles::check_style_path(&props, &segments, &path, &self.value)
+                .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
             // The keyframe that is there is changed, and the one that is
             // not there is added, and the list stays sorted.
             let value = self.value.clone();

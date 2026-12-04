@@ -153,6 +153,19 @@ parameter's kind. The table was **widened** from six effects to a dozen,
 as the plan's cost note said, and the bounds now reach below zero as well
 as above.
 | **H** | a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/styles.rs` | `fx.layer.style`, `fx.style.light` | `crates/craftkit-plugin-fx/tests/styles.rs` | §1315 |
+**Arc H has landed (§1315).** The plan's **module**, **test** and **first
+command** were right, and the arc shipped **four** commands: the plan names
+the first of them, and the other three are the reader and the two doors
+the rule needs — `fx.layer.style.remove` takes a style away, and
+`fx.layer.style.get` reads them.
+
+The **light** is **derived** and not copied: the upstream writes the
+composition's global light into every layer's blending options, and here
+the light a layer uses is the layer's own light if it has one and the
+composition's if it has not. An altitude outside 0..90 is **refused**, and
+the upstream **clamps** it. The styles carry **no colours and no
+gradients**: a style's parameters are numbers, yes-or-nos and popups, and
+the tree draws nothing.
 | **I** | a layer may be three-dimensional, and the composition may carry cameras and lights | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/three_d.rs` | `fx.layer.three_d`, `fx.camera.create`, `fx.light.create` | `crates/craftkit-plugin-fx/tests/three_d.rs` | §1316 |
 | **J** | the paths of a shape are read and written in the vector battery | `docs/plans/effectcraft.md` | `craftkit-plugin-vector` | `src/paths.rs` | `vector.path.trim`, `vector.path.repeat`, `vector.path.round`, `vector.path.offset`, `vector.stroke.gradient` | `crates/craftkit-plugin-vector/tests/paths.rs` | §1317 |
 | **J** | a shape layer is a layer whose content is a path | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/shapes.rs` | `fx.layer.shape` | `crates/craftkit-plugin-fx/tests/shapes.rs` | §1317 |

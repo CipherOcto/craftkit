@@ -415,7 +415,7 @@ pub fn parameter_of(param: &ParamSpec) -> serde_json::Value {
 /// plain property is its value. A property whose value is **not there**
 /// holds nothing at all, and nothing is not checked: an absent value
 /// is not a zero.
-fn held_value(value: &serde_json::Value) -> Option<&serde_json::Value> {
+pub(crate) fn held_value(value: &serde_json::Value) -> Option<&serde_json::Value> {
     let Some(object) = value.as_object() else { return Some(value) };
     if !object.contains_key("keys") {
         return Some(value);

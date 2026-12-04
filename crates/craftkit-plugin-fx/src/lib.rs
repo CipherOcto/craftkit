@@ -147,6 +147,7 @@ mod parent;
 mod selection;
 mod spatial;
 mod stack;
+mod styles;
 mod switches;
 mod time;
 mod time_ops;
@@ -172,6 +173,7 @@ pub use parent::{FxLayerParent, FxLayerParentDelete};
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use spatial::{FxKeyframeTangent, FxKeyframeTangentAuto, FxKeyframeTangentGet};
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
+pub use styles::{FxLayerStyle, FxLayerStyleGet, FxLayerStyleRemove, FxStyleLight};
 pub use switches::{FxCompSwitch, FxLayerSwitch, SwitchesEvaluator};
 pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
 pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLayerTimeStretch};
@@ -361,6 +363,11 @@ commands! {
             // a value that is not of the parameter's kind (the module
             // `catalog`).
             crate::catalog::check_parameter(&props, &segments, &path, &self.value)
+                .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
+            // And the **styles** of a layer are a table too: a parameter
+            // of a style is checked against the row it belongs to (the
+            // module `styles`).
+            crate::styles::check_style_path(&props, &segments, &path, &self.value)
                 .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
             set_at(&mut props, &segments, self.value.clone())
                 .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
@@ -813,6 +820,10 @@ craftkit_sdk::plugin_anchor!(
     FxLayerTimeGet,
     FxLayerArrange,
     FxLayerRename,
+    FxLayerStyle,
+    FxLayerStyleRemove,
+    FxLayerStyleGet,
+    FxStyleLight,
     FxLayerSelect,
     FxLayerDeselect,
     FxSelectionGet,
