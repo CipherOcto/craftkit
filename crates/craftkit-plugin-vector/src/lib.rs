@@ -17,7 +17,7 @@
 //! - a **layer**, `vector`;
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke;
-//! - **sixty-seven commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **seventy-one commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -113,6 +113,7 @@ mod movepoints;
 mod opacity;
 mod pathcreate;
 mod pathfinder;
+mod paths;
 mod rectcut;
 mod reshape;
 mod shapes;
@@ -152,6 +153,7 @@ pub use movepoints::VectorPathMovePoints;
 pub use opacity::{VectorPathOpacity, fill_at, stroke_at};
 pub use pathcreate::VectorPathCreate;
 pub use pathfinder::{VectorPathCrop, VectorPathDivide, VectorPathMerge, VectorPathTrim};
+pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{VectorLine, VectorSpiral, VectorStar};
 pub use spline::VectorPathSpline;
@@ -173,7 +175,7 @@ use craftkit_vector_geom as geom;
 /// document that holds a million nodes is a document nobody can open.
 /// The number is this battery's, and a shape that asks for more is
 /// refused by name.
-const MAX_COPIES: i64 = 1000;
+pub(crate) const MAX_COPIES: i64 = 1000;
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::serde_json::Value as Json;
@@ -210,6 +212,13 @@ pub struct VectorNode {
     pub opacity: f64,
     /// The **dash** of the line on its outline, if it has one.
     pub dash: Option<crate::dashes::Dash>,
+    /// The **modifiers** of the path: what is done to it before it is
+    /// drawn.
+    ///
+    /// The path that is drawn is **derived** from them: the modifiers
+    /// are held, and the path is worked out from them (the module
+    /// `paths`).
+    pub modifiers: Vec<crate::paths::Modifier>,
 }
 
 impl VectorNode {
@@ -219,10 +228,11 @@ impl VectorNode {
     /// transform says where that path is put — so the path the world
     /// sees is the transformed one.
     pub fn placed(&self) -> Path {
+        let path = crate::paths::modified(&self.path, &self.modifiers);
         if self.transform.is_identity() {
-            return self.path.clone();
+            return path;
         }
-        self.transform.transform_path(&self.path)
+        self.transform.transform_path(&path)
     }
 }
 
@@ -236,6 +246,7 @@ impl FormatValue for VectorNode {
             "transform": self.transform.to_json(),
             "opacity": self.opacity,
             "dash": self.dash.as_ref().map(|dash| dash.to_json()),
+            "modifiers": self.modifiers.iter().map(|modifier| modifier.to_json()).collect::<Vec<_>>(),
         })
     }
 
@@ -279,7 +290,24 @@ impl FormatValue for VectorNode {
             Some(dash) if !dash.is_null() => Some(crate::dashes::Dash::from_json(dash)?),
             _ => None,
         };
-        Ok(VectorNode { path: Path::from_json(path)?, fill, stroke, blend, transform, opacity, dash })
+        // A path written before the **modifiers** were in the payload
+        // has none, and a path with no modifiers is the path itself.
+        let mut modifiers = Vec::new();
+        if let Some(list) = value.get("modifiers").and_then(|list| list.as_array()) {
+            for modifier in list {
+                modifiers.push(crate::paths::Modifier::from_json(modifier)?);
+            }
+        }
+        Ok(VectorNode {
+            path: Path::from_json(path)?,
+            fill,
+            stroke,
+            blend,
+            transform,
+            opacity,
+            dash,
+            modifiers,
+        })
     }
 }
 
@@ -874,6 +902,7 @@ commands! {
                 transform: geom::Matrix::identity(),
                 opacity: 1.0,
                 dash: None,
+                modifiers: Vec::new(),
             };
             let rect = bounds(&outline);
             let id =
@@ -2042,7 +2071,7 @@ impl TotalAreaEvaluator {
                 continue;
             }
             let Ok(vector) = VectorNode::from_json(&node.data) else { continue };
-            total += geom::area(&vector.path);
+            total += geom::area(&vector.placed());
         }
         plan.items.push(PlanItem {
             node: 0,
@@ -2672,6 +2701,7 @@ fn add_path(
         transform: geom::Matrix::identity(),
         opacity: 1.0,
         dash: None,
+        modifiers: Vec::new(),
     };
     let rect = bounds(&path);
     let id = session.document_mut()?.add_node_with(name, "vector.path", Some(rect), vector.to_json());

@@ -3077,6 +3077,15 @@ pub const PORTS: &[Port] = &[
         section: "§1317",
     },
     Port {
+        rule: "the paths of a shape are read and written in the vector battery",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/paths.rs",
+        command: "vector.modifier.trim",
+        test: "crates/craftkit-plugin-vector/tests/paths.rs",
+        section: "§1317",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

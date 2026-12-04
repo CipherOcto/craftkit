@@ -4685,6 +4685,7 @@ so.
 | **a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light** | **built.** A layer carries the nine styles as a group of parameters, each parameter has a kind, a bound and a default and is checked against the table, and the light a layer uses is derived — the layer's own light if it has one, and the composition's global light if it has not (§1315) | §1315 |
 | **a layer may be three-dimensional, and the composition may carry cameras and lights** | **built.** A layer that is three-dimensional keeps its transform and gains a depth of its own, and a composition carries cameras and lights as nodes of their own kinds — each named, and a name that is not there refused (§1316) | §1316 |
 | **a shape layer is a layer whose content is a path** | **built.** The content of a shape layer is one path — its vertices and whether it is closed — and it is a group in the layer's property tree, so every point of it is addressable, and a path of no vertices is refused (§1317) | §1317 |
+| **the paths of a shape are read and written in the vector battery** | **built.** A path may be trimmed, repeated and have its corners rounded, the modifiers are held on the path and the path that is drawn is derived from them, and a modifier that is not one of the tree's three is refused (§1317) | §1317 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56274,7 +56275,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 72 |
 | sound | 144 |
-| vector | 67 |
+| vector | 71 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56307,7 +56308,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 1 | 12 |
+| craftkit-plugin-vector | 1 | 11 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 17 | 11 |
@@ -56319,7 +56320,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 204 |
+| the tree | 157 | 203 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -78619,26 +78620,48 @@ composition, and this tree's fx battery had none.
 
 ---
 
-## 1317. A shape layer is a layer whose content is a path
+## 1317. The paths of a shape are read and written in the vector battery, and a shape layer is a layer whose content is a path
 
 Arc **J** of the [effectcraft plan](../docs/plans/effectcraft.md): the
-upstream has shape layers, and this tree's fx battery had none.
+upstream has shape layers, and the paths of a shape may be **trimmed**,
+**repeated** and have their **corners rounded**, and this tree had
+neither.
 
 ### What was built
 
-- **One command**: `fx.layer.shape` gives a layer a **shape** — a path is
-  its content.
-- The path is a group in the layer's property tree
-  (`contents/path/vertices`), so **every point of it is addressable**
-  like any other property.
-- A path of **no** vertices is refused, and so are vertices that are not
-  points of two numbers.
-- The vertices are read through the **mask's own rule**: the path of a
-  mask and the path of a shape are the same thing, and the rule is
-  written once.
+- **Four commands in the vector battery**: `vector.modifier.trim`,
+  `vector.modifier.repeat` and `vector.modifier.round` are the three
+  modifiers, and `vector.path.get` reads the path **as it is drawn**.
+- The modifiers are **held on the path**, and the path that is drawn is
+  **derived** from them: the path the node holds is the path that was
+  drawn, and it is not rewritten.
+- The three modifiers:
+  - a **trim** — the part of the path between two percentages of its
+    length;
+  - a **repeater** — copies of the path, each one moved by an offset;
+  - a **roundness** — the corners of the path become curves.
+- **One command in the fx battery**: `fx.layer.shape` gives a layer a
+  **shape** — a path is its content. The path is a group in the layer's
+  property tree (`contents/path/vertices`), so **every point of it is
+  addressable** like any other property.
+- The **area** of a path is the area of the path **as it is drawn**.
 
 ### What the port found
 
+- **The upstream's modifiers are groups under the shape's contents**: a
+  Trim Paths group with a start, an end and an offset, a Repeater with
+  its copies and its transform, a Round Corners group with its radius.
+  Here they are **held on the path** — one of each kind — and the path
+  they make is derived from them.
+- **The upstream's trim works on the whole length of the shape**, and its
+  offset in degrees turns the ends of the trim. Here the trim is between
+  two **percentages** of the length, and there is no offset.
+- **The upstream's repeater repeats the shape with a whole transform** —
+  a position, a rotation and a scale. Here the copies are moved by an
+  **offset**, and that is all.
+- **The upstream's round corners clamps a radius that does not fit** to
+  what fits. Here a corner the radius does not fit is **left as it is**,
+  and the command says how many corners were rounded.
 - **The upstream's shapes are contents of a layer**: a rectangle, an
   ellipse, a star, a path — each its own group, numbered. Here the
   content of a shape layer is **one path**, and it is the layer's own.
@@ -78649,14 +78672,31 @@ upstream has shape layers, and this tree's fx battery had none.
 
 ### What it cost
 
-- **One new module**: `src/shapes.rs` holds the shape layer and the
-  command that makes it.
-- **One command and five tests** in the arc's test file
-  (`tests/shapes.rs`). The fx battery now carries **72** commands.
+- **Two new modules**: `src/paths.rs` in the vector battery, and
+  `src/shapes.rs` in the fx battery.
+- **Five commands and fourteen tests** — four and nine in the vector
+  battery's `tests/paths.rs`, and one and five in the fx battery's
+  `tests/shapes.rs`. The vector battery now carries **71** commands, and
+  the fx battery now carries **72** commands.
+- **The plan's commands were amended forward**: the tree's own
+  `vector.path.trim` is the **boolean** trim — the path behind loses the
+  part the path in front was covering — and the upstream's "Trim Paths"
+  is another thing, so the modifiers are `vector.modifier.*`. The plan's
+  `vector.path.offset` — pushing a path out — is **already in the tree**,
+  and it is the eager spelling of what the upstream keeps as a modifier.
+- **The plan's `vector.stroke.gradient` is not here**: the kit's line
+  carries **one colour**, and a line painted with a gradient would be a
+  change to the kit's own painting.
 - **No new cap**, **no new crate and no new dependency.**
 
 ### What it does not settle
 
+- **The modifiers do not stack without end**: a path carries one trim,
+  one repeater and one set of rounded corners, and they are applied in
+  that order.
+- **The length of a curve is worked out by sampling it**: the trim's cut
+  is as good as the samples are, and the tree's own rule for a length is
+  the same rule.
 - **There is no rectangle, no ellipse and no star**: a shape is a path,
   and a path is made of vertices.
 - **The shape is not drawn**, and the layer's own transform is not the

@@ -188,12 +188,20 @@ its kind, an intensity, a position and a point of interest.
 **one path** — the upstream's shapes are contents of a layer, each its own
 group, and here the shape is the layer's own path and nothing else.
 
-**Arc J's other half — the paths of a shape in the vector battery — is not
-here yet.** Its commands are named in the table above and they are not in
-the tree: the tree's own `vector.path.trim` is the **boolean** trim (the
-path behind loses the part the path in front was covering) and the
-upstream's "Trim Paths" is another thing, and the tree's `vector.path.offset`
-pushes a path out already.
+**Arc J's other half — the paths of a shape in the vector battery — has
+landed too (§1317).** The plan's **module** and **test** were right, and the
+plan's **commands** were amended forward: the tree's own `vector.path.trim`
+is the **boolean** trim (the path behind loses the part the path in front was
+covering) and the upstream's "Trim Paths" is another thing, so the modifiers
+are `vector.modifier.trim`, `vector.modifier.repeat` and
+`vector.modifier.round`. The plan's `vector.path.offset` — pushing a path out
+— is **already in the tree**. The plan's `vector.stroke.gradient` is **not
+here**: the kit's line carries one colour, and a line painted with a gradient
+would be a change to the kit's own painting.
+
+The modifiers are **held on the path**, and the path that is drawn is derived
+from them: the path the node holds is the path that was drawn, and it is not
+rewritten.
 | **K** | a range selector is a range of a text run | `docs/plans/effectcraft.md` | `craftkit-plugin-text` | `src/selector.rs` | `text.range.selector` | `crates/craftkit-plugin-text/tests/selector.rs` | §1318 |
 | **K** | a text layer is a layer whose content is text, and it carries text animators | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/text.rs` | `fx.layer.text`, `fx.layer.text.animator` | `crates/craftkit-plugin-fx/tests/text.rs` | §1318 |
 | **L** | one layer may be the matte of another | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/matte.rs` | `fx.layer.matte` | `crates/craftkit-plugin-fx/tests/matte.rs` | §1319 |
