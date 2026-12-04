@@ -91,7 +91,7 @@ const GROUP_ENDS: [&str; 7] = [
 ///
 /// The tree's rule: a mode is found by this, so `Color Burn`,
 /// `ColorBurn` and `color burn` are one mode and not three.
-fn key(name: &str) -> String {
+pub(crate) fn key(name: &str) -> String {
     name.chars().filter(|character| character.is_alphanumeric()).collect::<String>().to_ascii_lowercase()
 }
 

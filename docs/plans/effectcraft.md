@@ -222,6 +222,19 @@ here a range selector is a **named node** of the text battery, and an
 animator carries one range. The upstream **clamps** a range that is not
 there; the tree **refuses** it.
 | **L** | one layer may be the matte of another | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/matte.rs` | `fx.layer.matte` | `crates/craftkit-plugin-fx/tests/matte.rs` | §1319 |
+**Arc L has landed (§1319).** The plan's **module**, **command** and
+**test** were right.
+
+The command is joined by two: a **reader**, `fx.layer.matte.get`, which
+names the matte **both ways** — the layer that uses it and the layer
+that is it — and `fx.layer.matte.delete`, which takes the matte away.
+
+The upstream keeps the matte in the layer's own settings and **falls
+back on `Alpha`** when the mode is not one it knows; the tree
+**refuses** a mode it does not know, and names the modes there are. The
+upstream has no circle to refuse, because a matte is used as its
+content and never as a composited layer; here the matte is a chain and
+a circle in it is **refused**, before anything is changed.
 | **M** | an expression is written in a script language, not in the battery's arithmetic | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/script.rs` | `fx.prop.expression.script` | `crates/craftkit-plugin-fx/tests/script.rs` | §1320 |
 | **N** | the reader and the writer of the format are a shared library, and the battery's commands use it | `docs/plans/effectcraft.md` | `craftkit-lottie` | `src/lib.rs` | `lottie.read`, `lottie.write` | `crates/craftkit-lottie/tests/lottie.rs` | §1321 |
 | **N** | a composition may be read from and written to the format | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/lottie.rs` | `fx.lottie.import`, `fx.lottie.export` | `crates/craftkit-plugin-fx/tests/lottie.rs` | §1321 |

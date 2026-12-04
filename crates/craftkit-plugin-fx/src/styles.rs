@@ -410,7 +410,7 @@ fn the_layer<'a>(
 ///
 /// The layer is under the composition, and so the composition is the
 /// one whose children hold the layer.
-fn comp_of(session: &Session, layer: u64) -> Option<u64> {
+pub(crate) fn comp_of(session: &Session, layer: u64) -> Option<u64> {
     session
         .document()
         .nodes()

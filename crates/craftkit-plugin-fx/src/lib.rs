@@ -143,6 +143,7 @@ mod keys;
 mod layer_time;
 mod markers;
 mod masks;
+mod matte;
 mod parent;
 mod selection;
 mod shapes;
@@ -172,6 +173,7 @@ pub use masks::{
     FxMaskAdd, FxMaskExpansion, FxMaskFeather, FxMaskInvert, FxMaskList, FxMaskLock, FxMaskMode,
     FxMaskOpacity, FxMaskRemove, MaskKind,
 };
+pub use matte::{FxLayerMatte, FxLayerMatteDelete, FxLayerMatteGet};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use shapes::FxLayerShape;
@@ -824,6 +826,9 @@ craftkit_sdk::plugin_anchor!(
     FxMaskInvert,
     FxMaskLock,
     FxMaskList,
+    FxLayerMatte,
+    FxLayerMatteGet,
+    FxLayerMatteDelete,
     FxMaskFeather,
     FxMaskExpansion,
     FxMaskOpacity,

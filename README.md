@@ -4704,6 +4704,7 @@ so.
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
+| **one layer may be the matte of another** | **built.** The matte is a fact of the layer that uses it, it is named both ways, and a circle in the chain of mattes is refused before anything is changed (§1319) | §1319 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56275,7 +56276,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 74 |
+| fx | 77 |
 | sound | 144 |
 | vector | 71 |
 
@@ -78793,6 +78794,74 @@ tree had neither.
 - **The range of a paragraph and the range of a layer's text are two
   ranges**: a plugin may not depend on another plugin, so the fx
   battery's animator carries a range of its own layer's own text.
+
+---
+
+## 1319. One layer may be the matte of another
+
+Arc **L** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream has track mattes, and this tree's fx battery had none.
+
+### What was built
+
+- **Three commands**: `fx.layer.matte` puts a matte on a layer,
+  `fx.layer.matte.get` reads it, and `fx.layer.matte.delete` takes it
+  away.
+- The matte is a fact of the layer that **uses** it: the layer holds
+  the matte it has and the **mode** it is used in, and the layer that
+  **is** the matte is found from the other side.
+- The matte is named **both ways**: the layer that uses it says which
+  layer it is and in what mode, and the layer that is the matte says
+  which layers use it. The layers that use a matte are **derived**, and
+  nobody writes them down.
+- The **mode** says which part of the matte masks the layer — its
+  alpha, or its luma, or the other way round — and there are four:
+  `Alpha`, `Alpha Inverted`, `Luma`, `Luma Inverted`. The mode is found
+  by its name with everything that is not a letter or a digit taken out,
+  the tree's own rule and the one the blending modes use.
+- One layer may be the matte of **several** layers.
+- A layer with no matte has **no** matte: that is not a mode named
+  `None`, and it is not a zero.
+
+### What the port found
+
+- **The upstream keeps the matte in the layer's own settings** — a track
+  matte with a layer and a kind — and the kind is one of four. Here the
+  same four, and the tree's own names.
+- **The upstream falls back on `Alpha` when the mode is not one it
+  knows.** Here a mode that is not one of the four is **refused**, and
+  the refusal names the modes there are.
+- **The upstream has no circle to refuse**: a matte is used as its
+  **content** and never as a composited layer, so a matte's own matte
+  is inert and a circle cannot bite. Here the matte is a chain, and a
+  circle in it is **refused** — before anything is changed.
+- **The upstream switches the matte layer's own video off**, so that the
+  matte is not drawn on its own. The tree draws no layer, so there is
+  nothing to switch off.
+- **The upstream's matte is of a layer of the same composition** — its
+  model cannot say otherwise, and a matte from another composition
+  simply does not resolve. Here it is **refused** by name.
+
+### What it cost
+
+- **One new module**: `src/matte.rs` holds the matte, its modes and its
+  circle.
+- **Three commands and ten tests** in the arc's test file
+  (`tests/matte.rs`). The fx battery now carries **77** commands.
+- **Two rules reused rather than written again**: the name of a mode is
+  found by the blending battery's own rule, and the composition of a
+  layer is found by the styles' own rule.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **Nothing is masked**: the tree draws no layer, and the mode says how
+  a matte is applied, which the tree has no use for yet.
+- **A matte layer that is gone leaves the matte pointing at nothing**:
+  the tree has no command that takes a layer away, so nothing clears it.
+- **The circle is refused, and a chain that is not a circle is
+  allowed**: the upstream honours no chain at all, and the tree holds
+  the chain and refuses the circle in it.
 
 ---
 

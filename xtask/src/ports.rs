@@ -3104,6 +3104,15 @@ pub const PORTS: &[Port] = &[
         section: "§1318",
     },
     Port {
+        rule: "one layer may be the matte of another",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/matte.rs",
+        command: "fx.layer.matte",
+        test: "crates/craftkit-plugin-fx/tests/matte.rs",
+        section: "§1319",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
