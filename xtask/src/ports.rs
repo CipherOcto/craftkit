@@ -2789,6 +2789,15 @@ pub const PORTS: &[Port] = &[
         section: "§1214",
     },
     Port {
+        rule: "a keyframe's spatial tangents are written down",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/spatial.rs",
+        command: "fx.keyframe.tangent",
+        test: "crates/craftkit-plugin-fx/tests/spatial.rs",
+        section: "§1215",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -105,6 +105,16 @@ The opacity of a mask is the mask's **own**, and it is not the opacity of the
 layer the mask is on: the two are separate facts.
 
 | **E** | a keyframe's spatial tangents are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/spatial.rs` | `fx.keyframe.tangent` | `crates/craftkit-plugin-fx/tests/spatial.rs` | §1215 |
+**Arc E has landed (§1215).** The plan's **module**, **command** and **test**
+were all right. The plan's command is joined by two: a **reader**,
+`fx.keyframe.tangent.get`, and `fx.keyframe.tangent.auto`, which takes the
+written tangents away and gives the **auto** ones back.
+
+A written tangent is a **point of two or three numbers**, and it is
+**relative to the keyframe's own value** — the same kind of thing as the
+auto tangent, which is a sixth of the way from the keyframe before to the
+keyframe after. A written tangent wins on its own side only.
+
 | **F** | an expression's errors are a report a user can read | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/expressions.rs` | `fx.prop.expression.report` | `crates/craftkit-plugin-fx/tests/expressions.rs` | §1216 |
 
 The survey's four **PORT** rows become six arcs because two of them are two

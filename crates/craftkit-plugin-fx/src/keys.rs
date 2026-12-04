@@ -80,10 +80,11 @@
 //!
 //! # What it does not do
 //!
-//! - **The spatial tangents are not written down.** The tree stores a
+//! - **The spatial tangents are written down.** The tree stores a
 //!   keyframe's spatial tangents and computes them when the keyframe
-//!   is an **auto** one; here every spatial path has auto tangents,
-//!   and there is no command that writes them down.
+//!   is an **auto** one; here a keyframe may have its tangents written
+//!   down, and a keyframe with none has the auto ones (the module
+//!   `spatial`).
 //! - **The expression is the plugin's own language, and not the
 //!   tree's.** The tree's expressions are JavaScript on a JavaScript
 //!   engine, and here they are a small arithmetic language (the module
@@ -183,6 +184,16 @@ pub(crate) struct Key {
     /// Whether the keyframe is **continuous**: its two sides are
     /// locked to each other.
     pub(crate) continuous: bool,
+    /// The **spatial tangent** written on the side the keyframe is
+    /// entered on, relative to the keyframe's own value.
+    ///
+    /// It is **optional**: a keyframe with no written tangent has the
+    /// **auto** one, and the auto one is worked out from the keyframes
+    /// around it.
+    pub(crate) spatial_in: Option<[f64; 3]>,
+    /// The **spatial tangent** written on the side the keyframe leaves
+    /// on, relative to the keyframe's own value.
+    pub(crate) spatial_out: Option<[f64; 3]>,
 }
 
 impl Key {
@@ -220,12 +231,29 @@ impl Key {
         };
         let auto = key.get("auto").and_then(|auto| auto.as_bool()).unwrap_or(false);
         let continuous = key.get("continuous").and_then(|continuous| continuous.as_bool()).unwrap_or(false);
-        Some(Key { frame, value, interp, ease, in_interp, in_ease, auto, continuous })
+        let spatial_in = key.get("spatial_in").and_then(point_of);
+        let spatial_out = key.get("spatial_out").and_then(point_of);
+        Some(Key {
+            frame,
+            value,
+            interp,
+            ease,
+            in_interp,
+            in_ease,
+            auto,
+            continuous,
+            spatial_in,
+            spatial_out,
+        })
     }
 
     /// The keyframe, as the payload holds it.
+    ///
+    /// A **written spatial tangent** is held in the payload, and a
+    /// keyframe with none does not hold the field at all: the auto
+    /// tangent is worked out, and it is never written down.
     pub(crate) fn to_json(&self) -> serde_json::Value {
-        serde_json::json!({
+        let mut key = serde_json::json!({
             "frame": self.frame,
             "value": self.value,
             "interp": self.interp.name(),
@@ -234,7 +262,16 @@ impl Key {
             "in_ease": { "speed": self.in_ease.speed, "influence": self.in_ease.influence },
             "auto": self.auto,
             "continuous": self.continuous,
-        })
+        });
+        if let Some(map) = key.as_object_mut() {
+            if let Some(tangent) = self.spatial_in {
+                map.insert("spatial_in".to_string(), serde_json::json!(tangent));
+            }
+            if let Some(tangent) = self.spatial_out {
+                map.insert("spatial_out".to_string(), serde_json::json!(tangent));
+            }
+        }
+        key
     }
 }
 
@@ -345,6 +382,8 @@ commands! {
                         in_ease: Ease::default(),
                         auto: false,
                         continuous: false,
+                        spatial_in: None,
+                        spatial_out: None,
                     });
                     keys.sort_by_key(|key| key.frame);
                 }
@@ -996,9 +1035,10 @@ pub(crate) fn value_at(keys: &[Key], frame: f64, spatial: bool) -> Option<serde_
                     Handle::Linear
                 } else if start.auto {
                     match (index.checked_sub(1).and_then(|at| keys.get(at)), Some(end)) {
-                        (Some(previous), Some(next)) => {
-                            Handle::Auto { previous: previous.clone(), next: next.clone() }
-                        }
+                        (Some(previous), Some(next)) => Handle::Auto {
+                            previous: Box::new(previous.clone()),
+                            next: Box::new(next.clone()),
+                        },
                         _ => Handle::Written(start.ease),
                     }
                 } else {
@@ -1008,9 +1048,10 @@ pub(crate) fn value_at(keys: &[Key], frame: f64, spatial: bool) -> Option<serde_
                     Handle::Linear
                 } else if end.auto {
                     match (keys.get(index), keys.get(index + 2)) {
-                        (Some(previous), Some(next)) => {
-                            Handle::Auto { previous: previous.clone(), next: next.clone() }
-                        }
+                        (Some(previous), Some(next)) => Handle::Auto {
+                            previous: Box::new(previous.clone()),
+                            next: Box::new(next.clone()),
+                        },
                         _ => Handle::Written(end.in_ease),
                     }
                 } else {
@@ -1037,8 +1078,12 @@ fn spatial_value(keys: &[Key], index: usize, x: f64, span: f64) -> Option<serde_
     // worked out from the neighbours.
     let values: Vec<[f64; 3]> =
         keys.iter().map(|key| point_of(&key.value).unwrap_or([0.0, 0.0, 0.0])).collect();
-    let (_, out_tangent) = crate::spatial::auto_tangents(&values, index);
-    let (in_tangent, _) = crate::spatial::auto_tangents(&values, index + 1);
+    // The **written** tangents of the two keyframes, and the auto ones
+    // for the sides that were not written down.
+    let (_, out_tangent) =
+        crate::spatial::effective_tangents(&values, index, start.spatial_in, start.spatial_out);
+    let (in_tangent, _) =
+        crate::spatial::effective_tangents(&values, index + 1, end.spatial_in, end.spatial_out);
     let p1 = [p0[0] + out_tangent[0], p0[1] + out_tangent[1], p0[2] + out_tangent[2]];
     let p2 = [p3[0] + in_tangent[0], p3[1] + in_tangent[1], p3[2] + in_tangent[2]];
     let seg = crate::spatial::Seg::new([p0, p1, p2, p3]);
@@ -1203,9 +1248,13 @@ enum Handle {
     /// is a sixth.
     Auto {
         /// The keyframe before, and its value.
-        previous: Key,
+        ///
+        /// It is **boxed**: a keyframe carries its own written tangents
+        /// now, and two of them side by side would make this variant
+        /// the largest thing in the tree.
+        previous: Box<Key>,
         /// The keyframe after, and its value.
-        next: Key,
+        next: Box<Key>,
     },
 }
 

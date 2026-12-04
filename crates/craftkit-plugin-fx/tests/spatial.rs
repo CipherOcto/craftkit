@@ -277,3 +277,132 @@ fn a_triple_is_a_point() {
     assert_eq!(list.len(), 3, "the point keeps its three components");
     assert!((list[2].as_f64().unwrap_or(f64::NAN) - 2.5).abs() < 1e-6, "the third component: {list:?}");
 }
+
+/// The **written tangents** of a keyframe are read back.
+#[test]
+fn the_written_tangents_of_a_keyframe_are_read_back() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({
+                "layer": layer,
+                "path": "position",
+                "frame": 0,
+                "in_tangent": [-10.0, 0.0],
+                "out_tangent": [10.0, 0.0],
+            }),
+        )
+        .expect("the tangents are written down");
+    let outcome = session
+        .execute("fx.keyframe.tangent.get", &json!({ "layer": layer, "path": "position", "frame": 0 }))
+        .expect("the tangents are read");
+    assert_eq!(outcome.data["written_out"], json!([10.0, 0.0, 0.0]), "the out tangent is read back");
+    assert_eq!(outcome.data["written_in"], json!([-10.0, 0.0, 0.0]), "and the in tangent");
+}
+
+/// A keyframe with **no written tangents** has the **auto** ones.
+#[test]
+fn a_keyframe_with_no_written_tangents_has_the_auto_ones() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0]), (20, [200.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    let outcome = session
+        .execute("fx.keyframe.tangent.get", &json!({ "layer": layer, "path": "position", "frame": 10 }))
+        .expect("the tangents are read");
+    assert_eq!(outcome.data["written_in"], Value::Null, "there is no written in tangent");
+    assert_eq!(outcome.data["written_out"], Value::Null, "and no written out tangent");
+    let auto_out = outcome.data["auto_out"].as_array().expect("the auto tangent is a list");
+    assert!(auto_out[0].as_f64().unwrap_or(0.0) > 0.0, "and the auto out tangent points forward");
+}
+
+/// The written tangents are **used in place of** the auto ones.
+#[test]
+fn the_written_tangents_are_used_in_place_of_the_auto_ones() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    let straight = point(&value_at(&mut session, layer, "position", 5));
+    // A tangent that turns the path up: the out tangent points away
+    // from the line between the two points.
+    session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({
+                "layer": layer,
+                "path": "position",
+                "frame": 0,
+                "out_tangent": [50.0, 50.0],
+            }),
+        )
+        .expect("the tangent is written down");
+    let turned = point(&value_at(&mut session, layer, "position", 5));
+    assert!(turned[1].abs() > 1e-3, "the path leaves the line: {turned:?}");
+    assert!((turned[1] - straight[1]).abs() > 1e-3, "and it is not where the straight path was: {turned:?}");
+}
+
+/// The written tangents may be **taken away**, and the auto ones come back.
+#[test]
+fn the_written_tangents_may_be_taken_away() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({ "layer": layer, "path": "position", "frame": 0, "out_tangent": [50.0, 50.0] }),
+        )
+        .expect("the tangent is written down");
+    session
+        .execute("fx.keyframe.tangent.auto", &json!({ "layer": layer, "path": "position", "frame": 0 }))
+        .expect("the tangents are taken away");
+    let outcome = session
+        .execute("fx.keyframe.tangent.get", &json!({ "layer": layer, "path": "position", "frame": 0 }))
+        .expect("the tangents are read");
+    assert_eq!(outcome.data["written_out"], Value::Null, "and there is no written tangent");
+    let middle = point(&value_at(&mut session, layer, "position", 5));
+    assert!(middle[1].abs() < 1e-6, "and the path is straight again: {middle:?}");
+}
+
+/// A tangent that does not describe a curve is **refused**.
+#[test]
+fn a_tangent_that_does_not_describe_a_curve_is_refused() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    let error = session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({ "layer": layer, "path": "position", "frame": 0, "out_tangent": [1.0] }),
+        )
+        .expect_err("a tangent of one number is not a tangent");
+    assert!(error.to_string().contains("two or three numbers"), "and the error says why");
+    let error = session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({ "layer": layer, "path": "position", "frame": 0, "out_tangent": ["a", "b"] }),
+        )
+        .expect_err("a tangent of words is not a tangent");
+    assert!(error.to_string().contains("two or three numbers"), "and the error says why too");
+    let outcome = session
+        .execute("fx.keyframe.tangent.get", &json!({ "layer": layer, "path": "position", "frame": 0 }))
+        .expect("the tangents are read");
+    assert_eq!(outcome.data["written_out"], Value::Null, "and the keyframe has no written tangent");
+}
+
+/// A **frame** that is not a whole number is refused.
+#[test]
+fn a_frame_that_is_not_a_whole_number_is_refused() {
+    let mut session = session();
+    let layer = keys_at(&mut session, "position", &[(0, [0.0, 0.0]), (10, [100.0, 0.0])]);
+    make_spatial(&mut session, layer, "position");
+    let error = session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({ "layer": layer, "path": "position", "frame": 1.5, "out_tangent": [1.0, 1.0] }),
+        )
+        .expect_err("a frame is a whole number");
+    assert!(error.to_string().contains("whole number"), "and the error says why");
+}

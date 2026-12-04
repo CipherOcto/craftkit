@@ -15,6 +15,34 @@
 //! into cells, the length of each cell is added up, and a point at a
 //! given length is found by walking the table and refining with Newton
 //! steps.
+//!
+//! # The written tangents
+//!
+//! The tangents of a keyframe are the **auto** ones unless they are
+//! **written down**. A written tangent is a **vector** — the same kind
+//! of thing as the auto one — and it is **relative to the keyframe's
+//! own value**: it says how far the path leaves the keyframe and how
+//! far it arrives at it.
+//!
+//! A written tangent is **optional**: a keyframe with none has the auto
+//! one, and the auto one is worked out from the keyframes around it and
+//! never written down. A tangent that is written down wins on its own
+//! side only, and the side that was not written down keeps the auto
+//! tangent.
+//!
+//! A tangent that does not describe a curve is **refused**: it is a
+//! point of two or three numbers, and it is finite.
+
+use craftkit_derive::commands;
+
+use craftkit_sdk::serde_json::{self, Value as Json, json};
+use craftkit_sdk::{EngineError, NodeRef, Number, Outcome, Session, Text};
+
+use crate::keys::{Key, keys_of, with_keys};
+use crate::{get_at, parse_path, set_at};
+
+/// The **most** a written tangent may be, in any of its numbers.
+pub const MAX_TANGENT: f64 = 1000.0;
 
 /// The number of **cells** the arc-length table has.
 const ARC_N: usize = 96;
@@ -129,6 +157,314 @@ pub fn auto_tangents(values: &[[f64; 3]], i: usize) -> ([f64; 3], [f64; 3]) {
     let tin = if i > 0 && a == p { [0.0; 3] } else { [-tout[0], -tout[1], -tout[2]] };
     let tout = if i + 1 < values.len() && c == p { [0.0; 3] } else { tout };
     (tin, tout)
+}
+
+/// A value as a **point** in the plane, when it is one.
+fn point_of(value: &Json) -> Option<[f64; 3]> {
+    let list = value.as_array()?;
+    if list.len() < 2 || list.len() > 3 {
+        return None;
+    }
+    let mut point = [0.0; 3];
+    for (index, item) in list.iter().enumerate() {
+        point[index] = item.as_f64()?;
+    }
+    Some(point)
+}
+
+/// The **written** tangent of a side, if it is one.
+///
+/// A tangent is a **point of two or three numbers**, and it is finite:
+/// a value that does not describe a curve is refused.
+fn tangent_of(value: &Json, id: &str) -> Result<[f64; 3], EngineError> {
+    let Some(list) = value.as_array() else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "a tangent is a point of two or three numbers".to_string(),
+        });
+    };
+    if list.len() < 2 || list.len() > 3 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "a tangent is a point of two or three numbers".to_string(),
+        });
+    }
+    let mut point = [0.0; 3];
+    for (index, item) in list.iter().enumerate() {
+        let Some(number) = item.as_f64() else {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "a tangent is a point of two or three numbers".to_string(),
+            });
+        };
+        if !number.is_finite() {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "a tangent is a point of two or three numbers".to_string(),
+            });
+        }
+        if number.abs() > MAX_TANGENT {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("a tangent is at most {MAX_TANGENT}, and {number} is not"),
+            });
+        }
+        point[index] = number;
+    }
+    Ok(point)
+}
+
+/// The **keys** of a property, and the keyframe at a frame.
+fn the_key(
+    session: &Session,
+    id: &str,
+    layer: u64,
+    path: &str,
+    frame: u64,
+) -> Result<(serde_json::Value, Vec<Key>), EngineError> {
+    let Some(node) = session.document().node(layer) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no layer `{layer}`"),
+        });
+    };
+    if node.kind != "fx.layer" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{layer}` is a `{}` and not a layer", node.kind),
+        });
+    }
+    let props = node.data.get("props").cloned().unwrap_or(serde_json::json!({}));
+    let segments = parse_path(path);
+    let Some(current) = get_at(&props, &segments).cloned() else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no `{path}` here"),
+        });
+    };
+    let Some(keys) = keys_of(&current) else {
+        return Err(EngineError::Failed { id: id.to_string(), message: format!("`{path}` is not animated") });
+    };
+    if !keys.iter().any(|key| key.frame == frame) {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("`{path}` has no keyframe at frame {frame}"),
+        });
+    }
+    Ok((current, keys))
+}
+
+commands! {
+    /// **Write down** the **spatial tangents** of a keyframe.
+    ///
+    /// A tangent is a **point of two or three numbers**, and it is
+    /// **relative to the keyframe's own value**: it says how far the
+    /// path leaves the keyframe, or how far it arrives at it.
+    ///
+    /// A tangent that is **not named** keeps the field the keyframe
+    /// had, and a keyframe with no written tangent has the **auto** one
+    /// — the tangent worked out from the keyframes around it, and never
+    /// written down.
+    ///
+    /// A tangent that does not describe a curve is **refused**, and so
+    /// is one above the tree's own bound.
+    fx.keyframe.tangent {
+        area: "fx",
+        layer: "fx",
+        icon: "path",
+        mutates,
+        undoable,
+        params: {
+            /// The layer the property is on.
+            layer: NodeRef,
+            /// The path of the property.
+            path: Text,
+            /// The frame the keyframe is on.
+            frame: Number,
+            /// The tangent on the side the keyframe is entered on.
+            in_tangent: Option<Json>,
+            /// The tangent on the side the keyframe leaves on.
+            out_tangent: Option<Json>,
+        },
+        run: {
+            let id = "fx.keyframe.tangent".to_string();
+            let layer = self.layer.0;
+            let path = self.path.0.clone();
+            let frame = self.frame.0;
+            if !frame.is_finite() || frame < 0.0 || frame.fract() != 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a frame is a whole number".to_string(),
+                });
+            }
+            let frame = frame as u64;
+            let (current, mut keys) = the_key(session, &id, layer, &path, frame)?;
+            let in_tangent = self.in_tangent.as_ref().map(|value| tangent_of(value, &id)).transpose()?;
+            let out_tangent = self.out_tangent.as_ref().map(|value| tangent_of(value, &id)).transpose()?;
+            if in_tangent.is_none() && out_tangent.is_none() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a tangent is named or it is not".to_string(),
+                });
+            }
+            for key in keys.iter_mut() {
+                if key.frame != frame {
+                    continue;
+                }
+                if in_tangent.is_some() {
+                    key.spatial_in = in_tangent;
+                }
+                if out_tangent.is_some() {
+                    key.spatial_out = out_tangent;
+                }
+            }
+            let new = with_keys(&current, &keys);
+            if let Some(node) = session.document_mut()?.node_mut(layer) {
+                let mut props = node.data.get("props").cloned().unwrap_or(serde_json::json!({}));
+                let segments = parse_path(&path);
+                set_at(&mut props, &segments, new)
+                    .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+                node.data["props"] = props;
+            }
+            Ok(Outcome::changed(format!("the keyframe at frame {frame} has its tangents written down"))
+                .with_data(serde_json::json!({
+                    "layer": layer,
+                    "path": path,
+                    "frame": frame,
+                    "in_tangent": in_tangent.map(|point| json!(point)),
+                    "out_tangent": out_tangent.map(|point| json!(point)),
+                })))
+
+        }
+    }
+
+    /// **Take away** the **written tangents** of a keyframe.
+    ///
+    /// The keyframe has the **auto** tangents again: the ones worked out
+    /// from the keyframes around it.
+    fx.keyframe.tangent.auto {
+        area: "fx",
+        layer: "fx",
+        icon: "path",
+        mutates,
+        undoable,
+        params: {
+            /// The layer the property is on.
+            layer: NodeRef,
+            /// The path of the property.
+            path: Text,
+            /// The frame the keyframe is on.
+            frame: Number,
+        },
+        run: {
+            let id = "fx.keyframe.tangent.auto".to_string();
+            let layer = self.layer.0;
+            let path = self.path.0.clone();
+            let frame = self.frame.0;
+            if !frame.is_finite() || frame < 0.0 || frame.fract() != 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a frame is a whole number".to_string(),
+                });
+            }
+            let frame = frame as u64;
+            let (current, mut keys) = the_key(session, &id, layer, &path, frame)?;
+            for key in keys.iter_mut() {
+                if key.frame == frame {
+                    key.spatial_in = None;
+                    key.spatial_out = None;
+                }
+            }
+            let new = with_keys(&current, &keys);
+            if let Some(node) = session.document_mut()?.node_mut(layer) {
+                let mut props = node.data.get("props").cloned().unwrap_or(serde_json::json!({}));
+                let segments = parse_path(&path);
+                set_at(&mut props, &segments, new)
+                    .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+                node.data["props"] = props;
+            }
+            Ok(Outcome::changed(format!("the keyframe at frame {frame} has the auto tangents"))
+                .with_data(serde_json::json!({ "layer": layer, "path": path, "frame": frame })))
+
+        }
+    }
+
+    /// **Read** the **tangents** of a keyframe.
+    ///
+    /// The tangents are read as they were written: the **written** ones,
+    /// and the **auto** ones that stand in for the sides that were not
+    /// written down. A side that was not written down has no written
+    /// tangent, and it is not read as a zero.
+    fx.keyframe.tangent.get {
+        area: "fx",
+        layer: "fx",
+        icon: "list",
+        params: {
+            /// The layer the property is on.
+            layer: NodeRef,
+            /// The path of the property.
+            path: Text,
+            /// The frame the keyframe is on.
+            frame: Number,
+        },
+        run: {
+            let id = "fx.keyframe.tangent.get".to_string();
+            let layer = self.layer.0;
+            let path = self.path.0.clone();
+            let frame = self.frame.0;
+            if !frame.is_finite() || frame < 0.0 || frame.fract() != 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a frame is a whole number".to_string(),
+                });
+            }
+            let frame = frame as u64;
+            let (_current, keys) = the_key(session, &id, layer, &path, frame)?;
+            let index = keys.iter().position(|key| key.frame == frame).unwrap_or(0);
+            let key = keys.get(index);
+            let values: Vec<[f64; 3]> =
+                keys.iter().map(|key| point_of(&key.value).unwrap_or([0.0; 3])).collect();
+            let (auto_in, auto_out) = auto_tangents(&values, index);
+            let written_in = key.and_then(|key| key.spatial_in).map(|point| json!(point));
+            let written_out = key.and_then(|key| key.spatial_out).map(|point| json!(point));
+            let (effective_in, effective_out) = effective_tangents(
+                &values,
+                index,
+                key.and_then(|key| key.spatial_in),
+                key.and_then(|key| key.spatial_out),
+            );
+            Ok(Outcome::new(format!("the tangents of the keyframe at frame {frame} are read"))
+                .with_data(json!({
+                    "layer": layer,
+                    "path": path,
+                    "frame": frame,
+                    "written_in": written_in,
+                    "written_out": written_out,
+                    "auto_in": json!(auto_in),
+                    "auto_out": json!(auto_out),
+                    "effective_in": json!(effective_in),
+                    "effective_out": json!(effective_out),
+                })))
+
+        }
+    }
+}
+
+/// The **effective** spatial tangents of the keyframe at `i`.
+///
+/// The tangents of a keyframe are the ones **written down** on it, and a
+/// keyframe with none has the **auto** ones. A written tangent wins on
+/// its own side only: the side that was not written down keeps the auto
+/// tangent, and the auto tangent of a side that was written down is
+/// worked out and never kept.
+pub fn effective_tangents(
+    values: &[[f64; 3]],
+    i: usize,
+    written_in: Option<[f64; 3]>,
+    written_out: Option<[f64; 3]>,
+) -> ([f64; 3], [f64; 3]) {
+    let (auto_in, auto_out) = auto_tangents(values, i);
+    (written_in.unwrap_or(auto_in), written_out.unwrap_or(auto_out))
 }
 
 /// Whether a control point lies **on the chord** — so that a cubic

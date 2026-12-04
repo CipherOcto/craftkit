@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-six caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-seven caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4663,6 +4663,7 @@ so.
 | **a layer's in and out points are stretched, reversed or frozen** | **built.** The time of a layer is stretched by a factor, reversed or held on one frame, the operations need the layer's own points, and the shown length of a layer is derived from its points and its stretch (§1212) | §1212 |
 | **a mask's feather and its expansion are written down** | **built.** The feather of a mask is the width of its softness and is never negative, the expansion is how far the edge moves and may be negative, a measure that is not named keeps the field the mask had, and a mask with no measure has none (§1213) | §1213 |
 | **a mask's opacity is written down** | **built.** The opacity of a mask is a percentage and one outside the range is refused, the opacity of a mask is the mask's own and not the layer's, and the masks of a layer are read back as they were written (§1214) | §1214 |
+| **a keyframe's spatial tangents are written down** | **built.** A keyframe's spatial tangents are written down as points relative to the keyframe's own value, a written tangent wins on its own side only, a keyframe with none has the auto ones, and a tangent that does not describe a curve is refused (§1215) | §1215 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56266,7 +56267,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 56 |
+| fx | 59 |
 | sound | 144 |
 | vector | 67 |
 
@@ -56293,7 +56294,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 5 | 3 |
+| craftkit-plugin-fx | 6 | 3 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56313,7 +56314,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 156 | 202 |
+| the tree | 157 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76740,6 +76741,73 @@ the field and no way to reach it.
   lay a composition out.
 - **Nothing draws it.** The tree does not draw masks, and the opacity is a
   fact a front end would draw.
+
+---
+
+## 1215. A keyframe's spatial tangents are written down
+
+Arc **E** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream writes down the spatial tangents of a keyframe, and this tree's fx
+battery worked every path out with the **auto** tangents and had no way to
+write one down.
+
+### What was built
+
+- **Three commands**: `fx.keyframe.tangent` writes the spatial tangents of
+  a keyframe down, `fx.keyframe.tangent.get` reads them back, and
+  `fx.keyframe.tangent.auto` takes them away again.
+- A **written tangent** is a **point of two or three numbers**, and it is
+  **relative to the keyframe's own value**: it says how far the path leaves
+  the keyframe, or how far it arrives at it.
+- **A written tangent wins on its own side only**: the side that was not
+  written down keeps the auto tangent, and the auto tangent of a side that
+  was written down is worked out and never kept.
+- **A keyframe with no written tangent has the auto ones** — the tangent
+  worked out from the keyframes around it — and the written tangents may be
+  **taken away**, and the auto ones come back.
+- **A tangent that does not describe a curve is refused**: a tangent of one
+  number, or of words, is not a tangent, and neither is one above the
+  tree's own bound.
+
+### What the port found
+
+- **The upstream stores the tangents relative to the key's value**, and so
+  does this tree — and the upstream's stored tangents are **absolute
+  directions with a length**, while the tree's are the same kind of thing
+  as its auto tangent: a **vector from the keyframe's own value**.
+- **The upstream has a flag per keyframe** — `spatial_auto` — and a
+  keyframe that is not auto has both of its tangents stored. Here the
+  tangents are **optional one side at a time**: a keyframe may have its out
+  tangent written down and keep the auto in tangent, and the tree's rule
+  that "nothing" is an option and not a zero is applied to a tangent.
+- **The upstream's tangents are written down by the tool that drags them**
+  and are not a command at all. Here they are a **command**, because
+  everything a user can do in this tree is a command and the registry is
+  the one door.
+
+### What it cost
+
+- **No new module**: the commands live in the module the plan named
+  (`src/spatial.rs`), beside the rule that works the tangents out, so the
+  rule is written once. The keyframe's payload grew two **optional**
+  fields — the tangents that were written down — and a keyframe with none
+  does not hold them at all.
+- **Three commands and five tests** in the arc's test file
+  (`tests/spatial.rs`), and **one more** in the battery's limits test file.
+  The fx battery now carries **59** commands.
+- **One new cap**: `MAX_TANGENT`, the most a written tangent may be in any
+  of its numbers, and it is named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The tangents are plain numbers on the keyframe**, and they are not
+  keyframes of their own: a tangent does not move over time in this arc.
+- **There is no continuous spatial keyframe**: the upstream's
+  `spatial_continuous` — the two sides locked together — is not here, and
+  the two tangents are written down one side at a time.
+- **Nothing draws them.** The tree does not lay a composition out, and the
+  tangents are the facts a front end would draw.
 
 ---
 

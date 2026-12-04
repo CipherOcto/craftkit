@@ -302,6 +302,8 @@ commands! {
                     in_ease: crate::keys::Ease::default(),
                     auto: false,
                     continuous: false,
+                    spatial_in: None,
+                    spatial_out: None,
                 });
                 frame += step;
             }

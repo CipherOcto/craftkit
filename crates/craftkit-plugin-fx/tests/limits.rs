@@ -6,7 +6,7 @@
 //! limit nothing proves holds.
 
 use craftkit_plugin_fx::{
-    MAX_CHARS, MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_MASK_OPACITY, MAX_TIME_STRETCH,
+    MAX_CHARS, MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_MASK_OPACITY, MAX_TANGENT, MAX_TIME_STRETCH,
 };
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
@@ -150,4 +150,34 @@ fn an_opacity_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("opacity"), "{message}");
     assert!(message.contains(&MAX_MASK_OPACITY.to_string()), "the refusal names the bound: {message}");
+}
+
+/// A **tangent** over `MAX_TANGENT` is refused.
+#[test]
+fn a_tangent_over_the_limit_is_refused() {
+    let mut session = session();
+    let layer = a_layer(&mut session);
+    session
+        .execute("fx.prop.set", &json!({ "layer": layer, "path": "position", "value": { "keys": [] } }))
+        .expect("the property is animated");
+    session
+        .execute(
+            "fx.keyframe.set",
+            &json!({ "layer": layer, "path": "position", "frame": 0, "value": [0.0, 0.0] }),
+        )
+        .expect("the keyframe is set");
+    let error = session
+        .execute(
+            "fx.keyframe.tangent",
+            &json!({
+                "layer": layer,
+                "path": "position",
+                "frame": 0,
+                "out_tangent": [MAX_TANGENT + 1.0, 0.0],
+            }),
+        )
+        .expect_err("that tangent is too long");
+    let message = error.to_string();
+    assert!(message.contains("tangent"), "{message}");
+    assert!(message.contains(&MAX_TANGENT.to_string()), "the refusal names the bound: {message}");
 }

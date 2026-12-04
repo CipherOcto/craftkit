@@ -116,7 +116,9 @@
 //! to the next, it follows a **path** in the plane, and the time maps
 //! to the **length** along that path. The path is a cubic with the
 //! **auto** tangents — a sixth of the way from the keyframe before to
-//! the keyframe after — and its length is worked out with a table.
+//! the keyframe after — and its length is worked out with a table. And
+//! the tangents of a keyframe may be **written down**, and a keyframe
+//! with none has the auto ones.
 
 #![deny(
     clippy::unwrap_used,
@@ -167,6 +169,7 @@ pub use masks::{
 };
 pub use parent::{FxLayerParent, FxLayerParentDelete};
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
+pub use spatial::{FxKeyframeTangent, FxKeyframeTangentAuto, FxKeyframeTangentGet};
 pub use stack::{FxLayerArrange, FxLayerList, FxLayerRename};
 pub use switches::{FxCompSwitch, FxLayerSwitch, SwitchesEvaluator};
 pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
@@ -179,6 +182,7 @@ pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLaye
 /// bound of a thing may say the name of it and use the number.
 pub use expressions::MAX_CHARS;
 pub use masks::{MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_MASK_OPACITY};
+pub use spatial::MAX_TANGENT;
 pub use time_ops::MAX_TIME_STRETCH;
 
 /// The compositing layer.
