@@ -183,6 +183,17 @@ carries a zoom, a position and a point of interest, and a light carries
 its kind, an intensity, a position and a point of interest.
 | **J** | the paths of a shape are read and written in the vector battery | `docs/plans/effectcraft.md` | `craftkit-plugin-vector` | `src/paths.rs` | `vector.path.trim`, `vector.path.repeat`, `vector.path.round`, `vector.path.offset`, `vector.stroke.gradient` | `crates/craftkit-plugin-vector/tests/paths.rs` | §1317 |
 | **J** | a shape layer is a layer whose content is a path | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/shapes.rs` | `fx.layer.shape` | `crates/craftkit-plugin-fx/tests/shapes.rs` | §1317 |
+**Arc J has landed, the shape layer half (§1317).** The plan's **module**,
+**command** and **test** were all right. The content of a shape layer is
+**one path** — the upstream's shapes are contents of a layer, each its own
+group, and here the shape is the layer's own path and nothing else.
+
+**Arc J's other half — the paths of a shape in the vector battery — is not
+here yet.** Its commands are named in the table above and they are not in
+the tree: the tree's own `vector.path.trim` is the **boolean** trim (the
+path behind loses the part the path in front was covering) and the
+upstream's "Trim Paths" is another thing, and the tree's `vector.path.offset`
+pushes a path out already.
 | **K** | a range selector is a range of a text run | `docs/plans/effectcraft.md` | `craftkit-plugin-text` | `src/selector.rs` | `text.range.selector` | `crates/craftkit-plugin-text/tests/selector.rs` | §1318 |
 | **K** | a text layer is a layer whose content is text, and it carries text animators | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/text.rs` | `fx.layer.text`, `fx.layer.text.animator` | `crates/craftkit-plugin-fx/tests/text.rs` | §1318 |
 | **L** | one layer may be the matte of another | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/matte.rs` | `fx.layer.matte` | `crates/craftkit-plugin-fx/tests/matte.rs` | §1319 |

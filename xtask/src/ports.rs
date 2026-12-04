@@ -3068,6 +3068,15 @@ pub const PORTS: &[Port] = &[
         section: "§1316",
     },
     Port {
+        rule: "a shape layer is a layer whose content is a path",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/shapes.rs",
+        command: "fx.layer.shape",
+        test: "crates/craftkit-plugin-fx/tests/shapes.rs",
+        section: "§1317",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -4684,6 +4684,7 @@ so.
 | **an effect is a catalogue entry with its parameters, kinds and defaults** | **built.** The catalogue is the table the battery reads from — an entry is an id, a name, a category and its parameters, and every parameter has a kind, a bound and a default — and a parameter written into an effect is checked against it: a parameter the catalogue does not have is refused, and so is a value that is not of the parameter's kind (§1314) | §1314 |
 | **a layer carries a style group — drop shadow, glow, bevel and emboss, satin, stroke, overlays — and the composition carries the global light** | **built.** A layer carries the nine styles as a group of parameters, each parameter has a kind, a bound and a default and is checked against the table, and the light a layer uses is derived — the layer's own light if it has one, and the composition's global light if it has not (§1315) | §1315 |
 | **a layer may be three-dimensional, and the composition may carry cameras and lights** | **built.** A layer that is three-dimensional keeps its transform and gains a depth of its own, and a composition carries cameras and lights as nodes of their own kinds — each named, and a name that is not there refused (§1316) | §1316 |
+| **a shape layer is a layer whose content is a path** | **built.** The content of a shape layer is one path — its vertices and whether it is closed — and it is a group in the layer's property tree, so every point of it is addressable, and a path of no vertices is refused (§1317) | §1317 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -56271,7 +56272,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 71 |
+| fx | 72 |
 | sound | 144 |
 | vector | 67 |
 
@@ -78615,6 +78616,51 @@ composition, and this tree's fx battery had none.
   afterwards: a camera that is wrong is taken away and made again.
 - **The camera's zoom is not a focal length** and the light has no cone,
   no falloff and no shadows: the tree's facts are small on purpose.
+
+---
+
+## 1317. A shape layer is a layer whose content is a path
+
+Arc **J** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream has shape layers, and this tree's fx battery had none.
+
+### What was built
+
+- **One command**: `fx.layer.shape` gives a layer a **shape** — a path is
+  its content.
+- The path is a group in the layer's property tree
+  (`contents/path/vertices`), so **every point of it is addressable**
+  like any other property.
+- A path of **no** vertices is refused, and so are vertices that are not
+  points of two numbers.
+- The vertices are read through the **mask's own rule**: the path of a
+  mask and the path of a shape are the same thing, and the rule is
+  written once.
+
+### What the port found
+
+- **The upstream's shapes are contents of a layer**: a rectangle, an
+  ellipse, a star, a path — each its own group, numbered. Here the
+  content of a shape layer is **one path**, and it is the layer's own.
+- **The upstream's shape layer carries the shape's own settings** — its
+  fill, its stroke, its transform, its repeater. Here the shape is the
+  path and nothing else: the tree draws nothing, and a setting of a
+  thing that is not drawn is a fact of no use.
+
+### What it cost
+
+- **One new module**: `src/shapes.rs` holds the shape layer and the
+  command that makes it.
+- **One command and five tests** in the arc's test file
+  (`tests/shapes.rs`). The fx battery now carries **72** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no rectangle, no ellipse and no star**: a shape is a path,
+  and a path is made of vertices.
+- **The shape is not drawn**, and the layer's own transform is not the
+  shape's transform.
 
 ---
 

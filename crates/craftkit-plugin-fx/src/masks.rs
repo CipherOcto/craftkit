@@ -146,23 +146,27 @@ fn the_mask(
 }
 
 /// The **vertices** a value holds: a list of points.
-fn vertices_of(value: &Json) -> Result<Vec<[f64; 2]>, String> {
+///
+/// The same rule for a mask and for a shape: the path of a mask and the
+/// path of a shape are the same thing, and the words in the refusal are
+/// the caller's.
+pub(crate) fn vertices_of(value: &Json, what: &str) -> Result<Vec<[f64; 2]>, String> {
     let Some(list) = value.as_array() else {
-        return Err("the vertices of a mask are a list of points".to_string());
+        return Err(format!("the vertices of {what} are a list of points"));
     };
     let mut vertices = Vec::with_capacity(list.len());
     for point in list {
         let Some(pair) = point.as_array() else {
-            return Err("the vertices of a mask are a list of points".to_string());
+            return Err(format!("the vertices of {what} are a list of points"));
         };
         let Some(x) = pair.first().and_then(|x| x.as_f64()) else {
-            return Err("a point of a mask is two numbers".to_string());
+            return Err(format!("a point of {what} is two numbers"));
         };
         let Some(y) = pair.get(1).and_then(|y| y.as_f64()) else {
-            return Err("a point of a mask is two numbers".to_string());
+            return Err(format!("a point of {what} is two numbers"));
         };
         if !x.is_finite() || !y.is_finite() {
-            return Err("a point of a mask is two numbers".to_string());
+            return Err(format!("a point of {what} is two numbers"));
         }
         vertices.push([x, y]);
     }
@@ -193,7 +197,7 @@ commands! {
             let layer = self.layer.0;
             the_layer(session, &id, layer)?;
             let vertices =
-                vertices_of(&self.vertices).map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+                vertices_of(&self.vertices, "a mask").map_err(|message| EngineError::Failed { id: id.clone(), message })?;
             if vertices.is_empty() {
                 return Err(EngineError::Failed {
                     id,

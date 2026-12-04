@@ -145,6 +145,7 @@ mod markers;
 mod masks;
 mod parent;
 mod selection;
+mod shapes;
 mod spatial;
 mod stack;
 mod styles;
