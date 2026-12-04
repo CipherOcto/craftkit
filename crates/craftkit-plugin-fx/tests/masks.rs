@@ -231,3 +231,55 @@ fn a_feather_of_zero_is_a_value() {
     let masks = masks_of(&mut session, layer);
     assert_eq!(masks[0]["feather"], json!(0.0), "and it is read back as zero");
 }
+
+/// The **opacity** of a mask may be set, and it is read back.
+#[test]
+fn the_opacity_of_a_mask_may_be_set() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    session
+        .execute("fx.mask.opacity", &json!({ "layer": layer, "mask": mask, "opacity": 40.0 }))
+        .expect("the opacity is set");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["opacity"], json!(40.0), "and the opacity is read back");
+}
+
+/// An **opacity** outside the range is refused.
+#[test]
+fn an_opacity_outside_the_range_is_refused() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let error = session
+        .execute("fx.mask.opacity", &json!({ "layer": layer, "mask": mask, "opacity": 120.0 }))
+        .expect_err("an opacity of 120 is not an opacity");
+    assert!(error.to_string().contains("percentage"), "and the error says why");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["opacity"], json!(100.0), "and the mask keeps the opacity it had");
+}
+
+/// The opacity of a **mask** is not the opacity of the **layer**.
+#[test]
+fn the_opacity_of_a_mask_is_not_the_opacity_of_the_layer() {
+    let mut session = session();
+    let (_comp, layer) = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    session
+        .execute("fx.mask.opacity", &json!({ "layer": layer, "mask": mask, "opacity": 25.0 }))
+        .expect("the opacity of the mask is set");
+    session
+        .execute("fx.prop.set", &json!({ "layer": layer, "path": "opacity", "value": 10.0 }))
+        .expect("the opacity of the layer is set");
+    let masks = masks_of(&mut session, layer);
+    assert_eq!(masks[0]["opacity"], json!(25.0), "and the mask keeps its own opacity");
+}

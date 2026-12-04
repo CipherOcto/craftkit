@@ -34,6 +34,9 @@
 //!   width is not less than nothing — and an **expansion** may be
 //!   negative, because an expansion may take the edge in as well as
 //!   push it out.
+//! - the **opacity** of a mask is a **percentage**, and one outside the
+//!   range is refused: the tree refuses a value it cannot take, and it
+//!   does not quietly hold it at the edge.
 //!
 //! # The two measures, and why they are not one
 //!
@@ -56,6 +59,9 @@ pub const MAX_MASK_FEATHER: f64 = 1000.0;
 
 /// The **most** a mask's expansion may be, in pixels, either way.
 pub const MAX_MASK_EXPANSION: f64 = 1000.0;
+
+/// The **most** a mask's opacity may be, as a percentage.
+pub const MAX_MASK_OPACITY: f64 = 100.0;
 
 /// The mode a name says, if it says one of the tree's.
 ///
@@ -457,6 +463,57 @@ commands! {
             node.data["expansion"] = json!(expansion);
             Ok(Outcome::changed(format!("the expansion of the mask `{mask}` is {expansion} pixels"))
                 .with_data(json!({ "layer": layer, "mask": mask, "expansion": expansion })))
+
+        }
+    }
+
+    /// **Set** the **opacity** of a mask.
+    ///
+    /// The opacity is a **percentage**: a hundred is fully opaque and
+    /// zero is fully transparent. An opacity outside the range is
+    /// **refused** — the tree refuses a value it cannot take, and it
+    /// does not quietly hold it at the edge.
+    ///
+    /// The opacity of a mask is the mask's **own**, and it is not the
+    /// opacity of the layer the mask is on: the two are separate facts
+    /// and each is read where it is written.
+    fx.mask.opacity {
+        area: "fx",
+        layer: "fx",
+        icon: "mask",
+        mutates,
+        undoable,
+        params: {
+            /// The layer the mask is on.
+            layer: NodeRef,
+            /// The mask.
+            mask: NodeRef,
+            /// The opacity, as a percentage.
+            opacity: Number,
+        },
+        run: {
+            let id = "fx.mask.opacity".to_string();
+            let layer = self.layer.0;
+            let mask = self.mask.0;
+            the_mask(session, &id, layer, mask)?;
+            let opacity = self.opacity.0;
+            if opacity < 0.0 || opacity > MAX_MASK_OPACITY {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "an opacity is a percentage, between 0 and {MAX_MASK_OPACITY}, and {opacity} is not"
+                    ),
+                });
+            }
+            let Some(node) = session.document_mut()?.node_mut(mask) else {
+                return Err(EngineError::Failed {
+                    id: "fx.mask.opacity".to_string(),
+                    message: format!("there is no mask `{mask}` on the layer `{layer}`"),
+                });
+            };
+            node.data["opacity"] = json!(opacity);
+            Ok(Outcome::changed(format!("the opacity of the mask `{mask}` is {opacity}%"))
+                .with_data(json!({ "layer": layer, "mask": mask, "opacity": opacity })))
 
         }
     }

@@ -96,6 +96,14 @@ softness and not two. The upstream's feather is **clamped** at zero and the
 tree **refuses** a negative one.
 
 | **D** | a mask's opacity is written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/masks.rs` | `fx.mask.opacity` | `crates/craftkit-plugin-fx/tests/masks.rs` | §1214 |
+**Arc D has landed (§1214).** The plan's **module**, **command** and **test**
+were all right. The opacity is a **percentage**, and one outside the range is
+**refused** — the tree refuses a value it cannot take and does not hold it
+at the edge.
+
+The opacity of a mask is the mask's **own**, and it is not the opacity of the
+layer the mask is on: the two are separate facts.
+
 | **E** | a keyframe's spatial tangents are written down | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/spatial.rs` | `fx.keyframe.tangent` | `crates/craftkit-plugin-fx/tests/spatial.rs` | §1215 |
 | **F** | an expression's errors are a report a user can read | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/expressions.rs` | `fx.prop.expression.report` | `crates/craftkit-plugin-fx/tests/expressions.rs` | §1216 |
 

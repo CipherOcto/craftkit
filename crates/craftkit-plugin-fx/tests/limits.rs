@@ -5,7 +5,9 @@
 //! checked before they are used, and a limit that no test names is a
 //! limit nothing proves holds.
 
-use craftkit_plugin_fx::{MAX_CHARS, MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_TIME_STRETCH};
+use craftkit_plugin_fx::{
+    MAX_CHARS, MAX_MASK_EXPANSION, MAX_MASK_FEATHER, MAX_MASK_OPACITY, MAX_TIME_STRETCH,
+};
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -128,4 +130,24 @@ fn an_expansion_over_the_limit_is_refused() {
     let message = error.to_string();
     assert!(message.contains("expansion"), "{message}");
     assert!(message.contains(&MAX_MASK_EXPANSION.to_string()), "the refusal names the bound: {message}");
+}
+
+/// An **opacity** over `MAX_MASK_OPACITY` is refused.
+#[test]
+fn an_opacity_over_the_limit_is_refused() {
+    let mut session = session();
+    let layer = a_layer(&mut session);
+    let outcome = session
+        .execute("fx.mask.add", &json!({ "layer": layer, "vertices": [[0.0, 0.0], [10.0, 10.0]] }))
+        .expect("the mask is made");
+    let mask = outcome.data["id"].as_u64().expect("the mask has an id");
+    let error = session
+        .execute(
+            "fx.mask.opacity",
+            &json!({ "layer": layer, "mask": mask, "opacity": MAX_MASK_OPACITY + 1.0 }),
+        )
+        .expect_err("that opacity is too big");
+    let message = error.to_string();
+    assert!(message.contains("opacity"), "{message}");
+    assert!(message.contains(&MAX_MASK_OPACITY.to_string()), "the refusal names the bound: {message}");
 }

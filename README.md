@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-five caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-six caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4662,6 +4662,7 @@ so.
 | **a layer carries an in point and an out point** | **built.** The in point and the out point of a layer are frames of the composition it is in, they are read back as they were set, a point outside the composition is refused, and a layer with no points is shown for the whole of it (§1211) | §1211 |
 | **a layer's in and out points are stretched, reversed or frozen** | **built.** The time of a layer is stretched by a factor, reversed or held on one frame, the operations need the layer's own points, and the shown length of a layer is derived from its points and its stretch (§1212) | §1212 |
 | **a mask's feather and its expansion are written down** | **built.** The feather of a mask is the width of its softness and is never negative, the expansion is how far the edge moves and may be negative, a measure that is not named keeps the field the mask had, and a mask with no measure has none (§1213) | §1213 |
+| **a mask's opacity is written down** | **built.** The opacity of a mask is a percentage and one outside the range is refused, the opacity of a mask is the mask's own and not the layer's, and the masks of a layer are read back as they were written (§1214) | §1214 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56265,7 +56266,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 55 |
+| fx | 56 |
 | sound | 144 |
 | vector | 67 |
 
@@ -56292,7 +56293,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 4 | 3 |
+| craftkit-plugin-fx | 5 | 3 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56312,7 +56313,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 155 | 202 |
+| the tree | 156 | 202 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -76679,6 +76680,66 @@ this tree's fx battery kept the two fields and no way to reach them.
   keyframes: a mask's feather does not move over time in this arc.
 - **Nothing draws them.** The tree does not lay a composition out, and the
   feather and the expansion are the facts a front end would draw.
+
+---
+
+## 1214. A mask's opacity is written down
+
+Arc **D** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream writes down the opacity of a mask, and this tree's fx battery kept
+the field and no way to reach it.
+
+### What was built
+
+- **One command**: `fx.mask.opacity` sets the opacity of a mask. The masks
+  of a layer are read back by `fx.mask.list`, which reports the opacity as
+  it was written.
+- The **opacity is a percentage**: a hundred is fully opaque and zero is
+  fully transparent.
+- **An opacity outside the range is refused** — the tree refuses a value it
+  cannot take, and it does not quietly hold it at the edge.
+- **The opacity of a mask is the mask's own**, and it is not the opacity of
+  the layer the mask is on: the two are separate facts, and each is read
+  where it is written.
+
+### What the port found
+
+- **The upstream's opacity is a slider** — the plan's own row says the
+  upstream keeps it between 0 and 100 — and here it is a **number that is
+  refused** when it is outside the range. A slider has edges that it
+  cannot pass; a value has a range that it is refused for.
+- **The upstream's mask opacity lives in the same command as the feather
+  and the expansion** — a `layer.mask.set` with a `field` that names it —
+  and it is reset by the same command that resets the others. Here each
+  measure has **its own command**, because the tree's commands are
+  **structs whose fields are their parameters**: a command that sets one
+  thing says one thing.
+- **The upstream's mask opacity is a property in the layer's property
+  tree**, and so is the layer's own opacity, and the two are looked up by
+  their paths. Here the mask's opacity is a field of the mask — a mask is
+  a node with a life of its own — and the layer's opacity stays where it
+  is, in the layer's own properties.
+
+### What it cost
+
+- **No new module**: the command lives in the module the plan named
+  (`src/masks.rs`), beside the other commands of a mask.
+- **One command and three tests** in the arc's test file
+  (`tests/masks.rs`), and **one more** in the battery's limits test file.
+  The fx battery now carries **56** commands.
+- **One new cap**: `MAX_MASK_OPACITY`, the most a mask's opacity may be as
+  a percentage, and it is named by a test beside the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The opacity is a plain number on the mask**, and it is not a keyframe:
+  a mask's opacity does not move over time in this arc.
+- **The opacity is the mask's own**, and it does not yet say how a mask's
+  opacity and a layer's opacity combine in the picture: the tree does not
+  lay a composition out.
+- **Nothing draws it.** The tree does not draw masks, and the opacity is a
+  fact a front end would draw.
 
 ---
 
