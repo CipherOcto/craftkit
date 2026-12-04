@@ -4664,6 +4664,7 @@ so.
 | **a mask's feather and its expansion are written down** | **built.** The feather of a mask is the width of its softness and is never negative, the expansion is how far the edge moves and may be negative, a measure that is not named keeps the field the mask had, and a mask with no measure has none (§1213) | §1213 |
 | **a mask's opacity is written down** | **built.** The opacity of a mask is a percentage and one outside the range is refused, the opacity of a mask is the mask's own and not the layer's, and the masks of a layer are read back as they were written (§1214) | §1214 |
 | **a keyframe's spatial tangents are written down** | **built.** A keyframe's spatial tangents are written down as points relative to the keyframe's own value, a written tangent wins on its own side only, a keyframe with none has the auto ones, and a tangent that does not describe a curve is refused (§1215) | §1215 |
+| **an expression's errors are a report a user can read** | **built.** The expression of a property is worked out at every frame of a range and the failures are collected into a report, a report of a good expression is empty, and the report is a value and never a panic (§1216) | §1216 |
 | **the pages of a document can be extracted into files of their own, and each file holds the page it was made from** | **built.** Each page is written as a file of its own with its content, its resources and its annotations, the values it inherited from the tree above it are written on the page, and a range past the end of the document is refused (§1298) | §1298 |
 | **the text of a document can be replaced across its pages, and the replacement is written into the document** | **built.** The strings the content of a page shows are changed and the content is written again, a term that is nowhere is reported as no matches, and a document the replacement would break is refused before a byte is written (§1299) | §1299 |
 | **the scripts a document carries can be run, and what they write is the document's own** | **built.** A script is a list of the tree's own commands, they run through the registry on the document, a page is named by its number, and a script that fails is a failure that leaves the document as it was (§1300) | §1300 |
@@ -56267,7 +56268,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 59 |
+| fx | 60 |
 | sound | 144 |
 | vector | 67 |
 
@@ -76808,6 +76809,66 @@ write one down.
   the two tangents are written down one side at a time.
 - **Nothing draws them.** The tree does not lay a composition out, and the
   tangents are the facts a front end would draw.
+
+---
+
+## 1216. An expression's errors are a report a user can read
+
+Arc **F** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream keeps an **error list** behind the expression error bar, and this
+tree's fx battery had nothing but a refusal at the first bad frame.
+
+### What was built
+
+- **One command**: `fx.prop.expression.report` reports the errors of the
+  expression of a property.
+- The expression is worked out at **every frame of a range**, and the frames
+  where it fails are **collected**: the report is a list of what went wrong
+  and **where**, and not a refusal at the first bad frame.
+- **A report of a good expression is empty**, and the report is a **value**:
+  it names the errors and it never panics.
+- An expression that does not **parse** is in the report too, and it has no
+  frame: the expression is broken everywhere.
+
+### What the port found
+
+- **The upstream keeps the text of a broken expression** and disables it, so
+  that the author can see and fix it. This tree **refuses** an expression
+  that does not parse — a broken expression is not a fact about the
+  property — and so a broken expression reaches the tree through the
+  **payload**, the way a file would carry it, and the report is where it is
+  seen.
+- **The upstream's report is over a whole composition** at one time: every
+  property of every layer, with the layer's index and its name in it. Here
+  the report is over **one property** and a **range of frames**: the
+  tree's commands are structs whose fields are their parameters, and a
+  report that names the property it is about is a report a caller can ask
+  for.
+- **The upstream's report says whether the expression was disabled**, and
+  the tree's report says the same thing a different way: an expression
+  that does not parse has **no frame**, because it fails everywhere.
+
+### What it cost
+
+- **No new module**: the command lives in the module the plan named
+  (`src/expressions.rs`), beside the expression it reports on.
+- **One command and four tests** in the arc's test file
+  (`tests/expressions.rs`). The fx battery now carries **60** commands.
+- **No new cap**: the report is bounded by the same bound a **bake** is
+  bounded by — a thousand samples — and the bound is the one that was
+  already there.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The report is over one property and a range of frames**: there is no
+  report over a whole composition, and no report over every property of a
+  layer at once.
+- **The report does not disable anything**: an expression that fails stays
+  where it is, and the value it gives at a failing frame is still an error
+  when it is read.
+- **The tree's JavaScript is not here**, and so neither is the upstream's
+  diagnostics: a report names the tree's own errors and nothing else.
 
 ---
 

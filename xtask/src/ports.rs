@@ -2798,6 +2798,15 @@ pub const PORTS: &[Port] = &[
         section: "§1215",
     },
     Port {
+        rule: "an expression's errors are a report a user can read",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/expressions.rs",
+        command: "fx.prop.expression.report",
+        test: "crates/craftkit-plugin-fx/tests/expressions.rs",
+        section: "§1216",
+    },
+    Port {
         rule: "a dimension takes a kind, and only length is the default",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

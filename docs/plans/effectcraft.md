@@ -116,6 +116,15 @@ auto tangent, which is a sixth of the way from the keyframe before to the
 keyframe after. A written tangent wins on its own side only.
 
 | **F** | an expression's errors are a report a user can read | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/expressions.rs` | `fx.prop.expression.report` | `crates/craftkit-plugin-fx/tests/expressions.rs` | §1216 |
+**Arc F has landed (§1216).** The plan's **module**, **command** and **test**
+were all right.
+
+The report works out the expression at every frame of a range and
+**collects** the failures instead of refusing at the first bad frame — and
+the tree's own `fx.prop.expression` still **refuses** an expression that
+does not parse, so a broken expression arrives through the payload, the way
+a file would carry it.
+
 
 The survey's four **PORT** rows become six arcs because two of them are two
 things. The layer-timing row is a row and a set of operations on that row:

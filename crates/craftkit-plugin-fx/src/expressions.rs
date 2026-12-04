@@ -163,6 +163,145 @@ commands! {
         }
     }
 
+    /// **Report** the **errors** of the expression of a property.
+    ///
+    /// The expression is worked out at every frame of the range, and
+    /// the frames where it fails are **collected**: the report is a
+    /// list of what went wrong and **where**, and not a refusal at the
+    /// first bad frame.
+    ///
+    /// A report of a good expression is **empty**, and the report is a
+    /// **value**: it names the errors and it never panics.
+    ///
+    /// An expression that does not **parse** is in the report too, and
+    /// it has no frame: the expression is broken everywhere.
+    fx.prop.expression.report {
+        area: "fx",
+        layer: "fx",
+        icon: "list",
+        params: {
+            /// The layer the property is on.
+            layer: NodeRef,
+            /// The path of the property.
+            path: Text,
+            /// The first frame.
+            from: Number,
+            /// The last frame.
+            to: Number,
+            /// The frames between the samples. It is one unless the file says
+            /// another.
+            step: Option<Number>,
+        },
+        run: {
+            let id = "fx.prop.expression.report".to_string();
+            let layer = self.layer.0;
+            let path = self.path.0.clone();
+            let segments = parse_path(&path);
+            if segments.is_empty() {
+                return Err(EngineError::Failed { id, message: "a path has something in it".to_string() });
+            }
+            let whole = |number: f64| -> Option<u64> {
+                if !number.is_finite() || number < 0.0 || number.fract() != 0.0 {
+                    None
+                } else {
+                    Some(number as u64)
+                }
+            };
+            let Some(from) = whole(self.from.0) else {
+                return Err(EngineError::Failed { id, message: "a frame is a whole number".to_string() });
+            };
+            let Some(to) = whole(self.to.0) else {
+                return Err(EngineError::Failed { id, message: "a frame is a whole number".to_string() });
+            };
+            if from > to {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the first frame {from} is after the last frame {to}"),
+                });
+            }
+            let step = match &self.step {
+                None => 1u64,
+                Some(step) => {
+                    let Some(step) = whole(step.0) else {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: "the step between the frames is a whole number".to_string(),
+                        });
+                    };
+                    if step == 0 {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: "the step between the frames is at least one".to_string(),
+                        });
+                    }
+                    step
+                }
+            };
+            let samples = (to - from) / step + 1;
+            if samples as usize > MAX_SAMPLES {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("a report is at most {MAX_SAMPLES} samples, and this one is {samples}"),
+                });
+            }
+            let Some(node) = session.document().node(layer) else {
+                return Err(EngineError::Failed { id, message: format!("there is no layer `{layer}`") });
+            };
+            if node.kind != "fx.layer" {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the node `{layer}` is a `{}` and not a layer", node.kind),
+                });
+            }
+            let props = node.data.get("props").cloned().unwrap_or(serde_json::json!({}));
+            let Some(current) = get_at(&props, &segments).cloned() else {
+                return Err(EngineError::Failed { id, message: format!("there is no `{path}` here") });
+            };
+            let Some(text) =
+                current.get("expression").and_then(|text| text.as_str()).map(|text| text.to_string())
+            else {
+                return Err(EngineError::Failed { id, message: format!("`{path}` has no expression") });
+            };
+            let mut errors: Vec<serde_json::Value> = Vec::new();
+            match parse(&text) {
+                Err(message) => {
+                    // The expression is **broken everywhere**: it has no
+                    // frame, and the report says so.
+                    errors.push(serde_json::json!({ "frame": serde_json::Value::Null, "message": message }));
+                }
+                Ok(expression) => {
+                    let keys = crate::keys::keys_of(&current).unwrap_or_default();
+                    let spatial = current.get("spatial").and_then(|spatial| spatial.as_bool()).unwrap_or(false);
+                    let mut frame = from;
+                    while frame <= to {
+                        let own = crate::keys::value_at(&keys, frame as f64, spatial)
+                            .and_then(|value| value.as_f64())
+                            .unwrap_or(0.0);
+                        if let Err(message) = expression.value(frame as f64, own) {
+                            errors.push(serde_json::json!({ "frame": frame, "message": message }));
+                        }
+                        frame += step;
+                    }
+                }
+            }
+            let count = errors.len();
+            let message = if count == 0 {
+                format!("the expression of `{path}` is good at every frame")
+            } else {
+                format!("the expression of `{path}` has {count} error(s)")
+            };
+            Ok(Outcome::new(message).with_data(serde_json::json!({
+                "layer": layer,
+                "path": path,
+                "from": from,
+                "to": to,
+                "count": count,
+                "errors": errors,
+            })))
+
+        }
+    }
+
     /// **Bake** the expression of a property into **keyframes**.
     ///
     /// An expression says what the value is at every frame; baking it

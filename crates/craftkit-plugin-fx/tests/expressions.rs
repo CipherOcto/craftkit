@@ -282,3 +282,99 @@ fn the_expression_is_taken_away() {
         .expect("the expression is taken away");
     assert_eq!(value_at(&mut session, layer, "opacity", 0), 5.0, "and the keyframe says it again");
 }
+
+/// A **good** expression yields an **empty** report.
+#[test]
+fn a_good_expression_yields_an_empty_report() {
+    let mut session = session();
+    let layer = a_keyed_property(&mut session, "opacity", 0, 0.0);
+    session
+        .execute(
+            "fx.prop.expression",
+            &json!({ "layer": layer, "path": "opacity", "expression": "value + 1" }),
+        )
+        .expect("the expression is put down");
+    let outcome = session
+        .execute(
+            "fx.prop.expression.report",
+            &json!({ "layer": layer, "path": "opacity", "from": 0, "to": 10 }),
+        )
+        .expect("the report is made");
+    assert_eq!(outcome.data["count"], json!(0), "and the report is empty");
+    assert_eq!(
+        outcome.data["errors"].as_array().map(|errors| errors.len()),
+        Some(0),
+        "and it names no error"
+    );
+}
+
+/// A **bad** expression yields a report **naming the error and where it
+/// is**.
+#[test]
+fn a_bad_expression_yields_a_report_naming_the_error_and_where_it_is() {
+    let mut session = session();
+    let layer = a_keyed_property(&mut session, "opacity", 0, 0.0);
+    // The expression is put down through the payload, the way a file
+    // would carry it: the command refuses to write one that does not
+    // parse.
+    session
+        .execute(
+            "fx.prop.set",
+            &json!({
+                "layer": layer,
+                "path": "opacity",
+                "value": { "keys": [], "expression": "1 +" },
+            }),
+        )
+        .expect("the property is set");
+    let outcome = session
+        .execute(
+            "fx.prop.expression.report",
+            &json!({ "layer": layer, "path": "opacity", "from": 0, "to": 10 }),
+        )
+        .expect("the report is made");
+    assert_eq!(outcome.data["count"], json!(1), "and the report has one error");
+    let errors = outcome.data["errors"].as_array().expect("the errors are a list");
+    assert!(
+        errors[0]["message"].as_str().unwrap_or("").contains("ends too early"),
+        "and it says what is wrong"
+    );
+    assert_eq!(errors[0]["frame"], json!(null), "and the expression is broken everywhere");
+}
+
+/// An expression that **fails at a frame** names the frame.
+#[test]
+fn an_expression_that_fails_at_a_frame_names_the_frame() {
+    let mut session = session();
+    let layer = a_keyed_property(&mut session, "opacity", 0, 0.0);
+    session
+        .execute(
+            "fx.prop.expression",
+            &json!({ "layer": layer, "path": "opacity", "expression": "1 / (time - 5)" }),
+        )
+        .expect("the expression is put down");
+    let outcome = session
+        .execute(
+            "fx.prop.expression.report",
+            &json!({ "layer": layer, "path": "opacity", "from": 0, "to": 10 }),
+        )
+        .expect("the report is made");
+    let errors = outcome.data["errors"].as_array().expect("the errors are a list");
+    assert_eq!(errors.len(), 1, "and there is one error");
+    assert_eq!(errors[0]["frame"], json!(5), "and it is the frame that fails");
+    assert!(errors[0]["message"].as_str().unwrap_or("").contains("divide"), "and it says why");
+}
+
+/// A property with **no expression** has no report to make.
+#[test]
+fn a_property_with_no_expression_has_no_report_to_make() {
+    let mut session = session();
+    let layer = a_keyed_property(&mut session, "opacity", 0, 0.0);
+    let error = session
+        .execute(
+            "fx.prop.expression.report",
+            &json!({ "layer": layer, "path": "opacity", "from": 0, "to": 10 }),
+        )
+        .expect_err("there is no expression to report on");
+    assert!(error.to_string().contains("no expression"), "and the error says why");
+}
