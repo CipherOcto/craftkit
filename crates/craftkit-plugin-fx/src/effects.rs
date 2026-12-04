@@ -9,17 +9,16 @@
 //!
 //! Here the **catalogue** is the kit's own and it is small: this tree
 //! has no renderer, and a catalogue of effects that nothing draws
-//! would be a list of names. What is here is what an effect **is** —
-//! the parameters it takes, their kinds, their bounds and their
-//! defaults — and an instance is a group in the layer's property tree
-//! that says which effect it is and holds its parameters at their
-//! defaults.
+//! would be a list of names. What the catalogue holds is what an
+//! effect **is** — the parameters it takes, their kinds, their bounds
+//! and their defaults — and it lives in the module `catalog`, which
+//! holds it and the gate that reads it.
 //!
 //! And an instance is made by **a command**: `fx.effect.add` puts one
-//! on a layer, `fx.effect.remove` takes one away, and `fx.effect.list`
-//! says what there is to put on. A group under `effects` that no
-//! command made is not an effect, and `fx.prop.set` refuses to make
-//! one.
+//! on a layer, `fx.effect.remove` takes one away, and
+//! `fx.effect.catalog` says what there is to put on. A group under
+//! `effects` that no command made is not an effect, and `fx.prop.set`
+//! refuses to make one.
 //!
 //! # What the port found
 //!
@@ -31,12 +30,13 @@
 //!   address it, and so a move in the stack is a move of what the
 //!   paths say. The tree's reorder of the stack is not here yet, and
 //!   when it comes it will say what it does to the paths.
-//! - **The tree's catalogue is hundreds of effects and v2's is six.**
-//!   The tree renders them, and this tree does not render anything:
-//!   the `fx.layer` kind says so in its own words ("a layer is not
-//!   drawn"). So what is ported is the **shape** of an effect — an id,
-//!   a name, a category, typed parameters with defaults — and a small
-//!   catalogue that shows the shape.
+//! - **The tree's catalogue is hundreds of effects and v2's is a
+//!   dozen.** The tree renders them, and this tree does not render
+//!   anything: the `fx.layer` kind says so in its own words ("a layer
+//!   is not drawn"). So what is ported is the **shape** of an effect —
+//!   an id, a name, a category, typed parameters with defaults — and a
+//!   small catalogue that shows the shape and is obeyed by the writes
+//!   into it (the module `catalog`).
 //!
 //! # What it does not do
 //!
@@ -54,182 +54,7 @@ use craftkit_derive::commands;
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Bool, EngineError, Node, NodeRef, Number, Outcome, Text};
 
-/// The **kind** of a parameter, and what it holds.
-#[derive(Clone, Copy)]
-pub enum ParamKind {
-    /// A number between two bounds.
-    Number {
-        /// The smallest it may be.
-        min: f64,
-        /// The largest it may be.
-        max: f64,
-        /// What it is when it is new.
-        default: f64,
-    },
-    /// A yes or a no.
-    Boolean {
-        /// What it is when it is new.
-        default: bool,
-    },
-    /// One of a list of numbers.
-    Popup {
-        /// The options, each with the number it stands for.
-        options: &'static [(&'static str, f64)],
-        /// Which option it is when it is new.
-        default: usize,
-    },
-}
-
-impl ParamKind {
-    /// The **name** of the kind, for the answer.
-    pub fn name(&self) -> &'static str {
-        match self {
-            ParamKind::Number { .. } => "number",
-            ParamKind::Boolean { .. } => "boolean",
-            ParamKind::Popup { .. } => "popup",
-        }
-    }
-
-    /// The **value** a parameter of this kind has when it is new.
-    pub fn default_value(&self) -> serde_json::Value {
-        match self {
-            ParamKind::Number { default, .. } => serde_json::json!(*default),
-            ParamKind::Boolean { default } => serde_json::json!(*default),
-            ParamKind::Popup { options, default } => {
-                let value = options.get(*default).map(|(_, value)| *value).unwrap_or(0.0);
-                serde_json::json!(value)
-            }
-        }
-    }
-}
-
-/// A **parameter** of an effect.
-pub struct ParamSpec {
-    /// What it is called, in a path.
-    pub id: &'static str,
-    /// What it is called, for a person.
-    pub name: &'static str,
-    /// What kind of thing it is.
-    pub kind: ParamKind,
-}
-
-/// An **effect**: what it is and what it takes.
-pub struct EffectSpec {
-    /// What it is called, in a path.
-    pub id: &'static str,
-    /// What it is called, for a person.
-    pub name: &'static str,
-    /// Where it sits in the tree's own order of kinds.
-    pub category: &'static str,
-    /// The parameters it takes.
-    pub params: &'static [ParamSpec],
-}
-
-/// The **catalogue**: the effects there are.
-///
-/// This is the kit's own and it is deliberately small. A tree that
-/// renders its effects has hundreds of them; this tree renders
-/// nothing, and what it has is the shape of one.
-const CATALOGUE: &[EffectSpec] = &[
-    EffectSpec {
-        id: "blur",
-        name: "Blur",
-        category: "blur",
-        params: &[ParamSpec {
-            id: "radius",
-            name: "Radius",
-            kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-        }],
-    },
-    EffectSpec {
-        id: "glow",
-        name: "Glow",
-        category: "stylize",
-        params: &[
-            ParamSpec {
-                id: "radius",
-                name: "Radius",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-            },
-            ParamSpec {
-                id: "intensity",
-                name: "Intensity",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-            },
-        ],
-    },
-    EffectSpec {
-        id: "levels",
-        name: "Levels",
-        category: "color",
-        params: &[
-            ParamSpec {
-                id: "input_low",
-                name: "Input Low",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-            },
-            ParamSpec {
-                id: "input_high",
-                name: "Input High",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 100.0 },
-            },
-            ParamSpec {
-                id: "output_low",
-                name: "Output Low",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-            },
-            ParamSpec {
-                id: "output_high",
-                name: "Output High",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 100.0 },
-            },
-        ],
-    },
-    EffectSpec {
-        id: "noise",
-        name: "Noise",
-        category: "stylize",
-        params: &[
-            ParamSpec {
-                id: "amount",
-                name: "Amount",
-                kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-            },
-            ParamSpec { id: "monochrome", name: "Monochrome", kind: ParamKind::Boolean { default: false } },
-        ],
-    },
-    EffectSpec {
-        id: "posterize",
-        name: "Posterize",
-        category: "stylize",
-        params: &[ParamSpec {
-            id: "steps",
-            name: "Steps",
-            kind: ParamKind::Popup {
-                options: &[("2", 2.0), ("4", 4.0), ("8", 8.0), ("16", 16.0)],
-                default: 0,
-            },
-        }],
-    },
-    EffectSpec {
-        id: "sepia",
-        name: "Sepia",
-        category: "color",
-        params: &[ParamSpec {
-            id: "amount",
-            name: "Amount",
-            kind: ParamKind::Number { min: 0.0, max: 100.0, default: 0.0 },
-        }],
-    },
-];
-
-/// The **effect** an id says, if there is one.
-///
-/// The name is the kit's own, and the case does not matter.
-pub fn spec_of(id: &str) -> Option<&'static EffectSpec> {
-    let wanted = id.trim();
-    CATALOGUE.iter().find(|spec| spec.id.eq_ignore_ascii_case(wanted))
-}
+use crate::catalog::{names, spec_of};
 
 commands! {
     /// **Switch** one effect of a layer off or on.
@@ -570,55 +395,6 @@ commands! {
         }
     }
 
-    /// Say what an **effect** is.
-    fx.effect.list {
-        area: "fx",
-        layer: "fx",
-        icon: "list",
-        params: {
-        },
-        run: {
-            let effects: Vec<serde_json::Value> = CATALOGUE
-                .iter()
-                .map(|spec| {
-                    serde_json::json!({
-                        "id": spec.id,
-                        "name": spec.name,
-                        "category": spec.category,
-                        "params": spec.params.iter().map(|param| {
-                            let mut value = serde_json::json!({
-                                "id": param.id,
-                                "name": param.name,
-                                "kind": param.kind.name(),
-                                "default": param.kind.default_value(),
-                            });
-                            match param.kind {
-                                ParamKind::Number { min, max, .. } => {
-                                    value["min"] = serde_json::json!(min);
-                                    value["max"] = serde_json::json!(max);
-                                }
-                                ParamKind::Boolean { .. } => {}
-                                ParamKind::Popup { options, .. } => {
-                                    value["options"] = serde_json::json!(options
-                                        .iter()
-                                        .map(|(label, number)| serde_json::json!({
-                                            "label": label,
-                                            "value": number,
-                                        }))
-                                        .collect::<Vec<_>>());
-                                }
-                            }
-                            value
-                        }).collect::<Vec<_>>(),
-                    })
-                })
-                .collect();
-            Ok(Outcome::new(format!("there are {} effects", CATALOGUE.len()))
-                .with_data(serde_json::json!({ "effects": effects })))
-
-        }
-    }
-
     /// Put an **effect** on a layer.
     ///
     /// The instance holds the parameters of the effect at their defaults,
@@ -633,8 +409,9 @@ commands! {
         params: {
             /// The layer the effect goes on.
             layer: NodeRef,
-            /// Which effect it is: `blur`, `glow`, `levels`, `noise`,
-            /// `posterize` or `sepia`.
+            /// Which effect it is: `blur`, `chroma_key`, `contrast`, `glow`,
+            /// `hue_sat`, `levels`, `noise`, `pixelate`, `posterize`, `rotate`,
+            /// `sepia` or `wave`.
             effect: Text,
         },
         run: {
@@ -802,9 +579,4 @@ pub fn running_effects(node: &Node, effects_switch: bool) -> usize {
         .iter()
         .filter(|effect| effect.get("enabled").and_then(|enabled| enabled.as_bool()).unwrap_or(true))
         .count()
-}
-
-/// The **names** of the effects there are.
-fn names() -> String {
-    CATALOGUE.iter().map(|spec| spec.id).collect::<Vec<_>>().join(", ")
 }

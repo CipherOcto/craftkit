@@ -4681,6 +4681,7 @@ so.
 | **the mail-merge workflow is a workflow: the recipients are chosen, the rules are written, and the merge is finished into a written document** | **built.** The recipients of a merge are the rows of the data source and the names of its columns, the rules say which rows merge and in what order, and the merge is finished into a written document that holds the letter once for every row the rules chose (§1311) | §1311 |
 | **the proofing rules say what is wrong with a word — spelling, grammar, and the thesaurus's answer for a word — and the dictionaries they need are a named dependency, not the battery's own words** | **built.** The grammar rules are the tree's own, a word the dictionary holds as wrong is reported with its correction, a word the dictionary does not hold is not reported, and the thesaurus answers with the words it holds (§1312) | §1312 |
 | **the office document formats are read and written through one door, and the readers and the writers themselves are the craft-libs plan's arcs — the readers are a shared library, the commands are this battery's, and the same answer does not live in two places** | **built.** A document is read from a file of an office format and written to one, the readers and the writers are the tree's own shared library, and a format the library does not hold is refused by name (§1313, §1354) | §1313 |
+| **an effect is a catalogue entry with its parameters, kinds and defaults** | **built.** The catalogue is the table the battery reads from — an entry is an id, a name, a category and its parameters, and every parameter has a kind, a bound and a default — and a parameter written into an effect is checked against it: a parameter the catalogue does not have is refused, and so is a value that is not of the parameter's kind (§1314) | §1314 |
 | **a polygon is a closed shape with an arbitrary number of sides** | **built.** The polygon is its vertices or the facts a regular one is made of, its edges close, and its area is the area it encloses (§1220) | §1220 |
 | **a dimension takes a kind, and only length is the default** | **built.** The dimension is aligned, angular, a radius or a diameter as well as a length, and a kind that is not one of them is refused by name (§1217) | §1217 |
 | **a rectangle is a drawn entity with its own geometry** | **built.** The rectangle is two opposite corners, the other two are worked out from them, and the shape is measured as the shape it is (§1219) | §1219 |
@@ -78383,6 +78384,85 @@ no door to any of them.
   properties of its paragraphs, its tables' widths and the like.
 - **The door writes a file**, and it writes it as it is: a file that is already
   there is replaced.
+
+---
+
+## 1314. An effect is a catalogue entry with its parameters, kinds and defaults
+
+Arc **G** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream keeps a registry of hundreds of effects and checks what is written
+against it, and this tree's fx battery had a catalogue of six that nothing
+read but a list.
+
+### What was built
+
+- **One command**: `fx.effect.catalog` reads the catalogue — the whole
+  table, one entry of it, or one **parameter** of one entry. The tree's
+  `fx.effect.list` is this command under the plan's name: the tree has
+  **one door** to the catalogue, and it is this one, so the plan's row is
+  met by a rename and not by a second reader.
+- **The catalogue is a module of its own** (`src/catalog.rs`): an entry is an
+  id, a name, a category and its parameters, and every parameter has a
+  **kind**, a bound and a **default**.
+- **The catalogue is the gate.** A parameter that is written into an effect
+  is checked against the row it belongs to: a parameter the catalogue does
+  not have is **refused**, and so is a value that is not of the parameter's
+  kind — a number for a yes-or-a-no, a number outside its bounds, a popup
+  value that is not one of the options. The tree **refuses and does not
+  clamp**.
+- **The table is wider than it was**: the six effects the battery had, and
+  six more — a chroma key, a contrast, a hue and saturation, a pixelate, a
+  rotate and a wave. The bounds now reach **below zero** as well as above,
+  so a negative number is a value the tree holds.
+- A **filter** narrows the table: the entries whose id, name or category
+  hold it, and a filter that holds nothing gives an empty table and not an
+  error.
+
+### What the port found
+
+- **The upstream's catalogue is hundreds of effects and this tree's is a
+  dozen.** The upstream renders its effects, and so every entry of its
+  catalogue says whether it runs on the GPU and whether it takes a float.
+  This tree draws nothing — the `fx.layer` kind says so in its own words —
+  and so it keeps the **shape** of an effect and drops the flags.
+- **The upstream's parameters carry two bounds**: the bounds of the value
+  and the bounds of the slider that sets it. Here a parameter has **one**
+  bound, and a value outside it is refused rather than clamped.
+- **The upstream refuses a parameter it does not know** and names the ones
+  it does ("unknown parameter(s) `x`; accepted: …"). Here the same refusal
+  is made, and it is made at the **write**: the catalogue is the gate, and
+  not only the list.
+- **The upstream's popup options are indexed from zero** and this tree's are
+  the **values** themselves: the tree's posterize takes 2, 4, 8 or 16, and
+  it takes nothing else.
+
+### What it cost
+
+- **One new module**: `src/catalog.rs` holds the catalogue, the gate and
+  the command that reads it. The six effects and the reader move out of
+  `src/effects.rs`, which keeps the commands about an effect **on a layer**
+  and reads the catalogue from there.
+- **One command and fifteen tests** in the arc's test file
+  (`tests/catalog.rs`). The fx battery still carries **60** commands:
+  `fx.effect.list` became `fx.effect.catalog`, and a rename is not a
+  command.
+- **No new cap**: the bounds of a parameter are the catalogue's own facts
+  and not caps of the battery.
+- **No new crate and no new dependency.**
+
+### What it does not settle
+
+- **The catalogue is a dozen effects and not hundreds**: the upstream's
+  wider table is held for later, and a tree that renders nothing would not
+  use it.
+- **The upstream shows only the controls a popup selects** — the channel of
+  a levels effect, say. Here every parameter of an effect is there, and
+  every one of them is addressable.
+- **The upstream's effects take colours and textures**: this tree's
+  parameters are a number, a yes or a no, or one of a list, and there is no
+  fourth kind.
+- **A value that is not there is not checked**: a property whose value is
+  absent holds nothing, and nothing is not a zero.
 
 ---
 

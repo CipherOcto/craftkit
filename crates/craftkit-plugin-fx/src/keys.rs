@@ -367,6 +367,12 @@ commands! {
             let Some(mut keys) = keys_of(&current) else {
                 return Err(EngineError::Failed { id: id.clone(), message: format!("`{path}` is not animated") });
             };
+            // A keyframe of a **parameter** of an effect holds what that
+            // parameter holds: the catalogue says what the kind is, and a
+            // value that is not of that kind is refused (the module
+            // `catalog`).
+            crate::catalog::check_parameter(&props, &segments, &path, &self.value)
+                .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
             // The keyframe that is there is changed, and the one that is
             // not there is added, and the list stays sorted.
             let value = self.value.clone();

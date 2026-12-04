@@ -3041,6 +3041,15 @@ pub const PORTS: &[Port] = &[
         section: "§1313",
     },
     Port {
+        rule: "an effect is a catalogue entry with its parameters, kinds and defaults",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/catalog.rs",
+        command: "fx.effect.catalog",
+        test: "crates/craftkit-plugin-fx/tests/catalog.rs",
+        section: "§1314",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

@@ -135,6 +135,7 @@ use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Text};
 
 mod blend;
+mod catalog;
 mod eases;
 mod effects;
 mod expressions;
@@ -151,10 +152,10 @@ mod time;
 mod time_ops;
 
 pub use blend::FxLayerBlend;
+pub use catalog::FxEffectCatalog;
 pub use eases::{FxKeyframeEasy, FxKeyframeHold};
 pub use effects::{
-    FxEffectAdd, FxEffectDuplicate, FxEffectList, FxEffectRemove, FxEffectReorder, FxEffectReset,
-    FxEffectToggle,
+    FxEffectAdd, FxEffectDuplicate, FxEffectRemove, FxEffectReorder, FxEffectReset, FxEffectToggle,
 };
 pub use expressions::{FxPropBake, FxPropExpression, FxPropExpressionDelete};
 use keys::keys_of;
@@ -354,6 +355,12 @@ commands! {
             // and taken away by `fx.effect.remove`, and a property is not
             // a way to make an effect (the module `effects`).
             check_effect_path(&props, &segments, &path)
+                .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
+            // And the **catalogue** says what that parameter is: a
+            // parameter the catalogue does not have is refused, and so is
+            // a value that is not of the parameter's kind (the module
+            // `catalog`).
+            crate::catalog::check_parameter(&props, &segments, &path, &self.value)
                 .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
             set_at(&mut props, &segments, self.value.clone())
                 .map_err(|message| EngineError::Failed { id: "fx.prop.set".to_string(), message })?;
@@ -769,7 +776,7 @@ craftkit_sdk::plugin_anchor!(
     FxLayerAdd,
     FxPropSet,
     FxPropGet,
-    FxEffectList,
+    FxEffectCatalog,
     FxEffectAdd,
     FxEffectRemove,
     FxEffectToggle,

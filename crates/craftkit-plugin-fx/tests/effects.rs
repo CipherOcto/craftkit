@@ -54,9 +54,9 @@ fn at(session: &mut Session, layer: u64, path: &str) -> Option<craftkit_sdk::ser
 #[test]
 fn the_catalogue_says_what_there_is() {
     let mut session = session();
-    let outcome = session.execute("fx.effect.list", &json!({})).expect("the catalogue is read");
+    let outcome = session.execute("fx.effect.catalog", &json!({})).expect("the catalogue is read");
     let effects = outcome.data["effects"].as_array().expect("the effects are a list");
-    assert_eq!(effects.len(), 6, "there are six effects");
+    assert_eq!(effects.len(), 12, "there are twelve effects");
     let blur = effects.iter().find(|effect| effect["id"] == "blur").expect("there is a blur");
     assert_eq!(blur["name"], "Blur", "the blur has a name");
     assert_eq!(blur["category"], "blur", "and a category");
@@ -73,7 +73,7 @@ fn the_catalogue_says_what_there_is() {
 #[test]
 fn the_catalogue_says_the_kinds() {
     let mut session = session();
-    let outcome = session.execute("fx.effect.list", &json!({})).expect("the catalogue is read");
+    let outcome = session.execute("fx.effect.catalog", &json!({})).expect("the catalogue is read");
     let effects = outcome.data["effects"].as_array().expect("the effects are a list");
     let noise = effects.iter().find(|effect| effect["id"] == "noise").expect("there is a noise");
     let params = noise["params"].as_array().expect("the parameters are a list");
