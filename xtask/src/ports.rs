@@ -3113,6 +3113,15 @@ pub const PORTS: &[Port] = &[
         section: "§1319",
     },
     Port {
+        rule: "an expression is written in a script language, not in the battery's arithmetic",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/script.rs",
+        command: "fx.prop.expression.script",
+        test: "crates/craftkit-plugin-fx/tests/script.rs",
+        section: "§1320",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

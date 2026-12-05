@@ -145,6 +145,7 @@ mod markers;
 mod masks;
 mod matte;
 mod parent;
+mod script;
 mod selection;
 mod shapes;
 mod spatial;
@@ -162,7 +163,9 @@ pub use eases::{FxKeyframeEasy, FxKeyframeHold};
 pub use effects::{
     FxEffectAdd, FxEffectDuplicate, FxEffectRemove, FxEffectReorder, FxEffectReset, FxEffectToggle,
 };
-pub use expressions::{FxPropBake, FxPropExpression, FxPropExpressionDelete, FxPropExpressionReport};
+pub use expressions::{
+    FxPropBake, FxPropExpression, FxPropExpressionDelete, FxPropExpressionGet, FxPropExpressionReport,
+};
 use keys::keys_of;
 pub use keys::{
     FxKeyframeAuto, FxKeyframeContinuous, FxKeyframeInterp, FxKeyframeRemove, FxKeyframeSet, FxPropAt,
@@ -175,6 +178,7 @@ pub use masks::{
 };
 pub use matte::{FxLayerMatte, FxLayerMatteDelete, FxLayerMatteGet};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
+pub use script::FxPropExpressionScript;
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use shapes::FxLayerShape;
 pub use spatial::{FxKeyframeTangent, FxKeyframeTangentAuto, FxKeyframeTangentGet};
@@ -818,7 +822,9 @@ craftkit_sdk::plugin_anchor!(
     FxPropBake,
     FxPropExpression,
     FxPropExpressionDelete,
+    FxPropExpressionGet,
     FxPropExpressionReport,
+    FxPropExpressionScript,
     MaskKind,
     FxMaskAdd,
     FxMaskRemove,

@@ -32,6 +32,7 @@ use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{EngineError, NodeRef, Number, Outcome, Text};
+use std::collections::BTreeMap;
 
 use crate::{get_at, parse_path, set_at};
 
@@ -95,7 +96,7 @@ commands! {
                 });
             }
             let mut new = current;
-            new["expression"] = serde_json::json!(text);
+            new["expression"] = serde_json::json!({ "language": ARITHMETIC, "text": text });
             let mut props = props;
             set_at(&mut props, &segments, new)
                 .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
@@ -105,6 +106,59 @@ commands! {
             node.data["props"] = props;
             Ok(Outcome::changed(format!("`{path}` has an expression"))
                 .with_data(serde_json::json!({ "layer": layer, "path": path, "expression": text })))
+
+        }
+    }
+
+    /// Read the **expression** of a property.
+    ///
+    /// A property has **one** expression, and the expression says which
+    /// **language** it is written in: the tree's arithmetic, or the
+    /// tree's script.
+    ///
+    /// A property with no expression has **none**: that is not an
+    /// empty expression, and it is not a zero.
+    fx.prop.expression.get {
+        area: "fx",
+        layer: "fx",
+        icon: "list",
+        params: {
+            /// The layer the property is on.
+            layer: NodeRef,
+            /// The path of the property.
+            path: Text,
+        },
+        run: {
+            let id = "fx.prop.expression.get".to_string();
+            let layer = self.layer.0;
+            let path = self.path.0.clone();
+            let segments = parse_path(&path);
+            if segments.is_empty() {
+                return Err(EngineError::Failed { id, message: "a path has something in it".to_string() });
+            }
+            let Some(node) = session.document().node(layer) else {
+                return Err(EngineError::Failed { id, message: format!("there is no layer `{layer}`") });
+            };
+            if node.kind != "fx.layer" {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the node `{layer}` is a `{}` and not a layer", node.kind),
+                });
+            }
+            let props = node.data.get("props").cloned().unwrap_or(serde_json::json!({}));
+            let Some(current) = get_at(&props, &segments).cloned() else {
+                return Err(EngineError::Failed { id, message: format!("there is no `{path}` here") });
+            };
+            let Some((language, text)) = expression_of(&current) else {
+                return Err(EngineError::Failed { id, message: format!("`{path}` has no expression") });
+            };
+            Ok(Outcome::new(format!("`{path}` has a {language} expression"))
+                .with_data(serde_json::json!({
+                    "layer": layer,
+                    "path": path,
+                    "language": language,
+                    "expression": text,
+                })))
 
         }
     }
@@ -257,19 +311,17 @@ commands! {
             let Some(current) = get_at(&props, &segments).cloned() else {
                 return Err(EngineError::Failed { id, message: format!("there is no `{path}` here") });
             };
-            let Some(text) =
-                current.get("expression").and_then(|text| text.as_str()).map(|text| text.to_string())
-            else {
+            let Some((language, text)) = expression_of(&current) else {
                 return Err(EngineError::Failed { id, message: format!("`{path}` has no expression") });
             };
             let mut errors: Vec<serde_json::Value> = Vec::new();
-            match parse(&text) {
+            match parse_in(&language, &text) {
                 Err(message) => {
                     // The expression is **broken everywhere**: it has no
                     // frame, and the report says so.
                     errors.push(serde_json::json!({ "frame": serde_json::Value::Null, "message": message }));
                 }
-                Ok(expression) => {
+                Ok(parsed) => {
                     let keys = crate::keys::keys_of(&current).unwrap_or_default();
                     let spatial = current.get("spatial").and_then(|spatial| spatial.as_bool()).unwrap_or(false);
                     let mut frame = from;
@@ -277,7 +329,7 @@ commands! {
                         let own = crate::keys::value_at(&keys, frame as f64, spatial)
                             .and_then(|value| value.as_f64())
                             .unwrap_or(0.0);
-                        if let Err(message) = expression.value(frame as f64, own) {
+                        if let Err(message) = parsed.value(frame as f64, own) {
                             errors.push(serde_json::json!({ "frame": frame, "message": message }));
                         }
                         frame += step;
@@ -410,12 +462,11 @@ commands! {
             let Some(current) = get_at(&props, &segments).cloned() else {
                 return Err(EngineError::Failed { id, message: format!("there is no `{path}` here") });
             };
-            let Some(text) =
-                current.get("expression").and_then(|text| text.as_str()).map(|text| text.to_string())
-            else {
+            let Some((language, text)) = expression_of(&current) else {
                 return Err(EngineError::Failed { id, message: format!("`{path}` has no expression to bake") });
             };
-            let expression = parse(&text).map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+            let parsed = parse_in(&language, &text)
+                .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
             // The **own** value of the property: the one its keyframes
             // give, and it is what the name `value` means inside the
             // expression.
@@ -428,7 +479,7 @@ commands! {
                 let own = crate::keys::value_at(&keys, frame as f64, spatial)
                     .and_then(|value| value.as_f64())
                     .unwrap_or(0.0);
-                let number = expression.value(frame as f64, own).map_err(|message| EngineError::Failed {
+                let number = parsed.value(frame as f64, own).map_err(|message| EngineError::Failed {
                     id: id.clone(),
                     message: format!("the expression is not worked out at frame {frame}: {message}"),
                 })?;
@@ -477,16 +528,67 @@ commands! {
 /// The most characters an expression may have.
 pub const MAX_CHARS: usize = 1024;
 
+/// The **language** of the tree's arithmetic.
+pub(crate) const ARITHMETIC: &str = "arithmetic";
+
+/// The **language** of the tree's script.
+pub(crate) const SCRIPT: &str = "script";
+
+/// The **expression** a property holds: the language it is written in
+/// and the text of it.
+///
+/// A property has **one** expression, and the expression says which
+/// language it is in: the tree's arithmetic or the tree's script.
+pub(crate) fn expression_of(current: &serde_json::Value) -> Option<(String, String)> {
+    let expression = current.get("expression")?;
+    let language = expression.get("language")?.as_str()?.to_string();
+    let text = expression.get("text")?.as_str()?.to_string();
+    Some((language, text))
+}
+
+/// A **parsed** expression, in whichever language it is written.
+pub(crate) enum Parsed {
+    /// The tree's arithmetic.
+    Arithmetic(Expression),
+    /// The tree's script.
+    Script(crate::script::Script),
+}
+
+impl Parsed {
+    /// The **value** of the expression at a time, when the property's
+    /// own value is what it is.
+    pub(crate) fn value(&self, time: f64, value: f64) -> Result<f64, String> {
+        match self {
+            Parsed::Arithmetic(expression) => expression.value(time, value),
+            Parsed::Script(script) => script.value(time, value),
+        }
+    }
+}
+
+/// Parse an expression in whichever **language** it is written.
+pub(crate) fn parse_in(language: &str, text: &str) -> Result<Parsed, String> {
+    match language {
+        ARITHMETIC => Ok(Parsed::Arithmetic(parse(text)?)),
+        SCRIPT => Ok(Parsed::Script(crate::script::parse(text)?)),
+        other => Err(format!("`{other}` is not a language this tree has")),
+    }
+}
+
 /// The most brackets an expression may be nested in.
 const MAX_DEPTH: usize = 32;
 
 /// The names an expression may use.
 #[derive(Debug, Clone, Copy)]
-struct Names {
+pub(crate) struct Names<'a> {
     /// The time, in seconds.
-    time: f64,
+    pub time: f64,
     /// The property's own value at that time.
-    value: f64,
+    pub value: f64,
+    /// The **variables** a script gave, if it is a script.
+    ///
+    /// Nothing is a variable in the tree's arithmetic, and a name that
+    /// is not one of the tree's is refused there.
+    pub variables: Option<&'a BTreeMap<String, f64>>,
 }
 
 /// A **parsed** expression.
@@ -498,7 +600,7 @@ pub struct Expression {
 
 /// A piece of an expression.
 #[derive(Debug, Clone, PartialEq)]
-enum Node {
+pub(crate) enum Node {
     /// A number.
     Number(f64),
     /// A name: `time` or `value`.
@@ -512,17 +614,19 @@ enum Node {
 }
 
 /// The names an expression may use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Name {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Name {
     /// The time, in seconds.
     Time,
     /// The property's own value at that time.
     Value,
+    /// A **variable**: a name the script gave.
+    Variable(String),
 }
 
 /// The operators of two numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Operator {
+pub(crate) enum Operator {
     /// The sum.
     Add,
     /// The difference.
@@ -565,19 +669,26 @@ impl Expression {
     /// The **value** of the expression at a time, when the property's
     /// own value is what it is.
     pub fn value(&self, time: f64, value: f64) -> Result<f64, String> {
-        self.root.value(&Names { time, value })
+        self.root.value(&Names { time, value, variables: None })
     }
 }
 
 impl Node {
     /// The value of the piece.
-    fn value(&self, names: &Names) -> Result<f64, String> {
+    pub(crate) fn value(&self, names: &Names) -> Result<f64, String> {
         match self {
             Node::Number(number) => Ok(*number),
-            Node::Name(name) => Ok(match name {
-                Name::Time => names.time,
-                Name::Value => names.value,
-            }),
+            Node::Name(name) => match name {
+                Name::Time => Ok(names.time),
+                Name::Value => Ok(names.value),
+                Name::Variable(variable) => match names.variables {
+                    Some(variables) => match variables.get(variable) {
+                        Some(value) => Ok(*value),
+                        None => Err(format!("`{variable}` is not a name this script has")),
+                    },
+                    None => Err(format!("`{variable}` is not a name this tree has")),
+                },
+            },
             Node::Negate(node) => Ok(-node.value(names)?),
             Node::Binary(operator, left, right) => {
                 let left = left.value(names)?;
@@ -664,18 +775,80 @@ fn interpolate(values: &[f64], shape: impl Fn(f64) -> f64) -> Result<f64, String
 }
 
 /// The **parser** of an expression.
-struct Parser {
+///
+/// The parser is the tree's **scanner** as well: a script uses it to
+/// read its own words and its own brackets, so that the arithmetic is
+/// read by the same rules wherever it is written.
+pub(crate) struct Parser {
     /// The characters of the expression.
     chars: Vec<char>,
     /// Where it is.
     at: usize,
     /// How deep it is in brackets.
     depth: usize,
+    /// Whether a name that is not one of the tree's may be a
+    /// **variable**.
+    ///
+    /// It is the script's own: the tree's arithmetic refuses a name it
+    /// does not have, and a script may name what it likes.
+    variables: bool,
 }
 
 impl Parser {
+    /// A parser over some text.
+    pub(crate) fn new(text: &str, variables: bool) -> Self {
+        Parser { chars: text.chars().collect(), at: 0, depth: 0, variables }
+    }
+
+    /// Where the parser is.
+    pub(crate) fn at(&self) -> usize {
+        self.at
+    }
+
+    /// Put the parser back where it was.
+    pub(crate) fn set_at(&mut self, at: usize) {
+        self.at = at.min(self.chars.len());
+    }
+
+    /// Whether the parser is at the end of the text.
+    pub(crate) fn at_end(&self) -> bool {
+        self.at >= self.chars.len()
+    }
+
+    /// The rest of the text, from where the parser is.
+    pub(crate) fn rest(&self) -> String {
+        self.chars[self.at.min(self.chars.len())..].iter().collect()
+    }
+
+    /// Go on by so many characters.
+    pub(crate) fn advance(&mut self, count: usize) {
+        self.at = (self.at + count).min(self.chars.len());
+    }
+
+    /// The character at the front, if there is one.
+    pub(crate) fn peek(&self) -> Option<char> {
+        self.chars.get(self.at).copied()
+    }
+
+    /// The spaces at the front.
+    pub(crate) fn skip_space(&mut self) {
+        while matches!(self.peek(), Some(character) if character.is_whitespace()) {
+            self.at += 1;
+        }
+    }
+
+    /// A **word**: a name of a function, of a value or of a variable.
+    pub(crate) fn word(&mut self) -> String {
+        let start = self.at;
+        while matches!(self.peek(), Some(character) if character.is_ascii_alphanumeric() || character == '_')
+        {
+            self.at += 1;
+        }
+        self.chars[start..self.at].iter().collect()
+    }
+
     /// The expression.
-    fn expression(&mut self) -> Result<Node, String> {
+    pub(crate) fn expression(&mut self) -> Result<Node, String> {
         let mut left = self.term()?;
         loop {
             self.skip_space();
@@ -771,6 +944,7 @@ impl Parser {
             return match name.as_str() {
                 "time" => Ok(Node::Name(Name::Time)),
                 "value" => Ok(Node::Name(Name::Value)),
+                other if self.variables => Ok(Node::Name(Name::Variable(other.to_string()))),
                 other => Err(format!("`{other}` is not a name this tree has")),
             };
         }
@@ -820,16 +994,6 @@ impl Parser {
         Ok(arguments)
     }
 
-    /// A word: a name of a function or of a value.
-    fn word(&mut self) -> String {
-        let start = self.at;
-        while matches!(self.peek(), Some(character) if character.is_ascii_alphanumeric() || character == '_')
-        {
-            self.at += 1;
-        }
-        self.chars[start..self.at].iter().collect()
-    }
-
     /// The operator at the front, if it is one of them.
     fn operator_of(&mut self, operators: &str) -> Option<Operator> {
         let character = self.peek()?;
@@ -847,18 +1011,6 @@ impl Parser {
             _ => return None,
         })
     }
-
-    /// The character at the front, if there is one.
-    fn peek(&self) -> Option<char> {
-        self.chars.get(self.at).copied()
-    }
-
-    /// The spaces at the front.
-    fn skip_space(&mut self) {
-        while matches!(self.peek(), Some(character) if character.is_whitespace()) {
-            self.at += 1;
-        }
-    }
 }
 
 /// Parse an **expression**.
@@ -870,7 +1022,7 @@ pub fn parse(text: &str) -> Result<Expression, String> {
     if text.chars().count() > MAX_CHARS {
         return Err(format!("an expression is at most {MAX_CHARS} characters long"));
     }
-    let mut parser = Parser { chars: text.chars().collect(), at: 0, depth: 0 };
+    let mut parser = Parser::new(text, false);
     let root = parser.expression()?;
     parser.skip_space();
     if parser.at < parser.chars.len() {

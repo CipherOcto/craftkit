@@ -4705,6 +4705,7 @@ so.
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
 | **one layer may be the matte of another** | **built.** The matte is a fact of the layer that uses it, it is named both ways, and a circle in the chain of mattes is refused before anything is changed (§1319) | §1319 |
+| **an expression is written in a script language, not in the battery's arithmetic** | **built.** A script has variables and statements, the value of the script is the value of the last statement that had one, and a name the script never gave is an error and not a panic (§1320) | §1320 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56276,7 +56277,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 77 |
+| fx | 79 |
 | sound | 144 |
 | vector | 71 |
 
@@ -56303,7 +56304,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 6 | 5 |
+| craftkit-plugin-fx | 6 | 6 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56323,7 +56324,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 203 |
+| the tree | 157 | 204 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -78862,6 +78863,92 @@ upstream has track mattes, and this tree's fx battery had none.
 - **The circle is refused, and a chain that is not a circle is
   allowed**: the upstream honours no chain at all, and the tree holds
   the chain and refuses the circle in it.
+
+---
+
+## 1320. An expression is written in a script language, and the tree's arithmetic stays beside it
+
+Arc **M** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream's expressions are JavaScript on a JavaScript engine, and this
+tree has neither an engine nor a new dependency.
+
+### What was built
+
+- **One command**: `fx.prop.expression.script` puts a **script** on a
+  property. The command is joined by one: a **reader**,
+  `fx.prop.expression.get`, which says which language the property's
+  expression is written in.
+- A **script** is a list of statements separated by **semicolons**, and
+  each statement is one of four:
+  - an **assignment** — `x = 3`;
+  - an **expression** — `x * 2`;
+  - an **if** — `if (x > 3) x = 4 else x = 5`;
+  - a **while** — `while (x < 10) x = x + 1`.
+- The value of a script is the value of the **last statement that had
+  one**: the upstream's rule, that the last statement a script runs is
+  the result. A statement that had no value — an `if` whose condition
+  was false and that had no else — is not a value.
+- The script's **expressions** are the tree's arithmetic — the numbers,
+  the operators, the brackets, the names `time` and `value` and the
+  tree's fifteen functions — and a **comparison** beside them, which is
+  a number: one when it holds and zero when it does not.
+- The script's **names** are its own: they are gone when the script
+  ends, and the script is worked out again at every frame. The names
+  `time` and `value` are the tree's, and a script may not change them.
+- A script is **bounded**: it takes at most a thousand steps, and a
+  script that takes more is **refused**.
+- A property has **one** expression, and the expression says which
+  language it is in. A script takes the place of an arithmetic
+  expression, and an arithmetic expression takes the place of a script.
+- A script may be **baked** into keyframes and **reported** on, because
+  it is an expression and an expression is a way of saying what the
+  value is at every frame.
+
+### What the port found
+
+- **The upstream's expression language is JavaScript itself**, run on an
+  embedded engine, and its whole object model is a JavaScript file.
+  There is no grammar to port: the tree has no engine and takes no new
+  dependency, so the script is a language of the tree's own — and the
+  tree's arithmetic stays beside it, as the plan says.
+- **The upstream's script has statements, and the last statement it runs
+  is the result.** Here too.
+- **The upstream's script has arrays, objects, classes, exceptions and
+  a loop.** Here a script has numbers, names, statements and a loop that
+  is **bounded**.
+- **The upstream divides by zero and gets a number that is not finite**,
+  and refuses it when the result is turned into a property value. The
+  tree refuses it where it happens: an expression cannot divide by zero.
+- **The upstream's names are resolved by the host** — `thisComp`,
+  `thisLayer`, `thisProperty` — and a script may ask the tree for the
+  composition and the layer. Here a script asks for nothing: the tree
+  has no composition to hand it and no layer to name.
+
+### What it cost
+
+- **One new module**: `src/script.rs` holds the script, its statements
+  and its comparison.
+- **The expression module was opened up**, so that the two languages
+  are read by the same rules: the parser is the tree's **scanner** as
+  well, and the script uses it for its own words and brackets.
+- **The expression in a property's payload is now an object** that says
+  which language it is written in — `{"language": …, "text": …}` — and
+  not a bare string. §1216 said that a broken expression arrives
+  through the payload, and it still does: it arrives in the new shape.
+- **Two commands and fifteen tests** in the arc's test file
+  (`tests/script.rs`). The fx battery now carries **79** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no array and no object**: the tree's facts are numbers,
+  yes-or-nos and lists, and a script's are numbers.
+- **There is no function of the script's own**: the functions are the
+  tree's, the same fifteen the arithmetic has.
+- **A script has no braces**: an `if` and a `while` take one statement
+  each, and a statement that is many is many statements.
+- **The script's loop is a `while` and not a `for`**, and it is bounded
+  by a thousand steps.
 
 ---
 

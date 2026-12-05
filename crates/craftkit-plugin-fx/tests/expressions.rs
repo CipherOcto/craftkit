@@ -323,7 +323,7 @@ fn a_bad_expression_yields_a_report_naming_the_error_and_where_it_is() {
             &json!({
                 "layer": layer,
                 "path": "opacity",
-                "value": { "keys": [], "expression": "1 +" },
+                "value": { "keys": [], "expression": { "language": "arithmetic", "text": "1 +" } },
             }),
         )
         .expect("the property is set");

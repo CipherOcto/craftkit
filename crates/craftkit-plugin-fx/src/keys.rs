@@ -969,12 +969,12 @@ commands! {
             };
             // The **expression** says what the value is, and the name
             // `value` inside it is the property's own value.
-            let value = match current.get("expression").and_then(|text| text.as_str()) {
-                Some(text) => {
-                    let expression = crate::expressions::parse(text)
+            let value = match crate::expressions::expression_of(&current) {
+                Some((language, text)) => {
+                    let parsed = crate::expressions::parse_in(&language, &text)
                         .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
                     let own = own.as_f64().unwrap_or(0.0);
-                    let number = expression
+                    let number = parsed
                         .value(frame, own)
                         .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
                     serde_json::json!(number)

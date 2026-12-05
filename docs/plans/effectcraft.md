@@ -236,6 +236,19 @@ upstream has no circle to refuse, because a matte is used as its
 content and never as a composited layer; here the matte is a chain and
 a circle in it is **refused**, before anything is changed.
 | **M** | an expression is written in a script language, not in the battery's arithmetic | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/script.rs` | `fx.prop.expression.script` | `crates/craftkit-plugin-fx/tests/script.rs` | §1320 |
+**Arc M has landed (§1320).** The plan's **module**, **command** and
+**test** were right.
+
+The command is joined by one: a **reader**, `fx.prop.expression.get`,
+which says which language a property's expression is written in.
+
+The upstream's expression language is **JavaScript itself**, run on an
+embedded engine, and there is no grammar to port: the tree has no
+engine and takes no new dependency, so the script is a language of the
+tree's own — with variables, statements, an `if` and a bounded `while`
+— and the tree's arithmetic stays beside it, as the plan says. The
+value of a script is the value of the **last statement that had one**,
+which is the upstream's own rule.
 | **N** | the reader and the writer of the format are a shared library, and the battery's commands use it | `docs/plans/effectcraft.md` | `craftkit-lottie` | `src/lib.rs` | `lottie.read`, `lottie.write` | `crates/craftkit-lottie/tests/lottie.rs` | §1321 |
 | **N** | a composition may be read from and written to the format | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/lottie.rs` | `fx.lottie.import`, `fx.lottie.export` | `crates/craftkit-plugin-fx/tests/lottie.rs` | §1321 |
 | **O** | a region may be brushed, segmented, and used as an object matte | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/roto.rs` | `fx.roto.brush`, `fx.roto.segment`, `fx.matte.object` | `crates/craftkit-plugin-fx/tests/roto.rs` | §1322 |
