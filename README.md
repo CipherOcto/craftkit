@@ -4706,6 +4706,8 @@ so.
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
 | **one layer may be the matte of another** | **built.** The matte is a fact of the layer that uses it, it is named both ways, and a circle in the chain of mattes is refused before anything is changed (§1319) | §1319 |
 | **an expression is written in a script language, not in the battery's arithmetic** | **built.** A script has variables and statements, the value of the script is the value of the last statement that had one, and a name the script never gave is an error and not a panic (§1320) | §1320 |
+| **the reader and the writer of the format are one shared library** | **built.** The file is read into the tree's own model and written back out of it, a key the model does not name is kept, and the reader and the writer agree (§1321) | §1321 |
+| **a composition may be written as the format and read from it** | **built.** The size, the time and the timing and the transform of the layers go into the file and come back out of it, and what the file holds that the tree cannot is said (§1321) | §1321 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56277,7 +56279,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 79 |
+| fx | 81 |
 | sound | 144 |
 | vector | 71 |
 
@@ -56304,7 +56306,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 6 | 6 |
+| craftkit-plugin-fx | 6 | 7 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56324,7 +56326,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 204 |
+| the tree | 157 | 205 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -78949,6 +78951,115 @@ tree has neither an engine nor a new dependency.
   each, and a statement that is many is many statements.
 - **The script's loop is a `while` and not a `for`**, and it is bounded
   by a thousand steps.
+
+---
+
+## 1321. The format is a shared library, and a composition is read from and written to it
+
+Arc **N** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+reader and the writer of the format are a shared library, and the
+battery's own commands use it.
+
+### What was built
+
+- **One new crate**: `craftkit-lottie` — the **format**. It reads a file
+  into the tree's own model and writes the model back out, and it is a
+  **library**: it adds nothing to the registry and the linker does not
+  wire it in.
+- **A key the model does not name is kept.** Every object of the format
+  keeps the keys the model does not name — the assets, the markers, the
+  fonts, the shapes — and writes them back **as they were**. So a
+  document that is read and written again is the document it was: the
+  reader and the writer **agree**, and what they agree about is the
+  whole file and not only the part the tree has a name for.
+- **Two commands**: `fx.lottie.export` writes a composition as a Lottie
+  file, and `fx.lottie.import` reads a Lottie file and makes the
+  composition it names.
+- **The mapping** is the composition's own: its size and its time, the
+  frames per second, the stack of its layers, the points of a layer,
+  its eye, its blending mode and its transform.
+- **The transform** is the tree's own: a position, an anchor, a scale,
+  a rotation and an opacity, and each of them is a property of the
+  layer's property tree — `transform/position` and the rest — so each
+  of them may be **animated**, with its keyframes and its ease.
+- **The ease is converted.** The format writes a keyframe's ease as two
+  **handles** — where the handle sits along the segment and how far the
+  value has come by then — and the tree writes an ease as a **speed**
+  and an **influence**, and the two say the same thing in different
+  words. The tree's speed is in value units per **frame**, and the
+  handles are worked out in frames.
+- **The header** of a document follows the format's own rules: the
+  width and the height are **needed**, the frame rate is **thirty** when
+  the file has none or has one that is not positive, and a file that
+  says nothing about its time is a **second** long.
+- **What the file holds that the tree cannot is said**: the layers that
+  carry shapes or text are named in the answer.
+- **The refusals**: a file that is not a Lottie file, a file with no
+  size in it, a layer that is a **precomposition**, a **scale** that is
+  not uniform, and a layer whose blending mode the format does not
+  have — each refused by name.
+
+### What the port found
+
+- **The upstream's format library is not its own**: it is a crate of
+  another tree — a private dependency — and the upstream's own crate is
+  the mapping onto its application. Here the format is a library of
+  this tree's own and the mapping is the battery's: the same split, and
+  the same two halves.
+- **The upstream's model keeps every key it does not name**, and so
+  does this one.
+- **The upstream's times are frames**, and its keyframes carry a hold
+  flag, the two temporal handles and the two spatial ones. Here a
+  keyframe carries the same, and a frame is a frame.
+- **The upstream's ease is a pair of handles per dimension** and the
+  tree's keyframe has **one** ease for the whole property. So the tree
+  keeps the ease of the **first** dimension and writes it to every one
+  of them: a file that is read and written again has the ease it had.
+- **The upstream's speed is in value units per second** and the tree's
+  is in units per frame, and the frame is the unit of this tree — so
+  the handles are worked out in frames and the file's own frame rate
+  never enters into it.
+- **The upstream's blending modes are nineteen** and the tree's are
+  thirty-eight, and the nineteen are the tree's too: a mode the format
+  has is written and read, and a mode the format does not have is
+  **refused** — the file would say something the mode does not say.
+- **The upstream reads and writes the shapes and the text of a layer.**
+  Here they are neither read nor written, and what was left out is
+  said.
+- **The upstream's expression is JavaScript** and the tree's
+  expressions are the tree's own arithmetic and the tree's own script,
+  so an expression is neither read nor written: the tree has no engine
+  and takes no new dependency.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-lottie` — the format, its model,
+  its reader and its writer, and the two handles of a segment.
+- **One new module**: `src/lottie.rs` in the fx battery — the mapping,
+  and the two commands.
+- **Two commands and twelve tests** in the arc's test file
+  (`crates/craftkit-plugin-fx/tests/lottie.rs`), and **thirteen** in the
+  crate's own (`crates/craftkit-lottie/tests/lottie.rs`). The fx
+  battery now carries **81** commands.
+- **A new layer row**: the crate is at **L0**, beside the other
+  libraries of the tree, and the architecture's table says so.
+- **No new cap** and **no new dependency**: the crate needs the tree's
+  own JSON and nothing else.
+
+### What it does not settle
+
+- **There is no shape and no text**: a layer is written as a layer that
+  shows nothing, and a file's shape layer is read as a layer that shows
+  nothing.
+- **There is no expression**: the format's expression is JavaScript and
+  the tree has no word for it.
+- **There is no asset, no marker and no font**: they are the format's
+  own and the tree has no place to put them.
+- **The composition has no frame rate of its own**: the export takes
+  one — thirty when the caller names none — and the import says what
+  the file had.
+- **The scale is one number**: a scale that is not uniform is refused
+  rather than taken as the first of its three.
 
 ---
 

@@ -1,0 +1,13 @@
+[package]
+name = "craftkit-lottie"
+description = "The Lottie format: read and written, by the tree's own reader and writer. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The JSON, and nothing else. The reader is arithmetic over a value it
+# was given, and it knows nothing about a document: the SDK is not
+# needed, and a battery that has a Lottie file has the value.
+serde_json = { workspace = true }

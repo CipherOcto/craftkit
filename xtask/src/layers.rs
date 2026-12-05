@@ -136,6 +136,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // The PDF writer: a file written as a PDF. It draws pages and gives
     // back bytes, and it depends on nothing.
     ("craftkit-pdf-writer", Class::Layer(0)),
+    // The Lottie library: a file read and written as an animation. It
+    // reads a format and writes it back, and it depends on nothing.
+    ("craftkit-lottie", Class::Layer(0)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),

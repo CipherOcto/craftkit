@@ -249,8 +249,27 @@ tree's own — with variables, statements, an `if` and a bounded `while`
 — and the tree's arithmetic stays beside it, as the plan says. The
 value of a script is the value of the **last statement that had one**,
 which is the upstream's own rule.
-| **N** | the reader and the writer of the format are a shared library, and the battery's commands use it | `docs/plans/effectcraft.md` | `craftkit-lottie` | `src/lib.rs` | `lottie.read`, `lottie.write` | `crates/craftkit-lottie/tests/lottie.rs` | §1321 |
+| **N** | the reader and the writer of the format are a shared library, and the battery's commands use it | `docs/plans/effectcraft.md` | `craftkit-lottie` | `src/lib.rs` | `craftkit-lottie::Animation::read`, `craftkit-lottie::Animation::write` | `crates/craftkit-lottie/tests/lottie.rs` | §1321 |
 | **N** | a composition may be read from and written to the format | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/lottie.rs` | `fx.lottie.import`, `fx.lottie.export` | `crates/craftkit-plugin-fx/tests/lottie.rs` | §1321 |
+**Arc N has landed (§1321).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** were not, and are amended
+forward: a library crate adds **no command** to the registry, so the
+row names the **symbols** of the crate — `Animation::read` and
+`Animation::write` — and the port manifest says so.
+
+The upstream's format library is **not its own**: it is a crate of
+another tree, a private dependency, and the upstream's own crate is the
+mapping onto its application. Here the format is a library of the
+tree's own and the mapping is the battery's — the same split, and the
+same two halves.
+
+The **ease** is where the two halves meet: the format writes two
+handles and the tree writes a speed and an influence, and the handles
+are worked out in **frames** — the tree's unit — and not in seconds.
+
+And the format's **shapes** and **text** are not the tree's shapes and
+not the tree's text, so they are neither read nor written, and what was
+left out is **said**.
 | **O** | a region may be brushed, segmented, and used as an object matte | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/roto.rs` | `fx.roto.brush`, `fx.roto.segment`, `fx.matte.object` | `crates/craftkit-plugin-fx/tests/roto.rs` | §1322 |
 | **P** | a composition may be tracked and stabilised | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/track.rs` | `fx.track.analysis`, `fx.track.stabilise` | `crates/craftkit-plugin-fx/tests/track.rs` | §1323 |
 | **Q** | a composition may hold footage, image sequences and audio | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/media.rs` | `film.media.footage`, `film.media.sequence`, `film.media.audio` | `crates/craftkit-plugin-film/tests/media.rs` | §1324 |

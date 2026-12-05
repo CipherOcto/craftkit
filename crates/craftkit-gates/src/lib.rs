@@ -178,6 +178,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // about a document, a canvas or the kit — it draws pages and
     // gives back bytes.
     ("craftkit-pdf-writer", 0),
+    // The **Lottie library**: a file read and written as an animation.
+    // It knows nothing about a document, a canvas or the kit — it reads
+    // a format and writes it back. §1321.
+    ("craftkit-lottie", 0),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

@@ -141,6 +141,7 @@ mod effects;
 mod expressions;
 mod keys;
 mod layer_time;
+mod lottie;
 mod markers;
 mod masks;
 mod matte;
@@ -171,6 +172,7 @@ pub use keys::{
     FxKeyframeAuto, FxKeyframeContinuous, FxKeyframeInterp, FxKeyframeRemove, FxKeyframeSet, FxPropAt,
 };
 pub use layer_time::{FxLayerInout, FxLayerInoutGet};
+pub use lottie::{FxLottieExport, FxLottieImport};
 pub use markers::{FxMarkerAdd, FxMarkerSet, MarkerKind, MarkersEvaluator};
 pub use masks::{
     FxMaskAdd, FxMaskExpansion, FxMaskFeather, FxMaskInvert, FxMaskList, FxMaskLock, FxMaskMode,
@@ -846,6 +848,8 @@ craftkit_sdk::plugin_anchor!(
     FxLayerList,
     FxLayerInout,
     FxLayerInoutGet,
+    FxLottieExport,
+    FxLottieImport,
     FxLayerTimeStretch,
     FxLayerTimeReverse,
     FxLayerTimeFreeze,

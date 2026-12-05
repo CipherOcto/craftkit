@@ -555,6 +555,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-lottie"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "craftkit-mcp"
 version = "0.2.0"
 dependencies = [
@@ -665,6 +672,8 @@ name = "craftkit-plugin-fx"
 version = "0.2.0"
 dependencies = [
  "craftkit-derive",
+ "craftkit-lottie",
+ "craftkit-scratch",
  "craftkit-sdk",
 ]
 
