@@ -4718,6 +4718,7 @@ so.
 | **a path can be duplicated on its own, not only as a by-product** | **built.** The copy is a path of its own, with its own id and its own place, it is the same shape with the same paint, and changing it does not change the path it was made from (§1229) | §1229 |
 | **objects align to one another, not to the origin** | **built.** The objects of a selection are lined up on the key object's line or on the selection's own common box, the key stays put, and an alignment that is not one of the six is refused by name (§1230) | §1230 |
 | **objects distribute along a span, evenly** | **built.** The objects are spread along an axis, in their order along it, the first and the last stay put, and an axis or an edge that is not one of the tree's is refused by name (§1231) | §1231 |
+| **a transform is about a point: rotate, reflect and shear** | **built.** The point is a parameter of every one of the three commands, the reflection is the half turn about that point, a shear of ninety degrees has no slant and is refused, and the transform is put on the path (§1232) | §1232 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56291,7 +56292,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 78 |
+| vector | 81 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77746,6 +77747,71 @@ upstream's distribute.
 - **The gaps are not made equal**: the objects are spread evenly, which
   is not the same thing when the objects are of different sizes.
 - **There is no spacing to give**: the spread is even.
+---
+
+## 1232. A transform is about a point: rotate, reflect and shear
+
+Arc **6** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's rotate, reflect and shear.
+
+### What was built
+
+- **Three commands**: `vector.transform.rotate`, `vector.transform.reflect`
+  and `vector.transform.shear`, and they share one model.
+- The **point** is a parameter of every one of them, and it is
+  **required**: a transform without a point is a number with nowhere to
+  happen.
+- **Rotate** turns the art about the point; the angle is in **degrees**
+  and it turns counter-clockwise on the page.
+- **Reflect** puts the art the other side of the point: the **half
+  turn**, the point reflection.
+- **Shear** slants the art about the point, along a **horizontal** axis
+  — where the vertical edges slant — or along a **vertical** one.
+- The rules are **refused**: a shear angle out of **-359 to 359
+  degrees** is refused, **±90** and **±270** are refused because they
+  slant an edge onto the axis, an axis that is not one of the tree's is
+  **refused by name**, and a point that is not a finite place is
+  refused.
+- An angle of **0** or **±180** has no slant, and changes nothing.
+- The transform is **put on the path**: the path's own points stay where
+  they were drawn, and the transform says where the path is put.
+- The vector battery now carries **81** commands.
+
+### What the port found
+
+- **The upstream's origin defaults to the bounding box's centre**, and
+  it may also be the page's own point. Here the point is always given,
+  and it is given out loud.
+- **The upstream's reflect is about a line** — a vertical or a
+  horizontal one, or one at any angle on the page. Here the reflection
+  is about a **point**: the half turn. The tree's geometry does have a
+  mirror about a line, and the upstream's mirror is not this command.
+- **The upstream's shear takes an axis that may be any angle**, and its
+  shear is applied to a **selection**. Here the axis is **horizontal**
+  or **vertical**, and the command names the path it turns.
+- **The upstream may copy** the art it turns, and it may **scale** with
+  it. Here the art is turned where it is; a copy is a command of its
+  own.
+
+### What it cost
+
+- **One new module**: `src/transform.rs` — the point, the three
+  commands and the shear's rules.
+- **Two matrices** in the tree's geometry: a **reflection about a
+  point** and a **shear about a point**, and the axis a shear slides
+  along.
+- **Three commands and six tests** in the arc's test file
+  (`tests/transform.rs`). The vector battery now carries **81**
+  commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no mirror about a line**: the reflection here is about a
+  point.
+- **There is no selection**: the command names one path.
+- **There is no copy**: the art is turned where it is.
+
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from

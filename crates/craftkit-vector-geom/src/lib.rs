@@ -79,6 +79,17 @@ pub struct Matrix {
     pub f: f64,
 }
 
+/// Which way a **shear** slants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShearAxis {
+    /// The art slides **along a horizontal line**: the vertical edges
+    /// slant, and the horizontal ones stay where they are.
+    Horizontal,
+    /// The art slides **along a vertical line**: the horizontal edges
+    /// slant, and the vertical ones stay where they are.
+    Vertical,
+}
+
 impl Matrix {
     /// The matrix that **moves nothing**.
     pub const fn identity() -> Matrix {
@@ -119,6 +130,34 @@ impl Matrix {
             e: centre.x - centre.x * cos + centre.y * sin,
             f: centre.y - centre.x * sin - centre.y * cos,
         }
+    }
+
+    /// The matrix that **turns a point about itself**: the half turn.
+    ///
+    /// The point is put the other side of the centre, the same distance
+    /// away: the centre is the middle of the turn, and the turn is a
+    /// half turn.
+    pub fn reflect_about(centre: Point) -> Matrix {
+        Matrix { a: -1.0, b: 0.0, c: 0.0, d: -1.0, e: 2.0 * centre.x, f: 2.0 * centre.y }
+    }
+
+    /// The matrix that **slants** a point about a centre.
+    ///
+    /// The **slant** is the tangent of the angle: how far the art slides
+    /// across for every unit it goes down. The **axis** says which way
+    /// the art slides: along a horizontal line, where the vertical edges
+    /// slant and the horizontal ones stay where they are, or along a
+    /// vertical line, where the horizontal edges slant.
+    ///
+    /// A slant of zero moves nothing, and it is not an error.
+    pub fn shear_about(centre: Point, slant: f64, axis: ShearAxis) -> Matrix {
+        let slide = match axis {
+            ShearAxis::Horizontal => Matrix { a: 1.0, b: 0.0, c: -slant, d: 1.0, e: 0.0, f: 0.0 },
+            ShearAxis::Vertical => Matrix { a: 1.0, b: slant, c: 0.0, d: 1.0, e: 0.0, f: 0.0 },
+        };
+        // The art is taken **back** to the centre, slanted there, and
+        // put **back** where it was.
+        Matrix::translate(-centre.x, -centre.y).then(&slide).then(&Matrix::translate(centre.x, centre.y))
     }
 
     /// The matrix that **mirrors** a point about a line.

@@ -153,6 +153,20 @@ the upstream may distribute **by a spacing**, with a key object that
 stays put, and may spread across the **artboard**; here the spread is
 **even** and the tree has no artboard.
 
+**Arc 6 has landed (§1232).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** were right too, and the
+three of them share one model: a transform is about a **point**, and
+the point is a **parameter** of every one of them.
+
+The upstream's origin **defaults** to the bounding box's centre; here
+it is always given. The upstream's reflect is about a **line**; here the
+reflection is about a **point** — the half turn — and the upstream's
+mirror is not this command. The upstream's shear may slide along a
+line at **any angle** and works on a **selection**; here the axis is
+`horizontal` or `vertical` and the command names the path it turns.
+And the upstream may **copy** the art it turns; here the art is turned
+where it is, and a copy is a command of its own.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

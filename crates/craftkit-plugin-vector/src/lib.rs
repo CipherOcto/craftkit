@@ -18,7 +18,7 @@
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
 //!   under it;
-//! - **seventy-eight commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **eighty-one commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -62,6 +62,9 @@
 //!   `vector.path.opacity` says how solid the path is;
 //!   `vector.path.duplicate` copies a path, and the copy is a path of
 //!   its own; `vector.align.objects` lines objects up on one another;
+//!   `vector.transform.rotate`, `vector.transform.reflect` and
+//!   `vector.transform.shear` turn, reflect and slant a path about a
+//!   **point**;
 //!   and
 //!   `vector.mask.clip` makes a path into a **clipping mask** — a node
 //!   that clips the paths under it — `vector.mask.add` puts another path
@@ -135,6 +138,7 @@ mod shapes;
 mod spline;
 mod svgexport;
 mod svgimport;
+mod transform;
 
 /// The most **samples** one side of a contour is sampled at.
 ///
@@ -179,6 +183,7 @@ pub use shapes::{VectorLine, VectorSpiral, VectorStar};
 pub use spline::VectorPathSpline;
 pub use svgexport::VectorExportSvg;
 pub use svgimport::VectorImportSvg;
+pub use transform::{VectorTransformReflect, VectorTransformRotate, VectorTransformShear};
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, Tool, commands};
 use craftkit_sdk::{
@@ -2770,6 +2775,9 @@ craftkit_sdk::plugin_anchor!(
     VectorMaskGet,
     VectorPathCreate,
     VectorPathDuplicate,
+    VectorTransformRotate,
+    VectorTransformReflect,
+    VectorTransformShear,
     VectorAlignObjects,
     VectorDistributeObjects,
     VectorPathSpline,

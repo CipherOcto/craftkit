@@ -2942,6 +2942,15 @@ pub const PORTS: &[Port] = &[
         section: "§1231",
     },
     Port {
+        rule: "a transform is about a point: rotate, reflect and shear",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/transform.rs",
+        command: "vector.transform.rotate",
+        test: "crates/craftkit-plugin-vector/tests/transform.rs",
+        section: "§1232",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
