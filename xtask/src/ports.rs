@@ -2924,6 +2924,15 @@ pub const PORTS: &[Port] = &[
         section: "§1229",
     },
     Port {
+        rule: "objects align to one another, not to the origin",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/align.rs",
+        command: "vector.align.objects",
+        test: "crates/craftkit-plugin-vector/tests/align.rs",
+        section: "§1230",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

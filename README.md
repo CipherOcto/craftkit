@@ -4716,6 +4716,7 @@ so.
 | **a clipping mask is a node on the document, not a flag on a shape** | **built.** The path that clips becomes a node of its own kind, the paths it clips are moved under it, the clip is worked out as geometry, and the mask's paint is taken away when it is made (§1227) | §1227 |
 | **the pathfinder takes a whole selection, not two paths** | **built.** The four pathfinder commands work over the whole selection in the order of the document, the result is the first path of the set and the rest is gone, and naming two paths is the same rule (§1228) | §1228 |
 | **a path can be duplicated on its own, not only as a by-product** | **built.** The copy is a path of its own, with its own id and its own place, it is the same shape with the same paint, and changing it does not change the path it was made from (§1229) | §1229 |
+| **objects align to one another, not to the origin** | **built.** The objects of a selection are lined up on the key object's line or on the selection's own common box, the key stays put, and an alignment that is not one of the six is refused by name (§1230) | §1230 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56289,7 +56290,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 76 |
+| vector | 77 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77644,6 +77645,53 @@ upstream's duplicate.
   that is duplicated, and a selection of many is many duplications.
 - **The copies of a grid, a mirror and a ring are not this**: they are
   copies placed by a rule, and this is a copy placed by hand.
+
+---
+
+## 1230. Objects align to one another, not to the origin
+
+Arc **4** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's align.
+
+### What was built
+
+- **One command**: `vector.align.objects` lines the objects of a
+  selection up on one another.
+- The **alignment** is one of six: `left`, `centre`, `right`, `top`,
+  `middle` and `bottom`. Anything else is **refused by name**.
+- The **line** is the **key object's** — the one that stays put, and it
+  is the first of the selection — or the **selection's** own common box.
+- The tree has **no artboard**: the upstream may align to one, and the
+  tree has no page to align to.
+- The rules are **refused**: a selection of **one** path has nothing to
+  be lined up with, and a key that is not one of the paths is refused.
+- The vector battery now carries **77** commands.
+
+### What the port found
+
+- **The upstream aligns to the artboard, to the selection or to the key
+  object**, and its *auto* chooses between them. Here the key object and
+  the selection are the two lines, and there is no artboard.
+- **The upstream's alignment is by the object's bounds**, and the bounds
+  may be the **preview** bounds — which take the stroke in — or the
+  **geometric** ones. Here the bounds are the geometry's own.
+- **The upstream aligns the selected anchor points too**, when the
+  selection is a direct one. Here the objects are the things that are
+  lined up.
+
+### What it cost
+
+- **One new module**: `src/align.rs` — the lines, the alignment and the
+  command.
+- **One command and six tests** in the arc's test file (`tests/align.rs`).
+  The vector battery now carries **77** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no artboard to align to.**
+- **There is no preview bounds**: the stroke is not in the box.
+- **The points of a path are not lined up**: the path is.
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from

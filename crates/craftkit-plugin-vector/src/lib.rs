@@ -18,7 +18,7 @@
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
 //!   under it;
-//! - **seventy-six commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **seventy-seven commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -61,7 +61,8 @@
 //!   mirror and round a centre;
 //!   `vector.path.opacity` says how solid the path is;
 //!   `vector.path.duplicate` copies a path, and the copy is a path of
-//!   its own; and
+//!   its own; `vector.align.objects` lines objects up on one another;
+//!   and
 //!   `vector.mask.clip` makes a path into a **clipping mask** — a node
 //!   that clips the paths under it — `vector.mask.add` puts another path
 //!   under it, `vector.mask.release` takes the mask away, and
@@ -100,6 +101,7 @@
 )]
 #![forbid(unsafe_code)]
 
+mod align;
 mod anchors;
 mod axis;
 mod blob;
@@ -142,6 +144,7 @@ mod svgimport;
 /// `clamped`.
 pub const MAX_VECTOR_SAMPLES: usize = 4096;
 
+pub use align::VectorAlignObjects;
 pub use anchors::{VectorPathAnchorsMiddle, VectorPathAnchorsSet};
 pub use blob::VectorPathBlob;
 pub use colour::{VectorColourConvert, VectorColourGamut};
@@ -2765,6 +2768,7 @@ craftkit_sdk::plugin_anchor!(
     VectorMaskGet,
     VectorPathCreate,
     VectorPathDuplicate,
+    VectorAlignObjects,
     VectorPathSpline,
     VectorPathAnchorsSet,
     VectorPathAnchorsMiddle,

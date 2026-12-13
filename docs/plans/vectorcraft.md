@@ -135,6 +135,15 @@ above their originals; here a **path** is duplicated on its own, and
 the copy is in front of the path it was made from. The copy is a node
 of its own, and changing it does not change the path it was made from.
 
+**Arc 4 has landed (§1230).** The plan's **crate**, **module**,
+**command** and **test** were right.
+
+The upstream may align to the **artboard**, to the **selection** or to
+the **key object**, and its *auto* chooses between them; here the key
+object and the selection are the two lines, and the tree has no
+artboard. And the upstream's bounds may be the **preview** bounds,
+which take the stroke in; here the bounds are the geometry's own.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
