@@ -4708,6 +4708,7 @@ so.
 | **an expression is written in a script language, not in the battery's arithmetic** | **built.** A script has variables and statements, the value of the script is the value of the last statement that had one, and a name the script never gave is an error and not a panic (§1320) | §1320 |
 | **the reader and the writer of the format are one shared library** | **built.** The file is read into the tree's own model and written back out of it, a key the model does not name is kept, and the reader and the writer agree (§1321) | §1321 |
 | **a composition may be written as the format and read from it** | **built.** The size, the time and the timing and the transform of the layers go into the file and come back out of it, and what the file holds that the tree cannot is said (§1321) | §1321 |
+| **a region may be brushed, segmented, and used as an object matte** | **built.** The strokes are stored on the layer, the region they name is derived and is the smallest convex shape that holds every disc they sweep, and the region may be the layer's object matte (§1322) | §1322 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56279,7 +56280,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 81 |
+| fx | 85 |
 | sound | 144 |
 | vector | 71 |
 
@@ -56306,7 +56307,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 6 | 7 |
+| craftkit-plugin-fx | 6 | 9 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56326,7 +56327,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 205 |
+| the tree | 157 | 207 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -79060,6 +79061,96 @@ battery's own commands use it.
   the file had.
 - **The scale is one number**: a scale that is not uniform is refused
   rather than taken as the first of its three.
+
+---
+
+## 1322. A region may be brushed, segmented, and used as an object matte
+
+Arc **O** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream's roto brush — a person paints over a thing, and the thing is
+cut out of the picture.
+
+### What was built
+
+- **Four commands**: `fx.roto.brush` paints a **stroke** on a layer,
+  `fx.roto.segment` reads the **region** the strokes name, `fx.matte.object`
+  makes that region the **object matte** of the layer, and
+  `fx.matte.object.delete` takes it away.
+- A **stroke** is a **kind**, a **frame**, a **radius**, a list of
+  **points** in the layer's own space, and the **object** it belongs to.
+  The strokes of a layer are in its property tree, under `roto/strokes`.
+- The **region** is **derived** and never stored: it is the smallest
+  **convex shape that holds every disc the strokes sweep** — the convex
+  hull of the points, grown by the radius. It is worked out again every
+  time it is asked for, and it changes when a stroke changes.
+- The **base frame** — the first frame a stroke was painted at — and the
+  **span** — the frames the object covers — are derived too, and the
+  span is the frames painted at grown by twenty frames either side.
+- The **kind** the tree knows is the **foreground** one, and it is found
+  by `fg` or `foreground`. The three other kinds the upstream has are
+  **refused by name**: the tree's region is convex, and a convex region
+  cannot be cut.
+- The **radius** is between half a pixel and twenty-five hundred, and one
+  outside that is **refused** — not held at the edge of the range. The
+  **object** is a whole number and not more than thirty-one, and the
+  **frame** is inside the layer.
+- An **object matte** is `Alpha` or `Alpha Inverted`: a region has an
+  alpha and no luma, so the other two modes of a layer's matte are
+  **refused by name**.
+- A layer with no foreground stroke has **no** region: that is the
+  absence of a region and not a region of nothing.
+
+### What the port found
+
+- **The upstream's roto brush is an effect** on the layer, with the
+  strokes in a hidden parameter of it. Here the strokes are a **group of
+  their own** in the layer's property tree, because the tree's effects
+  are a catalogue of named parameters and a brush is not a set of
+  parameters.
+- **The upstream has four kinds of stroke** — a foreground, a background
+  and two that refine the edge — and three of them cut the region. The
+  tree's region is **convex**, and a convex region cannot be cut: so
+  the tree knows the foreground and refuses the other three **by name**,
+  rather than storing a stroke that changes nothing.
+- **The upstream clamps the radius and the object number** where the tree
+  **refuses** them: a radius outside the range is an error and not a
+  number quietly held at the edge.
+- **The upstream's matte is a picture of pixels**, derived at read time
+  and kept in a cache. Here the region is derived at read time and never
+  cached, because it is a handful of points.
+- **The upstream propagates the region** from frame to frame by optical
+  flow, and the frames it reaches are the **span**. Here the span is the
+  frames the strokes were painted at, grown by the upstream's own
+  default of twenty frames either side.
+- **The upstream's object matte asks for a point** — or a box — and
+  makes its own strokes out of it. Here the strokes are painted, and the
+  object matte names the region of the strokes.
+- **The upstream's brush is a person dragging on a canvas.** That part
+  is a canvas and not a rule: every refusal the upstream has is in the
+  command, and every one of them is here.
+
+### What it cost
+
+- **One new module**: `src/roto.rs` — the strokes, the convex hull, the
+  grown shape, and the four commands.
+- **The layer-time module was opened up**: the length of a composition
+  and the points of a layer are shared with the roto, so that the frame
+  of a stroke is checked against the layer it is on.
+- **Four commands and seventeen tests** in the arc's test file
+  (`tests/roto.rs`). The fx battery now carries **85** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no background stroke and no refine stroke**: the region's
+  shape is the hull of the foreground strokes, and the other three kinds
+  are refused by name.
+- **There is no propagation**: the region does not follow the object
+  from frame to frame, because there is no picture to follow.
+- **There is no point prompt and no box prompt**: the strokes are
+  painted, and there is no prompt to make strokes out of.
+- **Nothing is masked**: the tree draws no layer, and the object matte
+  is a fact about the layer and not a picture.
 
 ---
 

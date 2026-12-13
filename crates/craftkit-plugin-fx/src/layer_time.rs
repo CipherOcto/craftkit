@@ -57,7 +57,7 @@ fn the_layer(session: &Session, command: &str, comp: u64, layer: u64) -> Result<
 }
 
 /// The **length** of a composition in frames.
-fn length_of(comp: &craftkit_sdk::Node) -> u64 {
+pub(crate) fn length_of(comp: &craftkit_sdk::Node) -> u64 {
     comp.data.get("duration").and_then(|frames| frames.as_u64()).unwrap_or(0)
 }
 
@@ -76,7 +76,7 @@ fn frame_of(id: &str, number: Number, what: &str) -> Result<u64, EngineError> {
 /// The **points** of a layer, as they are kept: the in point and the
 /// out point, and the composition's own end for the out point of a
 /// layer that has none.
-fn points_of(layer: &craftkit_sdk::Node, length: u64) -> (u64, u64) {
+pub(crate) fn points_of(layer: &craftkit_sdk::Node, length: u64) -> (u64, u64) {
     let in_point = layer.data.get("in_point").and_then(|frame| frame.as_u64()).unwrap_or(0);
     let out_point = layer.data.get("out_point").and_then(|frame| frame.as_u64()).unwrap_or(length);
     (in_point, out_point)

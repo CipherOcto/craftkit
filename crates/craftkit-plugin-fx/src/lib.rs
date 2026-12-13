@@ -146,6 +146,7 @@ mod markers;
 mod masks;
 mod matte;
 mod parent;
+mod roto;
 mod script;
 mod selection;
 mod shapes;
@@ -180,6 +181,7 @@ pub use masks::{
 };
 pub use matte::{FxLayerMatte, FxLayerMatteDelete, FxLayerMatteGet};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
+pub use roto::{FxMatteObject, FxMatteObjectDelete, FxRotoBrush, FxRotoSegment};
 pub use script::FxPropExpressionScript;
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
 pub use shapes::FxLayerShape;
@@ -859,6 +861,10 @@ craftkit_sdk::plugin_anchor!(
     FxLayerBlend,
     FxLayerParent,
     FxLayerParentDelete,
+    FxRotoBrush,
+    FxRotoSegment,
+    FxMatteObject,
+    FxMatteObjectDelete,
     FxLayerStyle,
     FxLayerStyleRemove,
     FxLayerStyleGet,

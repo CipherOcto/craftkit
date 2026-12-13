@@ -270,7 +270,25 @@ are worked out in **frames** — the tree's unit — and not in seconds.
 And the format's **shapes** and **text** are not the tree's shapes and
 not the tree's text, so they are neither read nor written, and what was
 left out is **said**.
-| **O** | a region may be brushed, segmented, and used as an object matte | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/roto.rs` | `fx.roto.brush`, `fx.roto.segment`, `fx.matte.object` | `crates/craftkit-plugin-fx/tests/roto.rs` | §1322 |
+| **O** | a region may be brushed, segmented, and used as an object matte | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/roto.rs` | `fx.roto.brush`, `fx.roto.segment`, `fx.matte.object`, `fx.matte.object.delete` | `crates/craftkit-plugin-fx/tests/roto.rs` | §1322 |
+**Arc O has landed (§1322).** The plan's **crate**, **module**,
+**commands** and **test** were right; a fourth command is added, a
+**reader**'s opposite — `fx.matte.object.delete` — because the tree
+takes a matte away by a command of its own.
+
+The upstream's region is a **picture of pixels**, cut out of the frame
+by a graph cut. The tree has no picture to cut, so the region is
+**derived** from the strokes: the smallest **convex** shape that holds
+every disc the strokes sweep. And because a convex region cannot be
+cut, the tree knows the **foreground** stroke and **refuses** the other
+three kinds by name — where the upstream keeps them and lets them cut.
+
+The upstream **clamps** the radius and the object number; the tree
+**refuses** them.
+
+And the upstream's object matte asks for a **point** and makes its own
+strokes; here the strokes are painted, and the matte names the region of
+them.
 | **P** | a composition may be tracked and stabilised | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/track.rs` | `fx.track.analysis`, `fx.track.stabilise` | `crates/craftkit-plugin-fx/tests/track.rs` | §1323 |
 | **Q** | a composition may hold footage, image sequences and audio | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/media.rs` | `film.media.footage`, `film.media.sequence`, `film.media.audio` | `crates/craftkit-plugin-film/tests/media.rs` | §1324 |
 | **R** | a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/render.rs` | `film.render.queue`, `film.render.settings`, `film.render.output` | `crates/craftkit-plugin-film/tests/render.rs` | §1325 |

@@ -3140,6 +3140,15 @@ pub const PORTS: &[Port] = &[
         section: "§1321",
     },
     Port {
+        rule: "a region may be brushed, segmented, and used as an object matte",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/roto.rs",
+        command: "fx.roto.brush",
+        test: "crates/craftkit-plugin-fx/tests/roto.rs",
+        section: "§1322",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
