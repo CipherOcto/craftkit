@@ -3149,6 +3149,15 @@ pub const PORTS: &[Port] = &[
         section: "§1322",
     },
     Port {
+        rule: "a layer may be tracked, and the motion may be stabilised",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/track.rs",
+        command: "fx.track.analysis",
+        test: "crates/craftkit-plugin-fx/tests/track.rs",
+        section: "§1323",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

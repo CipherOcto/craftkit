@@ -4709,6 +4709,7 @@ so.
 | **the reader and the writer of the format are one shared library** | **built.** The file is read into the tree's own model and written back out of it, a key the model does not name is kept, and the reader and the writer agree (§1321) | §1321 |
 | **a composition may be written as the format and read from it** | **built.** The size, the time and the timing and the transform of the layers go into the file and come back out of it, and what the file holds that the tree cannot is said (§1321) | §1321 |
 | **a region may be brushed, segmented, and used as an object matte** | **built.** The strokes are stored on the layer, the region they name is derived and is the smallest convex shape that holds every disc they sweep, and the region may be the layer's object matte (§1322) | §1322 |
+| **a layer may be tracked, and the motion may be stabilised** | **built.** The measurement is a fact and the motion is derived from it, the number of points follows the motions the track follows, and the stabilisation is the inverse of the motion written onto the target (§1323) | §1323 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56280,7 +56281,7 @@ are checked now by asking the tree what it has.
 | film | 113 |
 | layout | 73 |
 | cad | 77 |
-| fx | 85 |
+| fx | 89 |
 | sound | 144 |
 | vector | 71 |
 
@@ -56307,7 +56308,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 30 |
-| craftkit-plugin-fx | 6 | 9 |
+| craftkit-plugin-fx | 6 | 11 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56327,7 +56328,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 207 |
+| the tree | 157 | 209 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -79151,6 +79152,100 @@ cut out of the picture.
   painted, and there is no prompt to make strokes out of.
 - **Nothing is masked**: the tree draws no layer, and the object matte
   is a fact about the layer and not a picture.
+
+---
+
+## 1323. A layer may be tracked, and the motion may be stabilised
+
+Arc **P** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream's motion tracking and its stabilisation.
+
+### What was built
+
+- **Four commands**: `fx.track.add` puts a **track** on a layer,
+  `fx.track.analysis` **measures** a point of a track on a frame,
+  `fx.track.stabilise` writes the **correction** onto the target, and
+  `fx.track.get` reads the tracks of a layer.
+- A **track** is a group in the layer's property tree, under `tracks`. It
+  holds the **kind** of the track, the **target** it moves, whether the
+  **rotation** and the **scale** are followed, the **action** taken on a
+  measurement that is not trusted, the **threshold** a measurement must
+  reach, and its **points**.
+- A **point** holds two animated properties: its **centre** — where the
+  feature was on each frame — and its **confidence** — how sure the
+  measurement is, as a percentage. Both are the tree's own animated
+  properties, so they are read and written by the tree's own commands.
+- The **motion** is **derived**: it is worked out from the points'
+  centres every time it is asked for, and it changes when a measurement
+  changes.
+- The number of **points** is derived from the track: a track that
+  follows the rotation or the scale has two points, and a track that
+  follows only the position has one. That is the upstream's own rule.
+- The **motion** of a frame is the **translation** that takes the
+  feature from the first measured frame to that frame when the track has
+  one point, and a **similarity** — a translation, a rotation and a
+  scale — when it has two.
+- A **stabilisation** is the **inverse** of the motion and a
+  **transform** is the motion itself. The correction is written onto the
+  target as **keyframes** of its position, and of its rotation and its
+  scale when the track follows them.
+- The **kinds** the tree knows are `stabilise` and `transform`, and the
+  others are **refused by name**: the tree fits a translation and a
+  similarity, and it does not pretend to fit a corner pin.
+- The **actions** are the upstream's four — `continue`, `stop`, `adapt`
+  and `extrapolate` — and the default is `adapt`: a measurement that is
+  not trusted takes the correction of the frame before it, a track that
+  **stops** takes none from there on, and an **extrapolating** track
+  carries its motion on past the last measurement.
+- A **stabilisation** is of the layer that is tracked, and a **transform**
+  needs a **target**: the layer it moves. A target named for a
+  stabilisation is **refused**.
+- A measurement on a frame **outside the layer** is refused, and so is a
+  centre that is not a pair of numbers, a confidence outside the range,
+  an action that is not one of the four, and a threshold outside the
+  range.
+
+### What the port found
+
+- **The upstream follows a point in the picture** and finds it again on
+  the next frame with a matcher. Here a point is a **centre** and a
+  **confidence**, and they are **given**: the tree has no picture to
+  match in, and so the measurement is a fact and the motion is worked
+  out from it.
+- **The upstream's tracker has a kind, and the kind says how many points
+  it has** — an affine one has three and a perspective one has four.
+  Here the tree knows the two kinds it can fit, and the other kinds are
+  refused by name rather than carried and never applied.
+- **The upstream's confidence has four actions** and the default is
+  adapt. Here the same four and the same default, and the tree says
+  what each of them does to a frame it does not trust.
+- **The upstream's stabilisation applies to the tracked layer** and every
+  other kind needs a **motion target**. Here the same.
+- **The upstream's status — tracked, adapted, extrapolated, stopped — is
+  not stored**: only the confidence is, and the status is worked out
+  from it. Here the same: the confidence is the fact, and the action
+  and the threshold are the rules that read it.
+- **The upstream clamps its options** — the blur, the threshold, the
+  sizes of the feature — where the tree **refuses** them.
+
+### What it cost
+
+- **One new module**: `src/track.rs` — the tracks, the points, the
+  motion, the correction and the four commands.
+- **Four commands and fourteen tests** in the arc's test file
+  (`tests/track.rs`). The fx battery now carries **89** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **Nothing is matched and nothing is searched**: there is no picture
+  here, and the tree does not pretend to have found anything.
+- **There is no corner pin and no perspective**: the tree fits a
+  translation and a similarity, and it says so.
+- **There is no propagation of the measurement**: a frame that was not
+  measured has no centre, and the tree does not invent one.
+- **Nothing is drawn**: the correction is a set of keyframes on a
+  transform, and the tree draws no layer.
 
 ---
 

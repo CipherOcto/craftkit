@@ -289,7 +289,24 @@ The upstream **clamps** the radius and the object number; the tree
 And the upstream's object matte asks for a **point** and makes its own
 strokes; here the strokes are painted, and the matte names the region of
 them.
-| **P** | a composition may be tracked and stabilised | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/track.rs` | `fx.track.analysis`, `fx.track.stabilise` | `crates/craftkit-plugin-fx/tests/track.rs` | §1323 |
+| **P** | a composition may be tracked and stabilised | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/track.rs` | `fx.track.add`, `fx.track.analysis`, `fx.track.stabilise`, `fx.track.get` | `crates/craftkit-plugin-fx/tests/track.rs` | §1323 |
+**Arc P has landed (§1323).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** are amended forward, and
+two are added: a track is **put on a layer** before it is measured, and
+the tracks of a layer are **read** afterwards.
+
+The upstream follows a point in the **picture** and finds it again with
+a matcher. The tree has no picture to match in, so a point is a
+**centre** and a **confidence**, and they are **given** — the
+measurement is a fact and the **motion** is derived from it.
+
+The upstream's tracker has a **kind**, and the kind says how many points
+it has. The tree knows the two kinds it can fit — a **translation** and
+a **similarity** — and the others are **refused by name**.
+
+And the upstream's **confidence** has four actions and the default is
+adapt: here the same four and the same default, and the tree says what
+each of them does to a frame it does not trust.
 | **Q** | a composition may hold footage, image sequences and audio | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/media.rs` | `film.media.footage`, `film.media.sequence`, `film.media.audio` | `crates/craftkit-plugin-film/tests/media.rs` | §1324 |
 | **R** | a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/render.rs` | `film.render.queue`, `film.render.settings`, `film.render.output` | `crates/craftkit-plugin-film/tests/render.rs` | §1325 |
 | **S** | a plug-in's own state is kept in the composition | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/plugin_state.rs` | `fx.plugin.state` | `crates/craftkit-plugin-fx/tests/plugin_state.rs` | §1326 |

@@ -158,6 +158,7 @@ mod text;
 mod three_d;
 mod time;
 mod time_ops;
+mod track;
 
 pub use blend::FxLayerBlend;
 pub use catalog::FxEffectCatalog;
@@ -196,6 +197,7 @@ pub use three_d::{
 };
 pub use time::{FxTimeEnd, FxTimeGet, FxTimeSet, FxTimeStart, FxTimeStep};
 pub use time_ops::{FxLayerTimeFreeze, FxLayerTimeGet, FxLayerTimeReverse, FxLayerTimeStretch};
+pub use track::{FxTrackAdd, FxTrackAnalysis, FxTrackGet, FxTrackStabilise};
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -875,6 +877,10 @@ craftkit_sdk::plugin_anchor!(
     FxLayerShape,
     FxLayerText,
     FxLayerTextAnimator,
+    FxTrackAdd,
+    FxTrackAnalysis,
+    FxTrackStabilise,
+    FxTrackGet,
     FxLayerSwitch,
     SwitchesEvaluator,
     MarkerKind,
