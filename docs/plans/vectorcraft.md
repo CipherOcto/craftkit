@@ -193,6 +193,21 @@ tip **past** the end of the line or **on** it, and the line is
 shortened for it; here the tip is **on** the end of the line and the
 line is not shortened.
 
+**Arc 9 has landed (§1235).** The plan's **crate**, **module**,
+**command** and **test** were right.
+
+The export is a **canvas**: the kit's own seam, and the paths draw
+themselves on it — the way the window and the browser door draw them.
+The **page** is the box of the drawing, and a point of the world is a
+point of the page.
+
+The upstream's file carries the **boxes** of the objects as named
+destinations, the **layers** as optional content groups and the
+**outlines** of the document; here the file carries the drawing and
+nothing else. And a **gradient** is written as the colour at its
+middle, because a page of a PDF written by this tree has no shading in
+it.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4721,6 +4721,7 @@ so.
 | **a transform is about a point: rotate, reflect and shear** | **built.** The point is a parameter of every one of the three commands, the reflection is the half turn about that point, a shear of ninety degrees has no slant and is refused, and the transform is put on the path (§1232) | §1232 |
 | **a symbol is a reusable instance, and the instance is what is on the canvas** | **built.** The definition is a node with no place, the instance names it and carries no copy of the art, the place of an instance is derived by its kind, and a symbol that is not there is refused by name (§1233) | §1233 |
 | **a stroke may carry arrowheads at its ends** | **built.** The heads are part of the line and are drawn in its own colour, as big as the line says, there are four of them and a name that is not one of them is refused by name (§1234) | §1234 |
+| **the battery exports PDF as well as SVG and EPS** | **built.** The export is a canvas and the paths draw themselves on it, the page is the box of the drawing, and a gradient is written as the colour at its middle (§1235) | §1235 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56294,7 +56295,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 86 |
+| vector | 87 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77940,6 +77941,58 @@ upstream's arrowheads.
 - **There are no custom heads**: there is no file of art to read.
 - **The line is not shortened** for a head.
 - **A head is not picked**: the path's area is what is picked.
+
+---
+
+## 1235. The battery exports PDF as well as SVG and EPS
+
+Arc **9** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's PDF export.
+
+### What was built
+
+- **One command**: `vector.export.pdf` writes the drawing as a PDF
+  file.
+- The export is a **canvas** — the kit's own seam — and the paths draw
+  themselves on it, exactly as the window and the browser door draw
+  them. There is no second rule for what a drawing looks like.
+- The **page** is the box of the drawing, and a point of the world is a
+  point of the page; a page is at least **a point** wide and tall, so
+  a drawing of one straight line has a page to be on.
+- The **transform** of a path is baked into it: the path is written
+  where it is.
+- A **gradient** is written as the **colour at its middle**: a page of
+  a PDF written by this tree has no shading in it.
+- A drawing with **no path** is refused, and so is a file with no
+  path.
+- The vector battery now carries **87** commands.
+
+### What the port found
+
+- **The upstream exports PDF** from the same document model, and its
+  file carries the **boxes** of the objects as named destinations, the
+  **layers** as optional content groups, and the **outlines** of the
+  document. Here the file carries the drawing and nothing else.
+- **The upstream writes a curve as a curve**: a page of a PDF has
+  curves of its own. Here a curve is written as straight pieces, the
+  way the tree's other PDF exports write it.
+
+### What it cost
+
+- **One new module**: `src/pdf.rs` — the canvas, the page and the
+  command.
+- **One library** in the battery's dependencies: the tree's own PDF
+  writer, which the CAD and the grid batteries already write with.
+- **One command and five tests** in the arc's test file (`tests/pdf.rs`).
+  The vector battery now carries **87** commands.
+- **No new cap**, **no new crate and no new dependency outside the
+  tree**.
+
+### What it does not settle
+
+- **There are no named destinations, no optional content groups and no
+  outlines**: the file is the drawing.
+- **A gradient is a colour**: the one in the middle.
 
 ---
 

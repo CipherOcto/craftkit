@@ -2969,6 +2969,15 @@ pub const PORTS: &[Port] = &[
         section: "§1234",
     },
     Port {
+        rule: "the battery exports PDF as well as SVG and EPS",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/pdf.rs",
+        command: "vector.export.pdf",
+        test: "crates/craftkit-plugin-vector/tests/pdf.rs",
+        section: "§1235",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

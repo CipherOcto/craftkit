@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **eighty-six commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **eighty-seven commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -137,6 +137,7 @@ mod pathcreate;
 mod pathfinder;
 mod pathops;
 mod paths;
+mod pdf;
 mod rectcut;
 mod reshape;
 mod shapes;
@@ -185,6 +186,7 @@ pub use pathcreate::VectorPathCreate;
 pub use pathfinder::{VectorPathCrop, VectorPathDivide, VectorPathMerge, VectorPathTrim};
 pub use pathops::{VectorPathExclude, VectorPathIntersect, VectorPathSubtract, VectorPathUnite};
 pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
+pub use pdf::VectorExportPdf;
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{VectorLine, VectorSpiral, VectorStar};
 pub use spline::VectorPathSpline;
@@ -2815,6 +2817,7 @@ craftkit_sdk::plugin_anchor!(
     VectorSymbolDefine,
     VectorSymbolInstance,
     VectorSymbolList,
+    VectorExportPdf,
     VectorStrokeArrowheads,
     VectorStrokeArrowheadsGet,
     VectorTransformRotate,

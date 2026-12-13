@@ -802,6 +802,7 @@ name = "craftkit-plugin-vector"
 version = "0.2.0"
 dependencies = [
  "craftkit-derive",
+ "craftkit-pdf-writer",
  "craftkit-scratch",
  "craftkit-sdk",
  "craftkit-vector-geom",
