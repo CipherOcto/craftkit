@@ -111,6 +111,12 @@
 //! layer's payload: a mask is a thing with a life of its own (the
 //! module `masks`).
 //!
+//! And a **plug-in's own state** is here: the facts a plug-in keeps for
+//! itself, keyed by the plug-in, and kept in the composition the
+//! plug-in was working in. A plug-in is **the layer it contributes**,
+//! and a plug-in that is not linked in has no state to keep (the
+//! module `plugin_state`).
+//!
 //! And the **spatial** property is here too: a property whose value is
 //! a **point** does not move along the straight line from one keyframe
 //! to the next, it follows a **path** in the plane, and the time maps
@@ -146,6 +152,7 @@ mod markers;
 mod masks;
 mod matte;
 mod parent;
+mod plugin_state;
 mod roto;
 mod script;
 mod selection;
@@ -182,6 +189,7 @@ pub use masks::{
 };
 pub use matte::{FxLayerMatte, FxLayerMatteDelete, FxLayerMatteGet};
 pub use parent::{FxLayerParent, FxLayerParentDelete};
+pub use plugin_state::{FxPluginState, FxPluginStateClear, FxPluginStateGet};
 pub use roto::{FxMatteObject, FxMatteObjectDelete, FxRotoBrush, FxRotoSegment};
 pub use script::FxPropExpressionScript;
 pub use selection::{FxLayerDeselect, FxLayerSelect, FxSelectionGet};
@@ -813,6 +821,9 @@ craftkit_sdk::plugin_anchor!(
     FxEffectReset,
     FxEffectDuplicate,
     FxEffectReorder,
+    FxPluginState,
+    FxPluginStateGet,
+    FxPluginStateClear,
     PropsEvaluator,
     FxKeyframeSet,
     FxKeyframeRemove,

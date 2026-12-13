@@ -3176,6 +3176,15 @@ pub const PORTS: &[Port] = &[
         section: "§1325",
     },
     Port {
+        rule: "a plug-in's own state is kept in the composition",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-fx",
+        module: "src/plugin_state.rs",
+        command: "fx.plugin.state",
+        test: "crates/craftkit-plugin-fx/tests/plugin_state.rs",
+        section: "§1326",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

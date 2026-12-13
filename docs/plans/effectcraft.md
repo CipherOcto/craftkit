@@ -348,7 +348,23 @@ a **movie**, and the tree writes no movie. The tree's one format is
 **`png`**, the one its own rasteriser writes, and the other thirteen
 are **refused by name**.
 
-| **S** | a plug-in's own state is kept in the composition | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/plugin_state.rs` | `fx.plugin.state` | `crates/craftkit-plugin-fx/tests/plugin_state.rs` | §1326 |
+| **S** | a plug-in's own state is kept in the composition | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/plugin_state.rs` | `fx.plugin.state`, `fx.plugin.state.get`, `fx.plugin.state.clear` | `crates/craftkit-plugin-fx/tests/plugin_state.rs` | §1326 |
+
+**Arc S has landed (§1326).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** are amended forward, and
+two are added: a **reader** (`fx.plugin.state.get`) and a **remover**
+(`fx.plugin.state.clear`).
+
+The upstream has **no store of plug-in state** at all: what a plug-in
+keeps is the **properties of its own effect instance** on a layer. Here
+the state is a group of the plug-in's own facts, keyed by the plug-in,
+and it is kept in the composition.
+
+And the upstream **keeps** the state of a plug-in that is not loaded,
+and skips it at render; the tree **refuses** it at the door. And the
+upstream's plug-in is named by a reverse-domain id, and the tree's is
+named by **the layer it contributes** — the only name the tree has for
+a plug-in.
 
 The second wave is the whole upstream: every row the survey held back — the
 **later** rows and the **skipped** rows alike — is an arc above, and nothing in

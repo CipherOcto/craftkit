@@ -4712,6 +4712,7 @@ so.
 | **a layer may be tracked, and the motion may be stabilised** | **built.** The measurement is a fact and the motion is derived from it, the number of points follows the motions the track follows, and the stabilisation is the inverse of the motion written onto the target (§1323) | §1323 |
 | **a composition may hold footage, image sequences and audio** | **built.** The facts of a media file are held on the item, the frame count of a sequence is the span of its numbering and the gaps are said, and every bound is refused and not held at the edge (§1324) | §1324 |
 | **a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser** | **built.** A render is a node under the composition it renders, the queue is the tree, the frames and the size and the files are derived, and the one format the tree writes is the one its rasteriser has (§1325) | §1325 |
+| **a plug-in's own state is kept in the composition** | **built.** A plug-in is named by the layer it contributes, its state is a group of facts kept in the composition, a plug-in that is not linked in is refused by name, and a plug-in with no state has none (§1326) | §1326 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56283,7 +56284,7 @@ are checked now by asking the tree what it has.
 | film | 123 |
 | layout | 73 |
 | cad | 77 |
-| fx | 89 |
+| fx | 92 |
 | sound | 144 |
 | vector | 71 |
 
@@ -56310,7 +56311,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
-| craftkit-plugin-fx | 6 | 11 |
+| craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
@@ -56330,7 +56331,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 219 |
+| the tree | 157 | 221 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -79407,6 +79408,74 @@ they are made with, and the files they would write.
   a library of templates beside the queue, and the tree has none.
 - **There is no status**: the upstream's job is rendering, done, failed
   or stopped, and the tree's job is queued and nothing else.
+
+---
+
+## 1326. A plug-in's own state is kept in the composition
+
+Arc **S** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+state a plug-in keeps for itself.
+
+### What was built
+
+- **Three commands**: `fx.plugin.state` keeps a plug-in's state,
+  `fx.plugin.state.get` reads it, and `fx.plugin.state.clear` takes it
+  away.
+- A plug-in is **the layer it contributes** — `fx`, `film`, `cad` —
+  because the layer is the only name the tree has for a plug-in, and
+  the session knows the layers of the plug-ins that are linked in. A
+  plug-in that is **not linked in** is **refused by name**, and the
+  error says which plug-ins are.
+- The **state** is a **group** of facts, and the tree keeps it as it is
+  given: the group that goes in is the group that comes out. A state
+  that is not a group is **refused**.
+- The state is kept in the **composition**, and in that composition and
+  no other. A plug-in has **one** state in a composition: a new state
+  **replaces** the old one, and a state that is taken away is taken
+  away and not left as an empty group.
+- A plug-in that has no state has **none**: the reader says nothing and
+  does not say an empty group, because an absent value and a value of
+  nothing are different things.
+- The bounds are **refused**: a state of more than a thousand and
+  twenty-four facts, and a state of more than sixteen mebibytes.
+- The fx battery now carries **92** commands.
+
+### What the port found
+
+- **The upstream has no store of plug-in state.** What a plug-in keeps
+  is the **properties of its own effect instance** on a layer, and there
+  is no namespace of its own. Here the state is a group of the
+  plug-in's own, keyed by the plug-in, and it is kept in the
+  composition.
+- **The upstream keeps the state of a plug-in that is not loaded** — the
+  effect and its properties stay in the project and the renderer skips
+  them — and the tree **refuses** it at the door: a plug-in that is not
+  linked in has no state to keep.
+- **The upstream's plug-in is named by a reverse-domain id** and the
+  tree's is named by its **layer**, because the layer is the only name
+  the tree has.
+- **The upstream's hidden text is at most sixty-four mebibytes**; the
+  tree's state is at most the tree's own sixteen, and is **refused**
+  above it.
+- **The upstream's plug-in pools a native instance between frames** by
+  a key. The tree has no plug-in to pool.
+
+### What it cost
+
+- **One new module**: `src/plugin_state.rs` — the state of a plug-in,
+  the plug-ins that have one, and the three commands.
+- **Three commands and nine tests** in the arc's test file
+  (`tests/plugin_state.rs`). The fx battery now carries **92** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **The state is not read**: the tree keeps it and hands it back, and
+  the plug-in's own shape is the plug-in's own business.
+- **There is no plug-in library and no loading**: the tree's plug-ins
+  are linked in when the program is built, and the tree loads no
+  plug-in at run time.
+- **There is no state between two frames.**
 
 ---
 
