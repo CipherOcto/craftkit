@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **eighty-four commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **eighty-six commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -110,6 +110,7 @@
 
 mod align;
 mod anchors;
+mod arrowheads;
 mod axis;
 mod blob;
 mod colour;
@@ -156,6 +157,7 @@ pub const MAX_VECTOR_SAMPLES: usize = 4096;
 
 pub use align::VectorAlignObjects;
 pub use anchors::{VectorPathAnchorsMiddle, VectorPathAnchorsSet};
+pub use arrowheads::{VectorStrokeArrowheads, VectorStrokeArrowheadsGet};
 pub use blob::VectorPathBlob;
 pub use colour::{VectorColourConvert, VectorColourGamut};
 pub use components::components;
@@ -256,6 +258,11 @@ pub struct VectorNode {
     /// are held, and the path is worked out from them (the module
     /// `paths`).
     pub modifiers: Vec<crate::paths::Modifier>,
+    /// The **arrowheads** of the stroke, at the ends of the path.
+    ///
+    /// The heads are part of the line, and they are drawn in the line's
+    /// own colour (the module `arrowheads`).
+    pub arrows: Option<crate::arrowheads::Arrows>,
 }
 
 impl VectorNode {
@@ -284,6 +291,7 @@ impl FormatValue for VectorNode {
             "opacity": self.opacity,
             "dash": self.dash.as_ref().map(|dash| dash.to_json()),
             "modifiers": self.modifiers.iter().map(|modifier| modifier.to_json()).collect::<Vec<_>>(),
+            "arrows": self.arrows.as_ref().map(|arrows| arrows.to_json()),
         })
     }
 
@@ -335,6 +343,12 @@ impl FormatValue for VectorNode {
                 modifiers.push(crate::paths::Modifier::from_json(modifier)?);
             }
         }
+        // A path written before the **arrowheads** were in the payload
+        // has none, and a path with no heads has none.
+        let arrows = match value.get("arrows") {
+            Some(arrows) if !arrows.is_null() => Some(crate::arrowheads::Arrows::from_json(arrows)?),
+            _ => None,
+        };
         Ok(VectorNode {
             path: Path::from_json(path)?,
             fill,
@@ -344,6 +358,7 @@ impl FormatValue for VectorNode {
             opacity,
             dash,
             modifiers,
+            arrows,
         })
     }
 }
@@ -381,7 +396,11 @@ impl VectorPathKind {
         let stroke = stroke.map(|stroke| crate::opacity::stroke_at(vector.opacity, &stroke));
         // The **transform** is where the path is put, and the canvas
         // draws the path it is given.
-        canvas.path(&vector.placed(), fill, blend, stroke);
+        let placed = vector.placed();
+        canvas.path(&placed, fill, blend, stroke);
+        // The **arrowheads** are part of the line, and they are drawn
+        // in the line's own colour.
+        crate::arrowheads::draw(&vector, &placed, stroke.as_ref(), blend, canvas);
     }
 
     /// Whether a point is inside a path.
@@ -945,6 +964,7 @@ commands! {
                 opacity: 1.0,
                 dash: None,
                 modifiers: Vec::new(),
+                arrows: None,
             };
             let rect = bounds(&outline);
             let id =
@@ -2666,6 +2686,7 @@ fn add_path(
         opacity: 1.0,
         dash: None,
         modifiers: Vec::new(),
+        arrows: None,
     };
     let rect = bounds(&path);
     let id = session.document_mut()?.add_node_with(name, "vector.path", Some(rect), vector.to_json());
@@ -2794,6 +2815,8 @@ craftkit_sdk::plugin_anchor!(
     VectorSymbolDefine,
     VectorSymbolInstance,
     VectorSymbolList,
+    VectorStrokeArrowheads,
+    VectorStrokeArrowheadsGet,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

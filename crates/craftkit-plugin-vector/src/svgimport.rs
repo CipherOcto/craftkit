@@ -408,6 +408,7 @@ commands! {
                     opacity: path.opacity,
                     dash: None,
                     modifiers: Vec::new(),
+                    arrows: None,
                 };
                 let rect = geom::bounds(&vector.placed());
                 let id = session.document_mut()?.add_node_with(name, "vector.path", Some(rect), vector.to_json());

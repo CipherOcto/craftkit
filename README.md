@@ -4720,6 +4720,7 @@ so.
 | **objects distribute along a span, evenly** | **built.** The objects are spread along an axis, in their order along it, the first and the last stay put, and an axis or an edge that is not one of the tree's is refused by name (§1231) | §1231 |
 | **a transform is about a point: rotate, reflect and shear** | **built.** The point is a parameter of every one of the three commands, the reflection is the half turn about that point, a shear of ninety degrees has no slant and is refused, and the transform is put on the path (§1232) | §1232 |
 | **a symbol is a reusable instance, and the instance is what is on the canvas** | **built.** The definition is a node with no place, the instance names it and carries no copy of the art, the place of an instance is derived by its kind, and a symbol that is not there is refused by name (§1233) | §1233 |
+| **a stroke may carry arrowheads at its ends** | **built.** The heads are part of the line and are drawn in its own colour, as big as the line says, there are four of them and a name that is not one of them is refused by name (§1234) | §1234 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56293,7 +56294,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 84 |
+| vector | 86 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77879,6 +77880,66 @@ upstream's symbols.
   definition, so an instance is never missing by the tree's own hand.
 - **An instance inside a clipping mask is not clipped**: the mask clips
   paths, and an instance is not a path.
+
+---
+
+## 1234. A stroke may carry arrowheads at its ends
+
+Arc **8** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's arrowheads.
+
+### What was built
+
+- **Two commands**: `vector.stroke.arrowheads` puts heads at the ends of
+  a line, and `vector.stroke.arrowheads.get` reads them and says where
+  they are.
+- The tree has **four** heads, and they are named: `arrow` — a filled
+  triangle, `open` — the same triangle as two arms, `bar` — a bar
+  across the end, and `dot` — a disc at the end. A name that is not one
+  of them is **refused by name**, and the name `none` **takes a head
+  away**.
+- The head is **part of the line**: it is drawn in the **line's own
+  colour**, and it is as big as the line says — four widths long and two
+  widths wide.
+- The **start** head is at the start of the path's first contour and the
+  **end** head at the end of its last one, and both have their **tip at
+  the end of the line**.
+- A path with **no line** is refused: there is no colour to draw a head
+  in.
+- The head at an end is **optional**: a path with no head at an end has
+  none.
+- The vector battery now carries **86** commands.
+
+### What the port found
+
+- **The upstream has forty-one built-in heads**, and **custom heads**
+  read from a file beside the preferences, with their own art. Here
+  there are **four**, drawn in code, and a name that is not one of them
+  is refused.
+- **The upstream's head may be placed with its tip past the end**
+  (`extend`, the default) or **on** it (`tip`), and the line is
+  shortened for it. Here the tip is **on** the end of the line and the
+  line is **not** shortened.
+- **The upstream's head is not picked**: it is part of the stroke, and
+  the stroke is not picked either. Here the head is part of the paint,
+  and the path's own area is what is picked.
+
+### What it cost
+
+- **One new module**: `src/arrowheads.rs` — the heads, their geometry
+  and the two commands.
+- **One field in the path's payload**: the **arrows**, the head at each
+  end, and a path written before them has none.
+- **Two commands and eight tests** in the arc's test file
+  (`tests/arrowheads.rs`). The vector battery now carries **86**
+  commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There are no custom heads**: there is no file of art to read.
+- **The line is not shortened** for a head.
+- **A head is not picked**: the path's area is what is picked.
 
 ---
 

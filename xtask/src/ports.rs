@@ -2960,6 +2960,15 @@ pub const PORTS: &[Port] = &[
         section: "§1233",
     },
     Port {
+        rule: "a stroke may carry arrowheads at its ends",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/arrowheads.rs",
+        command: "vector.stroke.arrowheads",
+        test: "crates/craftkit-plugin-vector/tests/arrowheads.rs",
+        section: "§1234",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

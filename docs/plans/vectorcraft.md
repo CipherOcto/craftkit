@@ -181,6 +181,18 @@ instance: it is looked up when the instance is drawn, and the place of
 an instance is **derived** by its kind — so a change to the symbol is a
 change to every instance of it.
 
+**Arc 8 has landed (§1234).** The plan's **crate**, **module** and
+**test** were right; the plan's **command** is amended forward, and a
+**reader** is added beside it (`vector.stroke.arrowheads.get`).
+
+The upstream has **forty-one** built-in heads and **custom heads** read
+from a file beside the preferences; here there are **four**, drawn in
+code — `arrow`, `open`, `bar` and `dot` — and a name that is not one
+of them is refused by name. The upstream's head may be placed with its
+tip **past** the end of the line or **on** it, and the line is
+shortened for it; here the tip is **on** the end of the line and the
+line is not shortened.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
