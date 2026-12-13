@@ -18,7 +18,7 @@
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
 //!   under it;
-//! - **seventy-five commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **seventy-six commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -59,7 +59,9 @@
 //!   it; and `vector.path.grid`, `vector.path.mirror` and
 //!   `vector.path.radial` make the copies of a path — in a grid, over a
 //!   mirror and round a centre;
-//!   `vector.path.opacity` says how solid the path is; and
+//!   `vector.path.opacity` says how solid the path is;
+//!   `vector.path.duplicate` copies a path, and the copy is a path of
+//!   its own; and
 //!   `vector.mask.clip` makes a path into a **clipping mask** — a node
 //!   that clips the paths under it — `vector.mask.add` puts another path
 //!   under it, `vector.mask.release` takes the mask away, and
@@ -106,6 +108,7 @@ mod components;
 mod convert;
 mod cutpath;
 mod dashes;
+mod duplicate;
 mod epsexport;
 mod erasepath;
 mod eraseregion;
@@ -146,6 +149,7 @@ pub use components::components;
 pub use convert::VectorPathAnchorsConvert;
 pub use cutpath::VectorPathCut;
 pub use dashes::VectorPathDash;
+pub use duplicate::VectorPathDuplicate;
 pub use epsexport::VectorExportEps;
 pub use erasepath::VectorPathErase;
 pub use eraseregion::VectorPathEraseRegion;
@@ -2210,7 +2214,7 @@ fn the_count(value: f64, what: &str, id: &str) -> Result<i64, EngineError> {
 /// the **transform** that says where it is. The tree's repeat is the
 /// same thing — the copies are paths of their own, and the shape is not
 /// a shape with copies in it.
-fn a_copy(
+pub(crate) fn a_copy(
     session: &mut Session,
     vector: &VectorNode,
     move_by: geom::Matrix,
@@ -2760,6 +2764,7 @@ craftkit_sdk::plugin_anchor!(
     VectorMaskRelease,
     VectorMaskGet,
     VectorPathCreate,
+    VectorPathDuplicate,
     VectorPathSpline,
     VectorPathAnchorsSet,
     VectorPathAnchorsMiddle,

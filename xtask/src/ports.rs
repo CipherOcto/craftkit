@@ -2915,6 +2915,15 @@ pub const PORTS: &[Port] = &[
         section: "§1228",
     },
     Port {
+        rule: "a path can be duplicated on its own, not only as a by-product",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/duplicate.rs",
+        command: "vector.path.duplicate",
+        test: "crates/craftkit-plugin-vector/tests/duplicate.rs",
+        section: "§1229",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

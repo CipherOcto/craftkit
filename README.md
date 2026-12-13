@@ -4715,6 +4715,7 @@ so.
 | **a plug-in's own state is kept in the composition** | **built.** A plug-in is named by the layer it contributes, its state is a group of facts kept in the composition, a plug-in that is not linked in is refused by name, and a plug-in with no state has none (§1326) | §1326 |
 | **a clipping mask is a node on the document, not a flag on a shape** | **built.** The path that clips becomes a node of its own kind, the paths it clips are moved under it, the clip is worked out as geometry, and the mask's paint is taken away when it is made (§1227) | §1227 |
 | **the pathfinder takes a whole selection, not two paths** | **built.** The four pathfinder commands work over the whole selection in the order of the document, the result is the first path of the set and the rest is gone, and naming two paths is the same rule (§1228) | §1228 |
+| **a path can be duplicated on its own, not only as a by-product** | **built.** The copy is a path of its own, with its own id and its own place, it is the same shape with the same paint, and changing it does not change the path it was made from (§1229) | §1229 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56288,7 +56289,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 75 |
+| vector | 76 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77595,6 +77596,54 @@ upstream's pathfinder panel.
   they are another set of doors.
 - **There is no precision and no options**: the tree's boolean has no
   tolerance to give.
+
+---
+
+## 1229. A path can be duplicated on its own, not only as a by-product
+
+Arc **3** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's duplicate.
+
+### What was built
+
+- **One command**: `vector.path.duplicate` copies a path.
+- The copy is **a path of its own**: it has its own id, its own place
+  in the document, and changing it does not change the path it was made
+  from.
+- The copy is the **same shape with the same paint**, and it is moved
+  by **dx** and **dy** — and by nothing when they are not said, so that
+  the copy is made in place.
+- The copy is in **front** of the path it was made from, which is where
+  the upstream puts it.
+- The vector battery now carries **76** commands.
+
+### What the port found
+
+- **The upstream duplicates the selection**, and the copies go
+  **directly above** their originals and are **selected** afterwards.
+  Here a path is duplicated on its own, and the copy is in front of the
+  path it was made from.
+- **The upstream's offset is optional** and is nothing when it is not
+  given, so the copy is made **in place**. Here it is the same.
+- **The upstream copies the object whole** — its paint, its transform,
+  its name — and gives the copy a new id. Here the copy is the path's
+  own payload with a new id and a transform that says where it is.
+
+### What it cost
+
+- **One new module**: `src/duplicate.rs` — the copy of a path and the
+  command that makes it.
+- **One command and five tests** in the arc's test file
+  (`tests/duplicate.rs`). The vector battery now carries **76**
+  commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no duplicate of a whole selection**: the path is the thing
+  that is duplicated, and a selection of many is many duplications.
+- **The copies of a grid, a mirror and a ring are not this**: they are
+  copies placed by a rule, and this is a copy placed by hand.
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from

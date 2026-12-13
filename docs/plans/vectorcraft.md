@@ -127,6 +127,14 @@ path's paint. Here the result is the **first** path of the set and
 keeps **its** paint — and the upstream's precision and its options have
 no counterpart in the tree's boolean.
 
+**Arc 3 has landed (§1229).** The plan's **crate**, **module**,
+**command** and **test** were right.
+
+The upstream duplicates the **selection** and the copies go directly
+above their originals; here a **path** is duplicated on its own, and
+the copy is in front of the path it was made from. The copy is a node
+of its own, and changing it does not change the path it was made from.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
