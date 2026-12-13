@@ -2906,6 +2906,15 @@ pub const PORTS: &[Port] = &[
         section: "§1227",
     },
     Port {
+        rule: "the pathfinder takes a whole selection, not two paths",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/pathops.rs",
+        command: "vector.path.unite",
+        test: "crates/craftkit-plugin-vector/tests/pathops.rs",
+        section: "§1228",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

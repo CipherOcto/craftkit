@@ -36,7 +36,9 @@
 //!   `vector.path.blob` paints a brush stroke onto a shape;
 //!   `vector.path.unite`,
 //!   `vector.path.subtract`, `vector.path.intersect`,
-//!   `vector.path.exclude`, `vector.path.simplify` and
+//!   `vector.path.exclude` — the **pathfinder**, which takes a whole
+//!   selection and not only two paths — and
+//!   `vector.path.simplify` and
 //!   `vector.path.offset` work on whole paths; `vector.path.move` and
 //!   `vector.path.handle` move a point of a path and set the handles of
 //!   the curves that leave and arrive at it, and
@@ -119,6 +121,7 @@ mod movepoints;
 mod opacity;
 mod pathcreate;
 mod pathfinder;
+mod pathops;
 mod paths;
 mod rectcut;
 mod reshape;
@@ -160,6 +163,7 @@ pub use movepoints::VectorPathMovePoints;
 pub use opacity::{VectorPathOpacity, fill_at, stroke_at};
 pub use pathcreate::VectorPathCreate;
 pub use pathfinder::{VectorPathCrop, VectorPathDivide, VectorPathMerge, VectorPathTrim};
+pub use pathops::{VectorPathExclude, VectorPathIntersect, VectorPathSubtract, VectorPathUnite};
 pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{VectorLine, VectorSpiral, VectorStar};
@@ -599,89 +603,6 @@ commands! {
             };
             let id = add_path(session, name, path, self.fill.as_ref())?;
             Ok(Outcome::changed(format!("added a polygon `{id}`")).with_data(serde_json::json!({ "id": id })))
-
-        }
-    }
-
-    /// Combine two paths into one.
-    ///
-    /// The **union**: everything either path covers. The result is one node,
-    /// and the second node is gone.
-    vector.path.unite {
-        area: "vector",
-        layer: "vector",
-        icon: "path",
-        mutates,
-        undoable,
-        menu: ("Path", "Combine"),
-        params: {
-            /// The first path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            first: Option<NodeRef>,
-            /// The second path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            second: Option<NodeRef>,
-        },
-        run: {
-            let (first, second) = two_of(session, self.first, self.second)?;
-            combine(session, "vector.path.unite", first, second, geom::BoolOp::Union)
-
-        }
-    }
-
-    /// Take one path from another.
-    ///
-    /// The **difference**: what the first path covers and the second does not.
-    /// The result may have a hole, and a hole is a contour of its own.
-    vector.path.subtract {
-        area: "vector",
-        layer: "vector",
-        icon: "path",
-        mutates,
-        undoable,
-        menu: ("Path", "Combine"),
-        params: {
-            /// The path to take from.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            first: Option<NodeRef>,
-            /// The path to take away.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            second: Option<NodeRef>,
-        },
-        run: {
-            let (first, second) = two_of(session, self.first, self.second)?;
-            combine(session, "vector.path.subtract", first, second, geom::BoolOp::Difference)
-
-        }
-    }
-
-    /// Keep what both paths cover.
-    ///
-    /// The **intersection**: what the two paths share.
-    vector.path.intersect {
-        area: "vector",
-        layer: "vector",
-        icon: "path",
-        mutates,
-        undoable,
-        menu: ("Path", "Combine"),
-        params: {
-            /// The first path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            first: Option<NodeRef>,
-            /// The second path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            second: Option<NodeRef>,
-        },
-        run: {
-            let (first, second) = two_of(session, self.first, self.second)?;
-            combine(session, "vector.path.intersect", first, second, geom::BoolOp::Intersect)
 
         }
     }
@@ -2099,34 +2020,6 @@ commands! {
         }
     }
 
-    /// Keep what is in one path and not in the other.
-    ///
-    /// The **exclusion**: what the two paths do not share. It is the
-    /// difference the other way round, and it is the operation that leaves
-    /// the overlap out.
-    vector.path.exclude {
-        area: "vector",
-        layer: "vector",
-        icon: "path",
-        mutates,
-        undoable,
-        menu: ("Path", "Combine"),
-        params: {
-            /// The first path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            first: Option<NodeRef>,
-            /// The second path.
-            ///
-            /// Leave it out and the **selection** is used instead.
-            second: Option<NodeRef>,
-        },
-        run: {
-            let (first, second) = two_of(session, self.first, self.second)?;
-            combine(session, "vector.path.exclude", first, second, geom::BoolOp::Xor)
-
-        }
-    }
 }
 
 /// The panel that shows the vector commands.
@@ -2725,70 +2618,6 @@ pub(crate) fn write_back(session: &mut Session, id: u64, vector: &VectorNode) ->
     Ok(())
 }
 
-/// The two paths a command works on.
-///
-/// The ones it was **given**, or the ones that are **selected** — and the
-/// selection is the session's own state, so a person who picked two
-/// shapes and an agent that names two ids are saying the same thing.
-fn two_of(
-    session: &Session,
-    first: Option<NodeRef>,
-    second: Option<NodeRef>,
-) -> Result<(u64, u64), EngineError> {
-    // A path operation works on whole paths: a boolean of half a path is
-    // not a thing this battery does.
-    let selected: Vec<u64> = session.selected_whole_ids();
-    let need = |what: &str| {
-        Err(EngineError::Failed {
-            id: "vector.path".to_string(),
-            message: format!("there is nothing {what}: name two paths or select two"),
-        })
-    };
-    match (first, second) {
-        (Some(first), Some(second)) => Ok((first.0, second.0)),
-        (Some(first), None) => match selected.first() {
-            Some(second) => Ok((first.0, *second)),
-            None => need("selected"),
-        },
-        (None, Some(second)) => match selected.first() {
-            Some(first) => Ok((*first, second.0)),
-            None => need("selected"),
-        },
-        (None, None) => {
-            if selected.len() < 2 {
-                return need("selected");
-            }
-            Ok((selected[0], selected[1]))
-        }
-    }
-}
-
-/// Combine two paths into the first one, and take the second away.
-fn combine(
-    session: &mut Session,
-    id: &str,
-    first: u64,
-    second: u64,
-    op: geom::BoolOp,
-) -> Result<Outcome, EngineError> {
-    let one = vector_of(session, first)?;
-    let two = vector_of(session, second)?;
-    if one.path.is_empty() || two.path.is_empty() {
-        return Err(EngineError::Failed {
-            id: id.to_string(),
-            message: "one of the paths is empty".to_string(),
-        });
-    }
-    let path = geom::boolean(&one.path, &two.path, op)
-        .map_err(|error| EngineError::Failed { id: id.to_string(), message: error.to_string() })?;
-    let mut result = one.clone();
-    result.path = path;
-    write_back(session, first, &result)?;
-    session.document_mut()?.remove_node(second);
-    Ok(Outcome::changed("the paths are one now")
-        .with_data(serde_json::json!({ "id": first, "removed": second })))
-}
-
 /// Put a path in the document, and give back its id.
 fn add_path(
     session: &mut Session,
@@ -2949,6 +2778,7 @@ craftkit_sdk::plugin_anchor!(
     VectorPathUnite,
     VectorPathSubtract,
     VectorPathIntersect,
+    VectorPathExclude,
     VectorPathCrop,
     VectorPathTrim,
     VectorPathDivide,

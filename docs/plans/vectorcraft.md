@@ -59,7 +59,7 @@ table, and a section in the README. The sections reserved for this plan are
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
 | **1** | a clipping mask is a node on the document, not a flag on a shape | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/mask.rs` | `vector.mask.clip`, `vector.mask.add`, `vector.mask.release`, `vector.mask.get` | `crates/craftkit-plugin-vector/tests/mask.rs` | §1227 |
-| **2** | the pathfinder takes a whole selection, not two paths | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/pathops.rs` | `vector.pathops.selection` | `crates/craftkit-plugin-vector/tests/pathops.rs` | §1228 |
+| **2** | the pathfinder takes a whole selection, not two paths | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/pathops.rs` | `vector.path.unite`, `vector.path.subtract`, `vector.path.intersect`, `vector.path.exclude` | `crates/craftkit-plugin-vector/tests/pathops.rs` | §1228 |
 | **3** | a path can be duplicated on its own, not only as a by-product | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/duplicate.rs` | `vector.path.duplicate` | `crates/craftkit-plugin-vector/tests/duplicate.rs` | §1229 |
 | **4** | objects align to one another, not to the origin | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/align.rs` | `vector.align.objects` | `crates/craftkit-plugin-vector/tests/align.rs` | §1230 |
 | **5** | objects distribute along a span, evenly | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/distribute.rs` | `vector.distribute.objects` | `crates/craftkit-plugin-vector/tests/distribute.rs` | §1231 |
@@ -111,6 +111,21 @@ clipped art are its **children**.
 And the upstream clips with a **region** at draw time, where the tree's
 clip is **geometry**: the part of a path that is inside the mask is
 worked out, and the rest is not drawn.
+
+**Arc 2 has landed (§1228).** The plan's **crate**, **module** and
+**test** were right; the plan's **command** was amended forward. The
+tree already had the four pathfinder doors — `vector.path.unite`,
+`vector.path.subtract`, `vector.path.intersect` and
+`vector.path.exclude` — and they take two paths, so the arc gave them
+the **whole selection** instead of adding a fifth door to the same
+fact. The four commands moved into the module `src/pathops.rs`, which
+is where the plan said the arc's code would be.
+
+The upstream's pathfinder is a **panel of four operations** over the
+whole selection, back to front, and the result keeps the **front-most**
+path's paint. Here the result is the **first** path of the set and
+keeps **its** paint — and the upstream's precision and its options have
+no counterpart in the tree's boolean.
 
 ## 3. The order, and what each arc ships
 

@@ -4714,6 +4714,7 @@ so.
 | **a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser** | **built.** A render is a node under the composition it renders, the queue is the tree, the frames and the size and the files are derived, and the one format the tree writes is the one its rasteriser has (§1325) | §1325 |
 | **a plug-in's own state is kept in the composition** | **built.** A plug-in is named by the layer it contributes, its state is a group of facts kept in the composition, a plug-in that is not linked in is refused by name, and a plug-in with no state has none (§1326) | §1326 |
 | **a clipping mask is a node on the document, not a flag on a shape** | **built.** The path that clips becomes a node of its own kind, the paths it clips are moved under it, the clip is worked out as geometry, and the mask's paint is taken away when it is made (§1227) | §1227 |
+| **the pathfinder takes a whole selection, not two paths** | **built.** The four pathfinder commands work over the whole selection in the order of the document, the result is the first path of the set and the rest is gone, and naming two paths is the same rule (§1228) | §1228 |
 
 ### The list of things that are honestly not there: empty
 
@@ -77534,6 +77535,66 @@ upstream's clipping mask.
   and it is another feature.
 - **The stroke is cut by the clip** and does not run along it, which is
   the upstream's own rule.
+
+---
+
+## 1228. The pathfinder takes a whole selection, not two paths
+
+Arc **2** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's pathfinder panel.
+
+### What was built
+
+- The tree's **four pathfinder commands** — `vector.path.unite`,
+  `vector.path.subtract`, `vector.path.intersect` and
+  `vector.path.exclude` — now work over a **whole selection** and not
+  only over two paths. Naming two paths still works, and it is the same
+  rule.
+- The paths are in the order of the **document**, the last in front, and
+  the **first** of them is the one the result goes into: the result is
+  the shape the set began with, and the rest of the set is gone.
+- The **subtract** over a selection is the back-most less everything in
+  front of it — the upstream's *minus front* — and with two paths it is
+  the first less the second.
+- The **exclude** over a selection is what an **odd** number of the
+  paths cover, so that what two of them share is taken away.
+- The rules are **refused**: a selection of **one** path, a path that
+  is not a path, a path that is **empty**, and a result that is
+  **nothing** — paths that do not meet have nothing to keep.
+- The vector battery still carries **75** commands.
+
+### What the port found
+
+- **The upstream's pathfinder is a panel of four operations** over the
+  whole selection, back to front, and the result keeps the
+  **front-most** path's paint. Here the result is the **first** path of
+  the set and keeps **its** paint.
+- **The upstream takes a precision**, a number of points, and it takes
+  options for redundant points and unpainted shapes. The tree's boolean
+  has no precision to give, and the tree has no options to read.
+- **The upstream's exclude is the area an odd number of shapes cover.**
+  Here the exclude is the same rule, folded over the set.
+- **The upstream warns** when a selected path encloses no area and does
+  not change the result. The tree refuses an **empty** path instead.
+
+### What it cost
+
+- **One new module**: `src/pathops.rs` — the pathfinder over a
+  selection, and the four commands that are its doors.
+- **The four commands moved** out of the battery's root and into that
+  module, and they keep their ids, their parameters and their
+  two-path behaviour.
+- **Seven tests** in the arc's test file (`tests/pathops.rs`). The
+  vector battery still carries **75** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no divide, no merge, no trim and no crop in this panel**:
+  they are the tree's own pathfinder (the module `pathfinder`), and
+  they are another set of doors.
+- **There is no precision and no options**: the tree's boolean has no
+  tolerance to give.
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from
