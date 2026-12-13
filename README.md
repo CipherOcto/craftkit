@@ -4710,6 +4710,7 @@ so.
 | **a composition may be written as the format and read from it** | **built.** The size, the time and the timing and the transform of the layers go into the file and come back out of it, and what the file holds that the tree cannot is said (§1321) | §1321 |
 | **a region may be brushed, segmented, and used as an object matte** | **built.** The strokes are stored on the layer, the region they name is derived and is the smallest convex shape that holds every disc they sweep, and the region may be the layer's object matte (§1322) | §1322 |
 | **a layer may be tracked, and the motion may be stabilised** | **built.** The measurement is a fact and the motion is derived from it, the number of points follows the motions the track follows, and the stabilisation is the inverse of the motion written onto the target (§1323) | §1323 |
+| **a composition may hold footage, image sequences and audio** | **built.** The facts of a media file are held on the item, the frame count of a sequence is the span of its numbering and the gaps are said, and every bound is refused and not held at the edge (§1324) | §1324 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56278,7 +56279,7 @@ are checked now by asking the tree what it has.
 | grid | 251 |
 | prose | 145 |
 | pdf | 148 |
-| film | 113 |
+| film | 117 |
 | layout | 73 |
 | cad | 77 |
 | fx | 89 |
@@ -56307,7 +56308,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-art | 1 | 0 |
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
-| craftkit-plugin-film | 6 | 30 |
+| craftkit-plugin-film | 6 | 36 |
 | craftkit-plugin-fx | 6 | 11 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
@@ -56328,7 +56329,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 209 |
+| the tree | 157 | 215 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -79246,6 +79247,82 @@ upstream's motion tracking and its stabilisation.
   measured has no centre, and the tree does not invent one.
 - **Nothing is drawn**: the correction is a set of keyframes on a
   transform, and the tree draws no layer.
+
+---
+
+## 1324. A composition may hold footage, image sequences and audio
+
+Arc **Q** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream's media — the files a picture is made of.
+
+### What was built
+
+- **Four commands**: `film.media.footage` makes an item **footage**,
+  `film.media.sequence` makes it an **image sequence**,
+  `film.media.audio` makes it **audio**, and `film.media.get` reads the
+  media of an item.
+- The **facts** of a media item are held on the item itself: its
+  **kind**, its **path**, its **size**, its **rate**, its **duration**,
+  its **pixel aspect**, its **loop count**, whether it has a **sound**
+  and its **sample rate**.
+- An **image sequence** is **a run of files beside one another**: the
+  folder of the file that is named, the files whose name begins with the
+  same prefix, and the same extension. The frame number of a file is
+  the **digits at the end of its name**, and the prefix is the name
+  without them.
+- The **frame count** of a sequence is the **span of its numbering**
+  and not the number of its files: a run of `0001`, `0002` and `0005` is
+  five frames long, and the two in between are **gaps** — frames that
+  are not there — and they are **said**.
+- The frames come in the order of their **numbers**, or in the order of
+  their **names** when the sequence is alphabetical.
+- The bounds are **refused** and not held at the edge: a side of a
+  picture outside one and thirty thousand pixels, a rate above nine
+  hundred and ninety-nine frames a second, a pixel aspect outside a
+  tenth and ten, a loop count outside one and nine thousand nine hundred
+  and ninety-nine, a sample rate outside a thousand and seven hundred
+  and sixty-eight thousand hertz, and a sequence above ten million
+  frames.
+- A path that names **no file** is refused, and a file with **no run**
+  beside it is a file and not a sequence.
+
+### What the port found
+
+- **The upstream reads the size, the duration and the rate out of the
+  file.** Here they are **given**: the tree decodes no video and no
+  audio, and it does not pretend to have looked.
+- **The upstream clamps the bounds** — the size, the rate, the pixel
+  aspect, the loop count — where the tree **refuses** them.
+- **The upstream's sequence count is the span of the numbering** and is
+  clamped to ten million frames. Here the span is the same and the count
+  above the bound is **refused**.
+- **The upstream keeps the gaps** as placeholders in the picture. Here
+  the gaps are **reported**: the tree draws no picture, and a frame
+  that is not there is said and not hidden.
+- **The upstream's sample rate is not kept in the project**: it is an
+  argument of the decoder. Here it is a **fact of the item**, because
+  the tree's sound battery has a rate of its own.
+- **The upstream's run is a run of pictures**, and only pictures. Here
+  the run is a run of **files** with the same prefix and the same
+  extension: the tree has no decoder to ask what a file holds.
+
+### What it cost
+
+- **One new module**: `src/media.rs` — the media of an item, the run,
+  the gaps and the four commands.
+- **Four commands and nine tests** in the arc's test file
+  (`tests/media.rs`). The film battery now carries **117** commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **Nothing is decoded**: the tree holds the facts and not the frames.
+- **There is no alpha mode, no colour profile and no field order**:
+  they are facts about a bitstream and the tree holds no bitstream.
+- **There is no proxy and no conform**: a proxy is another file and a
+  conform is another rate.
+- **There is no import**: the upstream imports files into a project and
+  the tree makes the media of an item that is already there.
 
 ---
 

@@ -3158,6 +3158,15 @@ pub const PORTS: &[Port] = &[
         section: "§1323",
     },
     Port {
+        rule: "a composition may hold footage, image sequences and audio",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-film",
+        module: "src/media.rs",
+        command: "film.media.footage",
+        test: "crates/craftkit-plugin-film/tests/media.rs",
+        section: "§1324",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",

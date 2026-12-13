@@ -307,7 +307,21 @@ a **similarity** — and the others are **refused by name**.
 And the upstream's **confidence** has four actions and the default is
 adapt: here the same four and the same default, and the tree says what
 each of them does to a frame it does not trust.
-| **Q** | a composition may hold footage, image sequences and audio | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/media.rs` | `film.media.footage`, `film.media.sequence`, `film.media.audio` | `crates/craftkit-plugin-film/tests/media.rs` | §1324 |
+| **Q** | a composition may hold footage, image sequences and audio | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/media.rs` | `film.media.footage`, `film.media.sequence`, `film.media.audio`, `film.media.get` | `crates/craftkit-plugin-film/tests/media.rs` | §1324 |
+**Arc Q has landed (§1324).** The plan's **crate**, **module** and
+**test** were right; a **reader** is added, `film.media.get`, because
+the tree reads what it writes.
+
+The upstream reads the size, the duration and the rate out of the
+**file**. The tree decodes no video and no audio, so the facts of a
+media file are **given** — and the tree does not pretend to have looked
+inside it.
+
+The upstream **clamps** the bounds; the tree **refuses** them.
+
+And the sequence's rules are the upstream's own: the frame count is the
+**span of the numbering** and not the number of the files, and the
+frames that are not there are **gaps** — and here they are said.
 | **R** | a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/render.rs` | `film.render.queue`, `film.render.settings`, `film.render.output` | `crates/craftkit-plugin-film/tests/render.rs` | §1325 |
 | **S** | a plug-in's own state is kept in the composition | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/plugin_state.rs` | `fx.plugin.state` | `crates/craftkit-plugin-fx/tests/plugin_state.rs` | §1326 |
 

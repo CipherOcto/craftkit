@@ -227,6 +227,7 @@ mod linking;
 mod locking;
 mod markers;
 mod mcc;
+mod media;
 mod mediamarks;
 mod moving;
 mod naming;
@@ -302,6 +303,7 @@ pub use markers::{FilmMarkerAdd, FilmMarkerClear, FilmMarkerRemove, FilmMarkerSe
 /// The **caption pairs** of a file are cut at a bound, and the reader
 /// says so when it cuts them.
 pub use mcc::MAX_CAPTION_PAIRS;
+pub use media::{FilmMediaAudio, FilmMediaFootage, FilmMediaGet, FilmMediaSequence};
 pub use mediamarks::FilmItemMark;
 pub use moving::FilmClipMove;
 pub use naming::FilmClipRename;
@@ -1084,6 +1086,10 @@ craftkit_sdk::plugin_anchor!(
     TransitionKind,
     MarkerKind,
     FilmMarkerAdd,
+    FilmMediaFootage,
+    FilmMediaSequence,
+    FilmMediaAudio,
+    FilmMediaGet,
     FilmPlayheadGotoMark,
     FilmSequenceMarkIn,
     FilmSequenceMarkOut,
