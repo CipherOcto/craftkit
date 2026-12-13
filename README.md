@@ -4717,6 +4717,7 @@ so.
 | **the pathfinder takes a whole selection, not two paths** | **built.** The four pathfinder commands work over the whole selection in the order of the document, the result is the first path of the set and the rest is gone, and naming two paths is the same rule (§1228) | §1228 |
 | **a path can be duplicated on its own, not only as a by-product** | **built.** The copy is a path of its own, with its own id and its own place, it is the same shape with the same paint, and changing it does not change the path it was made from (§1229) | §1229 |
 | **objects align to one another, not to the origin** | **built.** The objects of a selection are lined up on the key object's line or on the selection's own common box, the key stays put, and an alignment that is not one of the six is refused by name (§1230) | §1230 |
+| **objects distribute along a span, evenly** | **built.** The objects are spread along an axis, in their order along it, the first and the last stay put, and an axis or an edge that is not one of the tree's is refused by name (§1231) | §1231 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56290,7 +56291,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 77 |
+| vector | 78 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77692,6 +77693,59 @@ upstream's align.
 - **There is no artboard to align to.**
 - **There is no preview bounds**: the stroke is not in the box.
 - **The points of a path are not lined up**: the path is.
+
+---
+
+## 1231. Objects distribute along a span, evenly
+
+Arc **5** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's distribute.
+
+### What was built
+
+- **One command**: `vector.distribute.objects` spreads the objects of a
+  selection along a span.
+- The **axis** is `horizontal` or `vertical`, and the **edge** is the
+  one that is spread along it: the `left`, `centre` or `right` edge
+  across, and the `top`, `middle` or `bottom` edge down.
+- The objects are spread in **their order along the axis**, and the
+  first and the last **stay put**: they are the two ends of the span.
+- The rules are **refused**: a selection of **one** path has no span to
+  be spread over, and an axis or an edge that is not one of the tree's
+  is **refused by name**.
+- With **two** paths nothing moves: they are the ends of the span.
+- The vector battery now carries **78** commands.
+
+### What the port found
+
+- **The upstream distributes the selection**, and it may distribute the
+  **left edges**, the **centres** or the **right edges** (the **top
+  edges**, the **centres** or the **bottom edges**). Here the edge is
+  named and the axis with it.
+- **The upstream may distribute by a spacing** instead of evenly, with a
+  key object that stays put. Here the spread is **even**, and the equal
+  gaps are the upstream's other command.
+- **The upstream may distribute across the artboard**. The tree has no
+  artboard.
+- **The upstream moves nothing when there are fewer than three.** Here
+  two paths are the two ends of the span and nothing moves, and one path
+  is refused.
+
+### What it cost
+
+- **One new module**: `src/distribute.rs` — the axis, the edge and the
+  command.
+- **One command and seven tests** in the arc's test file
+  (`tests/distribute.rs`). The vector battery now carries **78**
+  commands.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no artboard to spread across.**
+- **The gaps are not made equal**: the objects are spread evenly, which
+  is not the same thing when the objects are of different sizes.
+- **There is no spacing to give**: the spread is even.
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from

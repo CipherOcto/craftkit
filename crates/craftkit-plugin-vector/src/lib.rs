@@ -18,7 +18,7 @@
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
 //!   under it;
-//! - **seventy-seven commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **seventy-eight commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -110,6 +110,7 @@ mod components;
 mod convert;
 mod cutpath;
 mod dashes;
+mod distribute;
 mod duplicate;
 mod epsexport;
 mod erasepath;
@@ -152,6 +153,7 @@ pub use components::components;
 pub use convert::VectorPathAnchorsConvert;
 pub use cutpath::VectorPathCut;
 pub use dashes::VectorPathDash;
+pub use distribute::VectorDistributeObjects;
 pub use duplicate::VectorPathDuplicate;
 pub use epsexport::VectorExportEps;
 pub use erasepath::VectorPathErase;
@@ -2769,6 +2771,7 @@ craftkit_sdk::plugin_anchor!(
     VectorPathCreate,
     VectorPathDuplicate,
     VectorAlignObjects,
+    VectorDistributeObjects,
     VectorPathSpline,
     VectorPathAnchorsSet,
     VectorPathAnchorsMiddle,

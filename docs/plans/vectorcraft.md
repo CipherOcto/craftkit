@@ -144,6 +144,15 @@ object and the selection are the two lines, and the tree has no
 artboard. And the upstream's bounds may be the **preview** bounds,
 which take the stroke in; here the bounds are the geometry's own.
 
+**Arc 5 has landed (§1231).** The plan's **crate**, **module**,
+**command** and **test** were right.
+
+The upstream may distribute the **left edges**, the **centres** or the
+**right edges**; here the **edge** is named and the axis with it. And
+the upstream may distribute **by a spacing**, with a key object that
+stays put, and may spread across the **artboard**; here the spread is
+**even** and the tree has no artboard.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

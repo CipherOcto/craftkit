@@ -2933,6 +2933,15 @@ pub const PORTS: &[Port] = &[
         section: "§1230",
     },
     Port {
+        rule: "objects distribute along a span, evenly",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/distribute.rs",
+        command: "vector.distribute.objects",
+        test: "crates/craftkit-plugin-vector/tests/distribute.rs",
+        section: "§1231",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
