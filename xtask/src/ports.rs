@@ -3311,6 +3311,15 @@ pub const PORTS: &[Port] = &[
         section: "§1331",
     },
     Port {
+        rule: "a path's faces are painted, and each face carries its own fill",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/livepaint.rs",
+        command: "vector.paint.live",
+        test: "crates/craftkit-plugin-vector/tests/livepaint.rs",
+        section: "§1332",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",

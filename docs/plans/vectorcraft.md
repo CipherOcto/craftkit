@@ -208,6 +208,17 @@ nothing else. And a **gradient** is written as the colour at its
 middle, because a page of a PDF written by this tree has no shading in
 it.
 
+**Arc 10 has landed (§1332).** The plan's **crate**, **module**,
+**command** and **test** were right, and two commands are added beside
+the plan's: `vector.paint.live.clear`, which takes a face away, and
+`vector.paint.live.read`, the reader that says what faces a path has.
+
+The upstream's live paint is a **group** with **faces and edges**; here
+a **path** has faces, and only the fills. The upstream finds its faces
+with a **drag** over the artwork and may erase them, split a stroke or
+merge regions; here a face is named by a **point**, and the region is
+**derived** from the contours — it is not stored.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

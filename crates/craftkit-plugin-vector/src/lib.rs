@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **eighty-seven commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -129,6 +129,7 @@ mod joinends;
 mod joinscrub;
 mod knife;
 mod linecut;
+mod livepaint;
 mod mask;
 mod mirrorcut;
 mod movepoints;
@@ -178,6 +179,7 @@ pub use joinends::VectorPathJoinEnds;
 pub use joinscrub::VectorPathJoinScrub;
 pub use knife::VectorPathKnife;
 pub use linecut::VectorPathCutLine;
+pub use livepaint::{VectorPaintLive, VectorPaintLiveClear, VectorPaintLiveRead};
 pub use mask::{VectorMaskAdd, VectorMaskClip, VectorMaskGet, VectorMaskRelease};
 pub use mirrorcut::VectorPathCutMirror;
 pub use movepoints::VectorPathMovePoints;
@@ -265,6 +267,12 @@ pub struct VectorNode {
     /// The heads are part of the line, and they are drawn in the line's
     /// own colour (the module `arrowheads`).
     pub arrows: Option<crate::arrowheads::Arrows>,
+    /// The **faces** of the path, and the fill each one is painted with.
+    ///
+    /// The face is named by the point that is inside it, and its
+    /// region is **derived** from the path's contours (the module
+    /// `livepaint`).
+    pub faces: Vec<crate::livepaint::Face>,
 }
 
 impl VectorNode {
@@ -294,6 +302,7 @@ impl FormatValue for VectorNode {
             "dash": self.dash.as_ref().map(|dash| dash.to_json()),
             "modifiers": self.modifiers.iter().map(|modifier| modifier.to_json()).collect::<Vec<_>>(),
             "arrows": self.arrows.as_ref().map(|arrows| arrows.to_json()),
+            "faces": self.faces.iter().map(|face| face.to_json()).collect::<Vec<_>>(),
         })
     }
 
@@ -351,6 +360,14 @@ impl FormatValue for VectorNode {
             Some(arrows) if !arrows.is_null() => Some(crate::arrowheads::Arrows::from_json(arrows)?),
             _ => None,
         };
+        // A path written before the **faces** were in the payload has
+        // none, and a path with no faces has none.
+        let mut faces = Vec::new();
+        if let Some(list) = value.get("faces").and_then(|list| list.as_array()) {
+            for face in list {
+                faces.push(crate::livepaint::Face::from_json(face)?);
+            }
+        }
         Ok(VectorNode {
             path: Path::from_json(path)?,
             fill,
@@ -361,6 +378,7 @@ impl FormatValue for VectorNode {
             dash,
             modifiers,
             arrows,
+            faces,
         })
     }
 }
@@ -403,6 +421,12 @@ impl VectorPathKind {
         // The **arrowheads** are part of the line, and they are drawn
         // in the line's own colour.
         crate::arrowheads::draw(&vector, &placed, stroke.as_ref(), blend, canvas);
+        // The **faces** of the path are painted over it, each with its
+        // own fill.
+        for face in &vector.faces {
+            let Some(region) = crate::livepaint::face_of(&placed, face.at) else { continue };
+            canvas.path(&region, face.fill.clone(), blend, None);
+        }
     }
 
     /// Whether a point is inside a path.
@@ -967,6 +991,7 @@ commands! {
                 dash: None,
                 modifiers: Vec::new(),
                 arrows: None,
+                faces: Vec::new(),
             };
             let rect = bounds(&outline);
             let id =
@@ -2689,6 +2714,7 @@ fn add_path(
         dash: None,
         modifiers: Vec::new(),
         arrows: None,
+        faces: Vec::new(),
     };
     let rect = bounds(&path);
     let id = session.document_mut()?.add_node_with(name, "vector.path", Some(rect), vector.to_json());
@@ -2700,7 +2726,7 @@ fn add_path(
 /// The plugin reads its own colour, because a colour is the plugin's own
 /// type: v2's parameters have no colour kind, and a plugin that needs one
 /// reads it from a text and says so.
-fn parse_colour(text: &str) -> Result<Colour, EngineError> {
+pub(crate) fn parse_colour(text: &str) -> Result<Colour, EngineError> {
     // The **kit's** spelling of a colour: every battery that takes one
     // takes it this way, and a second spelling of the same thing is a
     // second thing to get wrong.
@@ -2818,6 +2844,9 @@ craftkit_sdk::plugin_anchor!(
     VectorSymbolInstance,
     VectorSymbolList,
     VectorExportPdf,
+    VectorPaintLive,
+    VectorPaintLiveClear,
+    VectorPaintLiveRead,
     VectorStrokeArrowheads,
     VectorStrokeArrowheadsGet,
     VectorTransformRotate,

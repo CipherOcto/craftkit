@@ -4701,6 +4701,7 @@ so.
 | **a leader carries more than one head, and joins them with its own geometry** | **built.** Every head is joined to the same landing, the landing is derived and not stored, and a head that says nothing is refused (§1329) | §1329 |
 | **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
 | **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
+| **a path's faces are painted, and each face carries its own fill** | **built.** A face is named by the point inside it, its region is derived from the contours, and a face may be painted again or taken away (§1332) | §1332 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56295,7 +56296,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 87 |
+| vector | 90 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -80286,6 +80287,65 @@ rounds and breaks corners, and this tree's cad battery could not.
   are cut at the tangent points and nowhere else.
 - **A fillet does not keep the polyline's identity.** It becomes three
   entities, and the polyline that was there is gone.
+
+---
+
+## 1332. A path's faces are painted, and each face carries its own fill
+
+Arc **10** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's live paint.
+
+### What was built
+
+- **Three commands**: `vector.paint.live` paints the face under a
+  point, `vector.paint.live.clear` takes that face away, and
+  `vector.paint.live.read` reads the faces a path has.
+- A path is not one shape but **several**: its contours cut it into
+  **faces**, and each face may be painted on its own.
+- A face is named by a **point**: the point is inside it, and the face
+  that holds the point is the face the command means. The point is what
+  the payload holds — the **region** is derived from the contours every
+  time the path is drawn, and it is not stored.
+- The face under a point is the **innermost** contour that holds it,
+  less the contours inside that one: the region between them.
+- A **closed** contour bounds a face, and a point that is in no face is
+  **refused**.
+- Painting a face again **replaces** its fill: two points in one face
+  are one face and not two.
+- The face's fill is the face's **own**: the path's fill is the path's,
+  and the two are not the same thing.
+- The vector battery now carries **90** commands.
+
+### What the port found
+
+- **The upstream's live paint is a group**: several paths are made into
+  a Live Paint group, and it has **faces and edges** — the edges carry
+  the strokes, and they are cut where the paths meet. Here a **path**
+  has faces, and only the fills.
+- **The upstream's faces are found by a drag** over the artwork, and it
+  may erase them, split a stroke or merge regions. Here a face is
+  named by a **point**, and there is one command for painting it and
+  one for taking it away.
+- **The upstream keeps a fill row on every face**, so a face may carry
+  several fills and a stroke. Here a face carries **one fill**.
+
+### What it cost
+
+- **One new module**: `src/livepaint.rs` — the face, the region and
+  the three commands.
+- **One field in the path's payload**: the **faces**, and a path
+  written before them has none.
+- **Three commands and seven tests** in the arc's test file
+  (`tests/livepaint.rs`). The vector battery now carries **90**
+  commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There are no edges**: the strokes are the path's, and they are not
+  cut.
+- **There is no group**: a path's faces are a path's own.
+- **A face cannot be erased or merged**: it is painted, or taken away.
 
 ---
 
