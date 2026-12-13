@@ -322,7 +322,32 @@ The upstream **clamps** the bounds; the tree **refuses** them.
 And the sequence's rules are the upstream's own: the frame count is the
 **span of the numbering** and not the number of the files, and the
 frames that are not there are **gaps** — and here they are said.
-| **R** | a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/render.rs` | `film.render.queue`, `film.render.settings`, `film.render.output` | `crates/craftkit-plugin-film/tests/render.rs` | §1325 |
+| **R** | a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser | `docs/plans/effectcraft.md` | `craftkit-plugin-film` | `src/render.rs` | `film.render.queue`, `film.render.settings`, `film.render.output`, `film.render.get`, `film.render.remove`, `film.render.formats` | `crates/craftkit-plugin-film/tests/render.rs` | §1325 |
+**Arc R has landed (§1325).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** are amended forward, and
+three are added: a **reader** (`film.render.get`), a **remover**
+(`film.render.remove`) and the **formats** the tree writes
+(`film.render.formats`).
+
+The upstream's queue is a **thing of the project** — a list beside the
+compositions, with its own templates and its own preferences. Here the
+queue is **the tree**: a render is a node of the kind `film.render`,
+under the composition it renders, and the order of the queue is the
+order of the nodes.
+
+And the upstream's **composition carries a width and a height**; the
+tree's does not, so the size of a render is **given** when it is
+queued, and the frames, the size of the pictures and the files are
+**derived**.
+
+The upstream **clamps** the resolution, the crop, the resize, the
+quality, the bitrate and the sample rate; the tree **refuses** the
+bounds it has, and has no field for the ones it has not — the bitrate,
+the codec, the ProRes profile and the OpenEXR compression are fields of
+a **movie**, and the tree writes no movie. The tree's one format is
+**`png`**, the one its own rasteriser writes, and the other thirteen
+are **refused by name**.
+
 | **S** | a plug-in's own state is kept in the composition | `docs/plans/effectcraft.md` | `craftkit-plugin-fx` | `src/plugin_state.rs` | `fx.plugin.state` | `crates/craftkit-plugin-fx/tests/plugin_state.rs` | §1326 |
 
 The second wave is the whole upstream: every row the survey held back — the

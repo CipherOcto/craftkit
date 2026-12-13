@@ -157,6 +157,7 @@
 //! | a track | a **node** of the kind `film.track`, in a sequence |
 //! | a clip | a **node** of the kind `film.clip`, in a track |
 //! | the item a clip plays | a **relation** of the kind `clip` |
+//! | a render | a **node** of the kind `film.render`, in a sequence |
 //! | the item's own id | the payload's `item`, because the ids are the core's |
 //!
 //! # The three things the port found
@@ -173,6 +174,12 @@
 //! - **A sequence's duration is not stored.** It is the end of the last
 //!   clip on its tracks, and it changes when a clip moves. So it is
 //!   derived too, and nobody writes it down.
+//!
+//! - **The upstream's render queue is a thing of the project** — a list
+//!   beside the compositions. Here it is **the tree**: a render is a
+//!   node under the composition it renders, and the queue is every
+//!   render of the document, in the order the document holds them (the
+//!   module `render`).
 //!
 //! And one that is not a finding but a fact: a clip's **effects** are
 //! its own, and they live in its payload — the payload is the plugin's,
@@ -239,6 +246,7 @@ mod playhead;
 mod project;
 mod rates;
 mod removal;
+mod render;
 mod replacing;
 mod reversing;
 mod rippling;
@@ -316,6 +324,9 @@ pub use playhead::{
 pub use project::FilmProject;
 pub use rates::{FilmSequenceRateGet, FilmSequenceRateSet};
 pub use removal::FilmClipRemove;
+pub use render::{
+    FilmRenderFormats, FilmRenderGet, FilmRenderOutput, FilmRenderQueue, FilmRenderRemove, FilmRenderSettings,
+};
 pub use replacing::FilmClipReplace;
 pub use reversing::FilmClipReverse;
 pub use rippling::FilmClipRipple;
@@ -445,6 +456,32 @@ impl ItemKind {
             "duration": node.data.get("duration").cloned().unwrap_or(serde_json::Value::Null),
             "offline": node.data.get("offline").cloned().unwrap_or(serde_json::Value::Null),
             "generator": node.data.get("generator").cloned().unwrap_or(serde_json::Value::Null),
+        }))
+    }
+}
+
+/// A **render**: a job in the render queue.
+#[derive(NodeKind)]
+#[node_kind(kind = "film.render", label = "Render", layer = "film", evaluates)]
+pub struct RenderKind;
+
+impl RenderKind {
+    /// A render is not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Whether a point is inside a render: never.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a render **means**: the composition it renders, and the
+    /// settings it is rendered with.
+    fn evaluate(node: &Node, _document: &Document) -> Option<serde_json::Value> {
+        Some(serde_json::json!({
+            "item": node.data.get("item").cloned().unwrap_or(serde_json::Value::Null),
+            "size": node.data.get("size").cloned().unwrap_or(serde_json::Value::Null),
+            "settings": node.data.get("settings").cloned().unwrap_or(serde_json::Value::Null),
+            "output": node.data.get("output").cloned().unwrap_or(serde_json::Value::Null),
         }))
     }
 }
@@ -1046,6 +1083,7 @@ craftkit_sdk::plugin_anchor!(
     BinKind,
     ItemKind,
     TrackKind,
+    RenderKind,
     ClipKind,
     FilmBinAdd,
     FilmItemAdd,
@@ -1090,6 +1128,12 @@ craftkit_sdk::plugin_anchor!(
     FilmMediaSequence,
     FilmMediaAudio,
     FilmMediaGet,
+    FilmRenderQueue,
+    FilmRenderSettings,
+    FilmRenderOutput,
+    FilmRenderGet,
+    FilmRenderRemove,
+    FilmRenderFormats,
     FilmPlayheadGotoMark,
     FilmSequenceMarkIn,
     FilmSequenceMarkOut,

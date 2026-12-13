@@ -4711,6 +4711,7 @@ so.
 | **a region may be brushed, segmented, and used as an object matte** | **built.** The strokes are stored on the layer, the region they name is derived and is the smallest convex shape that holds every disc they sweep, and the region may be the layer's object matte (§1322) | §1322 |
 | **a layer may be tracked, and the motion may be stabilised** | **built.** The measurement is a fact and the motion is derived from it, the number of points follows the motions the track follows, and the stabilisation is the inverse of the motion written onto the target (§1323) | §1323 |
 | **a composition may hold footage, image sequences and audio** | **built.** The facts of a media file are held on the item, the frame count of a sequence is the span of its numbering and the gaps are said, and every bound is refused and not held at the edge (§1324) | §1324 |
+| **a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser** | **built.** A render is a node under the composition it renders, the queue is the tree, the frames and the size and the files are derived, and the one format the tree writes is the one its rasteriser has (§1325) | §1325 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56279,7 +56280,7 @@ are checked now by asking the tree what it has.
 | grid | 251 |
 | prose | 145 |
 | pdf | 148 |
-| film | 117 |
+| film | 123 |
 | layout | 73 |
 | cad | 77 |
 | fx | 89 |
@@ -56308,7 +56309,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-art | 1 | 0 |
 | craftkit-plugin-cad | 0 | 7 |
 | craftkit-plugin-clap | 0 | 2 |
-| craftkit-plugin-film | 6 | 36 |
+| craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 11 |
 | craftkit-plugin-grid | 32 | 58 |
 | craftkit-plugin-image | 1 | 0 |
@@ -56329,7 +56330,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 215 |
+| the tree | 157 | 219 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -79323,6 +79324,89 @@ upstream's media — the files a picture is made of.
   conform is another rate.
 - **There is no import**: the upstream imports files into a project and
   the tree makes the media of an item that is already there.
+
+---
+
+## 1325. A render may be queued, and the queue is the tree
+
+Arc **R** of the [effectcraft plan](../docs/plans/effectcraft.md): the
+upstream's render queue — the renders that are asked for, the settings
+they are made with, and the files they would write.
+
+### What was built
+
+- **Six commands**: `film.render.queue` queues a render,
+  `film.render.settings` sets its settings, `film.render.output` sets
+  its output, `film.render.get` reads the queue, `film.render.remove`
+  takes a render out of it, and `film.render.formats` names the formats
+  the tree writes.
+- A render is a **node** of the kind `film.render`, and it lives under
+  the composition it renders. The **queue** is not written down
+  anywhere: it is every render of the document, in the order the tree
+  holds them, and it reads back in that order.
+- The **facts** of a job are the **size** of the composition it
+  renders, its **settings** and its **output**. The **frames** it
+  covers, the **size** of its pictures and the **files** it would write
+  are **derived**, and they are derived where they are read.
+- The **span** of a render is `work_area`, `length` or `custom`; a
+  custom span says its first frame and its last frame, and a span that
+  ends before it begins is **refused**.
+- The **output** of a render is the output module of a **picture**: its
+  format, its channels, its alpha, its template, its crop and its
+  resize.
+- The **format** is `png`: the tree's own rasteriser writes a PNG and
+  nothing else, so the other thirteen formats are **refused by name**.
+- The **template** may say `[compName]`, `[frameNumber]` and
+  `[fileExtension]`, and a fourth thing is **refused**. A template must
+  say `[frameNumber]`: the tree writes one file for every frame, and a
+  render never writes one file twice.
+- The bounds are **refused** and not held at the edge: a side of the
+  composition outside one and thirty thousand pixels, a resolution
+  outside a hundredth and four, a crop edge outside twenty thousand
+  pixels either way, a side of a resize outside one and thirty
+  thousand, and a rate above a thousand frames a second.
+- The film battery now carries **123** commands.
+
+### What the port found
+
+- **The upstream's queue is a thing of the project** — a list beside the
+  compositions, with its own templates and its own preferences. Here the
+  queue is **the tree**: a job is a node, under the composition it
+  renders, and the order of the queue is the order of the nodes.
+- **The upstream's composition carries a width and a height.** The
+  tree's does not, so the size of a render is **given** when it is
+  queued, and everything that follows from it is derived.
+- **The upstream clamps** the resolution, the crop, the resize, the
+  quality, the bitrate and the sample rate. The tree **refuses** the
+  bounds it has, and has no field for the ones it has not: the bitrate,
+  the keyframe interval, the codec, the ProRes profile, the OpenEXR
+  compression and the Opus bitrate are fields of a **movie**, and the
+  tree writes no movie.
+- **The upstream's span is exclusive at its end**; the tree's span is
+  **inclusive**, like the tree's own work area.
+- **The upstream's template has no frame number in it** — a sequence's
+  files are numbered by the writer. Here the template must name the
+  frame, and a render that would write one file twice is **refused**.
+- **The upstream renders.** The tree does not: a job says what it would
+  write, and no file is written.
+
+### What it cost
+
+- **One new module**: `src/render.rs` — the queue, the settings, the
+  output and the six commands.
+- **Six commands and twenty-two tests** in the arc's test file
+  (`tests/render.rs`). The film battery now carries **123** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **Nothing is rendered**: the tree draws no frame and writes no file.
+- **There is no movie**: no bitrate, no codec, no keyframe interval and
+  no audio beside the picture.
+- **There is no template library and no preference**: the upstream keeps
+  a library of templates beside the queue, and the tree has none.
+- **There is no status**: the upstream's job is rendering, done, failed
+  or stopped, and the tree's job is queued and nothing else.
 
 ---
 

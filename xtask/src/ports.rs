@@ -3167,6 +3167,15 @@ pub const PORTS: &[Port] = &[
         section: "§1324",
     },
     Port {
+        rule: "a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser",
+        from: "docs/plans/effectcraft.md",
+        to: "craftkit-plugin-film",
+        module: "src/render.rs",
+        command: "film.render.queue",
+        test: "crates/craftkit-plugin-film/tests/render.rs",
+        section: "§1325",
+    },
+    Port {
         rule: "a fill is a drawn entity, and its pattern is an entry in a pattern library",
         from: "docs/plans/cadcraft.md",
         to: "craftkit-plugin-cad",
