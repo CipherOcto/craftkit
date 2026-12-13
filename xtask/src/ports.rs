@@ -2951,6 +2951,15 @@ pub const PORTS: &[Port] = &[
         section: "§1232",
     },
     Port {
+        rule: "a symbol is a reusable instance, and the instance is what is on the canvas",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/symbols.rs",
+        command: "vector.symbol.instance",
+        test: "crates/craftkit-plugin-vector/tests/symbols.rs",
+        section: "§1233",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

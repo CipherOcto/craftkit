@@ -17,8 +17,10 @@
 //! - a **layer**, `vector`;
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
-//!   under it;
-//! - **eighty-one commands**: `vector.rectangle`, `vector.ellipse` and
+//!   under it; and a **node kind**, `vector.symbol`, which is art that
+//!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
+//!   which is what an instance of it is;
+//! - **eighty-four commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -64,7 +66,9 @@
 //!   its own; `vector.align.objects` lines objects up on one another;
 //!   `vector.transform.rotate`, `vector.transform.reflect` and
 //!   `vector.transform.shear` turn, reflect and slant a path about a
-//!   **point**;
+//!   **point**; `vector.symbol.define` makes a path into a **symbol**
+//!   and `vector.symbol.instance` puts an instance of it on the
+//!   canvas, and `vector.symbol.list` reads them;
 //!   and
 //!   `vector.mask.clip` makes a path into a **clipping mask** — a node
 //!   that clips the paths under it — `vector.mask.add` puts another path
@@ -138,6 +142,7 @@ mod shapes;
 mod spline;
 mod svgexport;
 mod svgimport;
+mod symbols;
 mod transform;
 
 /// The most **samples** one side of a contour is sampled at.
@@ -183,6 +188,9 @@ pub use shapes::{VectorLine, VectorSpiral, VectorStar};
 pub use spline::VectorPathSpline;
 pub use svgexport::VectorExportSvg;
 pub use svgimport::VectorImportSvg;
+pub use symbols::{
+    VectorSymbolDefine, VectorSymbolInstance, VectorSymbolInstanceKind, VectorSymbolKind, VectorSymbolList,
+};
 pub use transform::{VectorTransformReflect, VectorTransformRotate, VectorTransformShear};
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, Tool, commands};
@@ -2600,6 +2608,9 @@ fn handle_point(
 }
 
 /// The path a node carries.
+///
+/// A **symbol** carries a path too: it is the art of the symbol, and
+/// the path commands change it — and so change every instance of it.
 pub(crate) fn vector_of(session: &Session, id: u64) -> Result<VectorNode, EngineError> {
     let node = session.document().node(id).ok_or_else(|| EngineError::Failed {
         id: id.to_string(),
@@ -2607,7 +2618,7 @@ pub(crate) fn vector_of(session: &Session, id: u64) -> Result<VectorNode, Engine
     })?;
     // A **mask** is not a path: it is a path that clips, and the path
     // commands do not touch it.
-    if node.kind != "vector.path" {
+    if node.kind != "vector.path" && node.kind != "vector.symbol" {
         return Err(EngineError::Failed {
             id: id.to_string(),
             message: format!("the node `{id}` is a `{}` and not a path", node.kind),
@@ -2620,6 +2631,9 @@ pub(crate) fn vector_of(session: &Session, id: u64) -> Result<VectorNode, Engine
 }
 
 /// Put a path back into a node, and move the node's box to where it is.
+///
+/// A **symbol** has no place: it is not on the canvas, and it keeps
+/// having none.
 pub(crate) fn write_back(session: &mut Session, id: u64, vector: &VectorNode) -> Result<(), EngineError> {
     let rect = geom::bounds(&vector.placed());
     let document = session.document_mut()?;
@@ -2628,7 +2642,7 @@ pub(crate) fn write_back(session: &mut Session, id: u64, vector: &VectorNode) ->
         message: format!("there is no node `{id}`"),
     })?;
     node.data = vector.to_json();
-    node.rect = Some(rect);
+    node.rect = if node.kind == "vector.symbol" { None } else { Some(rect) };
     Ok(())
 }
 
@@ -2720,7 +2734,7 @@ fn polygon(x: f64, y: f64, radius: f64, sides: usize) -> Path {
 ///
 /// The even-odd rule: a ray from the point crosses the outline an odd
 /// number of times if the point is inside it.
-fn polygon_contains(points: &[Point], point: Point) -> bool {
+pub(crate) fn polygon_contains(points: &[Point], point: Point) -> bool {
     if points.len() < 3 {
         return false;
     }
@@ -2775,6 +2789,11 @@ craftkit_sdk::plugin_anchor!(
     VectorMaskGet,
     VectorPathCreate,
     VectorPathDuplicate,
+    VectorSymbolKind,
+    VectorSymbolInstanceKind,
+    VectorSymbolDefine,
+    VectorSymbolInstance,
+    VectorSymbolList,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

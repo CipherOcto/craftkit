@@ -4719,6 +4719,7 @@ so.
 | **objects align to one another, not to the origin** | **built.** The objects of a selection are lined up on the key object's line or on the selection's own common box, the key stays put, and an alignment that is not one of the six is refused by name (§1230) | §1230 |
 | **objects distribute along a span, evenly** | **built.** The objects are spread along an axis, in their order along it, the first and the last stay put, and an axis or an edge that is not one of the tree's is refused by name (§1231) | §1231 |
 | **a transform is about a point: rotate, reflect and shear** | **built.** The point is a parameter of every one of the three commands, the reflection is the half turn about that point, a shear of ninety degrees has no slant and is refused, and the transform is put on the path (§1232) | §1232 |
+| **a symbol is a reusable instance, and the instance is what is on the canvas** | **built.** The definition is a node with no place, the instance names it and carries no copy of the art, the place of an instance is derived by its kind, and a symbol that is not there is refused by name (§1233) | §1233 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56292,7 +56293,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 81 |
+| vector | 84 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -77811,6 +77812,73 @@ upstream's rotate, reflect and shear.
   point.
 - **There is no selection**: the command names one path.
 - **There is no copy**: the art is turned where it is.
+
+---
+
+## 1233. A symbol is a reusable instance, and the instance is what is on the canvas
+
+Arc **7** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's symbols.
+
+### What was built
+
+- **Two node kinds**: `vector.symbol`, the **definition**, and
+  `vector.symbol.instance`, the **instance**.
+- The **definition** is art that is not on the canvas: it is a node with
+  **no place**, and it is not drawn.
+- The **instance** is what is on the canvas: it names the symbol, it is
+  drawn, it is picked, and it carries the transform that says where the
+  art is put.
+- The instance carries **no copy** of the art: the art is looked up when
+  the instance is drawn, so a change to the symbol is a change to every
+  instance of it.
+- The **place** of an instance is **derived** by its kind, and not the
+  one the document holds: the art belongs to the symbol, and the box the
+  document gave the instance would go stale the moment the symbol
+  moved.
+- **Three commands**: `vector.symbol.define` makes a path into a symbol,
+  `vector.symbol.instance` puts an instance of it on the canvas, and
+  `vector.symbol.list` reads the symbols and their instances.
+- The rules are **refused**: a symbol that is **not there** is refused
+  by name, and so is a name that is **already taken**.
+- The art of a symbol is **edited by the path commands**, and the edit
+  reaches every instance.
+- The vector battery now carries **84** commands.
+
+### What the port found
+
+- **The upstream keeps the symbols beside the document**, in a registry
+  the document holds, and it has commands for **renaming** a symbol, for
+  its **registration**, its **export type**, its **nine-slice** guides
+  and whether it is **dynamic**. Here a symbol is a node, and it is
+  named and nothing else.
+- **The upstream's symbol.new takes the selection** and replaces it
+  with an instance, unless the art is kept. Here the definition and the
+  instance are **two commands**, and the art that becomes a definition
+  leaves the canvas.
+- **The upstream measures a missing instance** as the square about the
+  origin. Here an instance whose symbol is gone has **no place**, and
+  the plan says it is missing.
+
+### What it cost
+
+- **One new module**: `src/symbols.rs` — the two kinds, the payload of
+  an instance and the three commands.
+- **One change to the battery's own helpers**: the path commands reach a
+  **symbol's** art as well as a path's, and a symbol keeps having **no
+  place**.
+- **Three commands and nine tests** in the arc's test file
+  (`tests/symbols.rs`). The vector battery now carries **84** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no registration, no export type, no nine-slice and no
+  dynamic symbol**: a symbol here is art and a name.
+- **There is no way to take a symbol away**: no command removes a
+  definition, so an instance is never missing by the tree's own hand.
+- **An instance inside a clipping mask is not clipped**: the mask clips
+  paths, and an instance is not a path.
 
 ---
 

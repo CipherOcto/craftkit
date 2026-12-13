@@ -167,6 +167,20 @@ line at **any angle** and works on a **selection**; here the axis is
 And the upstream may **copy** the art it turns; here the art is turned
 where it is, and a copy is a command of its own.
 
+**Arc 7 has landed (§1233).** The plan's **crate**, **module** and
+**test** were right; the plan's **command** is amended forward. The
+upstream keeps its symbols in a **registry beside the document**, and
+here a symbol is a **node of the document** — the art is a node of the
+kind `vector.symbol`, it has no place, and the instance is a node of
+the kind `vector.symbol.instance` that names it.
+
+Two commands are added beside the plan's: `vector.symbol.define`, which
+makes a path into a symbol, and `vector.symbol.list`, the reader that
+says what the document holds. The art is **not copied** into the
+instance: it is looked up when the instance is drawn, and the place of
+an instance is **derived** by its kind — so a change to the symbol is a
+change to every instance of it.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
