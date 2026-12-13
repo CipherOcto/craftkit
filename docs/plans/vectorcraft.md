@@ -58,7 +58,7 @@ table, and a section in the README. The sections reserved for this plan are
 
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
-| **1** | a clipping mask is a node on the document, not a flag on a shape | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/mask.rs` | `vector.mask.clip` | `crates/craftkit-plugin-vector/tests/mask.rs` | §1227 |
+| **1** | a clipping mask is a node on the document, not a flag on a shape | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/mask.rs` | `vector.mask.clip`, `vector.mask.add`, `vector.mask.release`, `vector.mask.get` | `crates/craftkit-plugin-vector/tests/mask.rs` | §1227 |
 | **2** | the pathfinder takes a whole selection, not two paths | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/pathops.rs` | `vector.pathops.selection` | `crates/craftkit-plugin-vector/tests/pathops.rs` | §1228 |
 | **3** | a path can be duplicated on its own, not only as a by-product | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/duplicate.rs` | `vector.path.duplicate` | `crates/craftkit-plugin-vector/tests/duplicate.rs` | §1229 |
 | **4** | objects align to one another, not to the origin | `docs/plans/vectorcraft.md` | `craftkit-plugin-vector` | `src/align.rs` | `vector.align.objects` | `crates/craftkit-plugin-vector/tests/align.rs` | §1230 |
@@ -96,6 +96,21 @@ fill that names other objects, a slice of the document, and a picture read from
 the image battery. The rule in each row is the model, stated in one sentence,
 because the model is the thing the arc adds and the command is the thing it
 uses.
+
+**Arc 1 has landed (§1227).** The plan's **crate**, **module** and
+**test** were right; the plan's **commands** are amended forward, and
+three are added: a **reader** (`vector.mask.get`), a way to put another
+path under the mask (`vector.mask.add`), and a way to take the mask
+away (`vector.mask.release`).
+
+The upstream's clip group is a **group with a flag**, and the clipping
+path is its **first child** with a flag of its own. Here the mask is a
+**kind** — `vector.mask` — the clip path **is** the mask, and the
+clipped art are its **children**.
+
+And the upstream clips with a **region** at draw time, where the tree's
+clip is **geometry**: the part of a path that is inside the mask is
+worked out, and the rest is not drawn.
 
 ## 3. The order, and what each arc ships
 

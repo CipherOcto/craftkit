@@ -4713,6 +4713,7 @@ so.
 | **a composition may hold footage, image sequences and audio** | **built.** The facts of a media file are held on the item, the frame count of a sequence is the span of its numbering and the gaps are said, and every bound is refused and not held at the edge (§1324) | §1324 |
 | **a render may be queued, and its settings, output modules and encoders are named by the tree's own rasteriser** | **built.** A render is a node under the composition it renders, the queue is the tree, the frames and the size and the files are derived, and the one format the tree writes is the one its rasteriser has (§1325) | §1325 |
 | **a plug-in's own state is kept in the composition** | **built.** A plug-in is named by the layer it contributes, its state is a group of facts kept in the composition, a plug-in that is not linked in is refused by name, and a plug-in with no state has none (§1326) | §1326 |
+| **a clipping mask is a node on the document, not a flag on a shape** | **built.** The path that clips becomes a node of its own kind, the paths it clips are moved under it, the clip is worked out as geometry, and the mask's paint is taken away when it is made (§1227) | §1227 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56286,7 +56287,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 71 |
+| vector | 75 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56319,7 +56320,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 1 | 11 |
+| craftkit-plugin-vector | 1 | 12 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 17 | 11 |
@@ -56331,7 +56332,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 221 |
+| the tree | 157 | 222 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -77468,6 +77469,71 @@ writes a drawing as a PDF, and this tree's cad battery could not.
 - **The blend modes are not in a PDF.** A gradient is written as the
   colour at its middle, and a blend is drawn as it is.
 
+
+---
+
+## 1227. A clipping mask is a node on the document, not a flag on a shape
+
+Arc **1** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's clipping mask.
+
+### What was built
+
+- **A node kind**, `vector.mask`, and **four commands**:
+  `vector.mask.clip` makes a path into a mask, `vector.mask.add` puts
+  another path under it, `vector.mask.release` takes the mask away, and
+  `vector.mask.get` reads it.
+- The mask **is** the path that clips: it keeps its place in the
+  document and keeps its own geometry, and it becomes the mask. And the
+  paths it clips are **moved under it**, so the tree says which clips
+  which without a reference and without a flag.
+- The mask's **paint is taken away** when it is made: a mask is the
+  shape that clips, and not a shape that is painted.
+- The clip is **geometry**: the part of a path that is inside the mask
+  is worked out, and the part that is outside is not drawn. The **area**
+  inside and the area outside are **derived**, and they are worked out
+  where they are read.
+- The rules are **refused**: a mask with **no target**, a path that is
+  **already inside a mask**, a mask **inside** a mask, a mask that is
+  its own target, and a target that holds the mask.
+- The vector battery now carries **75** commands.
+
+### What the port found
+
+- **The upstream's clip group is a group with a flag**, and the
+  clipping path is its **first child** with a flag of its own. Here the
+  mask is a **kind**, the clip path is the mask itself, and the clipped
+  art are its children.
+- **The upstream clips with a region**, at draw time, and the clipped
+  art keeps its own paint. Here the clip is **geometry**.
+- **The upstream's clip path may be painted later**, and its fill shows
+  behind the clipped art and its stroke over it. Here the mask's paint
+  is gone and stays gone: the tree has no command that paints a mask.
+- **The upstream's release keeps the clip path** with the paint it has.
+  Here the mask becomes a plain path again, with the paint it has —
+  which is none.
+- **The upstream's nesting is refused by the command** and exists only
+  by import. Here a mask may not be inside a mask at all.
+
+### What it cost
+
+- **One new module**: `src/mask.rs` — the mask, its four commands, and
+  the rules.
+- **One new node kind**, `vector.mask`, and **four commands and ten
+  tests** in the arc's test file (`tests/mask.rs`). The vector battery
+  now carries **75** commands.
+- **The path kind reads the mask**: a path under a mask is drawn by the
+  mask and is only there where the clip is.
+- **No new cap**, **no new crate and no new dependency.**
+
+### What it does not settle
+
+- **There is no text clip and no compound clip**: the tree's clip is a
+  path, and that is all it is.
+- **There is no inverted clip**: that is the upstream's opacity mask,
+  and it is another feature.
+- **The stroke is cut by the clip** and does not run along it, which is
+  the upstream's own rule.
 ---
 
 ## 1298. The pages of a document can be extracted into files of their own, and each file holds the page it was made from

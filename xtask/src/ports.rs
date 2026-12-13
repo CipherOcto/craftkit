@@ -2897,6 +2897,15 @@ pub const PORTS: &[Port] = &[
         section: "§1226",
     },
     Port {
+        rule: "a clipping mask is a node on the document, not a flag on a shape",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/mask.rs",
+        command: "vector.mask.clip",
+        test: "crates/craftkit-plugin-vector/tests/mask.rs",
+        section: "§1227",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

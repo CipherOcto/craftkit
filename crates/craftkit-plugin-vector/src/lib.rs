@@ -16,8 +16,9 @@
 //!
 //! - a **layer**, `vector`;
 //! - a **node kind**, `vector.path`, whose payload is a path, a fill and a
-//!   stroke;
-//! - **seventy-one commands**: `vector.rectangle`, `vector.ellipse` and
+//!   stroke, and a **node kind**, `vector.mask`, which clips the paths
+//!   under it;
+//! - **seventy-five commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -56,7 +57,11 @@
 //!   it; and `vector.path.grid`, `vector.path.mirror` and
 //!   `vector.path.radial` make the copies of a path — in a grid, over a
 //!   mirror and round a centre;
-//!   `vector.path.opacity` says how solid the path is;
+//!   `vector.path.opacity` says how solid the path is; and
+//!   `vector.mask.clip` makes a path into a **clipping mask** — a node
+//!   that clips the paths under it — `vector.mask.add` puts another path
+//!   under it, `vector.mask.release` takes the mask away, and
+//!   `vector.mask.get` reads it;
 //!   `vector.path.join` and `vector.path.cap` say how the line's
 //!   corners and ends are finished; `vector.path.reshape` grabs the
 //!   path at a point and drags it, and the anchors around follow; `vector.path.smooth` makes a point
@@ -108,6 +113,7 @@ mod joinends;
 mod joinscrub;
 mod knife;
 mod linecut;
+mod mask;
 mod mirrorcut;
 mod movepoints;
 mod opacity;
@@ -148,6 +154,7 @@ pub use joinends::VectorPathJoinEnds;
 pub use joinscrub::VectorPathJoinScrub;
 pub use knife::VectorPathKnife;
 pub use linecut::VectorPathCutLine;
+pub use mask::{VectorMaskAdd, VectorMaskClip, VectorMaskGet, VectorMaskRelease};
 pub use mirrorcut::VectorPathCutMirror;
 pub use movepoints::VectorPathMovePoints;
 pub use opacity::{VectorPathOpacity, fill_at, stroke_at};
@@ -176,6 +183,10 @@ use craftkit_vector_geom as geom;
 /// The number is this battery's, and a shape that asks for more is
 /// refused by name.
 pub(crate) const MAX_COPIES: i64 = 1000;
+
+/// The **miter limit** of a corner: the tree's own, and the one the
+/// rasteriser uses.
+const MITER_LIMIT: f64 = 4.0;
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::serde_json::Value as Json;
@@ -322,6 +333,12 @@ pub struct VectorPathKind;
 impl VectorPathKind {
     /// How a path is drawn.
     fn paint(node: &Node, document: &Document, canvas: &mut dyn Canvas) {
+        // A path that is **inside a mask** is drawn by the mask: the
+        // mask draws the part of it that is inside the clip, and the
+        // path itself draws nothing.
+        if crate::mask::inside_a_mask(document, node.id) {
+            return;
+        }
         let Ok(vector) = VectorNode::from_json(&node.data) else { return };
         // The **appearance** wins over the payload's own colours: it is
         // the kit's own, it is the one that can be **shared**, and a
@@ -346,14 +363,26 @@ impl VectorPathKind {
     /// The path is flattened to a polygon and the point is tested against
     /// it. A curve is tested by its samples, which is an approximation, and
     /// it is written down rather than hidden.
-    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+    fn hit(node: &Node, document: &Document, point: Point) -> bool {
         let Ok(vector) = VectorNode::from_json(&node.data) else { return false };
         // The point is in the **world**, and the path is in its own
         // place: the point is moved back into the path's space before
         // it is tested.
         let Some(inverse) = vector.transform.inverse() else { return false };
         let local = inverse.apply(point);
-        vector.path.subpaths.iter().any(|subpath| polygon_contains(&geom::flatten(subpath, 0.05), local))
+        let inside =
+            vector.path.subpaths.iter().any(|subpath| polygon_contains(&geom::flatten(subpath, 0.05), local));
+        if !inside {
+            return false;
+        }
+        // A path inside a **mask** is only there where the clip is, and
+        // the clip is in the world's coordinates.
+        match crate::mask::clip_of(document, node.id) {
+            Some(clip) => {
+                clip.subpaths.iter().any(|subpath| polygon_contains(&geom::flatten(subpath, 0.05), point))
+            }
+            None => true,
+        }
     }
 
     /// What a path **means**, in the plan.
@@ -370,6 +399,76 @@ impl VectorPathKind {
                 "run": dash.run(),
                 "round": dash.round(),
             })).unwrap_or(Json::Null),
+        }))
+    }
+}
+
+/// A **clipping mask**: a node that clips what is inside it.
+///
+/// The mask **is** the path that clips: it keeps its own geometry and
+/// it keeps its place in the document, and what it clips are its
+/// children. And the mask is not drawn itself: it draws the part of
+/// each of its children that is inside it.
+#[derive(NodeKind)]
+#[node_kind(kind = "vector.mask", label = "Clipping Mask", layer = "vector", evaluates)]
+pub struct VectorMaskKind;
+
+impl VectorMaskKind {
+    /// How a mask is drawn: it is not drawn, and the paths under it are
+    /// drawn **clipped**.
+    fn paint(node: &Node, document: &Document, canvas: &mut dyn Canvas) {
+        let Ok(mask) = VectorNode::from_json(&node.data) else { return };
+        let clip = mask.placed();
+        for child in node.children.iter().filter(|child| child.kind == "vector.path") {
+            let Ok(vector) = VectorNode::from_json(&child.data) else { continue };
+            let (fill, stroke, blend) = match document.appearance_of(child) {
+                Some(appearance) => (appearance.fill, appearance.stroke, appearance.blend),
+                None => (vector.fill.clone(), vector.stroke, vector.blend),
+            };
+            let placed = vector.placed();
+            // The **fill**: the part of the path that is inside the
+            // clip, and nothing else.
+            if let Ok(clipped) = geom::boolean(&placed, &clip, geom::BoolOp::Intersect) {
+                let fill = crate::opacity::fill_at(vector.opacity, &fill);
+                canvas.path(&clipped, fill, blend, None);
+            }
+            // The **stroke**: the band of the line, cut by the clip.
+            if let Some(stroke) = stroke {
+                let band = geom::outline_stroke(&placed, stroke.width, stroke.cap, stroke.join, MITER_LIMIT);
+                if let Ok(clipped) = geom::boolean(&band, &clip, geom::BoolOp::Intersect) {
+                    let stroke = crate::opacity::stroke_at(vector.opacity, &stroke);
+                    canvas.path(&clipped, Fill::Solid(stroke.colour), blend, None);
+                }
+            }
+        }
+    }
+
+    /// Whether a point is inside a mask: inside the **clip**.
+    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+        let Ok(mask) = VectorNode::from_json(&node.data) else { return false };
+        let clip = mask.placed();
+        clip.subpaths.iter().any(|subpath| polygon_contains(&geom::flatten(subpath, 0.05), point))
+    }
+
+    /// What a mask **means**: the clip it is, and what it clips.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        let mask = VectorNode::from_json(&node.data).ok()?;
+        let clip = mask.placed();
+        let mut inside = 0usize;
+        let mut outside = 0usize;
+        for child in node.children.iter().filter(|child| child.kind == "vector.path") {
+            let Ok(vector) = VectorNode::from_json(&child.data) else { continue };
+            let placed = vector.placed();
+            match geom::boolean(&placed, &clip, geom::BoolOp::Intersect) {
+                Ok(path) if geom::area(&path) > 0.0 => inside += 1,
+                _ => outside += 1,
+            }
+        }
+        Some(serde_json::json!({
+            "area": geom::area(&clip),
+            "clipped": node.children.iter().filter(|child| child.kind == "vector.path").count(),
+            "inside": inside,
+            "outside": outside,
         }))
     }
 }
@@ -2599,6 +2698,14 @@ pub(crate) fn vector_of(session: &Session, id: u64) -> Result<VectorNode, Engine
         id: id.to_string(),
         message: format!("there is no node `{id}`"),
     })?;
+    // A **mask** is not a path: it is a path that clips, and the path
+    // commands do not touch it.
+    if node.kind != "vector.path" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{id}` is a `{}` and not a path", node.kind),
+        });
+    }
     VectorNode::from_json(&node.data).map_err(|reason| EngineError::Failed {
         id: id.to_string(),
         message: format!("the node `{id}` has no path: {reason}"),
@@ -2805,6 +2912,7 @@ fn bounds(path: &Path) -> Rect {
 craftkit_sdk::plugin_anchor!(
     VectorLayer,
     VectorPathKind,
+    VectorMaskKind,
     VectorTool,
     VectorExportSvg,
     VectorImportSvg,
@@ -2818,6 +2926,10 @@ craftkit_sdk::plugin_anchor!(
     VectorStar,
     VectorLine,
     VectorSpiral,
+    VectorMaskClip,
+    VectorMaskAdd,
+    VectorMaskRelease,
+    VectorMaskGet,
     VectorPathCreate,
     VectorPathSpline,
     VectorPathAnchorsSet,
