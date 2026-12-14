@@ -426,6 +426,7 @@ mod depreciation;
 mod distributions;
 mod duplicates;
 mod engineering;
+mod equation;
 mod errors;
 mod ets;
 mod exporting;
@@ -790,6 +791,35 @@ impl MacroKind {
         Some(json!({
             "name": node.name,
             "steps": steps,
+        }))
+    }
+}
+
+/// An **equation**: a thing on a sheet that holds a source and the
+/// layout of it.
+///
+/// The layout is a **cache** of what the maths engine said, and the
+/// engine may lay the same source out again.
+#[derive(NodeKind)]
+#[node_kind(kind = "grid.equation", label = "Equation", layer = "grid", evaluates)]
+pub struct EquationKind;
+
+impl EquationKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What an equation **means**: its source and the size of it.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        let layout = crate::equation::layout_of(node);
+        Some(json!({
+            "source": node.data.get("source").cloned().unwrap_or(Json::Null),
+            "width": layout.get("width").cloned().unwrap_or(Json::Null),
+            "height": layout.get("height").cloned().unwrap_or(Json::Null),
         }))
     }
 }

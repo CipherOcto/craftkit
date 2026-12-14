@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Twenty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4740,6 +4740,7 @@ so.
 | **a form control is a button, a slider or a spin button, and pressing it runs the command it carries** | **built.** A control is a node of its own under the sheet it is on, a button holds the command it runs and pressing it runs that command, a slider or a spin button holds a whole number within bounds that a number out of is refused from; the control and the cell it is linked to are one state (§1341) | §1341 |
 | **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
 | **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
+| **an equation is a floating shape holding a source, and the maths engine lays that source out** | **built.** The source of an equation is a small TeX, and the maths engine lays it out into boxes it measures with the tree's own typeface; the engine is a battery, and the grid battery asks it through the session, so the same answer does not live in two places (§1344) | §1344 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56322,7 +56323,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 275 |
+| grid | 276 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56360,6 +56361,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-grid | 39 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
+| craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
@@ -56376,7 +56378,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 174 | 230 |
+| the tree | 175 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81528,3 +81530,65 @@ whose code is written in another language.
   does not carry the Python of its cells.
 - **The result is not calculated**: the value of a Python cell is the
   result the file cached.
+
+## 1344. An equation is a floating shape holding a source, and the maths engine lays that source out
+
+Arc **M** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+equation, and the engine that lays it out.
+
+### What was built
+
+- **One new battery**: `craftkit-plugin-maths` — the **maths engine**,
+  with the command `maths.equation.layout`. The plan named the crate
+  `craftkit-maths`, and the tree's own name is `craftkit-plugin-maths`:
+  a battery holds a layer and commands, and the batteries of this tree
+  are named `craftkit-plugin-*`.
+- **One new command** in the grid battery: `grid.equation.add` puts an
+  equation on a sheet — a **node** of its own (the kind `grid.equation`)
+  that holds the **source** and the **layout** of it.
+- The engine lays the source out into **boxes**: where each piece
+  stands, how wide it is, and how high it stands above the baseline.
+  The **drawing** of a box is the front end's business.
+- The source is a small **TeX**: `x^2`, `x_1`, `\frac{a}{b}`,
+  `\sqrt{x}`, and `{…}` for a group. A command the engine does not know
+  is an error, and the error says **where** it is.
+- The engine measures with the tree's own **typeface**, and the layout
+  is held beside the source: it is a **cache**, and the engine may lay
+  the same source out again.
+- The grid battery now carries **276** commands.
+
+### What the port found
+
+- **The upstream's maths crate is a library and the engine is called
+  through it.** Here the engine is a **battery**, and that is what the
+  grid battery needs: a battery may not depend on another battery, so it
+  asks the engine **through the session**, and the engine's answer is
+  the layout.
+- **The upstream's equation is drawn to fit its frame**, so resizing the
+  frame scales it. Here the equation holds the layout and may stand
+  nowhere: a node with no place is not an error, and the drawing of it
+  is the front end's business.
+- **The session changed**: a command that runs another command gave the
+  claim on the document away when it was done. The claim is the
+  **outer** command's, and the session gives it back now.
+
+### What it cost
+
+- **One new crate**: `craftkit-plugin-maths` — `src/lib.rs`, the engine
+  and the one command, and `tests/equation.rs`, five tests.
+- **One new module** in the grid battery: `src/equation.rs` — the one
+  command.
+- **One new node kind**: `grid.equation`.
+- **The crate is a new layer row**: the layer table of the gate, the
+  outer table of the gate and the architecture document each carry a
+  row for it.
+- **Two new bounds**: `MAX_SOURCE` and `DEFAULT_SIZE`.
+
+### What it does not settle
+
+- **The equation is not drawn**: the tree holds the layout of it, and
+  the drawing is the front end's business.
+- **The equation is not in the file**: a workbook written by the tree
+  does not carry its equations.
+- **The engine is small**: it lays out a few constructs of a small TeX,
+  and not the whole of one.

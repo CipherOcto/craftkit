@@ -28,6 +28,11 @@ craftkit-sdk = { workspace = true }
 craftkit-derive = { workspace = true }
 
 [dev-dependencies]
+# The **maths engine**, and only for the tests: a test asks it to lay a
+# source out. Nothing that ships links it, and the battery may not
+# depend on another battery: the equation asks the engine through the
+# session, and the session is the only way.
+craftkit-plugin-maths = { path = "../craftkit-plugin-maths", version = "0.2.0" }
 # The **package reader**, and only for the tests: it writes the
 # packages the tests read. Nothing that ships links it.
 craftkit-zip = { workspace = true }

@@ -177,6 +177,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("craftkit-plugin-film", Class::Layer(4)),
     ("craftkit-plugin-fx", Class::Layer(4)),
     ("craftkit-plugin-grid", Class::Layer(4)),
+    ("craftkit-plugin-maths", Class::Layer(4)),
     ("craftkit-plugin-hello", Class::Layer(4)),
     ("craftkit-plugin-image", Class::Layer(4)),
     ("craftkit-plugin-layout", Class::Layer(4)),

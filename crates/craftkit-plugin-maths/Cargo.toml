@@ -1,0 +1,15 @@
+[package]
+name = "craftkit-plugin-maths"
+description = "The maths engine: the source of an equation, laid out. A battery, not a library."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The SDK and the macro. The battery knows the kit and nothing else.
+craftkit-sdk = { workspace = true }
+craftkit-derive = { workspace = true }
+# The **typeface**: the metrics an equation is measured with, and the
+# outlines it is drawn with.
+craftkit-font = { workspace = true }

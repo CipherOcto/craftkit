@@ -58,7 +58,7 @@ Each arc is three edits and no more: a row in the port manifest (`xtask/src/port
 | **J** | a form control is a button, a slider or a spin button, and pressing it runs the command it carries | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/controls.rs` | `grid.control.press` | `crates/craftkit-plugin-grid/tests/controls.rs` | §1341 |
 | **K** | a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/macros.rs` | `grid.macro.record` | `crates/craftkit-plugin-grid/tests/macros.rs` | §1342 |
 | **L** | a Python cell is a second language in the formula bar, and its result is stored in the file | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/python.rs` | `grid.python.set` | `crates/craftkit-plugin-grid/tests/python.rs` | §1343 |
-| **M** | an equation is a floating shape holding a source, and the maths engine lays that source out | `docs/plans/gridcraft.md` | `craftkit-maths` | `src/lib.rs` | `maths.equation.layout` | `crates/craftkit-maths/tests/equation.rs` | §1344 |
+| **M** | an equation is a floating shape holding a source, and the maths engine lays that source out | `docs/plans/gridcraft.md` | `craftkit-plugin-maths` | `src/lib.rs` | `maths.equation.layout` | `crates/craftkit-plugin-maths/tests/equation.rs` | §1344 |
 | **M** | the battery's commands place the equation the maths engine laid out | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/equation.rs` | `grid.equation.add` | `crates/craftkit-plugin-grid/tests/equation.rs` | §1344 |
 | **N** | a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file; the tree fetches nothing from the network, and a link whose file is gone is refused by name | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/query.rs` | `grid.query.refresh` | `crates/craftkit-plugin-grid/tests/query.rs` | §1345 |
 | **O** | a shape, a WordArt and a text box are the vector battery's ink | `docs/plans/gridcraft.md` | `craftkit-plugin-vector` | `src/shapes.rs` | `vector.shape.add`, `vector.wordart.add`, `vector.textbox.add` | `crates/craftkit-plugin-vector/tests/shapes.rs` | §1346 |
@@ -246,6 +246,30 @@ shows `#BLOCKED!`. The tree does the same, and the section says so.
 
 The code of a Python cell is a fact of the **cell**: the tree's cell
 holds it beside its value, its formula and its format.
+
+**Arc M has landed (§1344).** The plan's **crate** was named
+`craftkit-maths`, and the tree's own name is **`craftkit-plugin-maths`**:
+a battery holds a layer and commands, and the batteries of this tree
+are named `craftkit-plugin-*`. The plan's **module**, **command** and
+**test** were right.
+
+The engine is a **battery** and not a library, and that is what the
+grid battery's command needs: the grid battery may not depend on
+another battery, so it asks the engine **through the session**, and the
+engine's answer is the layout.
+
+The source is a small **TeX**: `x^2`, `x_1`, `\frac{a}{b}`,
+`\sqrt{x}`, and `{…}` for a group. A command the engine does not know
+is an error, and the error says **where** it is.
+
+The engine measures with the tree's own **typeface**
+(`craftkit-font`), and it lays the source out into **boxes**: where
+each piece stands, how wide it is, and how high it stands above the
+baseline. The drawing of a box is the front end's business.
+
+The **session** changed with this arc: a command that runs another
+command gave the claim on the document away when it was done, and the
+claim is the **outer** command's. The session gives it back now.
 
 ## 3. The order, and what each arc ships
 

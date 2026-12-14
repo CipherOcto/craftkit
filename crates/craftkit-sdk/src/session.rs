@@ -1021,9 +1021,14 @@ impl Session {
         let selection_snapshot = self.selection.clone();
         let tool_snapshot = self.tool.clone();
         let states_before = self.states_made;
+        // The command that was running before, if there was one: a
+        // command that runs another command gives the claim on the
+        // document back when it is done, and the claim is the outer
+        // command's.
+        let was_running = self.running.clone();
         self.running = Some(id.to_string());
         let result = self.run_guarded(&spec, &params);
-        self.running = None;
+        self.running = was_running;
         match result {
             Ok(outcome) => {
                 let changed = self.document != snapshot;

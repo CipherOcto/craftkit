@@ -271,6 +271,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     ("craftkit-plugin-film", 4),
     ("craftkit-plugin-fx", 4),
     ("craftkit-plugin-grid", 4),
+    // The **maths engine**: the source of an equation, laid out. It is
+    // a battery like the rest: it holds a layer and a command, and the
+    // batteries that use it ask it through the session.
+    ("craftkit-plugin-maths", 4),
     ("craftkit-plugin-hello", 4),
     ("craftkit-plugin-image", 4),
     ("craftkit-plugin-layout", 4),

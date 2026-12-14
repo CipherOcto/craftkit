@@ -96,6 +96,10 @@ craftkit-xlsx = { path = "crates/craftkit-xlsx", version = "0.2.0" }
 # **library**, not a plugin: it contributes nothing to the registry and
 # the linker does not wire it in.
 craftkit-ods = { path = "crates/craftkit-ods", version = "0.2.0" }
+# The **maths engine**: the source of an equation, laid out. A
+# **battery**, not a library: it holds a layer and a command of its
+# own, and the batteries that use it ask it through the session.
+craftkit-plugin-maths = { path = "crates/craftkit-plugin-maths", version = "0.2.0" }
 # The **PDF writer**: a file written as a PDF. A **library**, not a
 # plugin: it contributes nothing to the registry and the linker does
 # not wire it in.
