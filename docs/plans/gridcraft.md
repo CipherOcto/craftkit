@@ -68,6 +68,28 @@ The second wave is the whole upstream: every row the survey held back is an arc 
 
 Each of the second wave's arcs is three edits and no more, like the first wave's: a row in the port manifest, a claim row in the README, and a section in the README, whose sections are **§1338–§1346** in this order. Arc **M** adds a crate, and that is three edits of its own on top of the arc's three: the `Cargo.toml`, the row in the layer table, and the row in `docs/architecture.md`.
 
+**Arc A has landed (§1236).** The plan's **crate**, **module** and
+**test** were right, and the **command** was not needed: a kind is a
+value the battery names, and naming it is what `grid.chart.set` was
+already for. There is **no new command** in this arc.
+
+The kinds are **derived numbers**, not drawings: a kind says what the
+chart shows, and the battery works out the numbers of that kind from
+the range every time they are asked for. The battery never draws a
+chart, and there is no picture of one in the tree.
+
+The upstream has **twenty-five** kinds, and here there are
+**seventeen**: the stacking is a fact of its own in this tree and not a
+kind, so the upstream's three kinds of column are one kind here with
+two stackings. That is the difference, and it is stated in the README
+section.
+
+The **workbook reader** asks the same list, so a file's chart of a kind
+the battery names is read as that kind. A file's chart of **two kinds
+in one** is still left out and counted: the file's chart has a group
+of its own for each of its kinds, and the tree's chart has one form
+for all of its series.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

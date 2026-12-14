@@ -1184,7 +1184,7 @@ commands! {
                         continue;
                     }
                     let legend = chart.legend.clone().unwrap_or_else(|| {
-                        if kind == "pie" {
+                        if crate::charts::is_round(kind) {
                             "right".to_string()
                         } else {
                             "bottom".to_string()
@@ -2079,16 +2079,19 @@ fn pivot_of(
 
 /// The **kind** of a chart, as this tree's kind.
 ///
-/// The tree has four kinds of chart, and a file has more: a chart of
-/// a kind this tree does not have is not a chart here.
+/// The kinds are the battery's own: there is one list of them, and a
+/// file's kind is looked up in it. A chart of a kind the battery does
+/// not name is not a chart here.
+///
+/// A chart of **two kinds in one** is not a chart here either: the
+/// file's chart has a group of its own for each of its kinds, and the
+/// tree's chart has one form for all of its series. Such a chart is
+/// left out and counted.
 fn chart_kind(kind: &str) -> Option<&'static str> {
-    match kind {
-        "column" => Some("column"),
-        "bar" => Some("bar"),
-        "line" => Some("line"),
-        "pie" => Some("pie"),
-        _ => None,
+    if kind == "combo" {
+        return None;
     }
+    crate::charts::kind_of(kind)
 }
 
 /// The **range** a chart reads, as this tree's range.

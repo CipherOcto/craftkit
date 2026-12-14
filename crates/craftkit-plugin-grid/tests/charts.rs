@@ -145,8 +145,8 @@ fn a_kind_that_is_not_one_is_refused() {
     let mut session = session();
     let sheet = a_sheet(&mut session);
     let outcome =
-        session.execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "doughnut" }));
-    assert!(outcome.is_err(), "`doughnut` is not a kind of chart");
+        session.execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "spiral" }));
+    assert!(outcome.is_err(), "`spiral` is not a kind of chart");
 }
 
 /// **The kind, the title and the range may be changed.**
@@ -354,4 +354,178 @@ fn the_markers_of_a_chart_may_be_turned_on_and_off() {
         .expect("the markers are turned off");
     let read = chart_of(&mut session, chart);
     assert_eq!(read["markers"].as_bool(), Some(false), "the markers are off");
+}
+
+/// The **kinds** of chart the battery names.
+const KINDS: [&str; 17] = [
+    "column",
+    "bar",
+    "line",
+    "pie",
+    "doughnut",
+    "area",
+    "scatter",
+    "bubble",
+    "radar",
+    "histogram",
+    "waterfall",
+    "funnel",
+    "treemap",
+    "sunburst",
+    "boxwhisker",
+    "stock",
+    "combo",
+];
+
+/// A **sheet** with a range of numbers in it.
+fn a_sheet_of_numbers(session: &mut Session) -> u64 {
+    let sheet = a_sheet(session);
+    a_text(session, sheet, "A1", "who");
+    a_text(session, sheet, "B1", "amount");
+    a_text(session, sheet, "C1", "other");
+    a_text(session, sheet, "A2", "ann");
+    a_number(session, sheet, "B2", 3.0);
+    a_number(session, sheet, "C2", 4.0);
+    a_text(session, sheet, "A3", "bob");
+    a_number(session, sheet, "B3", 5.0);
+    a_number(session, sheet, "C3", 6.0);
+    a_text(session, sheet, "A4", "cid");
+    a_number(session, sheet, "B4", 8.0);
+    a_number(session, sheet, "C4", 9.0);
+    sheet
+}
+
+/// The **count** of the entries of a view: every list in it, at every
+/// depth.
+fn entries_of(value: &craftkit_sdk::serde_json::Value) -> usize {
+    match value {
+        craftkit_sdk::serde_json::Value::Array(list) => {
+            list.len() + list.iter().map(entries_of).sum::<usize>()
+        }
+        craftkit_sdk::serde_json::Value::Object(map) => map.values().map(entries_of).sum(),
+        _ => 0,
+    }
+}
+
+/// **Every kind the battery names may be a chart, and every kind has
+/// a view, and the view is not empty.**
+#[test]
+fn every_kind_has_a_view_and_the_view_is_not_empty() {
+    for kind in KINDS {
+        let mut session = session();
+        let sheet = a_sheet_of_numbers(&mut session);
+        let outcome = session
+            .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:C4", "kind": kind }))
+            .unwrap_or_else(|error| panic!("the kind `{kind}` is refused: {error}"));
+        let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+        let read = chart_of(&mut session, chart);
+        assert_eq!(read["kind"], json!(kind), "the chart is of the kind it was asked for");
+        let view = &read["view"];
+        assert!(!view.is_null(), "the kind `{kind}` has a view");
+        assert!(entries_of(view) > 0, "the view of the kind `{kind}` is not empty: {view}");
+    }
+}
+
+/// **The view of a kind is derived from the range, every time it is
+/// asked for.**
+#[test]
+fn the_view_follows_the_sheet() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let outcome = session
+        .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "pie" }))
+        .expect("the chart is added");
+    let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+    let read = chart_of(&mut session, chart);
+    let slices = read["view"]["slices"].as_array().expect("the chart has slices");
+    assert_eq!(slices.len(), 3, "one slice for each category");
+    assert_eq!(slices[0]["value"], json!(3.0));
+    a_number(&mut session, sheet, "B2", 30.0);
+    let read = chart_of(&mut session, chart);
+    let slices = read["view"]["slices"].as_array().expect("the chart has slices");
+    assert_eq!(slices[0]["value"], json!(30.0), "the view follows the sheet");
+}
+
+/// **The shares of a pie are the shares of the whole.**
+#[test]
+fn the_shares_of_a_pie_are_the_shares_of_the_whole() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let outcome = session
+        .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "pie" }))
+        .expect("the chart is added");
+    let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+    let read = chart_of(&mut session, chart);
+    let slices = read["view"]["slices"].as_array().expect("the chart has slices");
+    let total: f64 = slices.iter().map(|slice| slice["share"].as_f64().unwrap_or(0.0)).sum();
+    assert!((total - 1.0).abs() < 1e-9, "the shares are the shares of the whole: {total}");
+}
+
+/// **The bins of a histogram hold every value.**
+#[test]
+fn the_bins_of_a_histogram_hold_every_value() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let outcome = session
+        .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "histogram" }))
+        .expect("the chart is added");
+    let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+    let read = chart_of(&mut session, chart);
+    let bins = read["view"]["bins"].as_array().expect("the chart has bins");
+    assert!(!bins.is_empty(), "the histogram has bins");
+    let counted: u64 = bins.iter().map(|bin| bin["count"].as_u64().unwrap_or(0)).sum();
+    assert_eq!(counted, 3, "every value fell in a bin");
+}
+
+/// **The five numbers of a box and a whisker are in order.**
+#[test]
+fn the_five_numbers_of_a_box_are_in_order() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let outcome = session
+        .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": "boxwhisker" }))
+        .expect("the chart is added");
+    let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+    let read = chart_of(&mut session, chart);
+    let boxes = read["view"]["boxes"].as_array().expect("the chart has boxes");
+    assert_eq!(boxes.len(), 1, "one box for the one series");
+    let number = |name: &str| boxes[0][name].as_f64().expect("the box has the number");
+    assert_eq!(number("min"), 3.0);
+    assert_eq!(number("max"), 8.0);
+    assert!(number("q1") <= number("median"), "the first quartile is below the median");
+    assert!(number("median") <= number("q3"), "the median is below the third quartile");
+}
+
+/// **The kind of a chart may be changed, and the view follows the
+/// kind.**
+#[test]
+fn the_kind_may_be_changed_and_the_view_follows() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let chart = a_chart(&mut session, sheet, "A1:C4");
+    session
+        .execute("grid.chart.set", &json!({ "chart": chart, "kind": "scatter" }))
+        .expect("the kind is changed");
+    let read = chart_of(&mut session, chart);
+    assert_eq!(read["kind"], json!("scatter"));
+    let points = read["view"]["points"].as_array().expect("the chart has points");
+    assert_eq!(points.len(), 6, "a point for each value of each series");
+    assert_eq!(points[0]["series"], json!("amount"));
+}
+
+/// **A round chart puts its legend at the right, and has no
+/// gridlines.**
+#[test]
+fn a_round_chart_puts_its_legend_at_the_right() {
+    for kind in ["pie", "doughnut"] {
+        let mut session = session();
+        let sheet = a_sheet_of_numbers(&mut session);
+        let outcome = session
+            .execute("grid.chart.add", &json!({ "sheet": sheet, "range": "A1:B4", "kind": kind }))
+            .expect("the chart is added");
+        let chart = outcome.data["chart"].as_u64().expect("the chart has an id");
+        let read = chart_of(&mut session, chart);
+        assert_eq!(read["legend"], json!("right"), "the legend of a {kind} is at the right");
+        assert_eq!(read["gridlines"], json!(false), "a {kind} has no gridlines");
+    }
 }

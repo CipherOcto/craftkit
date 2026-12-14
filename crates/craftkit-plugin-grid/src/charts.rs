@@ -34,8 +34,10 @@
 //!
 //! - a range of **one row** or **one column** is refused: a chart
 //!   needs a name and something to show;
-//! - a **kind** that is not one of the four — `column`, `bar`,
-//!   `line` and `pie` — is refused;
+//! - a **kind** that is not one of the seventeen — `column`, `bar`,
+//!   `line`, `pie`, `doughnut`, `area`, `scatter`, `bubble`, `radar`,
+//!   `histogram`, `waterfall`, `funnel`, `treemap`, `sunburst`,
+//!   `boxwhisker`, `stock` and `combo` — is refused;
 //! - a cell of a **value** that holds text is **not a number**, and a
 //!   value that is not a number is **nothing**: it is not a zero, and
 //!   nothing is written as nothing.
@@ -48,7 +50,36 @@ use craftkit_sdk::{Bool, EngineError, Node, NodeRef, Outcome, Session, Text};
 use crate::formula::{Area, CellRef, Value};
 
 /// The **kinds** of chart there are.
-pub const KINDS: [&str; 4] = ["column", "bar", "line", "pie"];
+///
+/// A kind is a **value the battery names**: it says what the chart
+/// shows, and the numbers it shows are **derived** from the range
+/// every time they are asked for. The battery does not draw a chart —
+/// it names the kind and derives the numbers of that kind.
+pub const KINDS: [&str; 17] = [
+    "column",
+    "bar",
+    "line",
+    "pie",
+    "doughnut",
+    "area",
+    "scatter",
+    "bubble",
+    "radar",
+    "histogram",
+    "waterfall",
+    "funnel",
+    "treemap",
+    "sunburst",
+    "boxwhisker",
+    "stock",
+    "combo",
+];
+
+/// Whether a kind is **round**: a pie and a doughnut are round, and a
+/// round chart puts its legend at the right and has no gridlines.
+pub fn is_round(kind: &str) -> bool {
+    kind == "pie" || kind == "doughnut"
+}
 
 /// The **stackings** of a chart there are.
 ///
@@ -86,7 +117,7 @@ pub fn legend_of_chart(chart: &Node, kind: &str) -> String {
     match chart.data.get("legend").and_then(|legend| legend.as_str()) {
         Some(legend) => legend.to_string(),
         None => {
-            if kind == "pie" {
+            if is_round(kind) {
                 "right".to_string()
             } else {
                 "bottom".to_string()
@@ -300,10 +331,7 @@ pub fn data_of_rows(sheet: &Node, area: &Area, rows: bool) -> (Vec<String>, Vec<
 }
 
 /// The **data** of a chart, as it is reported.
-/// The **data** of a chart, as it is reported, read by rows or by
-/// columns.
-pub fn data_to_json_rows(sheet: &Node, area: &Area, rows: bool) -> Json {
-    let (categories, series) = data_of_rows(sheet, area, rows);
+pub fn data_to_json(categories: &[String], series: &[Series]) -> Json {
     let series: Vec<Json> = series
         .iter()
         .map(|series| {
@@ -317,6 +345,350 @@ pub fn data_to_json_rows(sheet: &Node, area: &Area, rows: bool) -> Json {
         })
         .collect();
     json!({ "categories": categories, "series": series })
+}
+
+/// The **view** of a chart: the numbers that the chart's kind means.
+///
+/// The view is **derived**: it is worked out from the data of the
+/// range every time it is asked for, and it is never stored. Every
+/// kind has a view of its own, and the view of a kind over a range of
+/// numbers is never empty.
+pub fn view_of(kind: &str, categories: &[String], series: &[Series]) -> Json {
+    match kind {
+        "pie" | "doughnut" => view_of_slices(categories, series),
+        "scatter" | "bubble" => view_of_points(kind, categories, series),
+        "radar" => view_of_radar(categories, series),
+        "histogram" => view_of_histogram(series),
+        "waterfall" => view_of_waterfall(categories, series),
+        "funnel" => view_of_funnel(categories, series),
+        "treemap" => view_of_treemap(categories, series),
+        "sunburst" => view_of_sunburst(categories, series),
+        "boxwhisker" => view_of_boxwhisker(series),
+        "stock" => view_of_stock(categories, series),
+        "combo" => view_of_combo(categories, series),
+        _ => view_of_series(categories, series),
+    }
+}
+
+/// The **values** of a series that are numbers.
+fn numbers_of(series: &Series) -> Vec<f64> {
+    series.values.iter().filter_map(|value| *value).collect()
+}
+
+/// The **value** of a series at an index: nothing when there is none.
+fn value_at(series: &Series, index: usize) -> Option<f64> {
+    series.values.get(index).copied().flatten()
+}
+
+/// The **share** of a value of a total: a total of nothing gives
+/// nothing.
+fn share_of(value: f64, total: f64) -> f64 {
+    if total == 0.0 { 0.0 } else { value / total }
+}
+
+/// The **view** of the kinds that show a category and a value for
+/// each of them: the columns, the bars, the lines and the areas.
+fn view_of_series(categories: &[String], series: &[Series]) -> Json {
+    data_to_json(categories, series)
+}
+
+/// The **view** of a **pie** and of a **doughnut**: the slices of the
+/// round chart, each with its share of the whole.
+fn view_of_slices(categories: &[String], series: &[Series]) -> Json {
+    let first = series.first();
+    let total: f64 = first.map(|one| numbers_of(one).into_iter().sum()).unwrap_or(0.0);
+    let slices: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let value = first.and_then(|one| value_at(one, index));
+            json!({
+                "category": category,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+                "share": match value {
+                    Some(value) => json!(share_of(value, total)),
+                    None => Json::Null,
+                },
+            })
+        })
+        .collect();
+    json!({ "slices": slices })
+}
+
+/// The **view** of a **scatter** and of a **bubble**: the points.
+///
+/// The size of a bubble is the value of the **next** series at the
+/// same place, and the value itself where the chart has no next
+/// series.
+fn view_of_points(kind: &str, categories: &[String], series: &[Series]) -> Json {
+    let mut points: Vec<Json> = Vec::new();
+    for (index, one) in series.iter().enumerate() {
+        for (place, category) in categories.iter().enumerate() {
+            let value = value_at(one, place);
+            let mut point = json!({
+                "category": category,
+                "series": one.name,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+            });
+            if kind == "bubble" {
+                let size = match series.get(index + 1) {
+                    Some(next) => value_at(next, place),
+                    None => value,
+                };
+                point["size"] = match size {
+                    Some(size) => json!(size),
+                    None => Json::Null,
+                };
+            }
+            points.push(point);
+        }
+    }
+    json!({ "points": points })
+}
+
+/// The **view** of a **radar**: the axes of the round chart, and the
+/// values of each series on them.
+fn view_of_radar(categories: &[String], series: &[Series]) -> Json {
+    let mut radar = view_of_series(categories, series);
+    radar["axes"] = json!(categories);
+    radar
+}
+
+/// The **view** of a **histogram**: the bins, and how many values
+/// fell in each of them.
+///
+/// The **number of bins** is derived: the root of the count of the
+/// values, and one bin where every value is the same.
+fn view_of_histogram(series: &[Series]) -> Json {
+    let mut values: Vec<f64> = series.iter().flat_map(numbers_of).collect();
+    values.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+    if values.is_empty() {
+        return json!({ "bins": Vec::<Json>::new() });
+    }
+    let low = values[0];
+    let high = values[values.len() - 1];
+    let span = high - low;
+    let count = if span > 0.0 { (values.len() as f64).sqrt().ceil().max(1.0) as usize } else { 1 };
+    let width = span / count as f64;
+    let mut bins: Vec<Json> = Vec::new();
+    for index in 0..count {
+        let from = low + width * index as f64;
+        let to = if index + 1 == count { high } else { low + width * (index + 1) as f64 };
+        let last = index + 1 == count;
+        let in_bin = values.iter().filter(|value| match last {
+            true => **value >= from && **value <= to,
+            false => **value >= from && **value < to,
+        });
+        bins.push(json!({ "from": from, "to": to, "count": in_bin.count() }));
+    }
+    json!({ "bins": bins })
+}
+
+/// The **view** of a **waterfall**: the steps, and the total that
+/// each of them leaves behind.
+fn view_of_waterfall(categories: &[String], series: &[Series]) -> Json {
+    let first = series.first();
+    let mut total = 0.0;
+    let steps: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let value = first.and_then(|one| value_at(one, index));
+            if let Some(value) = value {
+                total += value;
+            }
+            json!({
+                "category": category,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+                "total": total,
+            })
+        })
+        .collect();
+    json!({ "steps": steps })
+}
+
+/// The **view** of a **funnel**: the stages, and the share of the
+/// first stage each of them holds.
+fn view_of_funnel(categories: &[String], series: &[Series]) -> Json {
+    let first = series.first();
+    let top = first.and_then(|one| value_at(one, 0)).unwrap_or(0.0);
+    let stages: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let value = first.and_then(|one| value_at(one, index));
+            json!({
+                "category": category,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+                "share": match value {
+                    Some(value) => json!(share_of(value, top)),
+                    None => Json::Null,
+                },
+            })
+        })
+        .collect();
+    json!({ "stages": stages })
+}
+
+/// The **view** of a **treemap**: the items, and the share of the
+/// whole each of them holds.
+fn view_of_treemap(categories: &[String], series: &[Series]) -> Json {
+    let first = series.first();
+    let total: f64 = first.map(|one| numbers_of(one).into_iter().sum()).unwrap_or(0.0);
+    let items: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let value = first.and_then(|one| value_at(one, index));
+            json!({
+                "category": category,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+                "share": match value {
+                    Some(value) => json!(share_of(value, total)),
+                    None => Json::Null,
+                },
+            })
+        })
+        .collect();
+    json!({ "items": items })
+}
+
+/// The **view** of a **sunburst**: the root, and the children under
+/// it.
+///
+/// The tree holds no hierarchy of its own: the children of the root
+/// are the categories of the range, one ring deep.
+fn view_of_sunburst(categories: &[String], series: &[Series]) -> Json {
+    let first = series.first();
+    let children: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let value = first.and_then(|one| value_at(one, index));
+            json!({
+                "name": category,
+                "value": match value {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+            })
+        })
+        .collect();
+    let total: f64 = first.map(|one| numbers_of(one).into_iter().sum()).unwrap_or(0.0);
+    json!({
+        "root": {
+            "name": first.map(|one| one.name.clone()).unwrap_or_default(),
+            "value": total,
+            "children": children,
+        }
+    })
+}
+
+/// The **view** of a **box and a whisker**: the five numbers of each
+/// series.
+fn view_of_boxwhisker(series: &[Series]) -> Json {
+    let boxes: Vec<Json> = series
+        .iter()
+        .map(|one| {
+            let mut numbers = numbers_of(one);
+            numbers.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
+            let quartile = |part: f64| match quantile(&numbers, part) {
+                Some(value) => json!(value),
+                None => Json::Null,
+            };
+            json!({
+                "series": one.name,
+                "min": match numbers.first() {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+                "q1": quartile(0.25),
+                "median": quartile(0.5),
+                "q3": quartile(0.75),
+                "max": match numbers.last() {
+                    Some(value) => json!(value),
+                    None => Json::Null,
+                },
+            })
+        })
+        .collect();
+    json!({ "boxes": boxes })
+}
+
+/// The **part** of a sorted list of numbers: the number between the
+/// two that surround it.
+fn quantile(numbers: &[f64], part: f64) -> Option<f64> {
+    if numbers.is_empty() {
+        return None;
+    }
+    let place = part * (numbers.len() as f64 - 1.0);
+    let low = place.floor() as usize;
+    let high = place.ceil() as usize;
+    if low == high {
+        return Some(numbers[low]);
+    }
+    let weight = place - low as f64;
+    Some(numbers[low] * (1.0 - weight) + numbers[high] * weight)
+}
+
+/// The **view** of a **stock**: the candles.
+///
+/// A candle is four series — the **open**, the **high**, the **low**
+/// and the **close** — and a series the chart does not have is
+/// nothing, and not a zero.
+fn view_of_stock(categories: &[String], series: &[Series]) -> Json {
+    let candles: Vec<Json> = categories
+        .iter()
+        .enumerate()
+        .map(|(index, category)| {
+            let at = |which: usize| series.get(which).and_then(|one| value_at(one, index));
+            let of = |value: Option<f64>| match value {
+                Some(value) => json!(value),
+                None => Json::Null,
+            };
+            json!({
+                "category": category,
+                "open": of(at(0)),
+                "high": of(at(1)),
+                "low": of(at(2)),
+                "close": of(at(3)),
+            })
+        })
+        .collect();
+    json!({ "candles": candles })
+}
+
+/// The **view** of a **combo**: the categories and the series, and
+/// the **form** each series is drawn in.
+///
+/// The first series of a combo is a column and the rest are lines.
+fn view_of_combo(categories: &[String], series: &[Series]) -> Json {
+    let mut combo = view_of_series(categories, series);
+    let forms: Vec<Json> = series
+        .iter()
+        .enumerate()
+        .map(|(index, one)| {
+            let form = if index == 0 { "column" } else { "line" };
+            json!({ "name": one.name, "form": form })
+        })
+        .collect();
+    combo["forms"] = json!(forms);
+    combo
 }
 
 /// The **sheet** a chart is in.
@@ -362,7 +734,10 @@ commands! {
             sheet: NodeRef,
             /// The range the chart reads: `A1:C10`.
             range: Text,
-            /// The kind of chart: `column`, `bar`, `line` or `pie`.
+            /// The kind of chart: `column`, `bar`, `line`, `pie`,
+            /// `doughnut`, `area`, `scatter`, `bubble`, `radar`,
+            /// `histogram`, `waterfall`, `funnel`, `treemap`,
+            /// `sunburst`, `boxwhisker`, `stock` or `combo`.
             kind: Option<Text>,
             /// The title of the chart.
             title: Option<Text>,
@@ -441,7 +816,7 @@ commands! {
                     }
                 },
                 None => {
-                    if kind == "pie" {
+                    if is_round(&kind) {
                         "right".to_string()
                     } else {
                         "bottom".to_string()
@@ -461,7 +836,7 @@ commands! {
                     "title": title,
                     "legend": legend,
                     "dataLabels": self.data_labels.map(|on| on.0).unwrap_or(false),
-                    "gridlines": self.gridlines.map(|on| on.0).unwrap_or(kind != "pie"),
+                    "gridlines": self.gridlines.map(|on| on.0).unwrap_or(!is_round(&kind)),
                     "xTitle": self.x_title.as_ref().map(|title| title.0.trim().to_string()),
                     "yTitle": self.y_title.as_ref().map(|title| title.0.trim().to_string()),
                     "smooth": false,
@@ -504,11 +879,15 @@ commands! {
             }
             let sheet = sheet_of(session, &id, chart)?;
             let area = area_of(&node);
-            let data = match area {
-                Some(area) => data_to_json_rows(&sheet, &area, reads_by_rows(&node)),
-                None => json!({ "categories": Vec::<Json>::new(), "series": Vec::<Json>::new() }),
+            let (categories, series) = match area {
+                Some(area) => data_of_rows(&sheet, &area, reads_by_rows(&node)),
+                None => (Vec::new(), Vec::new()),
             };
+            let data = data_to_json(&categories, &series);
             let kind = kind_of_chart(&node);
+            // The **view**: the numbers the kind means, worked out from
+            // the range every time they are asked for.
+            let view = view_of(&kind, &categories, &series);
             Ok(Outcome::new(format!("the chart `{chart}` reads a range")).with_data(json!({
                 "chart": chart,
                 "range": match area {
@@ -532,6 +911,7 @@ commands! {
                 "seriesColours": series_colours(&node, series_count(&data)),
                 "trendlines": trendlines_json(&trendlines_of(&node)),
                 "data": data,
+                "view": view,
             })))
 
         }
@@ -551,7 +931,11 @@ commands! {
             chart: NodeRef,
             /// The range the chart reads.
             range: Option<Text>,
-            /// The kind of chart.
+            /// The kind of chart: one of the kinds the battery names —
+            /// `column`, `bar`, `line`, `pie`, `doughnut`, `area`,
+            /// `scatter`, `bubble`, `radar`, `histogram`, `waterfall`,
+            /// `funnel`, `treemap`, `sunburst`, `boxwhisker`, `stock` or
+            /// `combo`.
             kind: Option<Text>,
             /// The **stacking** of the chart: `stacked` or
             /// `percentStacked`. Without it, the chart is not stacked.

@@ -4728,6 +4728,7 @@ so.
 | **a symbol is a reusable instance, and the instance is what is on the canvas** | **built.** The definition is a node with no place, the instance names it and carries no copy of the art, the place of an instance is derived by its kind, and a symbol that is not there is refused by name (§1233) | §1233 |
 | **a stroke may carry arrowheads at its ends** | **built.** The heads are part of the line and are drawn in its own colour, as big as the line says, there are four of them and a name that is not one of them is refused by name (§1234) | §1234 |
 | **the battery exports PDF as well as SVG and EPS** | **built.** The export is a canvas and the paths draw themselves on it, the page is the box of the drawing, and a gradient is written as the colour at its middle (§1235) | §1235 |
+| **a chart kind is a value the battery names, not a drawing the battery draws** | **built.** The battery names seventeen kinds of chart, the numbers of each kind are worked out from the range of the sheet every time they are asked for, and a kind the battery does not name is refused by name (§1236) | §1236 |
 
 ### The list of things that are honestly not there: empty
 
@@ -80710,3 +80711,80 @@ upstream's envelope distort. The last arc of the plan.
 - **A shape whose points are all corners is not bent at all**: the
   corners of a rectangle are the grid's corners, and a corner does not
   move. A shape with points along its sides is.
+
+---
+
+## 1236. A chart kind is a value the battery names, not a drawing the battery draws
+
+Arc **A** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's chart kinds.
+
+### What was built
+
+- **No new command**: the battery names **seventeen** kinds of chart —
+  the four it named before (`column`, `bar`, `line` and `pie`) and
+  thirteen more (`doughnut`, `area`, `scatter`, `bubble`, `radar`,
+  `histogram`, `waterfall`, `funnel`, `treemap`, `sunburst`,
+  `boxwhisker`, `stock` and `combo`) — and `grid.chart.set` changes a
+  chart to any of them.
+- A kind is a **value**, not a drawing: the battery never draws a
+  chart. What a kind means is a **view** — the numbers of that kind,
+  worked out from the range of the sheet **every time they are asked
+  for**, so a view cannot be out of date with the sheet it reads.
+- **Every kind has a view of its own**: the columns, the bars, the
+  lines and the areas show their categories and their series; a pie and
+  a doughnut show their **slices** and each slice's share of the
+  whole; a scatter and a bubble show their **points**, and the size of
+  a bubble is the value of the next series; a radar shows its **axes**
+  and the values on them; a histogram shows its **bins**, and the
+  number of bins is derived from the values; a waterfall shows its
+  **steps** and the total each of them leaves behind; a funnel shows
+  its **stages**; a treemap shows its **items** and their shares; a
+  sunburst shows its **root** and the children under it; a box and a
+  whisker shows the **five numbers** of each series; a stock shows its
+  **candles**, and a series the chart does not have is nothing and not
+  a zero; a combo shows the **form** of each of its series.
+- **A kind the battery does not name is refused by name**, and the
+  error says what the kinds are.
+- The **reader of a workbook** asks the same list: a file's chart of a
+  kind the battery names is read as that kind, and the list of kinds
+  is written **once**, in the battery.
+- The grid battery now carries **251** commands.
+
+### What the port found
+
+- **The upstream has twenty-five kinds**: a clustered, a stacked and a
+  hundred-stacked column and bar, a line, a line with markers, a
+  stacked line, a pie, a doughnut, an area, a stacked area, a
+  hundred-stacked area, a scatter, a scatter with lines, a bubble, a
+  radar, a histogram, a waterfall, a funnel, a treemap, a sunburst, a
+  box and a whisker, a stock and a combo.
+- **Here the stacking is a fact of its own** — `stacked` and
+  `percentStacked` — and not a kind, so the upstream's three kinds of
+  column are **one** kind here with two stackings. That is the
+  difference, and it is stated: seventeen kinds, not twenty-five.
+- **The upstream draws**: each kind has a drawing of its own. Here the
+  battery names the kind and derives the numbers of it, and the front
+  end is what draws.
+
+### What it cost
+
+- **No new module**: the kinds and the views are in `src/charts.rs`,
+  and the one list of kinds is read by the workbook reader too.
+- **No new command** and **seven tests** in the arc's test file
+  (`tests/charts.rs`), and one test in `tests/xlsximport.rs`. The grid
+  battery now carries **251** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **A chart of two kinds in one is still left out** of a workbook: the
+  file's chart has a group of its own for each of its kinds, and the
+  tree's chart has one form for all of its series. Such a chart is
+  counted as unread.
+- **A combo the tree makes itself** takes its form from the place of
+  its series — the first is a column and the rest are lines — and a
+  file's combo does not.
+- **The view is not a drawing**: there is no picture of a chart
+  anywhere in this arc, and the front end is what turns the numbers
+  into one.

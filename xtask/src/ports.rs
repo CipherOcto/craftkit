@@ -2978,6 +2978,15 @@ pub const PORTS: &[Port] = &[
         section: "§1235",
     },
     Port {
+        rule: "a chart kind is a value the battery names, not a drawing the battery draws",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/charts.rs",
+        command: "grid.chart.set",
+        test: "crates/craftkit-plugin-grid/tests/charts.rs",
+        section: "§1236",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
