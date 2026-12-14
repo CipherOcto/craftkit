@@ -233,6 +233,19 @@ the fill and the stroke of the result. Here the trace is **one path**
 with one colour, and it follows the **edges of the pixels**: the shape
 is exact and it is not smooth.
 
+**Arc 12 has landed (§1334).** The plan's **crate**, **module**,
+**command** and **test** were right, and the mesh is a **node of its
+own** — `vector.mesh` — with its own payload and its own painting. The
+grid's **positions** are not held: they are the grid's own inside the
+mesh's place, and the colour between the points is **derived** every
+time the mesh is drawn.
+
+The upstream's mesh is a command over a **selection** and it replaces
+the object it is made from; it has lines, appearances and the colours of
+an embedded picture. Here the mesh is a node beside the shape, and it
+is painted cell by cell — the tree's canvas has no smooth shading, and
+the tree says so rather than pretending otherwise.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

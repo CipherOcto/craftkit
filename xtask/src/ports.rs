@@ -3329,6 +3329,15 @@ pub const PORTS: &[Port] = &[
         section: "§1333",
     },
     Port {
+        rule: "a gradient is a mesh, and the mesh is a node of its own",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/gradientmesh.rs",
+        command: "vector.fill.gradientmesh",
+        test: "crates/craftkit-plugin-vector/tests/gradientmesh.rs",
+        section: "§1334",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",

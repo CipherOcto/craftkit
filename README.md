@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds and the four bounds of a picture (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bound of a mesh (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4703,6 +4703,7 @@ so.
 | **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
 | **a path's faces are painted, and each face carries its own fill** | **built.** A face is named by the point inside it, its region is derived from the contours, and a face may be painted again or taken away (§1332) | §1332 |
 | **a picture is traced into paths, and the picture is read, not copied** | **built.** The trace reads the picture's own file under a limit of its own, and the ink is traced along the edges of the pixels (§1333) | §1333 |
+| **a gradient is a mesh, and the mesh is a node of its own** | **built.** A shape's fill is put down on a grid, the grid is a node of its own, and the colour between the points is mixed every time it is drawn (§1334) | §1334 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56312,7 +56313,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 91 |
+| vector | 92 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56345,7 +56346,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 1 | 16 |
+| craftkit-plugin-vector | 2 | 16 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56357,7 +56358,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 161 | 225 |
+| the tree | 162 | 225 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -80486,3 +80487,67 @@ upstream's image trace.
   picture is worth.
 - **The colours of the picture are not traced**: the trace is one
   colour.
+
+---
+
+## 1334. A gradient is a mesh, and the mesh is a node of its own
+
+Arc **12** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's gradient mesh.
+
+### What was built
+
+- **One command**: `vector.fill.gradientmesh` fills a shape with a
+  gradient mesh.
+- A gradient is **colours that change**, and the tree's own gradients
+  change along a line or out from a centre. A **mesh** is the other
+  shape: a grid of points, each with a colour of its own, and the
+  colour **between** the points is mixed from the four that surround it.
+- The mesh is a **node of its own** — `vector.mesh` — and it holds the
+  grid: how many rows, how many columns, and the colour of each point.
+  The **positions** of the points are not held: they are the grid's own
+  positions inside the mesh's place, and the place is the node's.
+- The gradient is **derived**, never stored: the colour at a point is
+  mixed from the four points of the grid that surround it, and it is
+  mixed again every time the mesh is drawn.
+- The mesh is painted **cell by cell**, and a cell's colour is the
+  mesh's own colour at the cell's middle. The tree's canvas has no
+  smooth shading — it draws a rectangle, a path, a text and a picture,
+  and every one of them is exact — so the mesh is as smooth as the grid
+  it is made of, and the tree says so.
+- A mesh with fewer than **two rows** or fewer than **two columns** is
+  refused: a grid of one is not a grid. A shape with **no place** is
+  refused too.
+- The vector battery now carries **92** commands.
+
+### What the port found
+
+- **The upstream's mesh is a command over a selection**: it makes a
+  mesh of four rows and four columns by default, it may add lines at a
+  point, it may take the colours from an embedded picture, and it has
+  an **appearance** — flat, centred or edged. Here the mesh is a node
+  with a grid of colours, and the lines and the appearances are not
+  here.
+- **The upstream's mesh replaces the object it is made from**; here the
+  mesh is a node of its own, beside the shape it was made from.
+
+### What it cost
+
+- **One new module**: `src/gradientmesh.rs` — the mesh, the mixing and
+  the one command.
+- **One new node kind**: `vector.mesh`, with its own payload and its
+  own painting.
+- **One command and seven tests** in the arc's test file
+  (`tests/gradientmesh.rs`). The vector battery now carries **92**
+  commands.
+- **One new cap**: `MAX_MESH_ROWS`, the most rows or columns a mesh may
+  have, and it is named by a test beside the battery.
+
+### What it does not settle
+
+- **There is no line**: a mesh's rows and columns are its grid and
+  nothing else.
+- **There is no appearance**: the mesh is what its points say.
+- **The mesh does not take the colours of a picture.**
+- **The mesh paints a rectangle**, not the shape it was made from: the
+  shape's fill is put down on the grid, and the grid is what is kept.

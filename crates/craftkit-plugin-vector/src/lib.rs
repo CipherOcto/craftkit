@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **ninety-one commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-two commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -83,7 +83,9 @@
 //!   path is in front of the others; and `vector.path.rule` says which
 //!   parts of it are inside;
 //!   and `vector.trace.image` traces a **picture** into a path, along
-//!   the edges of its pixels;
+//!   the edges of its pixels; and `vector.fill.gradientmesh` fills a
+//!   shape with a **gradient mesh** — a grid of points, each with a
+//!   colour of its own;
 //! - a **tool**, `tool.vector`;
 //! - a **panel**, `panel.vector`;
 //! - an **evaluator**, `vector.totalarea`.
@@ -126,6 +128,7 @@ mod epsexport;
 mod erasepath;
 mod eraseregion;
 mod freehand;
+mod gradientmesh;
 mod gradients;
 mod imagetrace;
 mod joinends;
@@ -160,6 +163,13 @@ mod transform;
 /// `clamped`.
 pub const MAX_VECTOR_SAMPLES: usize = 4096;
 
+/// The most **rows** or **columns** a gradient mesh may have.
+///
+/// A mesh is a grid, and a grid of a million points is a million points
+/// to mix and to draw. The number is this battery's, and a mesh that
+/// asks for more is refused by name.
+pub const MAX_MESH_ROWS: usize = 64;
+
 pub use align::VectorAlignObjects;
 pub use anchors::{VectorPathAnchorsMiddle, VectorPathAnchorsSet};
 pub use arrowheads::{VectorStrokeArrowheads, VectorStrokeArrowheadsGet};
@@ -175,6 +185,7 @@ pub use epsexport::VectorExportEps;
 pub use erasepath::VectorPathErase;
 pub use eraseregion::VectorPathEraseRegion;
 pub use freehand::VectorPathFreehand;
+pub use gradientmesh::{Mesh, VectorFillGradientmesh, VectorMeshKind};
 pub use gradients::{
     VectorGradientRead, VectorGradientStopAdd, VectorGradientStopRemove, VectorGradientStopSet,
 };
@@ -2854,6 +2865,8 @@ craftkit_sdk::plugin_anchor!(
     VectorStrokeArrowheads,
     VectorStrokeArrowheadsGet,
     VectorTraceImage,
+    VectorMeshKind,
+    VectorFillGradientmesh,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,
