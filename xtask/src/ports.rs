@@ -3428,6 +3428,15 @@ pub const PORTS: &[Port] = &[
         section: "§1337",
     },
     Port {
+        rule: "the binary workbook is read by the shared reader, and the battery's own command hands the file to it",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/xlsb.rs",
+        command: "grid.import.xlsb",
+        test: "crates/craftkit-plugin-grid/tests/xlsb.rs",
+        section: "§1339",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",
@@ -3435,6 +3444,15 @@ pub const PORTS: &[Port] = &[
         command: "craftkit-word::Word::read",
         test: "crates/craftkit-word/tests/word.rs",
         section: "§1354",
+    },
+    Port {
+        rule: "the binary workbook is read by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-xlsx",
+        module: "src/xlsb.rs",
+        command: "craftkit-xlsx::read_xlsb",
+        test: "crates/craftkit-xlsx/tests/xlsb.rs",
+        section: "§1361",
     },
 ];
 

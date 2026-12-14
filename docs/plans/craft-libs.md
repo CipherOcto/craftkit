@@ -78,6 +78,7 @@ collaboration, and neither is this tree's business.
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `cms.profile.read` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
 | **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `foreign.container.read` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `ui.widget.draw` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
+| **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
 
 The second wave is the rest of the upstream, and it is **eight arcs**, one for
 each row the survey rated LATER. The survey's "later" verdicts were judgements
@@ -156,6 +157,25 @@ result the file saved.
 
 The gridcraft plan's **arc G** is this arc: the same reader and the
 same command, and the gridcraft plan names it so.
+
+**Arc R has landed (§1361).** The plan's **crate** was right: a binary
+workbook is a workbook, and the tree reads workbooks in one library —
+`craftkit-xlsx`, beside the reader of the workbook of the usual form.
+
+A binary workbook is a **package** whose parts are **records** rather
+than XML, and the reader reads the records that hold the **values**:
+the numbers, the texts, the booleans and the errors, and the results
+the formulas of the file kept. The formulas themselves are not read —
+the tree's formula language is its own — and the number formats are
+not read either.
+
+The reader reads a **rich text** of the shared table in whichever of
+the two layouts the file wrote it in, and it says so when it cannot:
+the text of a cell that names a text that is not there is not read,
+and the count says how many were not.
+
+The gridcraft plan's **arc H** is this arc: the same reader and the
+battery's own command over it.
 
 ## 3. The order, and what each arc ships
 

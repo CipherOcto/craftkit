@@ -90,6 +90,7 @@ pub mod cfb;
 pub mod crypto;
 pub mod rc4;
 pub mod standard;
+pub mod xlsb;
 
 pub use calculation::{
     Calculation, DEFAULT_CHANGE, DEFAULT_ITERATIONS, MAX_ITERATIONS, Mode as CalculationMode,
@@ -103,6 +104,7 @@ pub use styles::{
     read_styles_with,
 };
 pub use theme::{SLOTS, Theme, apply_tint, read_theme};
+pub use xlsb::{MAX_XLSB_CELLS, read as read_xlsb};
 
 /// The most **rows** a sheet may have: the tree's own bound.
 pub const MAX_ROWS: u64 = 1_048_576;

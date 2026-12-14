@@ -517,6 +517,7 @@ mod whatifs;
 mod words;
 mod workbookreading;
 mod xls;
+mod xlsb;
 mod xlsximport;
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
@@ -647,6 +648,7 @@ pub use views::{
 pub use whatifs::GridWhatif;
 pub use workbookreading::GridWorkbookGet;
 pub use xls::GridImportXls;
+pub use xlsb::GridImportXlsb;
 
 /// The **caps** of the battery: the bounds it keeps.
 ///

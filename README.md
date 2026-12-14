@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4735,6 +4735,8 @@ so.
 | **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
 | **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
+| **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
+| **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56315,7 +56317,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 262 |
+| grid | 263 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56349,7 +56351,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 35 | 58 |
+| craftkit-plugin-grid | 35 | 59 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56365,10 +56367,10 @@ are checked now by asking the tree what it has.
 | craftkit-vst3 | 0 | 1 |
 | craftkit-vst3-fixture | 1 | 0 |
 | craftkit-word | 1 | 0 |
-| craftkit-xlsx | 6 | 9 |
+| craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 167 | 226 |
+| the tree | 168 | 227 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81150,3 +81152,108 @@ legacy workbook of the old format.
 - **The number formats are not read**: a cell holds its value and not
   the way it was written.
 - **There is no writer**: a legacy workbook is read and not written.
+
+## 1339. The binary workbook is read by the shared reader, and the battery's own command hands the file to it
+
+Arc **H** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+workbook whose parts are records.
+
+### What was built
+
+- **One new command**: `grid.import.xlsb` reads a **binary workbook** —
+  the file whose parts are records instead of XML — and its sheets and
+  their values become a workbook of the tree.
+- The **reader** of the file is the tree's own **shared** one: a binary
+  workbook is a workbook, and the tree reads workbooks in one library
+  (`craftkit-xlsx`, the **craft-libs plan's** arc R, §1361). The
+  battery's own command hands the file to it, and the same answer does
+  not live in two places.
+- The **formulas** of the file are **not** read: the tree's formula
+  language is its own, and a formula of another one is not a formula
+  here. A formula cell keeps the **result** the file saved for it.
+- The **number formats** are not read either: a cell holds its value
+  and not the way it was written.
+- A file that is **not** a binary workbook is refused by name.
+- The grid battery now carries **263** commands.
+
+### What the port found
+
+- **The upstream reads a binary workbook through its own library** and
+  maps it into its model, with the formulas, the defined names and the
+  merged cells. Here the **values** are read, and the rest is not.
+- **A rich text of the shared table** may be laid out in two ways by the
+  file: the runs of its formatting before the text, or after it. The
+  reader reads the one whose bytes fit exactly, and says so when
+  neither does.
+- **A text of the shared table that a cell names but the table does not
+  hold** is not read, and the count says how many were not.
+
+### What it cost
+
+- **One new module**: `src/xlsb.rs` — the command over the shared
+  reader.
+- **One new command** and **two tests** in the arc's test file
+  (`tests/xlsb.rs`). The grid battery now carries **263** commands.
+- **The shared reader** is the craft-libs plan's arc, and it has its
+  own section (§1361).
+
+### What it does not settle
+
+- **The formulas are not read**: a formula cell keeps the result the
+  file saved, and the formula itself is nowhere.
+- **The styles are not read**: a cell holds its value and not the way
+  it was written.
+- **There is no writer**: a binary workbook is read and not written.
+
+## 1361. The binary workbook is read by one shared library
+
+Arc **R** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+workbook whose parts are records.
+
+### What was built
+
+- **One new module**: `src/xlsb.rs` in `craftkit-xlsx` — the reader of
+  the **records** of a binary workbook, beside the reader of the
+  workbook of the usual form.
+- A binary workbook is a **package** — the same archive a workbook of
+  the usual form is — whose parts are **records** instead of XML. Each
+  record says what it is, how long it is, and what it holds, and the
+  reader reads the records that hold the **values**: the numbers, the
+  texts, the booleans and the errors, and the results the formulas of
+  the file kept.
+- The **texts of the shared table** are read, and a text that is **rich**
+  — the file holding the runs of its formatting beside it — is read in
+  whichever of the two layouts the file wrote it in.
+- The **formulas** of the file are **not** read: the tree's formula
+  language is its own, and a formula of another one is not a formula
+  here. A formula cell keeps the **result** the file saved for it.
+- The cells of a workbook are read within the tree's own bound:
+  **MAX_XLSB_CELLS** (1 000 000 cells).
+- A file that is **not** a binary workbook is refused by name.
+
+### What the port found
+
+- **A binary workbook is a workbook**, and the tree reads workbooks in
+  one library: the reader belongs beside the reader of the workbook of
+  the usual form, and not in a library of its own.
+- **The record of a binary workbook says its own kind in one byte, or
+  in two** — the high bit of the first byte says that — and its length
+  in one to four bytes, seven bits each.
+- **A cell of a binary workbook says its column in four bytes and its
+  style in four more**, and what it holds comes after them: a reader
+  that reads the value too early reads the style.
+
+### What it cost
+
+- **One new module**: `src/xlsb.rs` in `craftkit-xlsx` — the reader of
+  the records.
+- **Three tests** in the crate's test file (`tests/xlsb.rs`).
+- **One new bound**: `MAX_XLSB_CELLS`.
+
+### What it does not settle
+
+- **The formulas are not read**: a formula cell keeps the result the
+  file saved, and the formula itself is nowhere.
+- **The number formats are not read**: a cell holds its value and not
+  the way it was written.
+- **There is no writer**: a binary workbook is read and not written.
