@@ -4733,6 +4733,7 @@ so.
 | **a table's look is a style the document carries** | **built.** A table wears a style of the file's own names, and the style says the banded rows, the banded columns and the marks of the first and the last column; the bands are derived, and a style the tree does not hold is refused by name (§1238) | §1238 |
 | **changing a chart's design is a command on the chart** | **built.** A chart's design is its quick layout — one of six, and each says the legend, the data labels, the gridlines and the titles of the axes at once — and the colour behind its series and the colour of their edges; what is not said stays as it was (§1239) | §1239 |
 | **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
+| **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56313,7 +56314,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 255 |
+| grid | 261 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -81033,3 +81034,62 @@ upstream's searchable validation list.
 - **The entries are the list's own**: the search does not read the
   cells of the range again, and a range that changed since the rule was
   set is read as it is.
+
+---
+
+## 1241. A view is a saved arrangement of the sheet
+
+Arc **F** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's split panes and saved custom views. The last arc of the
+plan's first wave.
+
+### What was built
+
+- **Six new commands**: `grid.view.split` and `grid.view.split.delete`
+  for the **panes**, and `grid.view.save`, `grid.view.list`,
+  `grid.view.show` and `grid.view.delete` for the **saved views**.
+- A **split** is the panes of a sheet: the rows above a cell and the
+  columns to its left, divided. A split is **not a freeze**: a freeze
+  holds the panes still and a split lets them scroll, and the tree keeps
+  them apart. A cell that is the first one splits nothing, and a split
+  of no rows and no columns is no split.
+- A **saved view** is an **arrangement** of a sheet under a name: the
+  view of the sheet and its zoom, kept so that they may be put back as
+  they were. The arrangement is derived from the sheet when it is saved
+  and **copied** into the document, so a sheet that changes afterwards
+  keeps the arrangement as it was saved.
+- A **name** is not nothing, and a name that is already saved is
+  refused: a view that replaced another one would say nothing about
+  which is which. A view that is **not there** is refused by name.
+- The grid battery now carries **261** commands.
+
+### What the port found
+
+- **The upstream's split is a toggle** of a freeze at the active cell,
+  and its own note says that it is shown as frozen panes in that
+  version. Here a split is a fact of its own, beside the freeze.
+- **The upstream's saved view holds the sheet, the selection, the zoom
+  and the freeze**, and the views live in the workbook. Here the
+  arrangement is the view of the sheet and its zoom, and the views live
+  in the sheet they are of: the tree has no selection of its own, and a
+  view that named another sheet would be a view of something else.
+- **The upstream replaces a saved view of the same name**. Here it is
+  refused: a view that replaced another one would say nothing about
+  which is which.
+
+### What it cost
+
+- **One new module**: `src/views.rs` — the panes, the saved views and
+  the six commands.
+- **Six new commands** and **five tests** in the arc's test file
+  (`tests/views.rs`). The grid battery now carries **261** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no selection**: an arrangement is the view of the sheet and
+  its zoom, and where the cursor is not part of it.
+- **The panes are not drawn**: the tree holds the rows and the columns
+  of the split, and the front end is what divides the window.
+- **A saved view is the sheet's own**: it is not a view of the
+  workbook, and it does not carry a sheet of its own.

@@ -512,6 +512,7 @@ mod trigonometry;
 mod units;
 mod validation;
 mod view;
+mod views;
 mod whatifs;
 mod words;
 mod workbookreading;
@@ -639,6 +640,9 @@ pub use textcolumns::GridTextColumns;
 pub use trendlines::GridChartTrendline;
 pub use validation::{GridValidationCheck, GridValidationClear, GridValidationSet};
 pub use view::{GridSheetFreeze, GridSheetFreezeDelete, GridSheetView, GridSheetZoom};
+pub use views::{
+    GridViewDelete, GridViewList, GridViewSave, GridViewShow, GridViewSplit, GridViewSplitDelete,
+};
 pub use whatifs::GridWhatif;
 pub use workbookreading::GridWorkbookGet;
 

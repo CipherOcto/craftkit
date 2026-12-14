@@ -49,6 +49,16 @@ pub struct SheetView {
     /// the tree's command puts no freeze where the cell is the first
     /// one, and the two are the same thing here.
     pub freeze: Option<(u32, u32)>,
+    /// The **split** of the panes: the rows above a cell and the
+    /// columns to its left, divided.
+    ///
+    /// `None` is no split, and it is not a split at the first cell: the
+    /// tree's command splits nothing where the cell is the first one,
+    /// and the two are the same thing here.
+    ///
+    /// A split is not a **freeze**: a freeze holds the panes still and
+    /// a split lets them scroll, and the tree keeps them apart.
+    pub split: Option<(u32, u32)>,
     /// The **way** the sheet is looked at: `normal`, `pageLayout` or
     /// `pageBreakPreview`.
     ///
@@ -67,6 +77,7 @@ impl Default for SheetView {
             outline_symbols: true,
             show_formulas: false,
             freeze: None,
+            split: None,
             mode: None,
         }
     }
@@ -83,6 +94,10 @@ impl SheetView {
             "outline_symbols": self.outline_symbols,
             "show_formulas": self.show_formulas,
             "freeze": match self.freeze {
+                Some((rows, cols)) => json!([rows, cols]),
+                None => json!(null),
+            },
+            "split": match self.split {
                 Some((rows, cols)) => json!([rows, cols]),
                 None => json!(null),
             },
@@ -115,6 +130,11 @@ impl SheetView {
             let rows = freeze.first().and_then(|rows| rows.as_u64()).unwrap_or(0) as u32;
             let cols = freeze.get(1).and_then(|cols| cols.as_u64()).unwrap_or(0) as u32;
             view.freeze = if rows == 0 && cols == 0 { None } else { Some((rows, cols)) };
+        }
+        if let Some(split) = value.get("split").and_then(|split| split.as_array()) {
+            let rows = split.first().and_then(|rows| rows.as_u64()).unwrap_or(0) as u32;
+            let cols = split.get(1).and_then(|cols| cols.as_u64()).unwrap_or(0) as u32;
+            view.split = if rows == 0 && cols == 0 { None } else { Some((rows, cols)) };
         }
         if let Some(mode) = value.get("mode").and_then(|mode| mode.as_str()) {
             view.mode = Some(mode.to_string());

@@ -140,6 +140,23 @@ are not folded: that is the difference, and the README section says so.
 The entries are read within the tree's own **bounds** — `MAX_LIST_ENTRIES`
 and `MAX_LIST_MATCHES` — and the answer says when it stopped at one.
 
+**Arc F has landed (§1241).** The plan's **crate**, **command** and
+**test** were right, and the **module** is `src/views.rs` — the tree's
+file is plural.
+
+A **split** is a fact of its own beside the freeze: the upstream's
+split is a toggle of a freeze at the active cell, and its own note
+says that it is shown as frozen panes in that version. Here a split is
+a divider and a freeze holds the panes still, and the tree keeps them
+apart.
+
+A **saved view** is an arrangement of the sheet — its view and its zoom
+— and the views live in the sheet they are of. The upstream's hold the
+sheet and the selection as well, and the tree has no selection of its
+own.
+
+**The first wave of the plan is complete.**
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
