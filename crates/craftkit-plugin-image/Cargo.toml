@@ -17,6 +17,10 @@ craftkit-image = { workspace = true }
 # wire them in.
 craftkit-png = { workspace = true }
 craftkit-jpeg = { workspace = true }
+# The **TIFF container**: the picture file of the tree's own, read and
+# written by one library. A **library**, and the linker does not wire
+# it in.
+craftkit-tiff = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken

@@ -722,6 +722,7 @@ dependencies = [
  "craftkit-raster",
  "craftkit-scratch",
  "craftkit-sdk",
+ "craftkit-tiff",
 ]
 
 [[package]]
@@ -932,6 +933,10 @@ dependencies = [
 
 [[package]]
 name = "craftkit-text-layout"
+version = "0.2.0"
+
+[[package]]
+name = "craftkit-tiff"
 version = "0.2.0"
 
 [[package]]

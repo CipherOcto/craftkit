@@ -128,6 +128,33 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc A has landed (§1254).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that
+does not exist: a library contributes no command to the registry, so
+the arc's entry point is the **symbol** — `craftkit-tiff::Tiff::read` —
+and the plan's row is amended forward.
+
+The library is at **L0**, beside the other readers of files that are
+not packages: a TIFF file is a chain of directories, and it is read
+with nothing but the standard library.
+
+A TIFF file is a **directory tree**: the chain of directories, and
+under each of them the sub-directories and the **Exif** and **GPS**
+pointers. The upstream reads that tree and hands back the **pieces**
+of the picture — the strips or the tiles and where they are — and its
+only decoding is a separate path for YCbCr pictures.
+
+The tree's reader reads the **pixels** as well: a picture that is read
+is a picture and not a list of pieces, and the two compressions the
+tree reads are the plain one and the packed one.
+
+The upstream reads ten families of **maker note** and this tree reads
+none: a maker note is a private thing of a camera maker.
+
+And the **image battery** asks the library for the size of a picture
+and for its pixels, so the same answer does not live in two places.
+
+
 **Arc K has landed (§1354).** The plan's **crate** was right —
 `craftkit-word` — and so was its **module** and its **test**. The plan's
 **command** named a thing that does not exist: a library contributes no

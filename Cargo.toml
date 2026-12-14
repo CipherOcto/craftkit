@@ -52,6 +52,12 @@ craftkit-font = { path = "crates/craftkit-font", version = "0.2.0" }
 # The **WAV reader**: the samples of a sound, from the file. A
 # **library**, not a plugin: it contributes nothing to the registry and
 # the linker does not wire it in.
+# The **TIFF container**, read and written: the directory tree of a
+# picture file, and the pixels of the picture. A **library**, not a
+# plugin: it contributes nothing to the registry and the linker does not
+# wire it in.
+craftkit-tiff = { path = "crates/craftkit-tiff", version = "0.2.0" }
+
 craftkit-wav = { path = "crates/craftkit-wav", version = "0.2.0" }
 # The **mixer**: the samples of many tracks, summed into one. A
 # **library**, not a plugin: it contributes nothing to the registry and

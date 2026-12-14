@@ -139,7 +139,7 @@ impl AddPicture {
             node.data = json!({
                 "width": size.width,
                 "height": size.height,
-                "format": size.format.name(),
+                "format": size.format,
             });
             // The bytes are in the file, and the document says where.
             node.stream = Some(path.clone());
@@ -150,7 +150,7 @@ impl AddPicture {
             "kind": "image.picture",
             "width": size.width,
             "height": size.height,
-            "format": size.format.name(),
+            "format": size.format,
             "head_truncated": stopped,
             "path": path,
         })))
@@ -188,6 +188,31 @@ fn read_rect(value: Option<&Json>) -> Result<Option<craftkit_sdk::Rect>, EngineE
     Ok(Some(craftkit_sdk::Rect { x: numbers[0], y: numbers[1], w: numbers[2], h: numbers[3] }))
 }
 
+/// How big a picture is, and the format it is in.
+///
+/// The size is the two numbers a layout needs, and the format is the
+/// name the file is in: `png`, `jpeg` or `tiff`.
+struct Measured {
+    /// How wide it is.
+    width: u64,
+    /// How tall it is.
+    height: u64,
+    /// The format it is in.
+    format: &'static str,
+}
+
+impl Measured {
+    /// How many **pixels** it has.
+    fn pixels(&self) -> u64 {
+        self.width * self.height
+    }
+
+    /// The **aspect ratio** of the picture: its width over its height.
+    fn aspect(&self) -> Option<f64> {
+        if self.height == 0 { None } else { Some(self.width as f64 / self.height as f64) }
+    }
+}
+
 /// How big a picture is.
 ///
 /// It changes nothing, so it is not an undo step: a measurement is not
@@ -208,7 +233,7 @@ impl MeasurePicture {
             "height": size.height,
             "pixels": size.pixels(),
             "aspect": size.aspect(),
-            "format": size.format.name(),
+            "format": size.format,
             "path": path,
             "head_truncated": stopped,
         })))
@@ -242,12 +267,40 @@ pub const MAX_IMAGE_HEAD_BYTES: u64 = 1024 * 1024;
 ///
 /// The second value says whether the reader **stopped** at the bound: the
 /// file is longer than the head that was read.
-fn measure(path: &str) -> Result<(craftkit_image::Size, bool), EngineError> {
+fn measure(path: &str) -> Result<(Measured, bool), EngineError> {
     let (head, stopped) =
         craftkit_sdk::files::read_prefix_bounded(std::path::Path::new(path), MAX_IMAGE_HEAD_BYTES)
             .map_err(|message| EngineError::Failed { id: "image".to_string(), message })?;
+    // A **TIFF** file is a container of directories, and the size of
+    // the picture is in the first of them: the tree's own TIFF reader
+    // is asked for it.
+    if craftkit_tiff::Tiff::is_tiff(&head) {
+        let tiff = craftkit_tiff::Tiff::read(&head).map_err(|message| EngineError::Failed {
+            id: "image".to_string(),
+            message: message.to_string(),
+        })?;
+        let directory = tiff.directories.first().ok_or_else(|| EngineError::Failed {
+            id: "image".to_string(),
+            message: "the file has no directory".to_string(),
+        })?;
+        let (width, height) = directory.size().map_err(|message| EngineError::Failed {
+            id: "image".to_string(),
+            message: message.to_string(),
+        })?;
+        return Ok((
+            Measured { width: u64::from(width), height: u64::from(height), format: "tiff" },
+            stopped,
+        ));
+    }
     match craftkit_image::size(&head) {
-        Ok(size) => Ok((size, stopped)),
+        Ok(size) => Ok((
+            Measured {
+                width: u64::from(size.width),
+                height: u64::from(size.height),
+                format: size.format.name(),
+            },
+            stopped,
+        )),
         Err(message) => Err(EngineError::Failed {
             id: "image".to_string(),
             message: if stopped {
@@ -319,6 +372,20 @@ fn picture_of(node: &Node) -> Option<craftkit_sdk::picture::Picture> {
                 decoded.height,
                 decoded.components,
                 samples,
+            ))
+        }
+        // A **TIFF** file is a container of directories, and the
+        // picture is in the first of them: the tree's own TIFF reader
+        // reads the pixels out of the pieces the file is made of.
+        "tiff" => {
+            let tiff = craftkit_tiff::Tiff::read(&bytes).ok()?;
+            let image = tiff.image(0).ok()?;
+            let raster = image.decode(&bytes).ok()?;
+            Some(craftkit_sdk::picture::Picture::from_samples(
+                raster.width,
+                raster.height,
+                raster.channels,
+                raster.samples,
             ))
         }
         _ => None,

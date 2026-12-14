@@ -189,6 +189,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // It knows nothing about a document, a canvas or the kit — it reads
     // a format and writes it back. §1321.
     ("craftkit-lottie", 0),
+    // The **TIFF container**: a picture file, read and written. It knows
+    // nothing about a document, a canvas or the kit — it reads a format
+    // and writes it back. §1254.
+    ("craftkit-tiff", 0),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

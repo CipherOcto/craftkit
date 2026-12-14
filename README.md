@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and eighty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-one crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and eighty-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4741,6 +4741,7 @@ so.
 | **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
 | **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
 | **an equation is a floating shape holding a source, and the maths engine lays that source out** | **built.** The source of an equation is a small TeX, and the maths engine lays it out into boxes it measures with the tree's own typeface; the engine is a battery, and the grid battery asks it through the session, so the same answer does not live in two places (§1344) | §1344 |
+| **a TIFF is read and written by one shared library, and the image battery reads it as a picture** | **built.** The TIFF file is a chain of directories with the Exif and GPS pointers under it, and the tree reads it in one library; the image battery asks that library for the size of a picture and for its pixels, and it does not keep an answer of its own (§1254) | §1254 |
 | **a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file** | **built.** A connection is a node of its own under its workbook, holding the path of the file and the value it last read; the value is a snapshot, the tree fetches nothing from the network, and a file that is gone is refused by name (§1345) | §1345 |
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
@@ -56374,13 +56375,14 @@ are checked now by asking the tree what it has.
 | craftkit-sdk | 21 | 11 |
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
+| craftkit-tiff | 6 | 0 |
 | craftkit-vst3 | 0 | 1 |
 | craftkit-vst3-fixture | 1 | 0 |
 | craftkit-word | 1 | 0 |
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 181 | 231 |
+| the tree | 187 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81724,3 +81726,80 @@ shapes, the WordArt and the text box, and the ink.
 - **An ink drawing is not a shape.** The upstream turns an ink stroke
   into a rectangle, an ellipse, a triangle or a line; the tree's ink
   stays an ink, and the vector battery's shapes are made from numbers.
+
+## 1254. A TIFF is read and written by one shared library, and the image battery reads it as a picture
+
+Arc **A** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+TIFF container, and the picture it holds.
+
+### What was built
+
+- **One new crate**: `craftkit-tiff` — the TIFF container, read and
+  written. It is at **L0**, the half of the tree that knows nothing
+  about a document, and it depends on nothing at all.
+- The **container**: the header, the chain of directories, and the
+  directories under a directory — the **sub-directories**, the **Exif**
+  pointer and the **GPS** pointer.
+- The **tags**: the field types and the values they hold, and the tags
+  the tree names.
+- The **image**: the layout of a picture — **strips** or **tiles** — and
+  the pieces it is made of.
+- The **pixels**: read out of the file's bytes, out of the two
+  compressions the tree reads — the plain one and the **packed** one.
+- The **writer**: a picture written out as a TIFF file, in either byte
+  order and in either kind of file.
+- The **image battery** reads a TIFF: `image.add` and `image.measure`
+  ask the library for the size, and the **paint** asks it for the
+  pixels.
+
+### What the port found
+
+- **A TIFF file is a directory tree, and the tree is the point.** The
+  upstream's reader walks the chain of directories, follows the
+  **Exif**, **GPS** and **interop** pointers into the directories they
+  name, and keeps the **sub-directories** of a directory beside it. So
+  does this one.
+- **The upstream's reader decodes nothing.** It reads the offsets and
+  the byte counts and hands back the pieces; the only decoding it has
+  is a separate path for **YCbCr** pictures. This tree's reader reads
+  the pixels as well: a picture that is read is a picture, and not a
+  list of pieces.
+- **The upstream's writer compresses nothing either**: it writes the
+  bytes it is given. This tree's writer writes the plain data, and its
+  reader reads the plain data and the packed data.
+- **The upstream reads ten families of maker note** — Nikon, Sony,
+  Fujifilm, Olympus, Panasonic and Pentax among them — and this tree
+  reads none: a maker note is a private thing of a camera maker, and
+  the tree's picture is the picture.
+- **The upstream reads a value of a type it does not know as an
+  error**, and this tree skips it: the entry is there and its value is
+  not, and the rest of the directory is read.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-tiff`, six modules.
+- **One new test file**: `crates/craftkit-tiff/tests/tiff.rs`, fourteen
+  tests.
+- **One new test file** in the image battery:
+  `crates/craftkit-plugin-image/tests/tiff.rs`, two tests.
+- **Six new bounds**: `MAX_TIFF_DIRECTORIES`, `MAX_TIFF_DEPTH`,
+  `MAX_TIFF_ENTRIES`, `MAX_TIFF_VALUE_BYTES`, `MAX_TIFF_PIXELS` and
+  `MAX_TIFF_CHUNKS`.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+
+### What it does not settle
+
+- **Two compressions**: the plain one and the packed one. The LZW, the
+  JPEG and the Deflate of the format are not read, and a picture in
+  any of them is refused by name.
+- **Eight bits a sample**: a picture whose samples are sixteen bits
+  wide is refused by name, and the tree's raster is eight bits a
+  sample.
+- **One plane**: a picture whose samples are one plane after another
+  is refused by name.
+- **The writer writes strips**: the tiles are read, and no tile is
+  written.
+- **The samples are the samples**: a picture that says zero is white
+  is drawn as it is, and the tree does not turn it the other way round.

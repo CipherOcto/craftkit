@@ -139,6 +139,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // The Lottie library: a file read and written as an animation. It
     // reads a format and writes it back, and it depends on nothing.
     ("craftkit-lottie", Class::Layer(0)),
+    // The TIFF container: a picture file, read and written. It reads a
+    // format and writes it back, and it depends on nothing.
+    ("craftkit-tiff", Class::Layer(0)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),

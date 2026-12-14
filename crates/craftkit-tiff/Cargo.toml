@@ -1,0 +1,11 @@
+[package]
+name = "craftkit-tiff"
+description = "The TIFF container, read and written: the library of the format."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# **Nothing.** The format is a container of numbers, and the tree reads
+# it with nothing but the standard library.
