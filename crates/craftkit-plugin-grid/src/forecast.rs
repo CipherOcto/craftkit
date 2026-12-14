@@ -572,6 +572,11 @@ commands! {
                     label: None,
                     way: "sum".to_string(),
                     ways: Vec::new(),
+                    style: crate::tables::DEFAULT_STYLE.to_string(),
+                    banded_rows: true,
+                    banded_columns: false,
+                    first_column: false,
+                    last_column: false,
                 };
                 if let Some(node) = session.document_mut()?.node_mut(new_sheet) {
                     let mut tables = crate::tables::tables_of(node);

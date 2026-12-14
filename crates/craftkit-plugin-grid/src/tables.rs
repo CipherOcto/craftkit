@@ -95,6 +95,20 @@ pub struct Table {
     /// The **label** of the total row: the text the total row shows
     /// in its first cell.
     pub label: Option<String>,
+    /// The **style** of the table: the name of the style it wears.
+    ///
+    /// The names are the **file's** own words, so that a file may
+    /// round-trip, and what a style looks like is the front end's
+    /// business. What the style says is here: the bands and the marks.
+    pub style: String,
+    /// Whether the **rows** of the table are banded.
+    pub banded_rows: bool,
+    /// Whether the **columns** of the table are banded.
+    pub banded_columns: bool,
+    /// Whether the **first column** of the table is marked.
+    pub first_column: bool,
+    /// Whether the **last column** of the table is marked.
+    pub last_column: bool,
 }
 
 impl Table {
@@ -111,8 +125,83 @@ impl Table {
                 .iter()
                 .map(|(column, way)| json!({ "column": column, "way": way.clone() }))
                 .collect::<Vec<_>>(),
+            "style": self.style.clone(),
+            "bandedRows": self.banded_rows,
+            "bandedColumns": self.banded_columns,
+            "firstColumn": self.first_column,
+            "lastColumn": self.last_column,
         })
     }
+}
+
+/// The **style** a table wears when nothing says otherwise.
+pub const DEFAULT_STYLE: &str = "TableStyleMedium2";
+
+/// The **families** of style there are, and how many styles each of
+/// them holds.
+///
+/// The names are the **file's** own: a workbook writes the name of the
+/// style of a table in its own words, and the tree keeps them so a file
+/// may round-trip. What a style looks like is the front end's business.
+pub const FAMILIES: [(&str, u32); 3] = [("Light", 21), ("Medium", 28), ("Dark", 11)];
+
+/// The **names** of the styles of a table: the file's own words, in the
+/// order of the file's own families.
+pub fn styles() -> Vec<String> {
+    let mut names = Vec::new();
+    for (family, count) in FAMILIES {
+        for number in 1..=count {
+            names.push(format!("TableStyle{family}{number}"));
+        }
+    }
+    names
+}
+
+/// The **style** of a name: the name as the tree writes it, when the
+/// tree holds that style.
+///
+/// A style the tree does not hold is refused by name, and the refusal
+/// says what the styles are.
+pub fn style_of(text: &str) -> Option<String> {
+    let wanted = text.trim().to_ascii_lowercase();
+    for (family, count) in FAMILIES {
+        let prefix = format!("tablestyle{}", family.to_ascii_lowercase());
+        let Some(rest) = wanted.strip_prefix(&prefix) else { continue };
+        let Ok(number) = rest.parse::<u32>() else { continue };
+        if number < 1 || number > count {
+            return None;
+        }
+        return Some(format!("TableStyle{family}{number}"));
+    }
+    None
+}
+
+/// The **bands** of a table: which **band** each of its rows and each
+/// of its columns is in.
+///
+/// A band is **derived**: the first row of data is band one and the
+/// next is band two, and the columns band the same way when they are
+/// banded. A row that is not banded is band two, and so is a column.
+pub fn bands_of(table: &Table) -> craftkit_sdk::serde_json::Value {
+    let rows = table.range.end.row.saturating_sub(table.range.start.row) + 1;
+    let columns = table.range.end.col.saturating_sub(table.range.start.col) + 1;
+    // The **header row** is the first row of the table, and the **total
+    // row** is the last one when the table has one: neither of them is
+    // a row of data, and neither of them is banded.
+    let data_rows = rows.saturating_sub(1 + u32::from(table.totals));
+    let row_bands: Vec<u32> = (0..data_rows)
+        .map(|index| match table.banded_rows {
+            true => index % 2 + 1,
+            false => 2,
+        })
+        .collect();
+    let column_bands: Vec<u32> = (0..columns)
+        .map(|index| match table.banded_columns {
+            true => index % 2 + 1,
+            false => 2,
+        })
+        .collect();
+    json!({ "rows": row_bands, "columns": column_bands })
 }
 
 /// The **tables** of a sheet, as they are kept.
@@ -141,7 +230,31 @@ pub fn tables_of(node: &Node) -> Vec<Table> {
             })
             .unwrap_or_default();
         let label = table.get("label").and_then(|label| label.as_str()).map(|label| label.to_string());
-        tables.push(Table { name: name.to_string(), range: area, totals, way, ways, label });
+        // The **style**: the tree's own default when the table says
+        // nothing of it, and a style the tree does not hold is not a
+        // style of this tree.
+        let style = table
+            .get("style")
+            .and_then(|style| style.as_str())
+            .and_then(style_of)
+            .unwrap_or_else(|| DEFAULT_STYLE.to_string());
+        let banded_rows = table.get("bandedRows").and_then(|banded| banded.as_bool()).unwrap_or(true);
+        let banded_columns = table.get("bandedColumns").and_then(|banded| banded.as_bool()).unwrap_or(false);
+        let first_column = table.get("firstColumn").and_then(|marked| marked.as_bool()).unwrap_or(false);
+        let last_column = table.get("lastColumn").and_then(|marked| marked.as_bool()).unwrap_or(false);
+        tables.push(Table {
+            name: name.to_string(),
+            range: area,
+            totals,
+            way,
+            ways,
+            label,
+            style,
+            banded_rows,
+            banded_columns,
+            first_column,
+            last_column,
+        });
     }
     tables
 }
@@ -495,6 +608,9 @@ commands! {
             name: Text,
             /// The range it reaches: `A1:C5`.
             range: Text,
+            /// The **style** of the table: the name of the style it
+            /// wears, of the styles the tree holds.
+            style: Option<Text>,
         },
         run: {
             let id = "grid.table.create".to_string();
@@ -530,6 +646,24 @@ commands! {
                     });
                 }
             }
+            // The **style**: the name the tree holds, and a style it
+            // does not hold is refused by name.
+            let style = match &self.style {
+                Some(style) => {
+                    let Some(style) = style_of(&style.0) else {
+                        return Err(EngineError::Failed {
+                            id: id.clone(),
+                            message: format!(
+                                "`{}` is not a style of a table: it is one of {}",
+                                style.0.trim(),
+                                styles().join(", ")
+                            ),
+                        });
+                    };
+                    style
+                }
+                None => DEFAULT_STYLE.to_string(),
+            };
             // The **header**: a row of text, because a field is named by
             // text.
             let cells = crate::cells_of(&node);
@@ -540,9 +674,15 @@ commands! {
                 label: None,
                 way: "sum".to_string(),
                 ways: Vec::new(),
+                style,
+                banded_rows: true,
+                banded_columns: false,
+                first_column: false,
+                last_column: false,
             };
             let fields =
                 fields_of(&table, &cells).map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+            let style = table.style.clone();
             let mut tables = tables;
             tables.push(table);
             if let Some(node) = session.document_mut()?.node_mut(sheet) {
@@ -552,6 +692,7 @@ commands! {
                 "sheet": sheet,
                 "name": name,
                 "range": text,
+                "style": style.clone(),
                 "fields": fields.iter().map(|(_, name)| name.clone()).collect::<Vec<_>>(),
             })))
 
@@ -574,7 +715,11 @@ commands! {
             let tables = tables_of(&node);
             Ok(Outcome::new(format!("the sheet holds {} tables", tables.len())).with_data(json!({
                 "sheet": sheet,
-                "tables": tables.iter().map(|table| table.to_json()).collect::<Vec<_>>(),
+                "tables": tables.iter().map(|table| {
+                    let mut held = table.to_json();
+                    held["bands"] = bands_of(table);
+                    held
+                }).collect::<Vec<_>>(),
             })))
 
         }
@@ -830,6 +975,94 @@ commands! {
         }
     }
 
+    /// **Say** the **style** of a table: the name of the style it wears
+    /// and the marks it carries.
+    ///
+    /// The styles are the **file's** own names, so that a file may
+    /// round-trip, and what a style looks like is the front end's
+    /// business. What the tree holds is the name and the marks: the
+    /// **banded rows**, the **banded columns**, the **first column** and
+    /// the **last column**.
+    ///
+    /// A style the tree does not hold is refused by name, and the
+    /// refusal says what the styles are. What is not said stays as it
+    /// was.
+    grid.table.style {
+        area: "grid",
+        layer: "grid",
+        icon: "grid",
+        mutates,
+        undoable,
+        params: {
+            /// The sheet it is in.
+            sheet: NodeRef,
+            /// The name of the table.
+            name: Text,
+            /// The name of the style: `TableStyleLight1` … `TableStyleLight21`,
+            /// `TableStyleMedium1` … `TableStyleMedium28` or `TableStyleDark1` …
+            /// `TableStyleDark11`.
+            style: Option<Text>,
+            /// Whether the rows of the table are banded.
+            banded_rows: Option<Bool>,
+            /// Whether the columns of the table are banded.
+            banded_columns: Option<Bool>,
+            /// Whether the first column of the table is marked.
+            first_column: Option<Bool>,
+            /// Whether the last column of the table is marked.
+            last_column: Option<Bool>,
+        },
+        run: {
+            let id = "grid.table.style".to_string();
+            let sheet = self.sheet.0;
+            let node = sheet_of(session, &id, sheet)?;
+            let name = self.name.0.trim().to_string();
+            let mut tables = tables_of(&node);
+            let Some(table) = tables.iter_mut().find(|table| table.name == name) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no table `{name}` on the sheet"),
+                });
+            };
+            if let Some(style) = &self.style {
+                let Some(style) = style_of(&style.0) else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!(
+                            "`{}` is not a style of a table: it is one of {}",
+                            style.0.trim(),
+                            styles().join(", ")
+                        ),
+                    });
+                };
+                table.style = style;
+            }
+            if let Some(banded) = self.banded_rows {
+                table.banded_rows = banded.0;
+            }
+            if let Some(banded) = self.banded_columns {
+                table.banded_columns = banded.0;
+            }
+            if let Some(marked) = self.first_column {
+                table.first_column = marked.0;
+            }
+            if let Some(marked) = self.last_column {
+                table.last_column = marked.0;
+            }
+            let style = table.style.clone();
+            let bands = bands_of(table);
+            if let Some(node) = session.document_mut()?.node_mut(sheet) {
+                node.data["tables"] = tables_json(&tables);
+            }
+            Ok(Outcome::changed(format!("the table `{name}` wears the style `{style}`")).with_data(json!({
+                "sheet": sheet,
+                "name": name,
+                "style": style,
+                "bands": bands,
+            })))
+
+        }
+    }
+
     /// **Rename** a table of a sheet.
     grid.table.rename {
         area: "grid",
@@ -959,6 +1192,13 @@ commands! {
                 label: table.label.clone(),
                 way: table.way.clone(),
                 ways: ways.clone(),
+                // The **style** of the table is its own, and a resize
+                // does not change it.
+                style: table.style.clone(),
+                banded_rows: table.banded_rows,
+                banded_columns: table.banded_columns,
+                first_column: table.first_column,
+                last_column: table.last_column,
             };
             let cells = crate::cells_of(&node);
             let sheet_name = node.name.clone();

@@ -2996,6 +2996,15 @@ pub const PORTS: &[Port] = &[
         section: "§1237",
     },
     Port {
+        rule: "a table's look is a style the document carries",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/tables.rs",
+        command: "grid.table.style",
+        test: "crates/craftkit-plugin-grid/tests/tables.rs",
+        section: "§1238",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

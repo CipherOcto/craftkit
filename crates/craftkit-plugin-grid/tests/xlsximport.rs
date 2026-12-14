@@ -3732,3 +3732,91 @@ fn a_chart_of_a_kind_the_battery_names_is_imported() {
         assert_eq!(chart.data["kind"].as_str(), Some(kind), "and it is a {kind}");
     }
 }
+
+/// The **style** of a table is imported: the name the file writes and
+/// the marks it carries.
+#[test]
+fn the_style_of_a_table_is_imported() {
+    let mut session = session();
+    let bytes = a_package(&[
+        (
+            "_rels/.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/workbook.xml",
+            r#"<workbook><sheets><sheet name="One" sheetId="1" r:id="rId1"/></sheets></workbook>"#,
+        ),
+        (
+            "xl/worksheets/_rels/sheet1.xml.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/worksheets/sheet1.xml",
+            r#"<worksheet><sheetData/><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>"#,
+        ),
+        (
+            "xl/tables/table1.xml",
+            r#"<table id="1" name="Table1" displayName="Table1" ref="$A$1:$C$5"><tableStyleInfo name="TableStyleLight9" showFirstColumn="1" showLastColumn="0" showRowStripes="1" showColumnStripes="0"/><tableColumns count="3"><tableColumn id="1" name="who"/><tableColumn id="2" name="amount"/><tableColumn id="3" name="when"/></tableColumns></table>"#,
+        ),
+    ]);
+    let path = a_file(bytes);
+    let outcome =
+        session.execute("grid.import.xlsx", &json!({ "path": path })).expect("the workbook is imported");
+    assert_eq!(outcome.data["tables"].as_u64(), Some(1), "one table was imported");
+    assert_eq!(outcome.data["unread_table_styles"].as_u64(), Some(0), "and its style was read");
+    let workbook = outcome.data["id"].as_u64().expect("the workbook has an id");
+    let sheet = session.document().node(workbook).expect("the workbook is there").children[0].id;
+    let read = session.execute("grid.table.read", &json!({ "sheet": sheet })).expect("the tables are read");
+    let tables = read.data["tables"].as_array().expect("there are tables");
+    assert_eq!(tables[0]["style"].as_str(), Some("TableStyleLight9"), "the style the file wrote");
+    assert_eq!(tables[0]["bandedRows"].as_bool(), Some(true), "the rows are banded");
+    assert_eq!(tables[0]["firstColumn"].as_bool(), Some(true), "the first column is marked");
+    assert_eq!(tables[0]["lastColumn"].as_bool(), Some(false), "and the last one is not");
+}
+
+/// A **style the tree does not hold** is not a style of this tree: the
+/// table wears the tree's own, and the import says what it left out.
+#[test]
+fn a_style_the_tree_does_not_hold_is_left_out() {
+    let mut session = session();
+    let bytes = a_package(&[
+        (
+            "_rels/.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/workbook.xml",
+            r#"<workbook><sheets><sheet name="One" sheetId="1" r:id="rId1"/></sheets></workbook>"#,
+        ),
+        (
+            "xl/worksheets/_rels/sheet1.xml.rels",
+            r#"<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/worksheets/sheet1.xml",
+            r#"<worksheet><sheetData/><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>"#,
+        ),
+        (
+            "xl/tables/table1.xml",
+            r#"<table id="1" name="Table1" displayName="Table1" ref="$A$1:$C$5"><tableStyleInfo name="Rainbow" showRowStripes="1"/><tableColumns count="3"><tableColumn id="1" name="who"/><tableColumn id="2" name="amount"/><tableColumn id="3" name="when"/></tableColumns></table>"#,
+        ),
+    ]);
+    let path = a_file(bytes);
+    let outcome =
+        session.execute("grid.import.xlsx", &json!({ "path": path })).expect("the workbook is imported");
+    assert_eq!(outcome.data["unread_table_styles"].as_u64(), Some(1), "the style was left out");
+    let workbook = outcome.data["id"].as_u64().expect("the workbook has an id");
+    let sheet = session.document().node(workbook).expect("the workbook is there").children[0].id;
+    let read = session.execute("grid.table.read", &json!({ "sheet": sheet })).expect("the tables are read");
+    let tables = read.data["tables"].as_array().expect("there are tables");
+    assert_eq!(tables[0]["style"].as_str(), Some("TableStyleMedium2"), "and the table wears the tree's own");
+}

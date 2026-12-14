@@ -106,6 +106,19 @@ counts texts as well — a name is a value — and the **grand total** of a
 pivot without columns was the sum of no columns, which is a zero, and
 is now the total of everything the pivot gathers.
 
+**Arc C has landed (§1238).** The plan's **crate** and **command** were
+right, and the **module** is `src/tables.rs` and the **test** is
+`tests/tables.rs` — the tree's files are plural.
+
+The style is a **name** from the **file's** own words, so a file may
+round-trip, and what the style says is the tree's own: the banded
+rows, the banded columns, the first column and the last column. The
+**bands** are derived, and the drawing of a style is the front end's
+business.
+
+The **reader of a file** now reads the style of a table as well, and a
+style the tree does not hold is left out and counted.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

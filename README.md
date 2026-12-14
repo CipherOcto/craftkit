@@ -4730,6 +4730,7 @@ so.
 | **the battery exports PDF as well as SVG and EPS** | **built.** The export is a canvas and the paths draw themselves on it, the page is the box of the drawing, and a gradient is written as the colour at its middle (§1235) | §1235 |
 | **a chart kind is a value the battery names, not a drawing the battery draws** | **built.** The battery names seventeen kinds of chart, the numbers of each kind are worked out from the range of the sheet every time they are asked for, and a kind the battery does not name is refused by name (§1236) | §1236 |
 | **a summary is a named aggregate over a pivot's values** | **built.** The tree knows twelve ways of putting the values of a pivot together, and the way may be changed on a pivot that is already made; a distinct count counts each different value once, an empty cell is not a value and a name is a name whatever its case (§1237) | §1237 |
+| **a table's look is a style the document carries** | **built.** A table wears a style of the file's own names, and the style says the banded rows, the banded columns and the marks of the first and the last column; the bands are derived, and a style the tree does not hold is refused by name (§1238) | §1238 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56310,7 +56311,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 252 |
+| grid | 253 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -80850,3 +80851,70 @@ upstream's pivot summaries.
   ones there are, and not how many of them are numbers.
 - **There is one way of counting**: a distinct count of the casefolded
   name. Two names that differ only in their case are one name.
+
+---
+
+## 1238. A table's look is a style the document carries
+
+Arc **C** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's table styles.
+
+### What was built
+
+- **One new command**: `grid.table.style` says the look of a table —
+  the name of the style it wears and the marks it carries — and
+  `grid.table.create` takes a style as well.
+- A **style** is a **name**, and the names are the **file's** own words,
+  so that a file may round-trip: `TableStyleLight1` …
+  `TableStyleLight21`, `TableStyleMedium1` … `TableStyleMedium28` and
+  `TableStyleDark1` … `TableStyleDark11`. A name the tree does not hold
+  is **refused by name**, and the refusal says what the styles are.
+- What a style **says** is the tree's own: the **banded rows**, the
+  **banded columns**, the **first column** and the **last column** are
+  marks, and they are facts of the table.
+- The **bands** are **derived**: the first row of data is band one and
+  the next is band two, and the columns band the same way when they are
+  banded. A row that is not banded is band two, and so is a column. The
+  bands are worked out every time the table is read, and they are not
+  stored.
+- **What a style looks like is the front end's business**: the tree
+  holds the name and the marks, and no picture of a table is anywhere in
+  this arc.
+- A **workbook's** style is read by the reader and carried into the
+  table: the name the file writes and the four marks it carries. A
+  style the tree does not hold is left out and **counted**, and the
+  table wears the tree's own.
+- The grid battery now carries **253** commands.
+
+### What the port found
+
+- **The upstream's styles are a catalogue of sixty names in three
+  families** — light, medium and dark — and the names are the file's
+  own, so that a file round-trips. Here the names are the same and the
+  **palettes** are not: the upstream draws each style itself, and the
+  tree derives the bands and leaves the drawing to the front end.
+- **The upstream's band one is the first row of data** and the rows
+  that are not banded use band two. Here the bands are derived the same
+  way, and the header row and the total row are neither of them data.
+- **The upstream has a command for each mark** — banded rows, banded
+  columns, first column, last column, header row — and here they are
+  the parameters of one command.
+
+### What it cost
+
+- **No new module**: the styles and the bands are in `src/tables.rs`,
+  and the reader of the file gained the style of a table.
+- **One new command** and **five tests** in the arc's test file
+  (`tests/tables.rs`), and two tests in `tests/xlsximport.rs`. The grid
+  battery now carries **253** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no picture of a style**: the tree holds the name and the
+  marks, and the front end is what draws the bands.
+- **The style of a table is not written back out**: the reader reads
+  the name and the marks of a file's table, and the writer does not
+  write them yet.
+- **The header row is not a mark**: every table of this tree has one,
+  and a file's table with no header row is not read at all.

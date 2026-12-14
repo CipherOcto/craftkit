@@ -1517,6 +1517,9 @@ commands! {
             let mut unread_column_formulas = 0u64;
             let mut unread_unique_names = 0u64;
             let mut unread_xml_columns = 0u64;
+            // The **styles of the tables** the tree does not hold: a
+            // style the tree does not know is not a style of this tree.
+            let mut unread_table_styles = 0u64;
             for (sheet_name, tables) in &workbook.tables {
                 let Some(sheet_id) = session
                     .document()
@@ -1554,6 +1557,23 @@ commands! {
                             unread_xml_columns += 1;
                         }
                     }
+                    // The **style** of the table: the name the file
+                    // writes, and the marks it carries. A style the
+                    // tree does not hold is not a style of this tree,
+                    // and the table wears the tree's own. A file that
+                    // says nothing of the style leaves the tree's own
+                    // marks as they are.
+                    let style = match &table.style {
+                        Some(style) => match crate::tables::style_of(style) {
+                            Some(style) => style,
+                            None => {
+                                unread_table_styles += 1;
+                                crate::tables::DEFAULT_STYLE.to_string()
+                            }
+                        },
+                        None => crate::tables::DEFAULT_STYLE.to_string(),
+                    };
+                    let said = table.style.is_some();
                     list.push(json!({
                         "name": table.name,
                         "range": area.to_text(),
@@ -1561,6 +1581,11 @@ commands! {
                         "way": table.way,
                         "label": table.label,
                         "ways": ways,
+                        "style": style,
+                        "bandedRows": if said { table.banded_rows } else { true },
+                        "bandedColumns": if said { table.banded_columns } else { false },
+                        "firstColumn": if said { table.first_column } else { false },
+                        "lastColumn": if said { table.last_column } else { false },
                     }));
                     imported_tables += 1;
                 }
@@ -1682,6 +1707,12 @@ commands! {
                      the tree's tables have no place for them"
                 ));
             }
+            if unread_table_styles > 0 {
+                summary.push_str(&format!(
+                    "; {unread_table_styles} style(s) of a table could not be kept: \
+                     the tree does not hold that style"
+                ));
+            }
             if unread_custom_sizes > 0 {
                 summary.push_str(&format!(
                     "; {unread_custom_sizes} size(s) set by the user could not be kept: \
@@ -1747,6 +1778,7 @@ commands! {
                 "unread_column_formulas": unread_column_formulas,
                 "unread_unique_names": unread_unique_names,
                 "unread_xml_columns": unread_xml_columns,
+                "unread_table_styles": unread_table_styles,
                 "pivots": imported_pivots,
                 "unread_pivots": unread_pivots,
                 "charts": imported_charts,

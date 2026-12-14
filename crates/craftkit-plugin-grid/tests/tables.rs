@@ -757,3 +757,119 @@ fn a_name_with_a_dot_is_a_word() {
         session.execute("grid.cell.get", &json!({ "sheet": sheet, "cell": "D1" })).expect("the cell is read");
     assert_eq!(outcome.data["value"].as_f64(), Some(3.0), "and the formula names the table");
 }
+
+/// The **table** of a sheet, as it is read.
+fn table_of(session: &mut Session, sheet: u64, name: &str) -> craftkit_sdk::serde_json::Value {
+    let outcome =
+        session.execute("grid.table.read", &json!({ "sheet": sheet })).expect("the tables are read");
+    let tables = outcome.data["tables"].as_array().expect("the tables are a list");
+    tables
+        .iter()
+        .find(|table| table["name"] == json!(name))
+        .cloned()
+        .unwrap_or_else(|| panic!("the sheet holds a table called `{name}`"))
+}
+
+/// **A table wears a style, and the style is read back as it was
+/// written.**
+#[test]
+fn a_style_set_on_a_table_is_read_back() {
+    let mut session = session();
+    let sheet = a_sheet_with_a_header(&mut session);
+    session
+        .execute("grid.table.create", &json!({ "sheet": sheet, "name": "spendings", "range": "A1:C2" }))
+        .expect("the table is made");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["style"], json!("TableStyleMedium2"), "and it wears the tree's own: {table:?}");
+    session
+        .execute(
+            "grid.table.style",
+            &json!({ "sheet": sheet, "name": "spendings", "style": "TableStyleLight3" }),
+        )
+        .expect("the style is set");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["style"], json!("TableStyleLight3"), "and the style is read back: {table:?}");
+}
+
+/// **A style the tree does not hold is refused by name.**
+#[test]
+fn a_style_that_is_not_one_is_refused() {
+    let mut session = session();
+    let sheet = a_sheet_with_a_header(&mut session);
+    session
+        .execute("grid.table.create", &json!({ "sheet": sheet, "name": "spendings", "range": "A1:C2" }))
+        .expect("the table is made");
+    for style in ["Rainbow", "TableStyleLight22", "TableStyleMedium29", "TableStyleDark0"] {
+        let outcome = session
+            .execute("grid.table.style", &json!({ "sheet": sheet, "name": "spendings", "style": style }));
+        assert!(outcome.is_err(), "`{style}` is not a style of a table");
+    }
+    let outcome = session.execute(
+        "grid.table.style",
+        &json!({ "sheet": sheet, "name": "spendings", "style": "TableStyleDark11" }),
+    );
+    assert!(outcome.is_ok(), "the last style of the dark family is a style: {outcome:?}");
+}
+
+/// **The banded rows alternate, and the bands are derived.**
+#[test]
+fn the_banded_rows_alternate() {
+    let mut session = session();
+    let sheet = a_sheet_with_a_header(&mut session);
+    session
+        .execute("grid.table.create", &json!({ "sheet": sheet, "name": "spendings", "range": "A1:C4" }))
+        .expect("the table is made");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["bands"]["rows"], json!([1, 2, 1]), "the rows band: {table:?}");
+    assert_eq!(table["bands"]["columns"], json!([2, 2, 2]), "and the columns do not: {table:?}");
+    session
+        .execute("grid.table.style", &json!({ "sheet": sheet, "name": "spendings", "banded_columns": true }))
+        .expect("the columns are banded");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["bands"]["columns"], json!([1, 2, 1]), "and the columns band: {table:?}");
+    session
+        .execute("grid.table.style", &json!({ "sheet": sheet, "name": "spendings", "banded_rows": false }))
+        .expect("the rows are not banded");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["bands"]["rows"], json!([2, 2, 2]), "and the rows do not: {table:?}");
+}
+
+/// **The marks of a style are the tree's own facts.**
+#[test]
+fn the_marks_of_a_style_are_kept() {
+    let mut session = session();
+    let sheet = a_sheet_with_a_header(&mut session);
+    session
+        .execute("grid.table.create", &json!({ "sheet": sheet, "name": "spendings", "range": "A1:C2" }))
+        .expect("the table is made");
+    session
+        .execute(
+            "grid.table.style",
+            &json!({
+                "sheet": sheet,
+                "name": "spendings",
+                "first_column": true,
+                "last_column": true,
+            }),
+        )
+        .expect("the columns are marked");
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["firstColumn"], json!(true), "the first column is marked: {table:?}");
+    assert_eq!(table["lastColumn"], json!(true), "and the last one is: {table:?}");
+}
+
+/// **A table may be made in a style.**
+#[test]
+fn a_table_may_be_made_in_a_style() {
+    let mut session = session();
+    let sheet = a_sheet_with_a_header(&mut session);
+    let outcome = session
+        .execute(
+            "grid.table.create",
+            &json!({ "sheet": sheet, "name": "spendings", "range": "A1:C2", "style": "TableStyleDark2" }),
+        )
+        .expect("the table is made");
+    assert_eq!(outcome.data["style"], json!("TableStyleDark2"));
+    let table = table_of(&mut session, sheet, "spendings");
+    assert_eq!(table["style"], json!("TableStyleDark2"), "and it wears it: {table:?}");
+}

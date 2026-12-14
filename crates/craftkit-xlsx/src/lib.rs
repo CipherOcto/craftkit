@@ -1985,6 +1985,23 @@ pub struct Table {
     /// A file says so with its own `tableType`, and the columns of such
     /// a table say which map they are bound to.
     pub xml: bool,
+    /// The **style** of the table: the name the file writes, and the
+    /// name of the style it wears.
+    ///
+    /// A file that says nothing of the style has none, and a table with
+    /// no style is not a table of no look: the reader says nothing and
+    /// the tree decides.
+    pub style: Option<String>,
+    /// Whether the **rows** of the table are banded: the stripes of the
+    /// style, across the table.
+    pub banded_rows: bool,
+    /// Whether the **columns** of the table are banded: the stripes of
+    /// the style, down the table.
+    pub banded_columns: bool,
+    /// Whether the **first column** of the table is marked.
+    pub first_column: bool,
+    /// Whether the **last column** of the table is marked.
+    pub last_column: bool,
 }
 
 /// A **column** of a table: what the file says of it.
@@ -3999,7 +4016,35 @@ fn read_tables(
         }
         // The **XML table**: a table bound to a map of XML data.
         let xml = table.attr("tableType") == Some("xml");
-        out.push(Table { name, range: range.to_string(), totals, way, ways, label, columns, xml });
+        // The **style** of the table: the name the file writes, and the
+        // four marks it carries. A file that says nothing of the style
+        // has none.
+        let (style, banded_rows, banded_columns, first_column, last_column) =
+            match table.child("tableStyleInfo") {
+                Some(info) => (
+                    info.attr("name").map(str::to_string),
+                    info.attr_u32("showRowStripes").unwrap_or(0) > 0,
+                    info.attr_u32("showColumnStripes").unwrap_or(0) > 0,
+                    info.attr_u32("showFirstColumn").unwrap_or(0) > 0,
+                    info.attr_u32("showLastColumn").unwrap_or(0) > 0,
+                ),
+                None => (None, false, false, false, false),
+            };
+        out.push(Table {
+            name,
+            range: range.to_string(),
+            totals,
+            way,
+            ways,
+            label,
+            columns,
+            xml,
+            style,
+            banded_rows,
+            banded_columns,
+            first_column,
+            last_column,
+        });
     }
     out
 }
