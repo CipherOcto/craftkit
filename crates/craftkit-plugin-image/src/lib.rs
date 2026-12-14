@@ -12,7 +12,9 @@
 //!   format, and whose **stream** is the file;
 //! - the **size** — read from the picture's header, and never from the
 //!   pixels;
-//! - the **aspect ratio** and the **pixel count** — derived.
+//! - the **aspect ratio** and the **pixel count** — derived;
+//! - an **ink drawing** — a node whose payload holds the points of a
+//!   stroke and the width of the line that joins them.
 //!
 //! # The three things the port found
 //!
@@ -39,6 +41,10 @@
     clippy::unreachable
 )]
 #![forbid(unsafe_code)]
+
+mod ink;
+
+pub use ink::{INK_DRAW, INK_KIND, InkDraw, InkKind, InkNode, MAX_INK_POINTS, MAX_INK_WIDTH};
 
 use craftkit_derive::{Command, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -211,7 +217,12 @@ impl MeasurePicture {
 
 /// The panel that shows the pictures.
 #[derive(Panel)]
-#[panel(id = "panel.image", label = "Image", layer = "image", commands("image.add", "image.measure"))]
+#[panel(
+    id = "panel.image",
+    label = "Image",
+    layer = "image",
+    commands("image.add", "image.measure", "image.ink.draw")
+)]
 pub struct ImagePanel;
 
 /// The most bytes of a picture's **head** that are read.
@@ -323,4 +334,12 @@ fn file_name(path: &str) -> String {
 }
 
 // The whole of the battery, on every target.
-craftkit_sdk::plugin_anchor!(ImageLayer, PictureKind, AddPicture, MeasurePicture, ImagePanel);
+craftkit_sdk::plugin_anchor!(
+    ImageLayer,
+    PictureKind,
+    AddPicture,
+    MeasurePicture,
+    ImagePanel,
+    InkKind,
+    InkDraw
+);

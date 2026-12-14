@@ -27,6 +27,10 @@ craftkit-vector-geom = { workspace = true }
 craftkit-png = { workspace = true }
 craftkit-jpeg = { workspace = true }
 craftkit-image = { workspace = true }
+# The kit's own **typeface**: the widths of the letters of a text box and
+# of a WordArt. A **library**, not a plugin: it adds no command and no
+# kind, and the linker does not know about it.
+craftkit-font = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken

@@ -821,6 +821,7 @@ name = "craftkit-plugin-vector"
 version = "0.2.0"
 dependencies = [
  "craftkit-derive",
+ "craftkit-font",
  "craftkit-image",
  "craftkit-jpeg",
  "craftkit-pdf-writer",

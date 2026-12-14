@@ -293,6 +293,35 @@ the tree's `grid.query.refresh` refreshes a **connection**: the two
 are different things and the tree does not pretend they are the same.
 
 
+**Arc O has landed (§1346).** The plan's **crate**, **module**,
+**command** and **test** were right, and the arc landed in **two**
+crates: the vector battery and the image battery.
+
+The upstream's shape is a shape with **text** on it: its
+`insert.shape` makes a rectangle, a rounded rectangle, an ellipse, a
+triangle, a line, an arrow or a text box, and its `shape.setText`
+puts text on the two of them that hold it.
+
+The tree's shape is a **node** of its own (`vector.shape`), and what
+the document holds is its **box**: the outline is worked out from the
+box every time the shape is drawn, and it is never stored. The two
+shapes that hold text are the two commands that make them — the text
+box and the WordArt — and the WordArt's **styles** are the tree's
+own: a colour and a size each, because the canvas draws a text in
+one colour and there is nowhere for an outline to go.
+
+The upstream's ink is a shape whose text holds the points and whose
+fill holds the width in its red channel, because a spreadsheet's shape
+has no field for either. The tree's ink is a node of its own
+(`image.ink`), and it holds the points and the width as numbers.
+
+Two of the upstream's habits the tree does not follow: it keeps the
+first twenty thousand points of a stroke and throws the rest away,
+and it clamps the width of a stroke. The tree **refuses** both, and a
+drawing that is quietly shorter than it was asked to be is a drawing
+nobody drew.
+
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

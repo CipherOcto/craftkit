@@ -1,18 +1,28 @@
-//! The **shapes** the tree makes that this tree did not: the star,
-//! the line and the spiral.
+//! The **shapes** the tree makes: the star, the line and the spiral,
+//! and the shape, the WordArt and the text box.
 //!
 //! The tree's editor makes a star, a line and a spiral out of nothing
 //! but a few numbers, and the geometry is the tree's own: the points
 //! of a star alternate between two radii, a line is a contour of two
 //! points, and a spiral is a run of quarter arcs that get smaller and
 //! smaller.
+//!
+//! And a **shape** is a form with a name: a rectangle, a rounded
+//! rectangle, an ellipse, a triangle, a line or an arrow. A shape is a
+//! **node of its own** (`vector.shape`), and what the document holds is
+//! its **box** — the outline is worked out from the box every time the
+//! shape is drawn, and it is never stored.
+//!
+//! A shape may hold **text**. A **text box** holds it plainly, in the
+//! box it is given; a **WordArt** holds it in one of the tree's own
+//! **styles**, and it is drawn in the middle of its box.
 
-use craftkit_derive::commands;
+use craftkit_derive::{NodeKind, commands};
 
-use craftkit_sdk::document::{Path, Point, Segment, SubPath};
+use craftkit_sdk::document::{Canvas, Colour, Document, Fill, Path, Point, Rect, Segment, Stroke, SubPath};
 use craftkit_sdk::format::FormatValue;
 use craftkit_sdk::serde_json::json;
-use craftkit_sdk::{Bool, EngineError, Number, Outcome, Text};
+use craftkit_sdk::{BlendMode, Bool, EngineError, Node, Number, Outcome, Text};
 
 use crate::VectorNode;
 use crate::add_path;
@@ -247,6 +257,267 @@ commands! {
 
         }
     }
+
+    /// Put a **shape** in the document.
+    ///
+    /// The shape is one of the tree's own forms: a `rectangle`, a
+    /// `rounded_rectangle`, an `ellipse`, a `triangle`, a `line` or an
+    /// `arrow`. The **box** is what the document holds, and the outline
+    /// is worked out from the box every time the shape is drawn.
+    ///
+    /// A shape holds no text: a **text box** and a **WordArt** have
+    /// their own commands, and they are the shapes that hold text.
+    vector.shape.add {
+        area: "vector",
+        layer: "vector",
+        icon: "rect",
+        mutates,
+        undoable,
+        menu: ("Create"),
+        params: {
+            /// Which shape it is.
+            shape: Text,
+            /// Where it starts, across.
+            x: Number,
+            /// Where it starts, down.
+            y: Number,
+            /// How wide it is.
+            width: Number,
+            /// How tall it is.
+            height: Number,
+            /// The radius of a rounded rectangle's corners.
+            ///
+            /// Without it, the radius is a quarter of the shorter side.
+            radius: Option<Number>,
+            /// What to call it.
+            name: Option<Text>,
+            /// The colour it is filled with, as `#rrggbb`.
+            fill: Option<Text>,
+            /// The colour it is outlined with, as `#rrggbb`.
+            stroke: Option<Text>,
+        },
+        run: {
+            let id = "vector.shape.add".to_string();
+            let kind = match ShapeKind::parse(&self.shape.0) {
+                Some(kind) => kind,
+                None => {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!("there is no shape called `{}`", self.shape.0),
+                    });
+                }
+            };
+            if kind.holds_text() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a shape holds no text: a text box and a WordArt have their own commands"
+                        .to_string(),
+                });
+            }
+            let box_of = read_box(self.x.0, self.y.0, self.width.0, self.height.0, &id)?;
+            let radius = read_radius(self.radius.as_ref().map(|radius| radius.0), &box_of, &id)?;
+            let fill = match &self.fill {
+                Some(fill) => Fill::Solid(crate::parse_colour(&fill.0)?),
+                None => Fill::Solid(Colour::BLACK),
+            };
+            let stroke = match &self.stroke {
+                Some(stroke) => {
+                    Some(Stroke { colour: crate::parse_colour(&stroke.0)?, ..Default::default() })
+                }
+                None => None,
+            };
+            let shape = ShapeNode {
+                shape: kind,
+                fill,
+                stroke,
+                text: String::new(),
+                size: DEFAULT_TEXT_SIZE,
+                style: None,
+                radius,
+            };
+            let name = match &self.name {
+                Some(name) => name.0.clone(),
+                None => kind.label().to_string(),
+            };
+            let node =
+                session.document_mut()?.add_node_with(name, "vector.shape", Some(box_of), shape.to_json());
+            Ok(Outcome::changed(format!("added a {} `{node}`", kind.label())).with_data(json!({
+                "id": node,
+                "shape": kind.label(),
+            })))
+
+        }
+    }
+
+    /// Put a **text box** in the document.
+    ///
+    /// A text box is a box that holds text: the box is the document's
+    /// and the text is the payload's. The text is **not** wrapped — the
+    /// lines are the lines the caller gave, and a newline breaks one.
+    vector.textbox.add {
+        area: "vector",
+        layer: "vector",
+        icon: "text",
+        mutates,
+        undoable,
+        menu: ("Create"),
+        params: {
+            /// Where it starts, across.
+            x: Number,
+            /// Where it starts, down.
+            y: Number,
+            /// How wide it is.
+            width: Number,
+            /// How tall it is.
+            height: Number,
+            /// The text it holds.
+            text: Text,
+            /// The size of the text: the height of its capitals.
+            size: Option<Number>,
+            /// What to call it.
+            name: Option<Text>,
+            /// The colour the box is filled with, as `#rrggbb`.
+            fill: Option<Text>,
+            /// The colour the box is outlined with, as `#rrggbb`.
+            stroke: Option<Text>,
+        },
+        run: {
+            let id = "vector.textbox.add".to_string();
+            let box_of = read_box(self.x.0, self.y.0, self.width.0, self.height.0, &id)?;
+            let text = self.text.0.clone();
+            if text.chars().count() > MAX_SHAPE_TEXT_CHARS {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("a text box holds at most {MAX_SHAPE_TEXT_CHARS} characters"),
+                });
+            }
+            let size = read_size(self.size.as_ref().map(|size| size.0), &id)?;
+            let fill = match &self.fill {
+                Some(fill) => Fill::Solid(crate::parse_colour(&fill.0)?),
+                None => Fill::Solid(Colour::NONE),
+            };
+            let stroke = match &self.stroke {
+                Some(stroke) => {
+                    Some(Stroke { colour: crate::parse_colour(&stroke.0)?, ..Default::default() })
+                }
+                None => None,
+            };
+            let shape = ShapeNode {
+                shape: ShapeKind::TextBox,
+                fill,
+                stroke,
+                text,
+                size,
+                style: None,
+                radius: 0.0,
+            };
+            let name = match &self.name {
+                Some(name) => name.0.clone(),
+                None => "text box".to_string(),
+            };
+            let node =
+                session.document_mut()?.add_node_with(name, "vector.shape", Some(box_of), shape.to_json());
+            Ok(Outcome::changed(format!("added a text box `{node}`")).with_data(json!({
+                "id": node,
+                "shape": ShapeKind::TextBox.label(),
+            })))
+
+        }
+    }
+
+    /// Put a **WordArt** in the document.
+    ///
+    /// A WordArt is decorative text: the text is drawn in the middle of
+    /// its box, in the colour and the size of one of the tree's own
+    /// **styles**. The style is named, and a name that is not a style of
+    /// the tree's is refused by name.
+    vector.wordart.add {
+        area: "vector",
+        layer: "vector",
+        icon: "text",
+        mutates,
+        undoable,
+        menu: ("Create"),
+        params: {
+            /// Where it starts, across.
+            x: Number,
+            /// Where it starts, down.
+            y: Number,
+            /// How wide it is.
+            width: Number,
+            /// How tall it is.
+            height: Number,
+            /// The text it holds.
+            text: Text,
+            /// The style it is drawn in: a name of the tree's own.
+            style: Option<Text>,
+            /// The size of the text: the height of its capitals.
+            ///
+            /// Without it, the size is the style's own.
+            size: Option<Number>,
+            /// The colour of the text, as `#rrggbb`.
+            ///
+            /// Without it, the colour is the style's own.
+            fill: Option<Text>,
+            /// What to call it.
+            name: Option<Text>,
+        },
+        run: {
+            let id = "vector.wordart.add".to_string();
+            let box_of = read_box(self.x.0, self.y.0, self.width.0, self.height.0, &id)?;
+            let text = self.text.0.clone();
+            if text.trim().is_empty() {
+                return Err(EngineError::Failed { id, message: "a WordArt has text".to_string() });
+            }
+            if text.chars().count() > MAX_WORDART_CHARS {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("a WordArt holds at most {MAX_WORDART_CHARS} characters"),
+                });
+            }
+            let style = match &self.style {
+                Some(name) => match wordart_style(&name.0) {
+                    Some(style) => style,
+                    None => {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: format!("there is no WordArt style called `{}`", name.0),
+                        });
+                    }
+                },
+                None => &WORDART_STYLES[0],
+            };
+            let fill = match &self.fill {
+                Some(fill) => Fill::Solid(crate::parse_colour(&fill.0)?),
+                None => Fill::Solid(crate::parse_colour(style.fill)?),
+            };
+            let size = match &self.size {
+                Some(size) => read_size(Some(size.0), &id)?,
+                None => style.size,
+            };
+            let shape = ShapeNode {
+                shape: ShapeKind::WordArt,
+                fill,
+                stroke: None,
+                text,
+                size,
+                style: Some(style.name.to_string()),
+                radius: 0.0,
+            };
+            let name = match &self.name {
+                Some(name) => name.0.clone(),
+                None => "WordArt".to_string(),
+            };
+            let node =
+                session.document_mut()?.add_node_with(name, "vector.shape", Some(box_of), shape.to_json());
+            Ok(Outcome::changed(format!("added a WordArt `{node}`")).with_data(json!({
+                "id": node,
+                "shape": ShapeKind::WordArt.label(),
+                "style": style.name,
+            })))
+
+        }
+    }
 }
 
 /// The **points** of a star: they alternate between the two radii.
@@ -311,4 +582,472 @@ fn spiral(x: f64, y: f64, radius: f64, decay: f64, segments: u32, clockwise: boo
         out = in_handle;
     }
     Path::single(path)
+}
+
+/// The most **characters** a text box may hold.
+///
+/// The number is this battery's own, and a text box that asks for more
+/// is refused by name. A cell of a workbook holds about as many, and a
+/// drawing's text box is a cell that happens to be in a picture.
+pub const MAX_SHAPE_TEXT_CHARS: usize = 32_767;
+
+/// The most **characters** a WordArt may hold.
+///
+/// A WordArt is a **line** of decorative text: it is drawn in the
+/// middle of its box, and a line that runs for a thousand characters is
+/// a line nobody read. The number is this battery's own.
+pub const MAX_WORDART_CHARS: usize = 1_000;
+
+/// The size of a text that is not given, in the world's units.
+///
+/// The size is the height of the **capitals**, and the tree's own
+/// typeface has capitals two units tall at a size of one.
+const DEFAULT_TEXT_SIZE: f64 = 2.0;
+
+/// The most **size** a text may have.
+///
+/// A text that is a hundred units tall is not text that anybody reads,
+/// and the number is this battery's own.
+const MAX_TEXT_SIZE: f64 = 40.0;
+
+/// What a **shape** is.
+///
+/// The names are the tree's own: a shape is a form with a name, and the
+/// name is what a command is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeKind {
+    /// A rectangle with square corners.
+    Rectangle,
+    /// A rectangle with rounded corners.
+    RoundedRectangle,
+    /// An ellipse.
+    Ellipse,
+    /// A triangle: an apex at the top and a base at the bottom.
+    Triangle,
+    /// A line: the two corners of the box, and nothing inside it.
+    Line,
+    /// A line with a head at its end.
+    Arrow,
+    /// A box that holds text.
+    TextBox,
+    /// Decorative text.
+    WordArt,
+}
+
+impl ShapeKind {
+    /// The shape of that name.
+    ///
+    /// The names are the tree's own, and a name that is not one of them
+    /// is not a shape: the caller is told so rather than being handed
+    /// the nearest thing.
+    pub fn parse(text: &str) -> Option<ShapeKind> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "rectangle" | "rect" => Some(ShapeKind::Rectangle),
+            "rounded_rectangle" | "roundedrectangle" => Some(ShapeKind::RoundedRectangle),
+            "ellipse" | "oval" => Some(ShapeKind::Ellipse),
+            "triangle" => Some(ShapeKind::Triangle),
+            "line" => Some(ShapeKind::Line),
+            "arrow" => Some(ShapeKind::Arrow),
+            "textbox" | "text_box" => Some(ShapeKind::TextBox),
+            "wordart" | "word_art" => Some(ShapeKind::WordArt),
+            _ => None,
+        }
+    }
+
+    /// The name of that shape.
+    pub fn label(self) -> &'static str {
+        match self {
+            ShapeKind::Rectangle => "rectangle",
+            ShapeKind::RoundedRectangle => "rounded_rectangle",
+            ShapeKind::Ellipse => "ellipse",
+            ShapeKind::Triangle => "triangle",
+            ShapeKind::Line => "line",
+            ShapeKind::Arrow => "arrow",
+            ShapeKind::TextBox => "text_box",
+            ShapeKind::WordArt => "wordart",
+        }
+    }
+
+    /// Whether the shape holds **text**.
+    ///
+    /// Two of the tree's shapes hold text and the rest hold none, and
+    /// the difference is the whole of what they are.
+    pub fn holds_text(self) -> bool {
+        matches!(self, ShapeKind::TextBox | ShapeKind::WordArt)
+    }
+}
+
+/// A **style** of WordArt: a colour and a size.
+///
+/// The styles are the tree's own, and they are **data**: a colour and a
+/// number, and nothing else. There is no typeface of the tree's own to
+/// choose from — the one typeface the tree has is the one every text
+/// is drawn with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WordArtStyle {
+    /// Its name.
+    pub name: &'static str,
+    /// The colour of the text, as `#rrggbb`.
+    pub fill: &'static str,
+    /// The size of the text: the height of its capitals.
+    pub size: f64,
+}
+
+/// The tree's own WordArt styles.
+///
+/// Six of them, and every one is a colour and a size. The upstream's
+/// gallery has ten, and each of its styles carries an outline and a
+/// shadow as well — and the canvas draws a text in **one** colour, so
+/// there is nowhere for an outline to go.
+pub const WORDART_STYLES: [WordArtStyle; 6] = [
+    WordArtStyle { name: "Plain", fill: "#1d2939", size: 4.0 },
+    WordArtStyle { name: "Bold", fill: "#101828", size: 6.0 },
+    WordArtStyle { name: "Ember", fill: "#b54708", size: 5.0 },
+    WordArtStyle { name: "Forest", fill: "#05603a", size: 5.0 },
+    WordArtStyle { name: "Ink", fill: "#344054", size: 4.5 },
+    WordArtStyle { name: "Rose", fill: "#9e1659", size: 4.5 },
+];
+
+/// The style of that name, if the tree has one.
+pub fn wordart_style(name: &str) -> Option<&'static WordArtStyle> {
+    let name = name.trim();
+    WORDART_STYLES.iter().find(|style| style.name.eq_ignore_ascii_case(name))
+}
+
+/// What a **shape** carries.
+///
+/// The payload of a `vector.shape` node: which shape it is, what it is
+/// filled with, the line on its outline, and the text it holds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapeNode {
+    /// Which shape it is.
+    pub shape: ShapeKind,
+    /// What it is filled with.
+    ///
+    /// For a **WordArt** the fill is the colour of the **text**: the
+    /// WordArt has no body, and the text is what is drawn.
+    pub fill: Fill,
+    /// The line on its outline, if it has one.
+    pub stroke: Option<Stroke>,
+    /// The text it holds.
+    pub text: String,
+    /// The size of that text: the height of its capitals.
+    pub size: f64,
+    /// The **style** a WordArt was made with.
+    pub style: Option<String>,
+    /// The radius of a rounded rectangle's corners.
+    pub radius: f64,
+}
+
+impl FormatValue for ShapeNode {
+    fn to_json(&self) -> crate::serde_json::Value {
+        json!({
+            "shape": self.shape.label(),
+            "fill": self.fill.to_json(),
+            "stroke": self.stroke.as_ref().map(|stroke| stroke.to_json()),
+            "text": self.text,
+            "size": self.size,
+            "style": self.style,
+            "radius": self.radius,
+        })
+    }
+
+    fn from_json(value: &crate::serde_json::Value) -> Result<Self, String> {
+        let shape = match value.get("shape").and_then(|shape| shape.as_str()) {
+            Some(name) => {
+                ShapeKind::parse(name).ok_or_else(|| format!("there is no shape called `{name}`"))?
+            }
+            None => return Err("a shape says which shape it is".to_string()),
+        };
+        let fill = match value.get("fill") {
+            Some(fill) => Fill::from_json(fill)?,
+            None => Fill::Solid(Colour::BLACK),
+        };
+        let stroke = match value.get("stroke") {
+            Some(stroke) if !stroke.is_null() => Some(Stroke::from_json(stroke)?),
+            _ => None,
+        };
+        let text = match value.get("text") {
+            Some(text) => text.as_str().unwrap_or_default().to_string(),
+            None => String::new(),
+        };
+        let size = match value.get("size").and_then(|size| size.as_f64()) {
+            Some(size) if size.is_finite() && size > 0.0 => size,
+            Some(_) => return Err("the size of a text is a number and not a negative one".to_string()),
+            None => DEFAULT_TEXT_SIZE,
+        };
+        let style = value.get("style").and_then(|style| style.as_str()).map(|style| style.to_string());
+        let radius = match value.get("radius").and_then(|radius| radius.as_f64()) {
+            Some(radius) if radius.is_finite() && radius >= 0.0 => radius,
+            Some(_) => return Err("the radius of a corner is a number and not a negative one".to_string()),
+            None => 0.0,
+        };
+        Ok(ShapeNode { shape, fill, stroke, text, size, style, radius })
+    }
+}
+
+/// The **shape** kind.
+///
+/// The kind owns the meaning of the payload: it draws it, it is hit by
+/// it, and it says what it means.
+#[derive(NodeKind)]
+#[node_kind(kind = "vector.shape", label = "Shape", layer = "vector", evaluates)]
+pub struct VectorShapeKind;
+
+impl VectorShapeKind {
+    /// How a shape is drawn.
+    fn paint(node: &Node, _document: &Document, canvas: &mut dyn Canvas) {
+        let Ok(shape) = ShapeNode::from_json(&node.data) else { return };
+        let Some(box_of) = node.rect else { return };
+        let fill = if node.muted { Fill::Solid(Colour::NONE) } else { shape.fill.clone() };
+        match shape.shape {
+            // A **text box** is a box, and the text is drawn in it.
+            ShapeKind::TextBox => {
+                canvas.path(&box_path(&box_of), fill, BlendMode::Normal, shape.stroke);
+                draw_text(&box_of, &shape, canvas);
+            }
+            // A **WordArt** is the text alone: there is no box around it.
+            ShapeKind::WordArt => draw_text(&box_of, &shape, canvas),
+            // A **line** is stroked and not filled: there is nothing
+            // inside it.
+            ShapeKind::Line => {
+                let stroke =
+                    shape.stroke.unwrap_or_else(|| Stroke { colour: fill.colour(), ..Default::default() });
+                canvas.path(&line_path(&box_of), Fill::Solid(Colour::NONE), BlendMode::Normal, Some(stroke));
+            }
+            // An **arrow** is a line with a head at its end, and the head
+            // is filled with the shape's own colour.
+            ShapeKind::Arrow => {
+                let stroke =
+                    shape.stroke.unwrap_or_else(|| Stroke { colour: fill.colour(), ..Default::default() });
+                canvas.path(&line_path(&box_of), Fill::Solid(Colour::NONE), BlendMode::Normal, Some(stroke));
+                canvas.path(&head_path(&box_of), fill, BlendMode::Normal, None);
+            }
+            // The rest are bodies: an outline, filled and stroked.
+            _ => {
+                let path = outline(shape.shape, &box_of, shape.radius);
+                canvas.path(&path, fill, BlendMode::Normal, shape.stroke);
+            }
+        }
+    }
+
+    /// Whether a point is inside a shape.
+    ///
+    /// The outline is worked out from the box and flattened to a
+    /// polygon, and the point is tested against it. A **line** is not
+    /// inside anything: it is a line.
+    fn hit(node: &Node, _document: &Document, point: Point) -> bool {
+        let Ok(shape) = ShapeNode::from_json(&node.data) else { return false };
+        let Some(box_of) = node.rect else { return false };
+        if shape.shape == ShapeKind::Line || shape.shape == ShapeKind::Arrow {
+            return false;
+        }
+        let path = outline(shape.shape, &box_of, shape.radius);
+        path.subpaths
+            .iter()
+            .any(|subpath| crate::polygon_contains(&crate::geom::flatten(subpath, 0.05), point))
+    }
+
+    /// What a shape **means**, in the plan.
+    fn evaluate(node: &Node, _document: &Document) -> Option<crate::serde_json::Value> {
+        let shape = ShapeNode::from_json(&node.data).ok()?;
+        let box_of = node.rect?;
+        let path = outline(shape.shape, &box_of, shape.radius);
+        let font = craftkit_font::Font::builtin();
+        let metrics = craftkit_font::Metrics::new(shape.size);
+        let width = match &metrics {
+            Some(metrics) => craftkit_font::width(&shape.text, font, metrics),
+            None => 0.0,
+        };
+        Some(json!({
+            "shape": shape.shape.label(),
+            "area": crate::geom::area(&path),
+            "lines": shape.text.split('\n').count(),
+            "text_width": width,
+            "size": shape.size,
+            "style": shape.style,
+            "radius": shape.radius,
+        }))
+    }
+}
+
+/// The box of a shape, as an outline.
+fn box_path(box_of: &Rect) -> Path {
+    Path::polygon(&[
+        Point::new(box_of.x, box_of.y),
+        Point::new(box_of.x + box_of.w, box_of.y),
+        Point::new(box_of.x + box_of.w, box_of.y + box_of.h),
+        Point::new(box_of.x, box_of.y + box_of.h),
+    ])
+}
+
+/// The outline of a shape, worked out from its box.
+///
+/// The outline is **derived**: the box is what the document holds, and
+/// the shape is worked out from the box every time it is drawn.
+fn outline(shape: ShapeKind, box_of: &Rect, radius: f64) -> Path {
+    match shape {
+        ShapeKind::Rectangle | ShapeKind::TextBox => box_path(box_of),
+        ShapeKind::RoundedRectangle => rounded(box_of, radius),
+        ShapeKind::Ellipse => crate::ellipse(box_of.x, box_of.y, box_of.w, box_of.h),
+        ShapeKind::Triangle => Path::polygon(&[
+            Point::new(box_of.x + box_of.w / 2.0, box_of.y),
+            Point::new(box_of.x + box_of.w, box_of.y + box_of.h),
+            Point::new(box_of.x, box_of.y + box_of.h),
+        ]),
+        _ => Path::polygon(&[]),
+    }
+}
+
+/// A rectangle with **rounded corners**.
+///
+/// The corners are quarter circles, and a quarter circle is a curve:
+/// the control points sit at the corner of the square the circle is
+/// inscribed in, pulled in by the circle's constant.
+fn rounded(box_of: &Rect, radius: f64) -> Path {
+    let x = box_of.x;
+    let y = box_of.y;
+    let w = box_of.w;
+    let h = box_of.h;
+    let r = radius.min(w / 2.0).min(h / 2.0);
+    let k = KAPPA * r;
+    let mut path = SubPath { start: Point::new(x + r, y), segments: Vec::new(), closed: true };
+    path.segments.push(Segment::Line { to: Point::new(x + w - r, y) });
+    path.segments.push(Segment::Cubic {
+        c1: Point::new(x + w - r + k, y),
+        c2: Point::new(x + w, y + r - k),
+        to: Point::new(x + w, y + r),
+    });
+    path.segments.push(Segment::Line { to: Point::new(x + w, y + h - r) });
+    path.segments.push(Segment::Cubic {
+        c1: Point::new(x + w, y + h - r + k),
+        c2: Point::new(x + w - r + k, y + h),
+        to: Point::new(x + w - r, y + h),
+    });
+    path.segments.push(Segment::Line { to: Point::new(x + r, y + h) });
+    path.segments.push(Segment::Cubic {
+        c1: Point::new(x + r - k, y + h),
+        c2: Point::new(x, y + h - r + k),
+        to: Point::new(x, y + h - r),
+    });
+    path.segments.push(Segment::Line { to: Point::new(x, y + r) });
+    path.segments.push(Segment::Cubic {
+        c1: Point::new(x, y + r - k),
+        c2: Point::new(x + r - k, y),
+        to: Point::new(x + r, y),
+    });
+    Path::single(path)
+}
+
+/// The **line** of a shape: from one corner of its box to the other.
+fn line_path(box_of: &Rect) -> Path {
+    Path::single(SubPath {
+        start: Point::new(box_of.x, box_of.y),
+        segments: vec![Segment::Line { to: Point::new(box_of.x + box_of.w, box_of.y + box_of.h) }],
+        closed: false,
+    })
+}
+
+/// The **head** of an arrow: a triangle at the end of the line.
+fn head_path(box_of: &Rect) -> Path {
+    let tip = Point::new(box_of.x + box_of.w, box_of.y + box_of.h);
+    let size = box_of.w.min(box_of.h) / 4.0;
+    Path::polygon(&[tip, Point::new(tip.x - size, tip.y - size / 2.0), Point::new(tip.x, tip.y - size)])
+}
+
+/// The text of a shape, drawn in its box.
+///
+/// The text is **not** wrapped: the lines are the lines the caller
+/// gave, and each one is drawn on its own baseline. A **WordArt** is
+/// drawn in the **middle** of its box, and a text box is drawn at its
+/// top left corner.
+fn draw_text(box_of: &Rect, shape: &ShapeNode, canvas: &mut dyn Canvas) {
+    let Some(metrics) = craftkit_font::Metrics::new(shape.size) else { return };
+    let font = craftkit_font::Font::builtin();
+    let colour = shape.fill.colour();
+    let mut baseline = box_of.y + metrics.em;
+    for line in shape.text.split('\n') {
+        let width = craftkit_font::width(line, font, &metrics);
+        let across = match shape.shape {
+            ShapeKind::WordArt => box_of.x + (box_of.w - width) / 2.0,
+            _ => box_of.x,
+        };
+        canvas.text(Point::new(across, baseline), line, colour, shape.size);
+        baseline += metrics.line_height;
+    }
+}
+
+/// The box a shape is drawn in.
+///
+/// The four numbers are the box, and a box of numbers that are not
+/// numbers is not a box: the caller is told so rather than being handed
+/// a shape of nowhere.
+fn read_box(x: f64, y: f64, width: f64, height: f64, id: &str) -> Result<Rect, EngineError> {
+    for number in [x, y, width, height] {
+        if !number.is_finite() {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "a box is four numbers".to_string(),
+            });
+        }
+    }
+    if width <= 0.0 || height <= 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "a box is wider than nothing and taller than nothing".to_string(),
+        });
+    }
+    Ok(Rect::new(x, y, width, height))
+}
+
+/// The radius of a rounded rectangle's corners.
+///
+/// A radius is **refused** when it is bigger than half the shorter side
+/// of the box: a corner that is rounder than the box is a shape nobody
+/// drew, and the tree refuses it rather than quietly making it smaller.
+fn read_radius(radius: Option<f64>, box_of: &Rect, id: &str) -> Result<f64, EngineError> {
+    let half = box_of.w.min(box_of.h) / 2.0;
+    match radius {
+        Some(radius) => {
+            if !radius.is_finite() || radius < 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: "a radius is a number and not a negative one".to_string(),
+                });
+            }
+            if radius > half {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!("a radius is at most half the shorter side of its box, which is {half}"),
+                });
+            }
+            Ok(radius)
+        }
+        None => Ok(half / 2.0),
+    }
+}
+
+/// The size of a text.
+///
+/// The size is the height of the capitals, and a size that is not a
+/// number, or a size of nothing, is refused.
+fn read_size(size: Option<f64>, id: &str) -> Result<f64, EngineError> {
+    match size {
+        Some(size) => {
+            if !size.is_finite() || size <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: "the size of a text is a number and not a negative one".to_string(),
+                });
+            }
+            if size > MAX_TEXT_SIZE {
+                return Err(EngineError::Failed {
+                    id: id.to_string(),
+                    message: format!("the size of a text is at most {MAX_TEXT_SIZE}"),
+                });
+            }
+            Ok(size)
+        }
+        None => Ok(DEFAULT_TEXT_SIZE),
+    }
 }

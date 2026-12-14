@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Thirty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and eighty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4742,6 +4742,7 @@ so.
 | **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
 | **an equation is a floating shape holding a source, and the maths engine lays that source out** | **built.** The source of an equation is a small TeX, and the maths engine lays it out into boxes it measures with the tree's own typeface; the engine is a battery, and the grid battery asks it through the session, so the same answer does not live in two places (§1344) | §1344 |
 | **a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file** | **built.** A connection is a node of its own under its workbook, holding the path of the file and the value it last read; the value is a snapshot, the tree fetches nothing from the network, and a file that is gone is refused by name (§1345) | §1345 |
+| **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56332,7 +56333,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 95 |
+| vector | 98 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56360,14 +56361,14 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
-| craftkit-plugin-image | 1 | 0 |
+| craftkit-plugin-image | 3 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 4 | 16 |
+| craftkit-plugin-vector | 6 | 17 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56379,7 +56380,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 177 | 230 |
+| the tree | 181 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81646,3 +81647,80 @@ connection, and the value it holds.
   what it read, and it does not write to the file.
 - **There is no network**: a connection names a file on the machine,
   and nothing else.
+
+## 1346. A shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink
+
+Arc **O** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+shapes, the WordArt and the text box, and the ink.
+
+### What was built
+
+- **One new node kind** in the vector battery: `vector.shape`. A shape is
+  a **node of its own**, and what the document holds is its **box** — the
+  outline is worked out from the box every time the shape is drawn, and
+  it is never stored.
+- **Three new commands** in the vector battery: `vector.shape.add`,
+  `vector.textbox.add` and `vector.wordart.add`. A shape is a form with
+  a name — a rectangle, a rounded rectangle, an ellipse, a triangle, a
+  line or an arrow — and the two shapes that hold **text** are the text
+  box and the WordArt.
+- **Six WordArt styles** of the tree's own: a colour and a size each.
+  The style is **data**, and a style that is not one of the tree's is
+  refused by name.
+- **One new node kind** in the image battery: `image.ink`, with the
+  command `image.ink.draw`. An ink drawing is a **stroke**: the points
+  of it and the width of the line that joins them.
+- The vector battery now carries **98** commands.
+
+### What the port found
+
+- **The upstream's shape is a shape with text on it.** Its
+  `insert.shape` makes a rectangle, a rounded rectangle, an ellipse, a
+  triangle, a line, an arrow or a text box, and its `shape.setText`
+  puts text on the two of them that hold it. The tree's shape is a
+  **node** of its own, and the two shapes that hold text are the two
+  commands that make them.
+- **The upstream's WordArt is the text box with a gallery of ten
+  styles.** Every one of its styles carries an outline and a shadow as
+  well as a colour and a size — and **the canvas draws a text in one
+  colour**, so there is nowhere for an outline to go. The tree's
+  WordArt has six styles, and each is a colour and a size.
+- **The upstream's ink is a shape whose text holds the points and whose
+  fill holds the width in its red channel**, because a spreadsheet's
+  shape has no field for either. The tree's ink is a node of its own,
+  and it holds the points and the width as numbers.
+- **The upstream keeps the first twenty thousand points of a stroke and
+  throws the rest away.** The tree **refuses** a stroke that asks for
+  more: a drawing that is quietly shorter than it was asked to be is a
+  drawing nobody drew.
+- **The upstream clamps the width of a stroke** to between half a point
+  and forty. The tree refuses a width outside its bounds, because the
+  tree's rule is to refuse and not to clamp.
+
+### What it cost
+
+- **One new module**: `crates/craftkit-plugin-image/src/ink.rs`, with
+  the node kind `image.ink` and the command `image.ink.draw`.
+- **One new test file**: `crates/craftkit-plugin-image/tests/ink.rs`,
+  six tests.
+- **One new node kind** and **three new commands** in the vector
+  battery, and **three more tests** in
+  `crates/craftkit-plugin-vector/tests/shapes.rs`.
+- **Four new bounds**: `MAX_SHAPE_TEXT_CHARS` and `MAX_WORDART_CHARS` in
+  the vector battery, `MAX_INK_POINTS` and `MAX_INK_WIDTH` in the image
+  battery.
+
+### What it does not settle
+
+- **The text is not wrapped.** A text box draws the lines it is given,
+  and a newline breaks one. The tree's own line breaker is the answer
+  for a **paragraph**, and a paragraph is a thing the text battery owns.
+- **A WordArt has no outline and no shadow**, because the canvas draws a
+  text in one colour. A style that says more than a colour and a size
+  would say something the tree cannot draw.
+- **A shape has no text of its own.** The two shapes that hold text are
+  the two commands that make them, and there is no command that puts
+  text on a shape afterwards.
+- **An ink drawing is not a shape.** The upstream turns an ink stroke
+  into a rectangle, an ellipse, a triangle or a line; the tree's ink
+  stays an ink, and the vector battery's shapes are made from numbers.

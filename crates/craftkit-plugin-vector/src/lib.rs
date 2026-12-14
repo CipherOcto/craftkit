@@ -19,11 +19,17 @@
 //!   stroke, and a **node kind**, `vector.mask`, which clips the paths
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
-//!   which is what an instance of it is;
-//! - **ninety-five commands**: `vector.rectangle`, `vector.ellipse` and
+//!   which is what an instance of it is; and a **node kind**,
+//!   `vector.shape`, which is a form with a name and the text it holds;
+//! - **ninety-eight commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
-//!   polygons; `vector.path.create` makes a path out of path data or
+//!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
+//!   a rectangle, a rounded rectangle, an ellipse, a triangle, a line or
+//!   an arrow — `vector.textbox.add` makes a **box that holds text**, and
+//!   `vector.wordart.add` makes **decorative text** in one of the tree's
+//!   own styles;
+//!   `vector.path.create` makes a path out of path data or
 //!   out of anchors, `vector.path.spline` makes one that curves
 //!   through a list of points, and `vector.path.anchors.set` sets the
 //!   anchors of a path that is already there, `vector.path.anchors.middle`
@@ -227,7 +233,10 @@ pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
 pub use patterns::{Pattern, VectorFillPattern};
 pub use pdf::VectorExportPdf;
 pub use rectcut::VectorPathCutRect;
-pub use shapes::{VectorLine, VectorSpiral, VectorStar};
+pub use shapes::{
+    MAX_SHAPE_TEXT_CHARS, MAX_WORDART_CHARS, ShapeKind, ShapeNode, VectorLine, VectorShapeAdd,
+    VectorShapeKind, VectorSpiral, VectorStar, VectorTextboxAdd, VectorWordartAdd, WORDART_STYLES,
+};
 pub use slices::VectorExportSlices;
 pub use spline::VectorPathSpline;
 pub use svgexport::VectorExportSvg;
@@ -2887,6 +2896,7 @@ craftkit_sdk::plugin_anchor!(
     VectorLayer,
     VectorPathKind,
     VectorMaskKind,
+    VectorShapeKind,
     VectorTool,
     VectorExportSvg,
     VectorImportSvg,
@@ -2900,6 +2910,9 @@ craftkit_sdk::plugin_anchor!(
     VectorStar,
     VectorLine,
     VectorSpiral,
+    VectorShapeAdd,
+    VectorTextboxAdd,
+    VectorWordartAdd,
     VectorMaskClip,
     VectorMaskAdd,
     VectorMaskRelease,
