@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **ninety-three commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-four commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -87,6 +87,8 @@
 //!   shape with a **gradient mesh** — a grid of points, each with a
 //!   colour of its own; and `vector.fill.pattern` fills a shape with
 //!   another object — the **tile** — drawn again and again across it;
+//!   `vector.export.slices` cuts the drawing into bands and writes each
+//!   one out on its own;
 //! - a **tool**, `tool.vector`;
 //! - a **panel**, `panel.vector`;
 //! - an **evaluator**, `vector.totalarea`.
@@ -150,6 +152,7 @@ mod pdf;
 mod rectcut;
 mod reshape;
 mod shapes;
+mod slices;
 mod spline;
 mod svgexport;
 mod svgimport;
@@ -178,6 +181,12 @@ pub const MAX_MESH_ROWS: usize = 64;
 /// a thousand units wide is a million tiles. The number is this
 /// battery's, and a fill that would need more is refused by name.
 pub const MAX_PATTERN_TILES: usize = 4096;
+
+/// The most **slices** one cut makes.
+///
+/// A cut of a thousand pieces is not a cut, and the number is this
+/// battery's, and a cut that would need more is refused by name.
+pub const MAX_SLICES: usize = 64;
 
 pub use align::VectorAlignObjects;
 pub use anchors::{VectorPathAnchorsMiddle, VectorPathAnchorsSet};
@@ -216,6 +225,7 @@ pub use patterns::{Pattern, VectorFillPattern};
 pub use pdf::VectorExportPdf;
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{VectorLine, VectorSpiral, VectorStar};
+pub use slices::VectorExportSlices;
 pub use spline::VectorPathSpline;
 pub use svgexport::VectorExportSvg;
 pub use svgimport::VectorImportSvg;
@@ -2908,6 +2918,7 @@ craftkit_sdk::plugin_anchor!(
     VectorMeshKind,
     VectorFillGradientmesh,
     VectorFillPattern,
+    VectorExportSlices,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

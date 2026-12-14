@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh and of a pattern (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4705,6 +4705,7 @@ so.
 | **a picture is traced into paths, and the picture is read, not copied** | **built.** The trace reads the picture's own file under a limit of its own, and the ink is traced along the edges of the pixels (§1333) | §1333 |
 | **a gradient is a mesh, and the mesh is a node of its own** | **built.** A shape's fill is put down on a grid, the grid is a node of its own, and the colour between the points is mixed every time it is drawn (§1334) | §1334 |
 | **a fill may name other objects, and the named objects are the tile** | **built.** A pattern names the tile by its id and draws it again and again across the shape (§1335) | §1335 |
+| **the document may be cut into slices, and each slice is written out on its own** | **built.** The drawing is cut into bands, a path is cut to the band it is in, and each band is written as a file of its own (§1336) | §1336 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56314,7 +56315,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 93 |
+| vector | 94 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56347,7 +56348,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 3 | 16 |
+| craftkit-plugin-vector | 4 | 16 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56359,7 +56360,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 163 | 225 |
+| the tree | 164 | 225 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -80604,3 +80605,53 @@ upstream's object patterns.
 - **There is no angle and no mirror**: the tile is repeated as it is.
 - **There is no clip**: the tiles are drawn over the shape's place, and
   the shape's own outline does not hold them in.
+
+---
+
+## 1336. The document may be cut into slices, and each slice is written out on its own
+
+Arc **14** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's slices.
+
+### What was built
+
+- **One command**: `vector.export.slices` cuts the drawing into slices
+  and writes each one out.
+- A slice is a **band**: a horizontal piece of the drawing, and the cut
+  is a straight line. The bands run from the **bottom** of the drawing
+  upwards — the world has its y up — and each one is written as an
+  **SVG file** of its own.
+- A path that reaches a band is **cut** to it, and a path that does not
+  reach it is not in that file: the file holds the part of the path
+  that is in the band, and not the whole path.
+- The **height** of a band is the caller's, and the **folder** the
+  slices go into is the caller's too.
+- A drawing with **no path** is refused, and so is a height of nothing
+  and a cut of more slices than the battery's bound.
+- The vector battery now carries **94** commands.
+
+### What the port found
+
+- **The upstream's slices are named**: the caller says what the slices
+  are and where they go, and the export writes each of them. Here the
+  cut is a straight cut into bands, and the names are the numbers of
+  the bands.
+- **The upstream may write a slice in several formats.** Here a slice
+  is written as an **SVG**, the tree's own drawing format.
+
+### What it cost
+
+- **One new module**: `src/slices.rs` — the cut and the one command.
+- **The SVG writer takes a band**: the writer is the tree's one, and a
+  slice is that writer with a band to cut to — not a second writer.
+- **One command and five tests** in the arc's test file
+  (`tests/slices.rs`). The vector battery now carries **94** commands.
+- **One new cap**: `MAX_SLICES`, the most slices one cut makes, and it
+  is named by a test beside the battery.
+
+### What it does not settle
+
+- **The cut is straight**: a band is a band, and a shape that is cut
+  across is cut across.
+- **The slices are not laid out**: each file holds its own band, and
+  the files do not know about one another.

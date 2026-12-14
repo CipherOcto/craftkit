@@ -258,6 +258,17 @@ and it is a fill on the shape with the shape's outline on top. Here the
 tile is repeated as it is, and there is no clip: the tiles are drawn
 over the shape's place, and the tree says so.
 
+**Arc 14 has landed (§1336).** The plan's **crate**, **module**,
+**command** and **test** were right, and the cut is a **straight** cut
+into bands: the SVG writer takes the band, so a slice is the tree's one
+writer with a band to cut to and not a second writer. A path that
+reaches a band is cut to it, and a path that does not reach it is not
+in that file.
+
+The upstream's slices are **named** and may be written in several
+formats. Here the names are the numbers of the bands, and a slice is
+written as an SVG.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

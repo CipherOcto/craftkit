@@ -3347,6 +3347,15 @@ pub const PORTS: &[Port] = &[
         section: "§1335",
     },
     Port {
+        rule: "the document may be cut into slices, and each slice is written out on its own",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/slices.rs",
+        command: "vector.export.slices",
+        test: "crates/craftkit-plugin-vector/tests/slices.rs",
+        section: "§1336",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",

@@ -165,7 +165,11 @@ fn gradient(fill: &Fill, transform: &geom::Matrix, opacity: f64, index: usize) -
 }
 
 /// The **paths** of the document, as the file writes them.
-fn written(document: &Document) -> Vec<(Written, Rect)> {
+///
+/// The **band** is the part of the drawing the file holds: a path that
+/// does not reach the band is not in the file, and a path that reaches
+/// it is cut to it. A file with no band holds the whole drawing.
+fn written(document: &Document, band: Option<&Rect>) -> Vec<(Written, Rect)> {
     let mut out: Vec<(Written, Rect)> = Vec::new();
     let mut gradients = 0usize;
     for node in document.walk() {
@@ -182,6 +186,20 @@ fn written(document: &Document) -> Vec<(Written, Rect)> {
         // The path is written **where it is**: the transform is baked
         // into it.
         let placed = vector.placed();
+        // The **band**: a path that does not reach it is not in the
+        // file, and a path that reaches it is cut to it.
+        let placed = match band {
+            Some(band) => {
+                match geom::boolean(&placed, &crate::slices::band_path(band), geom::BoolOp::Intersect) {
+                    // A path that does not reach the band is cut to
+                    // **nothing**, and nothing is not written.
+                    Ok(cut) if cut.subpaths.iter().all(|subpath| subpath.segments.is_empty()) => continue,
+                    Ok(cut) => cut,
+                    Err(_) => continue,
+                }
+            }
+            None => placed,
+        };
         let mut attributes = format!("d=\"{}\"", data(&placed));
         attributes.push_str(&format!(" fill-rule=\"{}\"", rule(placed.rule)));
         // The **fill**.
@@ -238,26 +256,37 @@ fn written(document: &Document) -> Vec<(Written, Rect)> {
 
 /// The **file** of the drawing: the SVG of the document's paths.
 pub fn the_svg(document: &Document) -> Result<(String, usize), EngineError> {
-    let paths = written(document);
+    the_svg_of(document, None)
+}
+
+/// The **file** of a **band** of the drawing: the SVG of the document's
+/// paths, cut to the band.
+///
+/// A slice is a band of the drawing, and a band is written on its own.
+pub fn the_svg_of(document: &Document, band: Option<&Rect>) -> Result<(String, usize), EngineError> {
+    let paths = written(document, band);
     if paths.is_empty() {
         return Err(EngineError::Failed {
             id: COMMAND.to_string(),
             message: "the document holds no path to write".to_string(),
         });
     }
-    // The **box** of the drawing: the box of all its paths.
-    let mut min_x = f64::INFINITY;
-    let mut min_y = f64::INFINITY;
-    let mut max_x = f64::NEG_INFINITY;
-    let mut max_y = f64::NEG_INFINITY;
-    for (_, box_) in &paths {
-        if !box_.x.is_finite() || !box_.y.is_finite() || !box_.w.is_finite() || !box_.h.is_finite() {
-            continue;
+    // The **box** of the drawing: the box of all its paths — or the
+    // band's own box, when the file holds a band.
+    let (mut min_x, mut min_y, mut max_x, mut max_y) = match band {
+        Some(band) => (band.x, band.y, band.x + band.w, band.y + band.h),
+        None => (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY),
+    };
+    if band.is_none() {
+        for (_, box_) in &paths {
+            if !box_.x.is_finite() || !box_.y.is_finite() || !box_.w.is_finite() || !box_.h.is_finite() {
+                continue;
+            }
+            min_x = min_x.min(box_.x);
+            min_y = min_y.min(box_.y);
+            max_x = max_x.max(box_.x + box_.w);
+            max_y = max_y.max(box_.y + box_.h);
         }
-        min_x = min_x.min(box_.x);
-        min_y = min_y.min(box_.y);
-        max_x = max_x.max(box_.x + box_.w);
-        max_y = max_y.max(box_.y + box_.h);
     }
     if !min_x.is_finite() || !max_x.is_finite() {
         return Err(EngineError::Failed {
