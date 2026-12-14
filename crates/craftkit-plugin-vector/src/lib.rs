@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **ninety-two commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-three commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -85,7 +85,8 @@
 //!   and `vector.trace.image` traces a **picture** into a path, along
 //!   the edges of its pixels; and `vector.fill.gradientmesh` fills a
 //!   shape with a **gradient mesh** — a grid of points, each with a
-//!   colour of its own;
+//!   colour of its own; and `vector.fill.pattern` fills a shape with
+//!   another object — the **tile** — drawn again and again across it;
 //! - a **tool**, `tool.vector`;
 //! - a **panel**, `panel.vector`;
 //! - an **evaluator**, `vector.totalarea`.
@@ -144,6 +145,7 @@ mod pathcreate;
 mod pathfinder;
 mod pathops;
 mod paths;
+mod patterns;
 mod pdf;
 mod rectcut;
 mod reshape;
@@ -169,6 +171,13 @@ pub const MAX_VECTOR_SAMPLES: usize = 4096;
 /// to mix and to draw. The number is this battery's, and a mesh that
 /// asks for more is refused by name.
 pub const MAX_MESH_ROWS: usize = 64;
+
+/// The most **tiles** one pattern draws.
+///
+/// A pattern is a grid of tiles, and a tile one unit across in a shape
+/// a thousand units wide is a million tiles. The number is this
+/// battery's, and a fill that would need more is refused by name.
+pub const MAX_PATTERN_TILES: usize = 4096;
 
 pub use align::VectorAlignObjects;
 pub use anchors::{VectorPathAnchorsMiddle, VectorPathAnchorsSet};
@@ -203,6 +212,7 @@ pub use pathcreate::VectorPathCreate;
 pub use pathfinder::{VectorPathCrop, VectorPathDivide, VectorPathMerge, VectorPathTrim};
 pub use pathops::{VectorPathExclude, VectorPathIntersect, VectorPathSubtract, VectorPathUnite};
 pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
+pub use patterns::{Pattern, VectorFillPattern};
 pub use pdf::VectorExportPdf;
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{VectorLine, VectorSpiral, VectorStar};
@@ -230,6 +240,14 @@ use craftkit_vector_geom as geom;
 /// The number is this battery's, and a shape that asks for more is
 /// refused by name.
 pub(crate) const MAX_COPIES: i64 = 1000;
+
+/// The **place** of a path: the box it covers.
+///
+/// A pattern is drawn over the place of the shape it fills, and the
+/// place of a path is the box of its outline.
+fn placed_bounds(path: &Path) -> Rect {
+    geom::bounds(path)
+}
 
 /// The **miter limit** of a corner: the tree's own, and the one the
 /// rasteriser uses.
@@ -288,6 +306,11 @@ pub struct VectorNode {
     /// region is **derived** from the path's contours (the module
     /// `livepaint`).
     pub faces: Vec<crate::livepaint::Face>,
+    /// The **pattern** the path is filled with, if it has one.
+    ///
+    /// The tile is **named** by its id: the tile's art is looked up when
+    /// the path is drawn, and it is not copied into the payload.
+    pub pattern: Option<crate::patterns::Pattern>,
 }
 
 impl VectorNode {
@@ -318,6 +341,7 @@ impl FormatValue for VectorNode {
             "modifiers": self.modifiers.iter().map(|modifier| modifier.to_json()).collect::<Vec<_>>(),
             "arrows": self.arrows.as_ref().map(|arrows| arrows.to_json()),
             "faces": self.faces.iter().map(|face| face.to_json()).collect::<Vec<_>>(),
+            "pattern": self.pattern.as_ref().map(|pattern| pattern.to_json()),
         })
     }
 
@@ -375,6 +399,12 @@ impl FormatValue for VectorNode {
             Some(arrows) if !arrows.is_null() => Some(crate::arrowheads::Arrows::from_json(arrows)?),
             _ => None,
         };
+        // A path written before the **pattern** was in the payload has
+        // none, and a path that says nothing is filled with a colour.
+        let pattern = match value.get("pattern") {
+            Some(pattern) if !pattern.is_null() => Some(crate::patterns::Pattern::from_json(pattern)?),
+            _ => None,
+        };
         // A path written before the **faces** were in the payload has
         // none, and a path with no faces has none.
         let mut faces = Vec::new();
@@ -390,6 +420,7 @@ impl FormatValue for VectorNode {
             blend,
             transform,
             opacity,
+            pattern,
             dash,
             modifiers,
             arrows,
@@ -432,7 +463,14 @@ impl VectorPathKind {
         // The **transform** is where the path is put, and the canvas
         // draws the path it is given.
         let placed = vector.placed();
-        canvas.path(&placed, fill, blend, stroke);
+        // A **pattern** is the fill: the tile is drawn again and again
+        // across the shape's place, and the shape's own fill is not
+        // drawn at all.
+        if let Some(pattern) = &vector.pattern {
+            crate::patterns::draw(pattern, &placed_bounds(&placed), document, blend, canvas);
+        } else {
+            canvas.path(&placed, fill, blend, stroke);
+        }
         // The **arrowheads** are part of the line, and they are drawn
         // in the line's own colour.
         crate::arrowheads::draw(&vector, &placed, stroke.as_ref(), blend, canvas);
@@ -1007,6 +1045,7 @@ commands! {
                 modifiers: Vec::new(),
                 arrows: None,
                 faces: Vec::new(),
+                pattern: None,
             };
             let rect = bounds(&outline);
             let id =
@@ -2730,6 +2769,7 @@ fn add_path(
         modifiers: Vec::new(),
         arrows: None,
         faces: Vec::new(),
+        pattern: None,
     };
     let rect = bounds(&path);
     let id = session.document_mut()?.add_node_with(name, "vector.path", Some(rect), vector.to_json());
@@ -2867,6 +2907,7 @@ craftkit_sdk::plugin_anchor!(
     VectorTraceImage,
     VectorMeshKind,
     VectorFillGradientmesh,
+    VectorFillPattern,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

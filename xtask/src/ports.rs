@@ -3338,6 +3338,15 @@ pub const PORTS: &[Port] = &[
         section: "§1334",
     },
     Port {
+        rule: "a fill may name other objects, and the named objects are the tile",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/patterns.rs",
+        command: "vector.fill.pattern",
+        test: "crates/craftkit-plugin-vector/tests/patterns.rs",
+        section: "§1335",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",

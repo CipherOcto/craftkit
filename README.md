@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bound of a mesh (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh and of a pattern (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4704,6 +4704,7 @@ so.
 | **a path's faces are painted, and each face carries its own fill** | **built.** A face is named by the point inside it, its region is derived from the contours, and a face may be painted again or taken away (§1332) | §1332 |
 | **a picture is traced into paths, and the picture is read, not copied** | **built.** The trace reads the picture's own file under a limit of its own, and the ink is traced along the edges of the pixels (§1333) | §1333 |
 | **a gradient is a mesh, and the mesh is a node of its own** | **built.** A shape's fill is put down on a grid, the grid is a node of its own, and the colour between the points is mixed every time it is drawn (§1334) | §1334 |
+| **a fill may name other objects, and the named objects are the tile** | **built.** A pattern names the tile by its id and draws it again and again across the shape (§1335) | §1335 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56313,7 +56314,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 92 |
+| vector | 93 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56346,7 +56347,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 2 | 16 |
+| craftkit-plugin-vector | 3 | 16 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56358,7 +56359,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 162 | 225 |
+| the tree | 163 | 225 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -80551,3 +80552,55 @@ upstream's gradient mesh.
 - **The mesh does not take the colours of a picture.**
 - **The mesh paints a rectangle**, not the shape it was made from: the
   shape's fill is put down on the grid, and the grid is what is kept.
+
+---
+
+## 1335. A fill may name other objects, and the named objects are the tile
+
+Arc **13** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's object patterns.
+
+### What was built
+
+- **One command**: `vector.fill.pattern` fills a shape with a pattern.
+- A fill is usually a **colour** or a **gradient** — something the path
+  carries with it. A pattern is different: it names **another object**,
+  and that object is drawn again and again across the shape.
+- The tile is **named, not copied**: the payload holds the **id** of the
+  tile and nothing else, so a tile that moves takes the pattern with it.
+- The tile's **size** is the caller's, or the tile's own: the tile is
+  drawn at that size, again and again, across the shape's place.
+- The tiles are **cut at a bound**: the most tiles a pattern draws is
+  the battery's, and a fill whose place would need more than that is
+  **refused** when it is set and not silently cut when it is drawn.
+- A tile that is **not on the canvas** is refused, and so is a tile that
+  is not a path, a tile of no size, and a shape with no place.
+- The vector battery now carries **93** commands.
+
+### What the port found
+
+- **The upstream's pattern names the objects of the document** and it
+  has options: the tile's size, its angle, its scale, its offset, and
+  whether the tile is repeated or mirrored. Here the tile is named, it
+  is drawn at the size the caller gives it, and it is repeated — and
+  not mirrored.
+- **The upstream's pattern is a fill on the shape**, and the shape keeps
+  its own outline on top. Here the tiles are the fill, and the shape's
+  own outline is not drawn over them.
+
+### What it cost
+
+- **One new module**: `src/patterns.rs` — the pattern, the tiles and
+  the one command.
+- **One field in the path's payload**: the **pattern**, and a path
+  written before it has none.
+- **One command and five tests** in the arc's test file
+  (`tests/patterns.rs`). The vector battery now carries **93** commands.
+- **One new cap**: `MAX_PATTERN_TILES`, the most tiles a pattern draws,
+  and it is named by a test beside the battery.
+
+### What it does not settle
+
+- **There is no angle and no mirror**: the tile is repeated as it is.
+- **There is no clip**: the tiles are drawn over the shape's place, and
+  the shape's own outline does not hold them in.

@@ -246,6 +246,18 @@ an embedded picture. Here the mesh is a node beside the shape, and it
 is painted cell by cell — the tree's canvas has no smooth shading, and
 the tree says so rather than pretending otherwise.
 
+**Arc 13 has landed (§1335).** The plan's **crate**, **module**,
+**command** and **test** were right, and the tile is **named** and not
+copied: the payload holds the tile's id and nothing else, so a tile
+that moves takes the pattern with it. The tiles are cut at the
+battery's bound, and a fill that would need more is refused when it is
+set rather than cut silently when it is drawn.
+
+The upstream's pattern has an angle, a scale, an offset and a mirror,
+and it is a fill on the shape with the shape's outline on top. Here the
+tile is repeated as it is, and there is no clip: the tiles are drawn
+over the shape's place, and the tree says so.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
