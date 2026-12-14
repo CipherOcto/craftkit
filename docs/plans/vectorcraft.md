@@ -269,6 +269,19 @@ The upstream's slices are **named** and may be written in several
 formats. Here the names are the numbers of the bands, and a slice is
 written as an SVG.
 
+**Arc 15 has landed (§1337).** The plan's **crate**, **module**,
+**command** and **test** were right, and the mesh is **derived** from the
+shape: three rows and three columns over the shape's own box, with the
+middle row pulled up. The mesh is not stored, and the bend is the
+shape's own geometry.
+
+The plan said the mesh of arc 12 would do the bending, and here the
+mesh is built on the spot — the arc 12 mesh is a node that carries
+colours, and an envelope needs a grid of places. The upstream's
+envelope is a mesh of control points the caller drags, and it may bulge,
+twist or taper; here the middle is pulled up and nothing else is bent.
+**The vectorcraft plan is complete.**
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **ninety-four commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-five commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -88,7 +88,8 @@
 //!   colour of its own; and `vector.fill.pattern` fills a shape with
 //!   another object — the **tile** — drawn again and again across it;
 //!   `vector.export.slices` cuts the drawing into bands and writes each
-//!   one out on its own;
+//!   one out on its own; and `vector.transform.envelope` bends a shape
+//!   through a mesh of its own;
 //! - a **tool**, `tool.vector`;
 //! - a **panel**, `panel.vector`;
 //! - an **evaluator**, `vector.totalarea`.
@@ -127,6 +128,7 @@ mod cutpath;
 mod dashes;
 mod distribute;
 mod duplicate;
+mod envelope;
 mod epsexport;
 mod erasepath;
 mod eraseregion;
@@ -199,6 +201,7 @@ pub use cutpath::VectorPathCut;
 pub use dashes::VectorPathDash;
 pub use distribute::VectorDistributeObjects;
 pub use duplicate::VectorPathDuplicate;
+pub use envelope::VectorTransformEnvelope;
 pub use epsexport::VectorExportEps;
 pub use erasepath::VectorPathErase;
 pub use eraseregion::VectorPathEraseRegion;
@@ -2919,6 +2922,7 @@ craftkit_sdk::plugin_anchor!(
     VectorFillGradientmesh,
     VectorFillPattern,
     VectorExportSlices,
+    VectorTransformEnvelope,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

@@ -3356,6 +3356,15 @@ pub const PORTS: &[Port] = &[
         section: "§1336",
     },
     Port {
+        rule: "a shape is bent through a mesh, and the mesh does the bending",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/envelope.rs",
+        command: "vector.transform.envelope",
+        test: "crates/craftkit-plugin-vector/tests/envelope.rs",
+        section: "§1337",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",

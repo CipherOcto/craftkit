@@ -4706,6 +4706,7 @@ so.
 | **a gradient is a mesh, and the mesh is a node of its own** | **built.** A shape's fill is put down on a grid, the grid is a node of its own, and the colour between the points is mixed every time it is drawn (§1334) | §1334 |
 | **a fill may name other objects, and the named objects are the tile** | **built.** A pattern names the tile by its id and draws it again and again across the shape (§1335) | §1335 |
 | **the document may be cut into slices, and each slice is written out on its own** | **built.** The drawing is cut into bands, a path is cut to the band it is in, and each band is written as a file of its own (§1336) | §1336 |
+| **a shape is bent through a mesh, and the mesh does the bending** | **built.** The shape's box is divided into a mesh of three rows and three columns, the middle is pulled, and every point of the shape is moved to where the mesh says (§1337) | §1337 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56315,7 +56316,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 94 |
+| vector | 95 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -80655,3 +80656,57 @@ upstream's slices.
   across is cut across.
 - **The slices are not laid out**: each file holds its own band, and
   the files do not know about one another.
+
+---
+
+## 1337. A shape is bent through a mesh, and the mesh does the bending
+
+Arc **15** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's envelope distort. The last arc of the plan.
+
+### What was built
+
+- **One command**: `vector.transform.envelope` bends a shape through an
+  envelope.
+- A **mesh** is a grid of points, and the grid's points are where the
+  thing that is bent is *mapped*: the shape's box is divided into the
+  grid, and every point of the shape is moved to where the grid says
+  its place is.
+- The envelope's mesh is **derived** from the shape: a grid of three
+  rows and three columns over the shape's own box, and the **middle**
+  row of it is pulled **up** by the amount the caller says. The grid's
+  corners are the box's corners, and the grid's middle is the pull. So
+  the mesh is not stored: it is worked out every time the shape is
+  bent.
+- The bend is the shape's **own geometry**: the points of the path are
+  moved, and the shape's place is the place of the bent shape.
+- A shape with **no place** is refused, and so is a shape that is not a
+  path.
+- The vector battery now carries **95** commands.
+
+### What the port found
+
+- **The upstream's envelope is a mesh of its own**: it has rows and
+  columns of control points, the caller drags them, and the shape is
+  bent through them. Here the grid is three by three, and the pull is
+  the one thing the caller says.
+- **The upstream may bend in several ways**: a bulge, a twist, a taper.
+  Here the shape is **pulled** through the middle of its own box, and
+  the grid of three rows and three columns does the bending.
+
+### What it cost
+
+- **One new module**: `src/envelope.rs` — the mesh, the bend and the one
+  command.
+- **One command and four tests** in the arc's test file
+  (`tests/envelope.rs`). The vector battery now carries **95** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no grid the caller drags**: the mesh is built on the spot.
+- **There is one bend**: the middle is pulled up, and nothing else is
+  bent.
+- **A shape whose points are all corners is not bent at all**: the
+  corners of a rectangle are the grid's corners, and a corner does not
+  move. A shape with points along its sides is.
