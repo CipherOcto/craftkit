@@ -195,6 +195,27 @@ A **date** of the file is held as the **text** the file gives it: the
 tree counts its dates in days from a day, and the file does not say
 which day it means.
 
+**Arc J has landed (§1341).** The plan's **crate**, **module**,
+**command** and **test** were right, and the arc holds **four**
+commands: a control is put on a sheet, the controls of a sheet are
+listed, a control is changed, and a button is pressed. The plan named
+the press, and the press needs the other three to be a press of
+something.
+
+A control is a **node** of its own under the sheet it is on, and it
+holds what it is: a button holds its caption and the command it runs,
+and a slider or a spin button holds the whole number it stands for,
+the bounds it holds it in, and the cell the number is written to.
+
+A value that is **out of range is refused** and not clamped: the
+upstream clamps a value into its bounds, and the tree refuses one that
+is not in them. The tree does not quietly choose a number the user did
+not ask for.
+
+The upstream's button may run a **macro**, and the tree's macros are
+the **macros arc** (K, §1342). Here a button runs a **command** of the
+tree, and the section says so.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

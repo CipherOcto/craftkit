@@ -3446,6 +3446,15 @@ pub const PORTS: &[Port] = &[
         section: "§1340",
     },
     Port {
+        rule: "a form control is a button, a slider or a spin button, and pressing it runs the command it carries",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/controls.rs",
+        command: "grid.control.press",
+        test: "crates/craftkit-plugin-grid/tests/controls.rs",
+        section: "§1341",
+    },
+    Port {
         rule: "the OpenDocument workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-ods",

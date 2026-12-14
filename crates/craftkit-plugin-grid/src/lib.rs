@@ -414,6 +414,7 @@ mod comments;
 mod complex;
 mod conditional;
 mod consolidating;
+mod controls;
 mod criteria;
 mod database;
 mod datatable;
@@ -571,6 +572,7 @@ pub use comments::{
     GridCellCommentSet,
 };
 pub use conditional::{GridConditionalCheck, GridConditionalClear, GridConditionalSet};
+pub use controls::MAX_CONTROL_VALUE;
 pub use criteria::Condition;
 pub use deleting::GridRowDelete;
 pub use duplicates::GridDuplicatesRemove;
@@ -730,6 +732,33 @@ impl ChartKind {
             "range": node.data.get("range").cloned().unwrap_or(Json::Null),
             "kind": charts::kind_of_chart(node),
             "title": charts::title_of(node),
+        }))
+    }
+}
+
+/// A **form control**: a button, a slider or a spin button.
+///
+/// The control holds what it is — its kind, its caption, its number and
+/// the command it runs — and the sheet it is on holds it.
+#[derive(NodeKind)]
+#[node_kind(kind = "grid.control", label = "Control", layer = "grid", evaluates)]
+pub struct ControlKind;
+
+impl ControlKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a control **means**: its kind, its number and its action.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(json!({
+            "kind": node.data.get("kind").cloned().unwrap_or(Json::Null),
+            "value": node.data.get("value").cloned().unwrap_or(Json::Null),
+            "action": node.data.get("action").cloned().unwrap_or(Json::Null),
         }))
     }
 }

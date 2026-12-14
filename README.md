@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4737,6 +4737,7 @@ so.
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
+| **a form control is a button, a slider or a spin button, and pressing it runs the command it carries** | **built.** A control is a node of its own under the sheet it is on, a button holds the command it runs and pressing it runs that command, a slider or a spin button holds a whole number within bounds that a number out of is refused from; the control and the cell it is linked to are one state (§1341) | §1341 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56319,7 +56320,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 264 |
+| grid | 268 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56354,7 +56355,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 35 | 60 |
+| craftkit-plugin-grid | 36 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56373,7 +56374,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 170 | 230 |
+| the tree | 171 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81363,3 +81364,57 @@ office spreadsheet.
 - **The styles, the settings and the manifest are not read**: the
   workbook holds its values and nothing else.
 - **There is no writer**: the office workbook is read and not written.
+
+## 1341. A form control is a button, a slider or a spin button, and pressing it runs the command it carries
+
+Arc **J** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+controls of a sheet.
+
+### What was built
+
+- **Four new commands**: `grid.control.add` puts a control on a sheet,
+  `grid.control.list` reads the controls of a sheet, `grid.control.set`
+  changes one, and `grid.control.press` **presses a button** — it runs
+  the command the button carries.
+- A control is a **node** of its own under the sheet it is on, and it
+  holds what it is: a button holds its caption and the command it runs,
+  and a slider or a spin button holds the whole number it stands for,
+  the bounds it holds it in, and the cell the number is written to.
+- The **value** of a slider or a spin button is written to the cell it
+  is linked to, and the control and the cell are **one state**: the
+  undo takes both back together.
+- A **value that is out of range is refused** and not clamped, and so is
+  a kind that is not a kind of control and a command that is not a
+  command.
+- The numbers of a control are within the tree's own bound:
+  **MAX_CONTROL_VALUE** (30 000).
+- The grid battery now carries **268** commands.
+
+### What the port found
+
+- **The upstream clamps a value into its bounds.** The tree **refuses**
+  a value that is not in them: a number the user did not ask for is not
+  a number the tree may quietly choose.
+- **The upstream's button may run a macro**, and the tree's macros are
+  the macros arc (§1342). Here a button runs a **command** of the tree,
+  and the section says so.
+- **The upstream gives a control a place** — a box on the sheet — and
+  draws it. Here a control holds the **cell** it stands at, and it may
+  stand at none: a node with no place is not an error.
+
+### What it cost
+
+- **One new module**: `src/controls.rs` — the four commands.
+- **One new node kind**: `grid.control`.
+- **Six tests** in the arc's test file (`tests/controls.rs`). The grid
+  battery now carries **268** commands.
+- **One new bound**: `MAX_CONTROL_VALUE`.
+
+### What it does not settle
+
+- **The macros are not there**: a button runs a command of the tree, and
+  the macros come with the macros arc (§1342).
+- **The control is not drawn**: the tree holds what a control is, and
+  the drawing of it is the front end's business.
+- **The control is not in the file**: a workbook written by the tree
+  does not carry its controls.
