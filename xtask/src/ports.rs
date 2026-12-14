@@ -3464,6 +3464,15 @@ pub const PORTS: &[Port] = &[
         section: "§1342",
     },
     Port {
+        rule: "a Python cell is a second language in the formula bar, and its result is stored in the file",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/python.rs",
+        command: "grid.python.set",
+        test: "crates/craftkit-plugin-grid/tests/python.rs",
+        section: "§1343",
+    },
+    Port {
         rule: "the OpenDocument workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-ods",

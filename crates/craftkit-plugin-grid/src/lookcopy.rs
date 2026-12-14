@@ -124,6 +124,7 @@ commands! {
                     locked: None,
                     fill: None,
                     phonetic: None,
+                    python: None,
                 });
                 entry.format = look.format.clone();
                 entry.font = look.font.clone();

@@ -476,6 +476,7 @@ mod pivotfields;
 mod pivots;
 mod printing;
 mod protection;
+mod python;
 mod reading;
 pub mod refused;
 mod regions;
@@ -618,6 +619,7 @@ pub use printing::{
 pub use protection::{
     GridCellLock, GridSheetEditRead, GridSheetEditSet, GridSheetProtect, GridSheetUnprotect,
 };
+pub use python::MAX_PYTHON_CHARS;
 pub use reading::GridRangeRead;
 pub use removal::GridSheetRemove;
 pub use replacing::GridReplace;
@@ -994,6 +996,7 @@ pub(crate) fn cell_from(entry: &Json) -> Cell {
     let locked = entry.get("locked").and_then(|locked| locked.as_bool());
     let fill = entry.get("fill").and_then(|fill| fill.as_str()).map(|fill| fill.to_string());
     let phonetic = entry.get("phonetic").and_then(crate::phonetic::Phonetic::from_json);
+    let python = entry.get("python").and_then(crate::python::Python::from_json);
     let mut cell = Cell::default();
     match (value, formula) {
         (_, Some(formula)) => cell.formula = Some(formula),
@@ -1007,6 +1010,7 @@ pub(crate) fn cell_from(entry: &Json) -> Cell {
     cell.locked = locked;
     cell.fill = fill;
     cell.phonetic = phonetic;
+    cell.python = python;
     cell
 }
 
@@ -1052,6 +1056,9 @@ pub(crate) fn cell_into(entry: &Cell) -> Json {
     }
     if let Some(phonetic) = &entry.phonetic {
         one.insert("phonetic".to_string(), phonetic.to_json());
+    }
+    if let Some(python) = &entry.python {
+        one.insert("python".to_string(), python.to_json());
     }
     Json::Object(one)
 }

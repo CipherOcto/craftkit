@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4739,6 +4739,7 @@ so.
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
 | **a form control is a button, a slider or a spin button, and pressing it runs the command it carries** | **built.** A control is a node of its own under the sheet it is on, a button holds the command it runs and pressing it runs that command, a slider or a spin button holds a whole number within bounds that a number out of is refused from; the control and the cell it is linked to are one state (§1341) | §1341 |
 | **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
+| **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56321,7 +56322,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 273 |
+| grid | 275 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56356,7 +56357,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 38 | 60 |
+| craftkit-plugin-grid | 39 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56375,7 +56376,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 173 | 230 |
+| the tree | 174 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81475,3 +81476,55 @@ recorded behaviour of a workbook.
   not carry its macros.
 - **The macro is not drawn**: the tree holds what a macro is, and the
   drawing of it is the front end's business.
+
+## 1343. A Python cell is a second language in the formula bar, and its result is stored in the file
+
+Arc **L** of the [gridcraft plan](../docs/plans/gridcraft.md): the cell
+whose code is written in another language.
+
+### What was built
+
+- **Two new commands**: `grid.python.set` makes a cell a **Python cell**
+  — it holds code, and it says whether it gives back a value or an
+  object — and `grid.python.output` changes the way it gives back.
+- The tree **does not run Python**, and neither does the tree this was
+  ported from: the cell holds the code and the result the file cached,
+  and a cell whose code is new shows **`#BLOCKED!`** until something
+  runs it.
+- The code is a fact of the **cell**: the tree's cell holds it beside
+  its value, its formula and its format. A cell that holds Python keeps
+  its code when a value is put in it, and loses it when a formula is
+  put in it: a cell speaks one language at a time.
+- The code must fit in the **formula limit** of a spreadsheet:
+  **MAX_PYTHON_CHARS** (8 192 characters).
+- A way of giving back that is not one of the two is refused by name,
+  and so is a cell that holds no Python.
+- The grid battery now carries **275** commands.
+
+### What the port found
+
+- **The upstream does not run Python either**: its build stores the
+  code and the last result a file cached, and a cell with new or
+  changed code shows `#BLOCKED!`. The port is not a smaller thing
+  here — it is the same thing.
+- **The upstream's macro policy asks before a macro from a file runs**,
+  and the trust of a Python cell is a question of the same kind. The
+  tree asks nothing here, and the section says so.
+
+### What it cost
+
+- **One new module**: `src/python.rs` — the two commands.
+- **The cell model changed**: a cell holds the code of a Python cell
+  beside its value, and the answer of a cell carries it.
+- **Four tests** in the arc's test file (`tests/python.rs`). The grid
+  battery now carries **275** commands.
+- **One new bound**: `MAX_PYTHON_CHARS`.
+
+### What it does not settle
+
+- **The tree does not run Python**: a cell waits at `#BLOCKED!`, and
+  nothing in the tree runs it.
+- **The code is not in the file yet**: a workbook written by the tree
+  does not carry the Python of its cells.
+- **The result is not calculated**: the value of a Python cell is the
+  result the file cached.

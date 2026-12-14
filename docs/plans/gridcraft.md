@@ -57,7 +57,7 @@ Each arc is three edits and no more: a row in the port manifest (`xtask/src/port
 | **I** | the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it — the reader is the **craft-libs plan's** arc (§1353), the command is the battery's, and the same answer does not live in two places | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/ods.rs` | `grid.import.ods` | `crates/craftkit-plugin-grid/tests/ods.rs` | §1340 |
 | **J** | a form control is a button, a slider or a spin button, and pressing it runs the command it carries | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/controls.rs` | `grid.control.press` | `crates/craftkit-plugin-grid/tests/controls.rs` | §1341 |
 | **K** | a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/macros.rs` | `grid.macro.record` | `crates/craftkit-plugin-grid/tests/macros.rs` | §1342 |
-| **L** | a Python cell is a second language in the formula bar, and its result is stored in the file | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/python.rs` | `grid.python.eval` | `crates/craftkit-plugin-grid/tests/python.rs` | §1343 |
+| **L** | a Python cell is a second language in the formula bar, and its result is stored in the file | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/python.rs` | `grid.python.set` | `crates/craftkit-plugin-grid/tests/python.rs` | §1343 |
 | **M** | an equation is a floating shape holding a source, and the maths engine lays that source out | `docs/plans/gridcraft.md` | `craftkit-maths` | `src/lib.rs` | `maths.equation.layout` | `crates/craftkit-maths/tests/equation.rs` | §1344 |
 | **M** | the battery's commands place the equation the maths engine laid out | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/equation.rs` | `grid.equation.add` | `crates/craftkit-plugin-grid/tests/equation.rs` | §1344 |
 | **N** | a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file; the tree fetches nothing from the network, and a link whose file is gone is refused by name | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/query.rs` | `grid.query.refresh` | `crates/craftkit-plugin-grid/tests/query.rs` | §1345 |
@@ -233,6 +233,19 @@ recording is it.
 The upstream asks before a macro from a file runs — a macro from
 someone else's file is not run without a word. The tree has no such
 policy here, and the section says so.
+
+**Arc L has landed (§1343).** The plan's **crate**, **module** and
+**test** were right, and the arc holds **two** commands: the upstream's
+own `grid.python.set` and `grid.python.output`, and not
+`grid.python.eval` — the tree does not run Python, so there is
+nothing to evaluate.
+
+**The upstream does not run Python either**: its build stores the code
+and the last result a file cached, and a cell with new or changed code
+shows `#BLOCKED!`. The tree does the same, and the section says so.
+
+The code of a Python cell is a fact of the **cell**: the tree's cell
+holds it beside its value, its formula and its format.
 
 ## 3. The order, and what each arc ships
 

@@ -2629,6 +2629,12 @@ pub struct Cell {
     /// The **reading** of the text of the cell: the phonetic guide
     /// over it, when it has one.
     pub phonetic: Option<crate::phonetic::Phonetic>,
+    /// The **Python code** of the cell, when the cell holds one.
+    ///
+    /// A cell whose code is written in another language holds the code
+    /// and the way it gives back; the tree does not run it, and the
+    /// value of the cell is the result the file cached.
+    pub python: Option<crate::python::Python>,
 }
 
 impl Cells {
@@ -2669,6 +2675,9 @@ impl Cells {
         let font = self.cells.get(&cell).and_then(|entry| entry.font.clone());
         let locked = self.cells.get(&cell).and_then(|entry| entry.locked);
         let fill = self.cells.get(&cell).and_then(|entry| entry.fill.clone());
+        // The **code** of the cell stays: a value put in a cell that
+        // holds Python is the result the cell gives back.
+        let python = self.cells.get(&cell).and_then(|entry| entry.python.clone());
         self.cells.insert(
             cell,
             Cell {
@@ -2681,6 +2690,7 @@ impl Cells {
                 locked,
                 fill,
                 phonetic: None,
+                python,
             },
         );
     }
@@ -2708,6 +2718,7 @@ impl Cells {
                 locked,
                 fill,
                 phonetic: None,
+                python: None,
             },
         );
     }
@@ -2736,6 +2747,7 @@ impl Cells {
                         locked: None,
                         fill: None,
                         phonetic: None,
+                        python: None,
                         format,
                     },
                 );
@@ -2767,6 +2779,7 @@ impl Cells {
                         locked: None,
                         fill: None,
                         phonetic: None,
+                        python: None,
                         style,
                     },
                 );
@@ -2798,6 +2811,7 @@ impl Cells {
                         locked: None,
                         fill: None,
                         phonetic: None,
+                        python: None,
                         align,
                     },
                 );
@@ -2829,6 +2843,7 @@ impl Cells {
                         locked: None,
                         fill: None,
                         phonetic: None,
+                        python: None,
                         font,
                     },
                 );
@@ -2860,6 +2875,7 @@ impl Cells {
                         font: None,
                         fill: None,
                         phonetic: None,
+                        python: None,
                         locked,
                     },
                 );
@@ -2892,6 +2908,7 @@ impl Cells {
                         locked: None,
                         fill,
                         phonetic: None,
+                        python: None,
                     },
                 );
             }
