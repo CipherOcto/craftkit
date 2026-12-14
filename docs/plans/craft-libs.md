@@ -70,7 +70,7 @@ collaboration, and neither is this tree's business.
 
 | arc | rule | from | to | module | command | test | section |
 |---|---|---|---|---|---|---|---|
-| **J** | the OpenDocument workbook is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-ods` | `src/lib.rs` | `ods.workbook.read` | `crates/craftkit-ods/tests/ods.rs` | §1353 |
+| **J** | the OpenDocument workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-ods` | `src/lib.rs` | `craftkit-ods::read` | `crates/craftkit-ods/tests/ods.rs` | §1353 |
 | **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `craftkit-word::Word::read` | `crates/craftkit-word/tests/word.rs` | §1354 |
 | **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `psd.image.read` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
 | **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `raw.image.read` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
@@ -175,6 +175,29 @@ the text of a cell that names a text that is not there is not read,
 and the count says how many were not.
 
 The gridcraft plan's **arc H** is this arc: the same reader and the
+battery's own command over it.
+
+**Arc J has landed (§1353).** The plan's **crate** was right: the
+office spreadsheet is a document, and the tree reads documents in one
+library — `craftkit-ods`, beside the reader of the word-processing
+document.
+
+The plan's **command** is `craftkit-ods::read` and not
+`ods.workbook.read`: a library is not a battery, and it holds no
+command of its own.
+
+The plan said the workbook is read **and written**. It is **read**,
+and the writer is not there: what a file of the office formats holds
+beside its values — the styles, the settings and the manifest — is a
+model of its own, and the tree's model of it is the tree's business.
+The section says so.
+
+The reader reads the **values** of the cells: the numbers, the texts,
+the booleans, the dates and the times. The formulas of the file are
+not read — the tree's formula language is its own — and a formula cell
+keeps the value the file saved for it.
+
+The gridcraft plan's **arc I** is this arc: the same reader and the
 battery's own command over it.
 
 ## 3. The order, and what each arc ships

@@ -464,6 +464,7 @@ mod namereading;
 mod names;
 mod notes;
 mod odds;
+mod ods;
 mod outline;
 pub mod outside;
 mod pdfexport;
@@ -595,6 +596,7 @@ pub use merges::{GridMergeClear, GridMergeSet};
 pub use namereading::GridNameGet;
 pub use names::{GridNameDelete, GridNameSet};
 pub use notes::{GridCellNoteDelete, GridCellNoteGet, GridCellNoteSet};
+pub use ods::GridImportOds;
 pub use outline::{
     GridColumnGroup, GridColumnGroups, GridColumnUngroup, GridRowGroup, GridRowGroups, GridRowUngroup,
     GridSheetSummary,

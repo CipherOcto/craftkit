@@ -158,6 +158,7 @@ pub const TABLE: &[(&str, Class)] = &[
     // down.
     ("craftkit-xlsx", Class::Layer(2)),
     ("craftkit-word", Class::Layer(2)),
+    ("craftkit-ods", Class::Layer(2)),
     // L3 — the things above the SDK that are not plugins: the control channel,
     // the MCP door, and the libraries that speak the SDK's own types.
     ("craftkit-control", Class::Layer(3)),

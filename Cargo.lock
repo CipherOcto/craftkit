@@ -592,6 +592,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-ods"
+version = "0.2.0"
+dependencies = [
+ "craftkit-xml",
+ "craftkit-zip",
+]
+
+[[package]]
 name = "craftkit-parity"
 version = "0.2.0"
 dependencies = [
@@ -684,6 +692,7 @@ dependencies = [
  "craftkit-derive",
  "craftkit-image",
  "craftkit-jpeg",
+ "craftkit-ods",
  "craftkit-pdf-writer",
  "craftkit-png",
  "craftkit-raster",

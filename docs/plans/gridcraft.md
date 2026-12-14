@@ -54,7 +54,7 @@ Each arc is three edits and no more: a row in the port manifest (`xtask/src/port
 |---|---|---|---|---|---|---|---|
 | **G** | a legacy workbook is read by the battery's own reader, and the command is the battery's — the reader is the **craft-libs plan's** arc (`docs/plans/craft-libs.md`), the command is the battery's, and the same answer does not live in two places | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/xls.rs` | `grid.import.xls` | `crates/craftkit-plugin-grid/tests/xls.rs` | §1257 |
 | **H** | the binary workbook is read by the shared reader, and the battery's own command hands the file to it — the reader is the **craft-libs plan's** arc (§1361), the command is the battery's, and the same answer does not live in two places | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/xlsb.rs` | `grid.import.xlsb` | `crates/craftkit-plugin-grid/tests/xlsb.rs` | §1339 |
-| **I** | the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it — the reader is the **craft-libs plan's** arc, the command is the battery's, and the same answer does not live in two places | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/ods.rs` | `grid.open.ods` | `crates/craftkit-plugin-grid/tests/ods.rs` | §1340 |
+| **I** | the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it — the reader is the **craft-libs plan's** arc (§1353), the command is the battery's, and the same answer does not live in two places | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/ods.rs` | `grid.import.ods` | `crates/craftkit-plugin-grid/tests/ods.rs` | §1340 |
 | **J** | a form control is a button, a slider or a spin button, and pressing it runs the command it carries | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/controls.rs` | `grid.control.press` | `crates/craftkit-plugin-grid/tests/controls.rs` | §1341 |
 | **K** | a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/macros.rs` | `grid.macro.record` | `crates/craftkit-plugin-grid/tests/macros.rs` | §1342 |
 | **L** | a Python cell is a second language in the formula bar, and its result is stored in the file | `docs/plans/gridcraft.md` | `craftkit-plugin-grid` | `src/python.rs` | `grid.python.eval` | `crates/craftkit-plugin-grid/tests/python.rs` | §1343 |
@@ -180,6 +180,20 @@ the file to it, so the same answer does not live in two places.
 
 The file's **formulas** are not read: the tree's formula language is
 its own, and a formula cell keeps the result the file saved for it.
+
+**Arc I has landed (§1340).** The plan's **crate**, **module** and
+**test** were right, and the **command** is `grid.import.ods` — the
+tree's own name for it, beside `grid.import.xlsx`, `grid.import.xls`
+and `grid.import.xlsb`, and not `grid.open.ods`.
+
+The **reader** is the shared one: the office spreadsheet is a document,
+and the tree reads documents in one library (`craftkit-ods`, the
+**craft-libs plan's** arc J, §1353). The battery's own command hands
+the file to it, so the same answer does not live in two places.
+
+A **date** of the file is held as the **text** the file gives it: the
+tree counts its dates in days from a day, and the file does not say
+which day it means.
 
 ## 3. The order, and what each arc ships
 

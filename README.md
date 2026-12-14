@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Twenty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4737,6 +4737,8 @@ so.
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
+| **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
+| **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56317,7 +56319,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 263 |
+| grid | 264 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56344,6 +56346,7 @@ are checked now by asking the tree what it has.
 | craftkit-mcp | 1 | 0 |
 | craftkit-midi | 3 | 1 |
 | craftkit-numeric | 1 | 0 |
+| craftkit-ods | 2 | 2 |
 | craftkit-pdf-writer | 0 | 5 |
 | craftkit-plugin-a2ui | 1 | 0 |
 | craftkit-plugin-art | 1 | 0 |
@@ -56351,7 +56354,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 35 | 59 |
+| craftkit-plugin-grid | 35 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56370,7 +56373,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 168 | 227 |
+| the tree | 170 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81257,3 +81260,106 @@ workbook whose parts are records.
 - **The number formats are not read**: a cell holds its value and not
   the way it was written.
 - **There is no writer**: a binary workbook is read and not written.
+
+## 1340. The OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it
+
+Arc **I** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+office spreadsheet.
+
+### What was built
+
+- **One new command**: `grid.import.ods` reads an **OpenDocument
+  workbook** — the office spreadsheet — and its sheets and their values
+  become a workbook of the tree.
+- The **reader** of the file is the tree's own **shared** one: the
+  office spreadsheet is a document, and the tree reads documents in one
+  library (`craftkit-ods`, the **craft-libs plan's** arc J, §1353). The
+  battery's own command hands the file to it, and the same answer does
+  not live in two places.
+- The **formulas** of the file are **not** read: the tree's formula
+  language is its own, and a formula of another one is not a formula
+  here. A formula cell keeps the **value** the file saved for it.
+- A **date** of the file is held as the **text** the file gives it: the
+  tree counts its dates in days from a day, and the file does not say
+  which day it means.
+- A file that is **not** an OpenDocument workbook is refused by name.
+- The grid battery now carries **264** commands.
+
+### What the port found
+
+- **The upstream reads the office workbook through its own library** and
+  maps it into its model, with the styles and the settings of the file.
+  Here the **values** are read, and the rest is not.
+- **A cell of the office format may be repeated** thousands of times,
+  and a file may pad a sheet with a million empty rows to make it look
+  full. The reader reads what fits its bounds and counts the rest.
+
+### What it cost
+
+- **One new module**: `src/ods.rs` — the command over the shared
+  reader.
+- **One new command** and **two tests** in the arc's test file
+  (`tests/ods.rs`). The grid battery now carries **264** commands.
+- **The shared reader** is a **new crate**, and it is the craft-libs
+  plan's arc, and it has its own section (§1353).
+
+### What it does not settle
+
+- **The formulas are not read**: a formula cell keeps the value the
+  file saved, and the formula itself is nowhere.
+- **The styles are not read**: a cell holds its value and not the way
+  it was written.
+- **There is no writer**: an office workbook is read and not written.
+
+## 1353. The OpenDocument workbook is read by one shared library
+
+Arc **J** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+office spreadsheet.
+
+### What was built
+
+- **One new crate**: `craftkit-ods` — the reader of the office
+  spreadsheet, beside the reader of the word-processing document and of
+  the workbook of the usual form.
+- An OpenDocument spreadsheet is a **package** — a ZIP archive — and the
+  sheets are in one XML part of it, `content.xml`. The reader opens
+  the package with the tree's own package reader, reads that part with
+  the tree's own XML reader, and walks it: a **sheet** is a `table`, a
+  **row** of it is a `table-row`, and a **cell** is a `table-cell` that
+  says what it holds in `office:value-type`.
+- The **values** of the cells are read: the numbers, the texts, the
+  booleans, the dates and the times. The **formulas** of the file are
+  not read — the tree's formula language is its own — and a formula
+  cell keeps the **value** the file saved for it.
+- The reader reads within the tree's own bounds: **MAX_CELLS**
+  (1 000 000 cells of one workbook) and **MAX_CONTENT_BYTES** (the
+  bytes of the part that holds the sheets). The rows and the columns of
+  a sheet are bounded too, and what was not read is counted.
+
+### What the port found
+
+- **A shared library is a library, not a battery**: the crate is named
+  `craftkit-ods`, it holds no command of its own, and the battery that
+  uses it gets its own command.
+- **A cell of the office format may be repeated**, and a file may pad
+  a sheet with a million empty rows to make it look full: the reader
+  reads what fits its bounds and counts the rest, and it does not read
+  a repeated empty cell a million times.
+- **The plan said the workbook is read and written.** It is read, and
+  the writer is not there.
+
+### What it cost
+
+- **One new crate**: `craftkit-ods` — `src/lib.rs`, the reader, and
+  `tests/ods.rs`, three tests.
+- **The crate is a new layer row**: the layer table of the gate and
+  the architecture document each carry a row for it.
+- **Two new bounds**: `MAX_CELLS` and `MAX_CONTENT_BYTES`.
+
+### What it does not settle
+
+- **The formulas are not read**: a formula cell keeps the value the
+  file saved, and the formula itself is nowhere.
+- **The styles, the settings and the manifest are not read**: the
+  workbook holds its values and nothing else.
+- **There is no writer**: the office workbook is read and not written.

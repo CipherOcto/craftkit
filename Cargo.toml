@@ -92,6 +92,10 @@ craftkit-word = { path = "crates/craftkit-word", version = "0.2.0" }
 # **library**, not a plugin: it contributes nothing to the registry and
 # the linker does not wire it in.
 craftkit-xlsx = { path = "crates/craftkit-xlsx", version = "0.2.0" }
+# The **OpenDocument workbook**: an ODS file, read as a workbook. A
+# **library**, not a plugin: it contributes nothing to the registry and
+# the linker does not wire it in.
+craftkit-ods = { path = "crates/craftkit-ods", version = "0.2.0" }
 # The **PDF writer**: a file written as a PDF. A **library**, not a
 # plugin: it contributes nothing to the registry and the linker does
 # not wire it in.

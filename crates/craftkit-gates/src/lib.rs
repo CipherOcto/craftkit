@@ -238,6 +238,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // the same reason: a document is a **package**, and the package is
     // a reader of its own.
     ("craftkit-word", 2),
+    // The **OpenDocument workbook**: the office spreadsheet, read as a
+    // workbook. It is here and not at L1 for the same reason: a
+    // document is a **package**, and the package is a reader of its
+    // own.
+    ("craftkit-ods", 2),
     // L3 — the things that sit above the SDK and are not plugins: the
     // MCP server, the control channel, and the vector geometry library,
     // which speaks the SDK's own types.
