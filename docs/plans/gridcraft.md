@@ -119,6 +119,16 @@ business.
 The **reader of a file** now reads the style of a table as well, and a
 style the tree does not hold is left out and counted.
 
+**Arc D has landed (§1239).** The plan's **crate**, **module** and
+**test** were right, and the **command** is `grid.chart.design` — the
+upstream's design operations are several commands there and one here,
+because a quick layout says four things at once and that is one thing.
+
+The design is the **layout** and the **colours**: the fill behind the
+series and the colour of their edges. The colours of the series are
+already facts of the chart and are set where they are set, so the
+design command does not say them again.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

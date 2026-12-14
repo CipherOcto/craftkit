@@ -529,3 +529,81 @@ fn a_round_chart_puts_its_legend_at_the_right() {
         assert_eq!(read["gridlines"], json!(false), "a {kind} has no gridlines");
     }
 }
+
+/// **A quick layout is one command that says the legend, the data
+/// labels, the gridlines and the titles of the axes at once.**
+#[test]
+fn a_quick_layout_says_four_things_at_once() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let chart = a_chart(&mut session, sheet, "A1:C4");
+    session
+        .execute("grid.chart.design", &json!({ "chart": chart, "layout": "4" }))
+        .expect("the layout is set");
+    let read = chart_of(&mut session, chart);
+    assert_eq!(read["legend"], json!("bottom"), "the legend is at the bottom: {read:?}");
+    assert_eq!(read["dataLabels"], json!(true), "the data labels are shown: {read:?}");
+    assert_eq!(read["gridlines"], json!(false), "the gridlines are not: {read:?}");
+    assert_eq!(read["xTitle"], json!(null), "and the axes have no titles: {read:?}");
+    session
+        .execute("grid.chart.design", &json!({ "chart": chart, "layout": "6" }))
+        .expect("the layout is set");
+    let read = chart_of(&mut session, chart);
+    assert_eq!(read["legend"], json!("right"), "the legend is at the right: {read:?}");
+    assert_eq!(read["gridlines"], json!(true), "the gridlines are shown: {read:?}");
+    assert_eq!(read["xTitle"], json!("Axis Title"), "and the axes have titles: {read:?}");
+}
+
+/// **A layout that is not one of the tree's six is refused by name.**
+#[test]
+fn a_layout_that_is_not_one_is_refused() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let chart = a_chart(&mut session, sheet, "A1:C4");
+    for layout in ["0", "7", "sideways"] {
+        let outcome = session.execute("grid.chart.design", &json!({ "chart": chart, "layout": layout }));
+        assert!(outcome.is_err(), "`{layout}` is not a layout of a chart");
+    }
+}
+
+/// **The colour behind the series and the colour of their edges are
+/// facts of the chart.**
+#[test]
+fn the_colours_of_the_design_are_kept() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let chart = a_chart(&mut session, sheet, "A1:C4");
+    session
+        .execute("grid.chart.design", &json!({ "chart": chart, "fill": "#112233", "outline": "#445566" }))
+        .expect("the design is set");
+    let read = chart_of(&mut session, chart);
+    assert_eq!(read["fill"], json!("#112233"), "the colour behind: {read:?}");
+    assert_eq!(read["outline"], json!("#445566"), "and the colour of the edges: {read:?}");
+    let outcome = session.execute("grid.chart.design", &json!({ "chart": chart, "fill": "blue" }));
+    assert!(outcome.is_err(), "`blue` is not a colour");
+    let outcome = session.execute("grid.chart.design", &json!({ "chart": chart, "outline": "none" }));
+    assert!(outcome.is_err(), "`none` is not a colour of a chart");
+}
+
+/// **Changing the kind of a chart keeps its data, and re-picking the
+/// range changes it.**
+#[test]
+fn changing_the_kind_keeps_the_data_and_the_range_changes_it() {
+    let mut session = session();
+    let sheet = a_sheet_of_numbers(&mut session);
+    let chart = a_chart(&mut session, sheet, "A1:B4");
+    let before = chart_of(&mut session, chart);
+    session
+        .execute("grid.chart.set", &json!({ "chart": chart, "kind": "bar" }))
+        .expect("the kind is changed");
+    let after = chart_of(&mut session, chart);
+    assert_eq!(after["kind"], json!("bar"), "the kind is changed: {after:?}");
+    assert_eq!(after["data"], before["data"], "and the data is the data: {after:?}");
+    session
+        .execute("grid.chart.set", &json!({ "chart": chart, "range": "A1:C4" }))
+        .expect("the range is changed");
+    let after = chart_of(&mut session, chart);
+    assert_eq!(after["range"], json!("A1:C4"), "the range is changed: {after:?}");
+    let series = after["data"]["series"].as_array().expect("the series are a list");
+    assert_eq!(series.len(), 2, "and the data is the data of the new range: {after:?}");
+}

@@ -3005,6 +3005,15 @@ pub const PORTS: &[Port] = &[
         section: "§1238",
     },
     Port {
+        rule: "changing a chart's design is a command on the chart",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/charts.rs",
+        command: "grid.chart.design",
+        test: "crates/craftkit-plugin-grid/tests/charts.rs",
+        section: "§1239",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

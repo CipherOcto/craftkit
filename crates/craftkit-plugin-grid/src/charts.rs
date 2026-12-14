@@ -90,6 +90,29 @@ pub const STACKINGS: [&str; 2] = ["stacked", "percentStacked"];
 /// The **positions** of the legend of a chart: the tree's own.
 pub const LEGENDS: [&str; 5] = ["none", "bottom", "top", "left", "right"];
 
+/// The **quick layouts** of a chart: the six arrangements the tree
+/// holds.
+///
+/// A layout says where the legend is, whether the data labels are
+/// shown, whether the gridlines are shown and whether the axes have
+/// titles. It is one command and it says all four at once.
+pub const LAYOUTS: u32 = 6;
+
+/// The **layout** of a number: where the legend is, whether the data
+/// labels are shown, whether the gridlines are shown, and whether the
+/// axes have titles.
+pub fn layout_of(number: u32) -> Option<(&'static str, bool, bool, bool)> {
+    Some(match number {
+        1 => ("right", false, true, false),
+        2 => ("top", true, false, false),
+        3 => ("bottom", false, true, false),
+        4 => ("bottom", true, false, false),
+        5 => ("none", false, true, true),
+        6 => ("right", false, true, true),
+        _ => return None,
+    })
+}
+
 /// The **elements** of a chart that may be turned on and off: the
 /// tree's own.
 pub const ELEMENTS: [&str; 7] =
@@ -842,6 +865,8 @@ commands! {
                     "smooth": false,
                     "markers": false,
                     "rows": self.switch_row_column.map(|flag| flag.0).unwrap_or(false),
+                    "fill": Json::Null,
+                    "outline": Json::Null,
                 }),
             );
             Ok(Outcome::changed(format!("the chart reads {}", area.to_text()))
@@ -909,6 +934,8 @@ commands! {
                 "markers": element_on(&node, "markers"),
                 "colours": colours_of(&node),
                 "seriesColours": series_colours(&node, series_count(&data)),
+                "fill": node.data.get("fill").cloned().unwrap_or(Json::Null),
+                "outline": node.data.get("outline").cloned().unwrap_or(Json::Null),
                 "trendlines": trendlines_json(&trendlines_of(&node)),
                 "data": data,
                 "view": view,
@@ -1138,6 +1165,158 @@ commands! {
     /// - the **titles of the axes** are the titles the chart has, or
     ///   `Axis Title` when it has none, and they are taken away when they
     ///   are turned off.
+    /// **Change** the **design** of a chart: its quick layout, the
+    /// colour behind its series and the colour of their edges.
+    ///
+    /// The **quick layouts** are the tree's own six: each one says where
+    /// the legend is, whether the data labels are shown, whether the
+    /// gridlines are shown and whether the axes have titles, and a
+    /// layout is **one command** that says all four at once. A layout
+    /// that is not one of the six is refused by name.
+    ///
+    /// The **colours** are the tree's own: `#rrggbb`. A colour that is
+    /// not a colour is refused by name, and so is `none` where a colour
+    /// is asked for.
+    ///
+    /// What is not said stays as it was.
+    grid.chart.design {
+        area: "grid",
+        layer: "grid",
+        icon: "chart",
+        mutates,
+        undoable,
+        params: {
+            /// The chart.
+            chart: NodeRef,
+            /// The quick layout: `1` to `6`.
+            layout: Option<Text>,
+            /// The colour behind the series of the chart.
+            fill: Option<Text>,
+            /// The colour of the edges of the series of the chart.
+            outline: Option<Text>,
+        },
+        run: {
+            let id = "grid.chart.design".to_string();
+            let chart = self.chart.0;
+            let Some(node) = session.document().node(chart).cloned() else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no chart `{chart}`"),
+                });
+            };
+            if node.kind != "grid.chart" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{chart}` is a `{}` and not a chart", node.kind),
+                });
+            }
+            // The **quick layout**: the four things it says.
+            let mut legend = legend_of_chart(&node, &kind_of_chart(&node));
+            let mut labels = element_on(&node, "dataLabels");
+            let mut gridlines = element_on(&node, "gridlines");
+            let mut laid_out = false;
+            let mut axes = false;
+            if let Some(text) = &self.layout {
+                let text = text.0.trim();
+                let Ok(number) = text.parse::<u32>() else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!(
+                            "`{text}` is not a layout of a chart: it is a number from one to {LAYOUTS}"
+                        ),
+                    });
+                };
+                let Some((place, labels_on, gridlines_on, axes_on)) = layout_of(number) else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!(
+                            "`{number}` is not a layout of a chart: it is a number from one to {LAYOUTS}"
+                        ),
+                    });
+                };
+                legend = place.to_string();
+                labels = labels_on;
+                gridlines = gridlines_on;
+                laid_out = true;
+                axes = axes_on;
+            }
+            // The **colours**: the colour behind the series and the
+            // colour of their edges.
+            let mut fill = node.data.get("fill").and_then(|fill| fill.as_str()).map(str::to_string);
+            let mut outline =
+                node.data.get("outline").and_then(|outline| outline.as_str()).map(str::to_string);
+            for (given, colour) in [(&self.fill, &mut fill), (&self.outline, &mut outline)] {
+                let Some(given) = given else { continue };
+                let text = given.0.trim();
+                let Some(read) = crate::colours::colour_of(text) else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: format!("`{text}` is not a colour: a colour is `#rrggbb`"),
+                    });
+                };
+                let Some(read) = read else {
+                    return Err(EngineError::Failed {
+                        id: id.clone(),
+                        message: "the colour of a chart is a colour, and `none` is not one".to_string(),
+                    });
+                };
+                *colour = Some(read);
+            }
+            // The **titles of the axes**: the ones the chart has, or the
+            // tree's own when the layout says the axes have titles, and
+            // none when it says they do not.
+            let axis = |name: &str| {
+                node.data
+                    .get(name)
+                    .and_then(|title| title.as_str())
+                    .map(|title| title.to_string())
+                    .filter(|title| !title.is_empty())
+            };
+            let (x_title, y_title) = match (laid_out, axes) {
+                (true, true) => (
+                    axis("xTitle").or_else(|| Some("Axis Title".to_string())),
+                    axis("yTitle").or_else(|| Some("Axis Title".to_string())),
+                ),
+                (true, false) => (None, None),
+                // Without a **layout** the titles of the axes are the
+                // ones the chart has.
+                (false, _) => (axis("xTitle"), axis("yTitle")),
+            };
+            if let Some(node) = session.document_mut()?.node_mut(chart) {
+                node.data["legend"] = json!(legend.clone());
+                node.data["dataLabels"] = json!(labels);
+                node.data["gridlines"] = json!(gridlines);
+                if laid_out {
+                    node.data["xTitle"] = match &x_title {
+                        Some(title) => json!(title),
+                        None => Json::Null,
+                    };
+                    node.data["yTitle"] = match &y_title {
+                        Some(title) => json!(title),
+                        None => Json::Null,
+                    };
+                }
+                node.data["fill"] = match &fill {
+                    Some(colour) => json!(colour),
+                    None => Json::Null,
+                };
+                node.data["outline"] = match &outline {
+                    Some(colour) => json!(colour),
+                    None => Json::Null,
+                };
+            }
+            Ok(Outcome::changed(format!("the design of the chart `{chart}` is set")).with_data(json!({
+                "chart": chart,
+                "legend": legend,
+                "dataLabels": labels,
+                "gridlines": gridlines,
+                "fill": fill,
+                "outline": outline,
+            })))
+
+        }
+    }
+
     grid.chart.element {
         area: "grid",
         layer: "grid",

@@ -4731,6 +4731,7 @@ so.
 | **a chart kind is a value the battery names, not a drawing the battery draws** | **built.** The battery names seventeen kinds of chart, the numbers of each kind are worked out from the range of the sheet every time they are asked for, and a kind the battery does not name is refused by name (§1236) | §1236 |
 | **a summary is a named aggregate over a pivot's values** | **built.** The tree knows twelve ways of putting the values of a pivot together, and the way may be changed on a pivot that is already made; a distinct count counts each different value once, an empty cell is not a value and a name is a name whatever its case (§1237) | §1237 |
 | **a table's look is a style the document carries** | **built.** A table wears a style of the file's own names, and the style says the banded rows, the banded columns and the marks of the first and the last column; the bands are derived, and a style the tree does not hold is refused by name (§1238) | §1238 |
+| **changing a chart's design is a command on the chart** | **built.** A chart's design is its quick layout — one of six, and each says the legend, the data labels, the gridlines and the titles of the axes at once — and the colour behind its series and the colour of their edges; what is not said stays as it was (§1239) | §1239 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56311,7 +56312,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 253 |
+| grid | 254 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -80918,3 +80919,60 @@ upstream's table styles.
   write them yet.
 - **The header row is not a mark**: every table of this tree has one,
   and a file's table with no header row is not read at all.
+
+---
+
+## 1239. Changing a chart's design is a command on the chart
+
+Arc **D** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's chart design operations.
+
+### What was built
+
+- **One new command**: `grid.chart.design` changes the design of a
+  chart — its **quick layout**, the colour **behind** its series and
+  the colour of their **edges**.
+- The **quick layouts** are the tree's own **six**, and a layout says
+  **four things at once**: where the legend is, whether the data labels
+  are shown, whether the gridlines are shown, and whether the axes have
+  titles. A layout is **one command**, and one command can be undone.
+- The **colours** are facts of the chart, as the colours of the series
+  already were: `#rrggbb`. A colour that is not a colour is refused by
+  name, and so is `none` where a colour is asked for.
+- What is not said stays as it was: a design that says no layout leaves
+  the legend, the labels, the gridlines and the titles of the axes
+  alone.
+- Changing the **kind** of a chart keeps its data, and re-picking the
+  **range** changes it: the data of a chart is derived from its range,
+  and the range is the fact.
+- The grid battery now carries **254** commands.
+
+### What the port found
+
+- **The upstream's quick layout is a table of six**: each one says the
+  legend, the labels, the gridlines and the axes. Here the six are the
+  tree's own, and they say the same four things.
+- **The upstream's axes titles are the tree's own `Axis Title`** when
+  the layout says the axes have titles and the chart has none, and
+  none at all when it does not. Here the same.
+- **The upstream changes the colours of the series from a palette** as
+  well as from a list. Here the colours of the series are already
+  facts of the chart and are set where they are set, and the design
+  command owns what is left: the fill and the outline.
+
+### What it cost
+
+- **No new module**: the layouts and the design are in `src/charts.rs`.
+- **One new command** and **four tests** in the arc's test file
+  (`tests/charts.rs`). The grid battery now carries **254** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **There is no picture of a design**: the tree holds the layout and
+  the colours, and the front end is what draws them.
+- **The design does not change the kind of the chart**: the kind is
+  changed by the command that changes the kind, and the design is
+  changed by the command that changes the design.
+- **The colours of the series are not the design**: they are the
+  colours of the series, and they are set where they are set.
