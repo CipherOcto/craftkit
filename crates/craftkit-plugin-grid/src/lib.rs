@@ -478,6 +478,7 @@ mod pivots;
 mod printing;
 mod protection;
 mod python;
+pub mod query;
 mod reading;
 pub mod refused;
 mod regions;
@@ -621,6 +622,7 @@ pub use protection::{
     GridCellLock, GridSheetEditRead, GridSheetEditSet, GridSheetProtect, GridSheetUnprotect,
 };
 pub use python::MAX_PYTHON_CHARS;
+pub use query::{MAX_QUERY_BYTES, MAX_QUERY_NAME};
 pub use reading::GridRangeRead;
 pub use removal::GridSheetRemove;
 pub use replacing::GridReplace;
@@ -820,6 +822,34 @@ impl EquationKind {
             "source": node.data.get("source").cloned().unwrap_or(Json::Null),
             "width": layout.get("width").cloned().unwrap_or(Json::Null),
             "height": layout.get("height").cloned().unwrap_or(Json::Null),
+        }))
+    }
+}
+
+/// A **connection**: a named link to another file on disk, and the
+/// value it last read.
+///
+/// The value is a **snapshot**: the file may change, and the document
+/// cannot know what the file holds now.
+#[derive(NodeKind)]
+#[node_kind(kind = "grid.connection", label = "Connection", layer = "grid", evaluates)]
+pub struct ConnectionKind;
+
+impl ConnectionKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a connection **means**: the file it links to and the value
+    /// it last read.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(json!({
+            "path": crate::query::path_of(node),
+            "value": crate::query::value_of(node),
         }))
     }
 }

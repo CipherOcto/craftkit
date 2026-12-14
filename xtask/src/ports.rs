@@ -3491,6 +3491,15 @@ pub const PORTS: &[Port] = &[
         section: "§1344",
     },
     Port {
+        rule: "a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file; the tree fetches nothing from the network, and a link whose file is gone is refused by name",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/query.rs",
+        command: "grid.query.refresh",
+        test: "crates/craftkit-plugin-grid/tests/query.rs",
+        section: "§1345",
+    },
+    Port {
         rule: "the OpenDocument workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-ods",

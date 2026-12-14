@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Thirty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4741,6 +4741,7 @@ so.
 | **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
 | **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
 | **an equation is a floating shape holding a source, and the maths engine lays that source out** | **built.** The source of an equation is a small TeX, and the maths engine lays it out into boxes it measures with the tree's own typeface; the engine is a battery, and the grid battery asks it through the session, so the same answer does not live in two places (§1344) | §1344 |
+| **a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file** | **built.** A connection is a node of its own under its workbook, holding the path of the file and the value it last read; the value is a snapshot, the tree fetches nothing from the network, and a file that is gone is refused by name (§1345) | §1345 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56323,7 +56324,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 276 |
+| grid | 280 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56358,7 +56359,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 39 | 60 |
+| craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-maths | 1 | 0 |
@@ -56378,7 +56379,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 175 | 230 |
+| the tree | 177 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81592,3 +81593,56 @@ equation, and the engine that lays it out.
   does not carry its equations.
 - **The engine is small**: it lays out a few constructs of a small TeX,
   and not the whole of one.
+
+## 1345. A connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file
+
+Arc **N** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+connection, and the value it holds.
+
+### What was built
+
+- **One new module** in the grid battery: `src/query.rs` — the
+  connection, with four commands: `grid.query.add`, `grid.query.list`,
+  `grid.query.refresh` and `grid.query.remove`.
+- **One new node kind**: `grid.connection`. A connection is a **node**
+  of its own under the workbook it belongs to, and it holds the **name**
+  it is called by, the **path** of the file it links to, and the
+  **value** it last read from that file.
+- The **value** is a **snapshot**: the file may change, and the
+  document cannot know what the file holds now, so what it held when
+  the connection last read it is a fact of the document.
+- The grid battery now carries **280** commands.
+
+### What the port found
+
+- **The upstream's Get & Transform is a file on disk.** Its
+  `data.getData` reads a path, its `data.fromTextCsv` reads a text,
+  and its `data.queriesConnections` lists the tables that were
+  imported. The tree's connection is the same thing with a name: the
+  path of the file and the value the link read.
+- **The upstream's `data.refreshAll` refreshes the pivot tables**, and
+  the tree's `grid.query.refresh` refreshes a **connection**. The two
+  are different things, and the tree does not pretend they are the
+  same.
+- **The upstream refuses nothing about the network**: its
+  `data.fromWeb` reads a page. The tree fetches **nothing** from the
+  network: a path that names the network is refused by name, and a
+  file that is gone is refused by name too.
+
+### What it cost
+
+- **One new module**: `crates/craftkit-plugin-grid/src/query.rs`.
+- **One new test file**: `crates/craftkit-plugin-grid/tests/query.rs`,
+  seven tests.
+- **One new node kind**: `grid.connection`.
+- **Two new bounds**: `MAX_QUERY_BYTES` and `MAX_QUERY_NAME`.
+
+### What it does not settle
+
+- **The value is the whole of the file**: a connection reads a file as
+  a text, and it does not parse it into a table. A connection to a
+  workbook is not a thing the tree has.
+- **The value is not written back**: a refresh reads the file and holds
+  what it read, and it does not write to the file.
+- **There is no network**: a connection names a file on the machine,
+  and nothing else.

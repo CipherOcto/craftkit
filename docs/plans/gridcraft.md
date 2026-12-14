@@ -271,6 +271,28 @@ The **session** changed with this arc: a command that runs another
 command gave the claim on the document away when it was done, and the
 claim is the **outer** command's. The session gives it back now.
 
+**Arc N has landed (§1345).** The plan's **module**, **command** and
+**test** were right.
+
+The upstream's Get & Transform is a **file on disk**: its
+`data.getData` reads a path, its `data.fromTextCsv` reads a text, and
+its `data.queriesConnections` lists the tables that were imported.
+The tree's connection is the same thing with a name: a **connection**
+is a **node** of its own under the workbook, holding the **path** of
+the file and the **value** it last read.
+
+The value is a **snapshot**, and it is a fact of the document: the
+file may change, and the document cannot know what the file holds now.
+
+The tree fetches nothing from the network: a path that names the
+network is refused by name, and a file that is gone is refused by name
+too, and the connection keeps the value it last read.
+
+The upstream's `data.refreshAll` refreshes the **pivot tables**, and
+the tree's `grid.query.refresh` refreshes a **connection**: the two
+are different things and the tree does not pretend they are the same.
+
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
