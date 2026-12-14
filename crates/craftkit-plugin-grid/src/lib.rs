@@ -457,6 +457,7 @@ mod links;
 mod logic;
 mod lookcopy;
 mod lookups;
+mod macros;
 mod marks;
 mod matrices;
 mod merges;
@@ -593,6 +594,7 @@ pub use hiding::{GridColumnHide, GridColumnShow, GridRowHide, GridRowShow};
 pub use importing::{GridImportCsv, GridImportJson};
 pub use inserting::GridRowInsert;
 pub use links::{GridCellLinkDelete, GridCellLinkGet, GridCellLinkSet};
+pub use macros::{MAX_MACRO_NAME, MAX_MACRO_STEPS};
 pub use marks::{GridPrintGridlines, GridPrintHeadings};
 pub use merges::{GridMergeClear, GridMergeSet};
 pub use namereading::GridNameGet;
@@ -759,6 +761,33 @@ impl ControlKind {
             "kind": node.data.get("kind").cloned().unwrap_or(Json::Null),
             "value": node.data.get("value").cloned().unwrap_or(Json::Null),
             "action": node.data.get("action").cloned().unwrap_or(Json::Null),
+        }))
+    }
+}
+
+/// A **macro**: the recorded behaviour of a workbook.
+///
+/// The macro holds its **steps** — the commands it runs and the
+/// parameters they run with — and its name.
+#[derive(NodeKind)]
+#[node_kind(kind = "grid.macro", label = "Macro", layer = "grid", evaluates)]
+pub struct MacroKind;
+
+impl MacroKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a macro **means**: its name and how many steps it holds.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        let steps = node.data.get("steps").and_then(Json::as_array).map(|steps| steps.len()).unwrap_or(0);
+        Some(json!({
+            "name": node.name,
+            "steps": steps,
         }))
     }
 }

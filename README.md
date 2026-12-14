@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and seventy-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4738,6 +4738,7 @@ so.
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
 | **a form control is a button, a slider or a spin button, and pressing it runs the command it carries** | **built.** A control is a node of its own under the sheet it is on, a button holds the command it runs and pressing it runs that command, a slider or a spin button holds a whole number within bounds that a number out of is refused from; the control and the cell it is linked to are one state (§1341) | §1341 |
+| **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
 
@@ -56320,7 +56321,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 268 |
+| grid | 273 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56355,7 +56356,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 36 | 60 |
+| craftkit-plugin-grid | 38 | 60 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56374,7 +56375,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 171 | 230 |
+| the tree | 173 | 230 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81418,3 +81419,59 @@ controls of a sheet.
   the drawing of it is the front end's business.
 - **The control is not in the file**: a workbook written by the tree
   does not carry its controls.
+
+## 1342. A recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it
+
+Arc **K** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+recorded behaviour of a workbook.
+
+### What was built
+
+- **Five new commands**: `grid.macro.record` begins and ends a
+  recording, `grid.macro.save` saves it as a macro, `grid.macro.list`
+  reads the macros of a workbook, `grid.macro.rename` renames one, and
+  `grid.macro.run` runs it.
+- A macro is a **node** of its own under the workbook it belongs to
+  (the new kind `grid.macro`), and it holds its **steps**: the commands
+  it runs and the parameters they run with.
+- The steps of a recording are the **journal** of the session from the
+  moment the recording began: the tree already keeps that list, and a
+  recording is it. The command that began the recording is not one of
+  its steps.
+- Running a macro runs its steps **one after the other**, and the run
+  is **one state**: the undo takes the whole run back together. A step
+  that fails stops the run, and the answer says which step it was.
+- A name that is already taken is refused by name, and so is a macro
+  that is not a macro and a workbook that is not recording.
+- The bounds of a macro are the tree's own: **MAX_MACRO_STEPS** (1 000
+  steps) and **MAX_MACRO_NAME** (255 characters).
+- The grid battery now carries **273** commands.
+
+### What the port found
+
+- **The upstream asks before a macro from a file runs**: a macro from
+  someone else's file is not run without a word. The tree has no such
+  policy here, and the section says so.
+- **The upstream's macro is a typed model with a version and a size**,
+  and it is kept in the file as hidden data. Here a macro is a list of
+  steps in the document, and the file does not carry it yet.
+- **The upstream records the steps a script run ran**, while it ran.
+  Here the recording is the journal of the session, which is the same
+  list by another name.
+
+### What it cost
+
+- **One new module**: `src/macros.rs` — the five commands.
+- **One new node kind**: `grid.macro`.
+- **Four tests** in the arc's test file (`tests/macros.rs`). The grid
+  battery now carries **273** commands.
+- **Two new bounds**: `MAX_MACRO_STEPS` and `MAX_MACRO_NAME`.
+
+### What it does not settle
+
+- **The trust of a macro is not settled**: a macro from a file is run
+  here like any other, and the policy the upstream has is not there.
+- **The macro is not in the file**: a workbook written by the tree does
+  not carry its macros.
+- **The macro is not drawn**: the tree holds what a macro is, and the
+  drawing of it is the front end's business.

@@ -3455,6 +3455,15 @@ pub const PORTS: &[Port] = &[
         section: "§1341",
     },
     Port {
+        rule: "a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/macros.rs",
+        command: "grid.macro.run",
+        test: "crates/craftkit-plugin-grid/tests/macros.rs",
+        section: "§1342",
+    },
+    Port {
         rule: "the OpenDocument workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-ods",

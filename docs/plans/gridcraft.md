@@ -216,6 +216,24 @@ The upstream's button may run a **macro**, and the tree's macros are
 the **macros arc** (K, §1342). Here a button runs a **command** of the
 tree, and the section says so.
 
+**Arc K has landed (§1342).** The plan's **crate**, **module** and
+**test** were right, and the arc holds **five** commands, one for each
+verb the rule names: `grid.macro.record` begins and ends a recording,
+`grid.macro.save` saves it as a macro, `grid.macro.list` reads the
+macros, `grid.macro.rename` renames one, and `grid.macro.run` runs it.
+
+A macro is a **node** of its own under the workbook it belongs to, and
+it holds its **steps**: the commands it runs and the parameters they
+run with.
+
+The steps of a recording are the **journal** of the session from the
+moment the recording began: the tree already keeps that list, and a
+recording is it.
+
+The upstream asks before a macro from a file runs — a macro from
+someone else's file is not run without a word. The tree has no such
+policy here, and the section says so.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
