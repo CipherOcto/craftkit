@@ -19,9 +19,25 @@ craftkit-pdf-writer = { workspace = true }
 # The geometry. A **library**, not a plugin: it adds no command and no
 # kind, and the linker does not know about it.
 craftkit-vector-geom = { workspace = true }
+# The picture's **readers**: the PNG reader, the JPEG decoder and the
+# crate that says which of the two a file is. All three are
+# **libraries**, not plugins: they add no command and no kind, and the
+# linker does not know about them. The trace reads a picture under a
+# limit of its own, and it needs a reader to read it with.
+craftkit-png = { workspace = true }
+craftkit-jpeg = { workspace = true }
+craftkit-image = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken
 # back when the thread that asked for it ends. A **dev** dependency:
 # nothing that ships links it.
 craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }
+# The **image battery**: the test has a picture to trace, and the
+# battery that holds pictures is the one that has them. A **dev**
+# dependency: a test of the trace needs a picture, and nothing that
+# ships links it.
+craftkit-plugin-image = { path = "../craftkit-plugin-image", version = "0.2.0" }
+# The **rasteriser**: the test writes its picture with the tree's own
+# writer, so the tree carries no artwork. A **dev** dependency.
+craftkit-raster = { path = "../craftkit-raster", version = "0.2.0" }

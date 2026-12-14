@@ -4702,6 +4702,7 @@ so.
 | **a dimension takes a named set of facts, and that set is the style** | **built.** The style is an entry of the drawing's own library, the dimension names it and holds a relation to it, and the text is worked out from the style (§1330) | §1330 |
 | **a corner is rounded or broken by a command, and never by editing geometry** | **built.** The fillet's centre is where the two edges moved out by the radius meet, the arc is tangent to both, and a chamfer is a straight cut at the distance asked for (§1331) | §1331 |
 | **a path's faces are painted, and each face carries its own fill** | **built.** A face is named by the point inside it, its region is derived from the contours, and a face may be painted again or taken away (§1332) | §1332 |
+| **a picture is traced into paths, and the picture is read, not copied** | **built.** The trace reads the picture's own file under a limit of its own, and the ink is traced along the edges of the pixels (§1333) | §1333 |
 | **the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc** | **built.** A DOCX file is read and written by one shared library — the model, the package and the XML are the tree's own — and the prose battery's commands over it are the one door of the office formats (§1354, §1313) | §1354 |
 | **a range selector is a range of a text run** | **built.** The selector is a named node under the paragraph, it holds the two ends of the range in the paragraph's characters, and a range that is not there is refused (§1318) | §1318 |
 | **a text layer is a layer whose content is text, and it carries text animators** | **built.** The text is the layer's own words, the animator carries the property it drives and the range of characters it applies to, and the battery's anchor names every one of its items (§1318) | §1318 |
@@ -56311,7 +56312,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 90 |
+| vector | 91 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56344,7 +56345,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 1 | 12 |
+| craftkit-plugin-vector | 1 | 16 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56356,7 +56357,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 161 | 221 |
+| the tree | 161 | 225 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -80423,3 +80424,65 @@ no reader or writer for a single one of them.
 - **The document part carries no styles, no images and no sections**, and a
   package that is **encrypted** is refused by the package reader.
 
+
+---
+
+## 1333. A picture is traced into paths, and the picture is read, not copied
+
+Arc **11** of the [vectorcraft plan](../docs/plans/vectorcraft.md): the
+upstream's image trace.
+
+### What was built
+
+- **One command**: `vector.trace.image` traces a picture into a path.
+- A picture is **pixels**, and pixels are not a shape. The trace turns
+  a picture into paths: the **ink** is traced along the **edges of the
+  pixels**, and the edges are chained into **contours**.
+- The trace is **one path** with every contour in it, and the rule is
+  **even-odd**: a contour inside another one is a hole, the way it was
+  in the picture.
+- A pixel is **ink** when it is dark enough and it is not nothing: the
+  **threshold** says how dark, from 0 to 255, and the tree's own is
+  half of the range. A pixel that is transparent is not ink whatever
+  its colour.
+- The picture is **read**, and read under a limit **of its own**: the
+  file is read within a bound, and the decoders are given limits that
+  keep the trace's own. A picture bigger than the trace will trace is
+  refused **before** the pixels are read and not after.
+- A picture with **no ink** is refused, and so is a node that draws no
+  picture and a threshold out of range.
+- The trace lands in the picture's own **place**: the world's y runs
+  up, so the picture's first row is the top of the place the picture
+  is in.
+- The vector battery now carries **91** commands.
+
+### What the port found
+
+- **The upstream traces a placed picture** and it has many options:
+  the colours, the number of paths, the detail, the smoothing, the
+  layers, the fill and the stroke of the result. Here the trace is
+  **one path**, with one colour and the tree's own detail.
+- **The upstream smooths** the curves it finds and it fits them to the
+  picture's detail. Here the trace follows the **edges of the
+  pixels**: the shape is exact and it is not smooth.
+
+### What it cost
+
+- **One new module**: `src/imagetrace.rs` — the ink, the contours and
+  the one command.
+- **Three dependencies**, all the tree's own libraries: `craftkit-png`,
+  `craftkit-jpeg` and `craftkit-image`. They add no command and no
+  kind, and the linker does not know about them.
+- **One command and seven tests** in the arc's test file
+  (`tests/imagetrace.rs`). The vector battery now carries **91**
+  commands.
+- **No new cap**.
+
+### What it does not settle
+
+- **There is no smoothing and no curve fitting**: the trace is the
+  pixels' edges.
+- **There is one path**: the trace does not choose how many paths the
+  picture is worth.
+- **The colours of the picture are not traced**: the trace is one
+  colour.

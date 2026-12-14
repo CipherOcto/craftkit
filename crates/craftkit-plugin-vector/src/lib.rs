@@ -20,7 +20,7 @@
 //!   under it; and a **node kind**, `vector.symbol`, which is art that
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is;
-//! - **ninety commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-one commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.path.create` makes a path out of path data or
@@ -82,6 +82,8 @@
 //!   covers into a path of its own; `vector.path.order` says which
 //!   path is in front of the others; and `vector.path.rule` says which
 //!   parts of it are inside;
+//!   and `vector.trace.image` traces a **picture** into a path, along
+//!   the edges of its pixels;
 //! - a **tool**, `tool.vector`;
 //! - a **panel**, `panel.vector`;
 //! - an **evaluator**, `vector.totalarea`.
@@ -125,6 +127,7 @@ mod erasepath;
 mod eraseregion;
 mod freehand;
 mod gradients;
+mod imagetrace;
 mod joinends;
 mod joinscrub;
 mod knife;
@@ -175,6 +178,7 @@ pub use freehand::VectorPathFreehand;
 pub use gradients::{
     VectorGradientRead, VectorGradientStopAdd, VectorGradientStopRemove, VectorGradientStopSet,
 };
+pub use imagetrace::VectorTraceImage;
 pub use joinends::VectorPathJoinEnds;
 pub use joinscrub::VectorPathJoinScrub;
 pub use knife::VectorPathKnife;
@@ -2849,6 +2853,7 @@ craftkit_sdk::plugin_anchor!(
     VectorPaintLiveRead,
     VectorStrokeArrowheads,
     VectorStrokeArrowheadsGet,
+    VectorTraceImage,
     VectorTransformRotate,
     VectorTransformReflect,
     VectorTransformShear,

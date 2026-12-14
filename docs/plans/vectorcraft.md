@@ -219,6 +219,20 @@ with a **drag** over the artwork and may erase them, split a stroke or
 merge regions; here a face is named by a **point**, and the region is
 **derived** from the contours — it is not stored.
 
+**Arc 11 has landed (§1333).** The plan's **crate**, **module**,
+**command** and **test** were right, and the trace reads the picture's
+own **file**: the plan said the picture comes from the image battery,
+and here the trace reads it under a limit **of its own** — the file is
+read within a bound and the decoders are given the trace's limits, and
+a picture bigger than the trace will trace is refused before the pixels
+are read.
+
+The upstream traces a **placed** picture and it has many options: the
+colours, the number of paths, the detail, the smoothing, the layers,
+the fill and the stroke of the result. Here the trace is **one path**
+with one colour, and it follows the **edges of the pixels**: the shape
+is exact and it is not smooth.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

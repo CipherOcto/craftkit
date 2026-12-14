@@ -3320,6 +3320,15 @@ pub const PORTS: &[Port] = &[
         section: "§1332",
     },
     Port {
+        rule: "a picture is traced into paths, and the picture is read, not copied",
+        from: "docs/plans/vectorcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/imagetrace.rs",
+        command: "vector.trace.image",
+        test: "crates/craftkit-plugin-vector/tests/imagetrace.rs",
+        section: "§1333",
+    },
+    Port {
         rule: "the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-word",
