@@ -129,6 +129,17 @@ series and the colour of their edges. The colours of the series are
 already facts of the chart and are set where they are set, so the
 design command does not say them again.
 
+**Arc E has landed (§1240).** The plan's **crate**, **module**,
+**command** and **test** were all right.
+
+The **search** is the tree's own: the term appears as one piece that
+starts at the beginning of a word, and the case is not what a name is.
+The upstream folds the **accents** of a Latin letter away and here they
+are not folded: that is the difference, and the README section says so.
+
+The entries are read within the tree's own **bounds** — `MAX_LIST_ENTRIES`
+and `MAX_LIST_MATCHES` — and the answer says when it stopped at one.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

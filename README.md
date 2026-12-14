@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4732,6 +4732,7 @@ so.
 | **a summary is a named aggregate over a pivot's values** | **built.** The tree knows twelve ways of putting the values of a pivot together, and the way may be changed on a pivot that is already made; a distinct count counts each different value once, an empty cell is not a value and a name is a name whatever its case (§1237) | §1237 |
 | **a table's look is a style the document carries** | **built.** A table wears a style of the file's own names, and the style says the banded rows, the banded columns and the marks of the first and the last column; the bands are derived, and a style the tree does not hold is refused by name (§1238) | §1238 |
 | **changing a chart's design is a command on the chart** | **built.** A chart's design is its quick layout — one of six, and each says the legend, the data labels, the gridlines and the titles of the axes at once — and the colour behind its series and the colour of their edges; what is not said stays as it was (§1239) | §1239 |
+| **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56312,7 +56313,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 254 |
+| grid | 255 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56346,7 +56347,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 32 | 57 |
+| craftkit-plugin-grid | 34 | 57 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56365,7 +56366,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 164 | 225 |
+| the tree | 166 | 225 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -80976,3 +80977,59 @@ upstream's chart design operations.
   changed by the command that changes the design.
 - **The colours of the series are not the design**: they are the
   colours of the series, and they are set where they are set.
+
+---
+
+## 1240. A validation list is searched before it is picked
+
+Arc **E** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's searchable validation list.
+
+### What was built
+
+- **One new command**: `grid.validation.list` reads the **entries** of
+  the rule over a cell, and **searches** them.
+- The **search** is the tree's own: the term appears as **one piece**
+  that starts at the beginning of a **word**, and the case is not what
+  a name is. So `United St` finds `Los Angeles - United States`, and
+  `geles` and `United Amer` do not.
+- The rule that covers the cell is the one that is read, and the first
+  such rule is the one: the tree's rules are in the order they were
+  set. A cell with **no rule**, or with a rule that is **not a list**,
+  is refused.
+- The entries are read within the tree's own bounds: the **source** of a
+  list is read within **MAX_LIST_CELLS** (100 000 cells), and the list
+  gives back at most **MAX_LIST_MATCHES** (1 000) entries. The answer
+  says when it **stopped** at a bound, so that a reader of it knows that
+  there may be more.
+- The grid battery now carries **255** commands.
+
+### What the port found
+
+- **The upstream folds the accents of a Latin letter away** and reads
+  the source of a list within a budget of its own. Here the case is
+  folded and the accents are not: `É` is not `e`, and that is the
+  difference.
+- **The upstream's search is the in-cell dropdown's search**: the term
+  is found from the start of a word. Here it is the same rule.
+- **The upstream's list may come from a formula** that spills. Here a
+  list is a list of words or a range of cells, and a formula that
+  spills is not a list.
+
+### What it cost
+
+- **No new module**: the entries, the search and the command are in
+  `src/validation.rs`.
+- **One new command** and **three tests** in the arc's test file
+  (`tests/validation.rs`). The grid battery now carries **255**
+  commands.
+- **Two new bounds**: `MAX_LIST_CELLS` and `MAX_LIST_MATCHES`.
+
+### What it does not settle
+
+- **The accents are not folded**: a search for `e` does not find `É`.
+- **A list is a list of words or a range**: there is no list from a
+  formula here.
+- **The entries are the list's own**: the search does not read the
+  cells of the range again, and a range that changed since the rule was
+  set is read as it is.

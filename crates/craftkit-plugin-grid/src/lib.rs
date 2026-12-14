@@ -532,6 +532,19 @@ use craftkit_sdk::{
 /// `head_truncated`, and a refusal names the bound.
 pub const MAX_GRID_HEAD_BYTES: u64 = 1024 * 1024;
 
+/// The most **cells** the **source** of a list is read for.
+///
+/// A list may be a range of cells, and a range of a sheet is a million
+/// rows: the cells of it are read until this bound and no further, and
+/// the answer says that it stopped there.
+pub const MAX_LIST_CELLS: usize = 100_000;
+
+/// The most **entries** a searched list gives back.
+///
+/// The list of a rule may hold more entries than a door can show, and
+/// the answer says that there may be more.
+pub const MAX_LIST_MATCHES: usize = 1_000;
+
 pub use advancedfilter::GridFilterAdvanced;
 pub use align::GridCellAlign;
 pub use autofit::{GridColumnAutofit, GridRowAutofit};

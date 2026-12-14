@@ -3014,6 +3014,15 @@ pub const PORTS: &[Port] = &[
         section: "§1239",
     },
     Port {
+        rule: "a validation list is searched before it is picked",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/validation.rs",
+        command: "grid.validation.list",
+        test: "crates/craftkit-plugin-grid/tests/validation.rs",
+        section: "§1240",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

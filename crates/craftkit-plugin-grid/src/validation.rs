@@ -34,6 +34,7 @@ use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Bool, EngineError, Node, NodeRef, Outcome, Text};
 
 use crate::formula::{self, Area, Book, CellRef, Expr, Value};
+use crate::{MAX_LIST_CELLS, MAX_LIST_MATCHES};
 
 /// The **kinds** of a validation rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -317,16 +318,28 @@ pub fn rule_for(rules: &[Rule], cell: CellRef) -> Option<&Rule> {
 /// a list written without quotes is one too, and a list that is a
 /// reference is a range of cells.
 pub fn list_items(book: &Book, sheet: &str, rule: &Rule) -> Vec<String> {
+    list_items_within(book, sheet, rule, usize::MAX).0
+}
+
+/// The **items** of a list rule, read until a bound.
+///
+/// The bound is the tree's own: a list may be a range of cells, and a
+/// range of a sheet is a million rows. The answer says whether the
+/// reading **stopped** at the bound, so that a reader of it knows that
+/// there may be more.
+pub fn list_items_within(book: &Book, sheet: &str, rule: &Rule, bound: usize) -> (Vec<String>, bool) {
     let text = rule.formula1.trim();
     if text.starts_with('"') {
         let body = text.strip_prefix('"').unwrap_or_default();
         let body = body.strip_suffix('"').unwrap_or(body);
-        return body
+        let items: Vec<String> = body
             .replace("\"\"", "\"")
             .split(',')
             .map(|item| item.trim().to_string())
             .filter(|item| !item.is_empty())
             .collect();
+        let stopped = items.len() > bound;
+        return (items.into_iter().take(bound).collect(), stopped);
     }
     if let Ok(Expr::Range { sheet: named, start, end, .. }) = formula::parse(text) {
         let area = Area::new(start.cell, end.cell);
@@ -335,8 +348,18 @@ pub fn list_items(book: &Book, sheet: &str, rule: &Rule) -> Vec<String> {
         let named = named.map(|name| name.trim_matches('\'').to_string());
         let target = named.as_deref().unwrap_or(sheet);
         let mut items = Vec::new();
-        for row in area.start.row..=area.end.row {
+        let mut stopped = false;
+        // The **work** of reading a range is the cells of it that are
+        // read, and the bound is on that work: an empty cell is work
+        // too.
+        let mut visited = 0usize;
+        'outer: for row in area.start.row..=area.end.row {
             for col in area.start.col..=area.end.col {
+                if visited >= bound {
+                    stopped = true;
+                    break 'outer;
+                }
+                visited += 1;
                 let value = book.value_of(target, CellRef { row, col });
                 let text = value_text(&value);
                 if text.is_empty() {
@@ -345,9 +368,38 @@ pub fn list_items(book: &Book, sheet: &str, rule: &Rule) -> Vec<String> {
                 items.push(text);
             }
         }
-        return items;
+        return (items, stopped);
     }
-    text.split(',').map(|item| item.trim().to_string()).filter(|item| !item.is_empty()).collect()
+    let items: Vec<String> =
+        text.split(',').map(|item| item.trim().to_string()).filter(|item| !item.is_empty()).collect();
+    let stopped = items.len() > bound;
+    (items.into_iter().take(bound).collect(), stopped)
+}
+
+/// Whether an entry of a list **matches** a search term.
+///
+/// The tree's rule: the term appears as **one piece** that starts at
+/// the beginning of a **word**, and the case is not what a name is. So
+/// `United St` finds `Los Angeles - United States`, and `geles` and
+/// `United Amer` do not.
+pub fn matches_search(entry: &str, term: &str) -> bool {
+    let term = term.trim_start().to_lowercase();
+    if term.is_empty() {
+        return true;
+    }
+    let entry = entry.to_lowercase();
+    let mut previous: Option<char> = None;
+    for (index, character) in entry.char_indices() {
+        let starts_a_word = match previous {
+            None => true,
+            Some(previous) => !previous.is_alphanumeric(),
+        };
+        if starts_a_word && entry[index..].starts_with(&term) {
+            return true;
+        }
+        previous = Some(character);
+    }
+    false
 }
 
 /// The text of a value, as a cell shows it.
@@ -655,6 +707,90 @@ commands! {
     }
 
     /// Take the **validation rules** off a range of a sheet.
+    /// **Read** the **list** of a cell: the entries of the rule over
+    /// it, searched.
+    ///
+    /// The rule that covers the cell is the one that is read, and the
+    /// first such rule is the one: the tree's rules are in the order
+    /// they were set. A cell with no rule, or with a rule that is not
+    /// a list, is refused.
+    ///
+    /// The **search** is the tree's own: the term appears as one piece
+    /// that starts at the beginning of a word, and the case is not what
+    /// a name is. So `United St` finds `Los Angeles - United States`,
+    /// and `geles` and `United Amer` do not.
+    ///
+    /// The entries are read within the tree's own bounds, and the
+    /// answer says whether there may be more than it shows.
+    grid.validation.list {
+        area: "grid",
+        layer: "grid",
+        icon: "check",
+        params: {
+            /// The sheet.
+            sheet: NodeRef,
+            /// The cell's address.
+            cell: Text,
+            /// The search: the entries that match it are the ones shown.
+            search: Option<Text>,
+        },
+        run: {
+            let id = "grid.validation.list".to_string();
+            let sheet = self.sheet.0;
+            let Some(node) = session.document().node(sheet) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no sheet `{sheet}`"),
+                });
+            };
+            if node.kind != "grid.sheet" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{sheet}` is a `{}` and not a sheet", node.kind),
+                });
+            }
+            let cell = crate::cell_at(&self.cell.0, &id)?;
+            let rules = rules_of(node);
+            let Some(rule) = rule_for(&rules, cell) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the cell {} has no validation rule", cell.to_text()),
+                });
+            };
+            if rule.kind != Kind::List {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "the rule over the cell {} is a `{}` and not a list",
+                        cell.to_text(),
+                        rule.kind.name()
+                    ),
+                });
+            }
+            let name = node.name.clone();
+            let book = crate::book_of(session.document());
+            // The **entries**: read within the tree's bound, and the
+            // answer says whether the reading stopped there.
+            let (items, stopped) = list_items_within(&book, &name, rule, MAX_LIST_CELLS);
+            // The **search**: the entries that match, in the order of
+            // the list, and at most the tree's bound of them.
+            let term = self.search.as_ref().map(|search| search.0.clone()).unwrap_or_default();
+            let matched: Vec<String> =
+                items.iter().filter(|item| matches_search(item, &term)).cloned().collect();
+            let more = stopped || matched.len() > MAX_LIST_MATCHES;
+            let shown: Vec<String> = matched.into_iter().take(MAX_LIST_MATCHES).collect();
+            Ok(Outcome::new(format!("the list of {} holds {} entries", cell.to_text(), shown.len()))
+                .with_data(json!({
+                    "sheet": sheet,
+                    "cell": cell.to_text(),
+                    "search": term,
+                    "items": shown,
+                    "truncated": more,
+                })))
+
+        }
+    }
+
     grid.validation.clear {
         area: "grid",
         layer: "grid",

@@ -338,3 +338,113 @@ fn a_cell_with_nothing_in_it_is_not_invalid() {
         .expect("the invalid cells are found");
     assert_eq!(outcome.data["invalid"], json!([] as [String; 0]));
 }
+
+/// A rule of a **list** of words.
+fn list_rule(session: &mut Session, sheet: u64, range: &str, list: &str) {
+    session
+        .execute(
+            "grid.validation.set",
+            &json!({
+                "sheet": sheet,
+                "range": range,
+                "kind": "list",
+                "operator": "between",
+                "formula1": list,
+            }),
+        )
+        .expect("the rule is set");
+}
+
+/// The **entries** of the list of a cell, as they are read.
+fn list_of(session: &mut Session, sheet: u64, cell: &str, search: Option<&str>) -> Vec<String> {
+    let mut params = json!({ "sheet": sheet, "cell": cell });
+    if let Some(search) = search {
+        params["search"] = json!(search);
+    }
+    let outcome = session.execute("grid.validation.list", &params).expect("the list is read");
+    outcome.data["items"]
+        .as_array()
+        .expect("the entries are a list")
+        .clone()
+        .iter()
+        .map(|item| item.as_str().unwrap_or_default().to_string())
+        .collect()
+}
+
+/// **The list of a cell is read, and it is searched.**
+#[test]
+fn the_list_of_a_cell_is_read_and_searched() {
+    let mut session = session();
+    let sheet = a_sheet(&mut session);
+    list_rule(&mut session, sheet, "A1:A9", "\"Los Angeles - United States, United Kingdom, Canada\"");
+    let items = list_of(&mut session, sheet, "A1", None);
+    assert_eq!(items.len(), 3, "the list holds three entries: {items:?}");
+    let found = list_of(&mut session, sheet, "A1", Some("United St"));
+    assert_eq!(found, vec!["Los Angeles - United States".to_string()], "the term is found: {found:?}");
+    let none = list_of(&mut session, sheet, "A1", Some("geles"));
+    assert!(none.is_empty(), "and a term that is not at the start of a word is not: {none:?}");
+    let both = list_of(&mut session, sheet, "A1", Some("united"));
+    assert_eq!(both.len(), 2, "and the case is not what a name is: {both:?}");
+}
+
+/// **A cell with no rule, or with a rule that is not a list, is
+/// refused.**
+#[test]
+fn a_cell_that_has_no_list_is_refused() {
+    let mut session = session();
+    let sheet = a_sheet(&mut session);
+    let outcome = session.execute("grid.validation.list", &json!({ "sheet": sheet, "cell": "A1" }));
+    assert!(outcome.is_err(), "there is no rule over the cell");
+    whole_rule(&mut session, sheet, "B1:B9");
+    let outcome = session.execute("grid.validation.list", &json!({ "sheet": sheet, "cell": "B1" }));
+    assert!(outcome.is_err(), "the rule over the cell is not a list");
+}
+
+/// **The list of a rule that is a range is the cells of it.**
+#[test]
+fn the_list_of_a_range_is_the_cells_of_it() {
+    let mut session = session();
+    let sheet = a_sheet(&mut session);
+    for (cell, text) in [("D1", "ann"), ("D2", "bob"), ("D3", "cid")] {
+        session
+            .execute("grid.cell.set", &json!({ "sheet": sheet, "cell": cell, "value": text }))
+            .expect("the cell is set");
+    }
+    list_rule(&mut session, sheet, "A1:A9", "D1:D3");
+    let items = list_of(&mut session, sheet, "A1", None);
+    assert_eq!(items, vec!["ann".to_string(), "bob".to_string(), "cid".to_string()]);
+    let found = list_of(&mut session, sheet, "A1", Some("b"));
+    assert_eq!(found, vec!["bob".to_string()], "the search finds the word: {found:?}");
+}
+
+/// **The entries of a list are read within the tree's own bounds.**
+///
+/// The **source** of a list is read within `MAX_LIST_CELLS` cells, and
+/// the list gives back at most `MAX_LIST_MATCHES` entries: the answer
+/// says when it stopped at a bound.
+#[test]
+fn the_entries_of_a_list_are_read_within_the_bounds() {
+    let mut session = session();
+    let sheet = a_sheet(&mut session);
+    // A list of more entries than the tree gives back.
+    let entries: Vec<String> =
+        (0..craftkit_plugin_grid::MAX_LIST_MATCHES + 1).map(|number| format!("entry{number}")).collect();
+    list_rule(&mut session, sheet, "A1:A9", &format!("\"{}\"", entries.join(",")));
+    let outcome = session
+        .execute("grid.validation.list", &json!({ "sheet": sheet, "cell": "A1" }))
+        .expect("the list is read");
+    let items = outcome.data["items"].as_array().expect("the entries are a list");
+    assert_eq!(items.len(), craftkit_plugin_grid::MAX_LIST_MATCHES, "the list is cut at the bound");
+    assert_eq!(outcome.data["truncated"].as_bool(), Some(true), "and the answer says so");
+    // A **source** that is bigger than the bound of the cells read.
+    let last = craftkit_plugin_grid::MAX_LIST_CELLS + 1;
+    list_rule(&mut session, sheet, "B1:B9", &format!("D1:D{last}"));
+    let outcome = session
+        .execute("grid.validation.list", &json!({ "sheet": sheet, "cell": "B1" }))
+        .expect("the list is read");
+    assert_eq!(outcome.data["truncated"].as_bool(), Some(true), "the source was cut at the bound");
+    assert!(
+        outcome.data["items"].as_array().expect("the entries are a list").is_empty(),
+        "and it held nothing"
+    );
+}
