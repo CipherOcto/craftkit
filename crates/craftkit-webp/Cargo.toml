@@ -1,0 +1,11 @@
+[package]
+name = "craftkit-webp"
+description = "The WebP container, read and written: the library of the format."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# **Nothing.** The container is a list of chunks, and the tree walks it
+# with nothing but the standard library.

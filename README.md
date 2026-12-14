@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-one crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and eighty-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-two crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and ninety-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4741,6 +4741,7 @@ so.
 | **a recorded macro is stored behaviour, and the battery records it, lists it, runs it, saves it and renames it** | **built.** A macro is a node of its own under its workbook, holding the steps it runs; a recording is the journal of the session from the moment it began, running a macro is one state, and a name already taken is refused by name (§1342) | §1342 |
 | **a Python cell is a second language in the formula bar, and its result is stored in the file** | **built.** A cell may hold the code of another language beside its value and say whether it gives back a value or an object; the tree does not run it, and a cell whose code is new waits at BLOCKED (§1343) | §1343 |
 | **an equation is a floating shape holding a source, and the maths engine lays that source out** | **built.** The source of an equation is a small TeX, and the maths engine lays it out into boxes it measures with the tree's own typeface; the engine is a battery, and the grid battery asks it through the session, so the same answer does not live in two places (§1344) | §1344 |
+| **a WebP is read and written by one shared library, and the container is what it reads** | **built.** The WebP file is a list of chunks, and the tree reads the canvas, the alpha and the frames of the animation in one library; the codec is not here, and the bytes of a frame are carried as they are (§1255) | §1255 |
 | **a TIFF is read and written by one shared library, and the image battery reads it as a picture** | **built.** The TIFF file is a chain of directories with the Exif and GPS pointers under it, and the tree reads it in one library; the image battery asks that library for the size of a picture and for its pixels, and it does not keep an answer of its own (§1254) | §1254 |
 | **a connection is a named link to another file on disk with the value it last read, and a refresh re-reads that file** | **built.** A connection is a node of its own under its workbook, holding the path of the file and the value it last read; the value is a snapshot, the tree fetches nothing from the network, and a file that is gone is refused by name (§1345) | §1345 |
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
@@ -56378,11 +56379,12 @@ are checked now by asking the tree what it has.
 | craftkit-tiff | 6 | 0 |
 | craftkit-vst3 | 0 | 1 |
 | craftkit-vst3-fixture | 1 | 0 |
+| craftkit-webp | 5 | 0 |
 | craftkit-word | 1 | 0 |
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 187 | 231 |
+| the tree | 192 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81803,3 +81805,69 @@ TIFF container, and the picture it holds.
   written.
 - **The samples are the samples**: a picture that says zero is white
   is drawn as it is, and the tree does not turn it the other way round.
+
+## 1255. A WebP is read and written by one shared library, and the container is what it reads
+
+Arc **B** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+WebP container.
+
+### What was built
+
+- **One new crate**: `craftkit-webp` — the WebP container, read and
+  written. It is at **L0**, beside the other readers of files that are
+  not packages, and it depends on nothing at all.
+- The **container**: the RIFF header, and the chunks that follow it —
+  each a name of four letters and a payload, and a byte of padding when
+  the payload is of an odd length.
+- The **canvas**: the size of the picture, which the file says in the
+  **VP8X** chunk, or in the header of a **lossy** frame, or in the
+  header of a **lossless** one.
+- The **alpha**: whether the picture has an alpha channel, which the
+  flags of the **VP8X** chunk say and the header of a **lossless**
+  frame says in a bit of its own.
+- The **animation**: the **ANIM** chunk, which says how the animation
+  goes round, and the **ANMF** chunks, which say where each frame is,
+  how long it is shown and whether it is blended over the frame before
+  it.
+- The **writer**: a picture written out as a WebP file, and an
+  animation written out as one.
+
+### What the port found
+
+- **The container is not the codec.** The upstream's crate reads the
+  container and writes it, and the pixels come from a codec it does not
+  have: its frames module asks another library to decode them, and its
+  encoder feature asks a third to encode them. This tree has neither,
+  and this crate is the container and the container only.
+- **The upstream reads the **ALPH** chunk not at all**: whether the
+  picture has an alpha channel is said by the flags of the **VP8X**
+  chunk and by a bit of the **VP8L** header, and by nothing else. So
+  does this one.
+- **A chunk the tree does not know is skipped**, and the rest of the
+  file is read: the metadata chunks are there for other programs, and
+  a file with one of them is not a file that is broken.
+- **The upstream's frame headers say where a frame is in half
+  pixels** — the format says a frame sits on an even pixel — and the
+  reader doubles it. So does this one.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-webp`, two modules.
+- **One new test file**: `crates/craftkit-webp/tests/webp.rs`, eleven
+  tests.
+- **Five new bounds**: `MAX_WEBP_CHUNKS`, `MAX_WEBP_FRAMES`,
+  `MAX_WEBP_CANVAS`, `MAX_WEBP_DIMENSION` and `MAX_WEBP_FILE_BYTES`.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+
+### What it does not settle
+
+- **The codec is not here.** The bytes of a frame are carried as they
+  are, and a file the tree cannot decode is a file whose canvas and
+  frames are read and whose pixels are not.
+- **No battery reads a WebP picture yet**, because the tree cannot
+  draw one: a picture the tree cannot draw is not a picture it adds.
+  The door over the format waits for the codec.
+- **The alpha is a flag and a bit**, and the **ALPH** chunk is written
+  and not read.

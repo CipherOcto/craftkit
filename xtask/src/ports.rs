@@ -3050,6 +3050,15 @@ pub const PORTS: &[Port] = &[
         section: "§1254",
     },
     Port {
+        rule: "a WebP is read and written by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-webp",
+        module: "src/lib.rs",
+        command: "craftkit-webp::WebP::read",
+        test: "crates/craftkit-webp/tests/webp.rs",
+        section: "§1255",
+    },
+    Port {
         rule: "the legacy binary workbook is read by the grid battery",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-plugin-grid",

@@ -981,6 +981,10 @@ name = "craftkit-wav"
 version = "0.2.0"
 
 [[package]]
+name = "craftkit-webp"
+version = "0.2.0"
+
+[[package]]
 name = "craftkit-window"
 version = "0.2.0"
 dependencies = [

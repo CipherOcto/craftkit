@@ -128,6 +128,26 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc B has landed (§1255).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that
+does not exist: a library contributes no command to the registry, so
+the arc's entry point is the **symbol** — `craftkit-webp::WebP::read` —
+and the plan's row is amended forward.
+
+The library is at **L0**, beside the TIFF container: a WebP file is a
+list of chunks, and it is read with nothing but the standard library.
+
+The plan's own survey row says what the arc is: "canvas, alpha and
+animation frames". Those three are what the crate reads — the size of
+the picture, whether it has an alpha channel, and the frames of an
+animation with their places, their times and their flags.
+
+The **codec** is not here, and the upstream's is not in its crate
+either: its pixels come from another library and its encoder from a
+third. So the bytes of a frame are carried as they are, and the
+section says so.
+
+
 **Arc A has landed (§1254).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that
 does not exist: a library contributes no command to the registry, so

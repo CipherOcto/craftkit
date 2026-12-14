@@ -142,6 +142,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // The TIFF container: a picture file, read and written. It reads a
     // format and writes it back, and it depends on nothing.
     ("craftkit-tiff", Class::Layer(0)),
+    // The WebP container: a picture file, read and written. It reads a
+    // format and writes it back, and it depends on nothing.
+    ("craftkit-webp", Class::Layer(0)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),
