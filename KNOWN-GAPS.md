@@ -655,6 +655,27 @@ These are the README's own honest notes, and they are still true of the tree:
   is open now — the text battery's metric says how many of its runs it
   ignored (§1175). Nothing *checks* a battery for a cut that is silent:
   the next one to be found is found by a reader, not by the tree.
+- **A picture is memory, and the tree's bound for it is the kit's.**
+  The **pixels** of a picture are four bytes each, and they are read
+  before anybody knows how big the picture is: a file that says it is a
+  hundred thousand by a hundred thousand pixels is a bomb. So the kit
+  says how big a picture may be — `MAX_PICTURE_PIXELS` (sixteen million
+  and some), `MAX_PICTURE_SIDE` (eight thousand and ninety-two),
+  `MAX_PICTURE_BYTES` and `MAX_PICTURE_DECODE_BYTES` — and every reader
+  in the tree is given that bound: the image battery, the grid battery's
+  PDF export, the a2ui plugin and the studio's snapshot read a picture
+  under it, and a picture past it is refused. The tree's **tenth rule**
+  says so, and a file that decodes a picture without a limit of its own
+  is a finding.
+  What is still true: the **decoders' own defaults** are generous — the
+  PNG reader will inflate to half a gigabyte and the JPEG decoder will
+  take eight — because a library's default is the caller's choice, and
+  the tree's rule is that a program in this tree states its own. And the
+  tree's two largest remaining promises are not pictures: a **zip** part
+  is read up to `MAX_ZIP_PART` (512 MiB) and a package up to
+  `MAX_TOTAL` (1 GiB), and a **sound** is read up to 256 MiB of samples,
+  which is about half a gigabyte of memory once the samples are split
+  into their channels.
 
 ---
 

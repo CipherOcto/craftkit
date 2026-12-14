@@ -253,13 +253,32 @@ fn measure(path: &str) -> Result<(craftkit_image::Size, bool), EngineError> {
 /// The file is read whole and decoded: the PNG reader and the JPEG
 /// decoder are the tree's own (§ the picture's own section), and the
 /// picture comes back as four bytes a pixel.
+///
+/// The reading is **within the kit's own bounds**, and not within the
+/// decoders' own: a decoder's default limit is a limit on one call, and
+/// a picture is memory before anybody knows how big it is. So the file
+/// is read under a bound, and the decoders are given limits that keep
+/// the tree's bound.
 fn picture_of(node: &Node) -> Option<craftkit_sdk::picture::Picture> {
+    use craftkit_sdk::picture::{MAX_PICTURE_BYTES, MAX_PICTURE_DECODE_BYTES, MAX_PICTURE_PIXELS};
     let path = node.stream.clone()?;
     let format = node.data.get("format").and_then(|format| format.as_str())?;
-    let bytes = std::fs::read(path).ok()?;
+    // The file is read **within a bound**: its length is checked first,
+    // so a file that is too big is refused without being read. The bound
+    // is the kit's own: a file that cannot hold the picture is refused
+    // before it is read into memory.
+    let bytes = craftkit_sdk::files::read_bounded(std::path::Path::new(&path), MAX_PICTURE_BYTES).ok()?;
     match format {
         "png" => {
-            let picture = craftkit_png::read(&bytes, &craftkit_png::Limits::default()).ok()?;
+            let limits = craftkit_png::Limits { max_output: MAX_PICTURE_BYTES as usize };
+            let picture = craftkit_png::read(&bytes, &limits).ok()?;
+            // The **pixels** are the bound too: a picture of one sample a
+            // pixel inflates to fewer bytes than a picture of four, and
+            // the samples are made into four a pixel afterwards.
+            let pixels = u64::from(picture.width) * u64::from(picture.height);
+            if pixels == 0 || pixels > MAX_PICTURE_PIXELS {
+                return None;
+            }
             Some(craftkit_sdk::picture::Picture::from_samples(
                 picture.width,
                 picture.height,
@@ -268,7 +287,14 @@ fn picture_of(node: &Node) -> Option<craftkit_sdk::picture::Picture> {
             ))
         }
         "jpeg" => {
-            let decoded = craftkit_jpeg::decode(&bytes, &craftkit_jpeg::Limits::default(), None).ok()?;
+            let mut limits = craftkit_jpeg::Limits::default();
+            limits.max_pixels = MAX_PICTURE_PIXELS;
+            limits.max_alloc = MAX_PICTURE_DECODE_BYTES;
+            let decoded = craftkit_jpeg::decode(&bytes, &limits, None).ok()?;
+            let pixels = u64::from(decoded.width) * u64::from(decoded.height);
+            if pixels == 0 || pixels > MAX_PICTURE_PIXELS {
+                return None;
+            }
             // A JPEG may be eight or twelve bits a sample, and a
             // canvas wants eight.
             let samples = match decoded.samples {

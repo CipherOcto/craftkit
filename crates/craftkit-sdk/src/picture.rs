@@ -14,6 +14,38 @@
 
 use crate::document::Rect;
 
+/// The most **pixels** a picture may have.
+///
+/// A picture is memory: four bytes a pixel, and the pixels are read
+/// before anybody knows how big the picture is. So the kit says how big
+/// a picture may be, and the readers and the rasteriser keep to it.
+pub const MAX_PICTURE_PIXELS: u64 = 16_777_216;
+
+/// The longest **side** a picture may have.
+///
+/// A picture that is one pixel wide and sixteen million tall is within
+/// the pixels and is not a picture anybody wants: the bound is a shape
+/// and not only a size.
+pub const MAX_PICTURE_SIDE: u32 = 8192;
+
+/// The most **bytes** a picture's own samples may take: four a pixel, and
+/// a byte a row for the filter the PNG format puts in front of one.
+///
+/// This is the number a **reader** is given before it reads: a stream
+/// that inflates to more than this is refused, and the refusal happens
+/// while the stream is still being read and not after the picture is in
+/// memory.
+pub const MAX_PICTURE_BYTES: u64 = MAX_PICTURE_PIXELS * 4 + 8192;
+
+/// The most **bytes** a decoder may hold at once: the samples it makes
+/// and the working buffers it keeps while it makes them.
+///
+/// A JPEG decoder holds its coefficients and its reconstructed plane
+/// beside the picture it is writing, and that is more than the picture
+/// itself — sixteen bytes a pixel covers the samples and the
+/// coefficients, and is the ceiling the decoders are given.
+pub const MAX_PICTURE_DECODE_BYTES: u64 = MAX_PICTURE_PIXELS * 16;
+
 /// A **picture**: the pixels of an image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Picture {

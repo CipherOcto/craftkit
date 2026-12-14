@@ -9,7 +9,7 @@
 //! therefore **rules and not gates**: they were true, and nothing said
 //! so.
 //!
-//! This crate is the gate. It has nine rules:
+//! This crate is the gate. It has ten rules:
 //!
 //! 1. **The deny attribute is the house one.** Every crate root carries
 //!    the same six lints, in the same order, so that a deny list that
@@ -48,6 +48,13 @@
 //!    crate's `tests/` that cargo does not compile is a file that looks
 //!    like coverage and is not, and a test file that is a copy of
 //!    another is a copy and not a test.
+//! 10. **A picture is read within a bound.** A picture is memory: four
+//!     bytes a pixel, and the pixels are read before anybody knows how
+//!     big the picture is. So every file of the tree that decodes a
+//!     picture states a limit of its own, and does not read a file
+//!     without a bound — the length is checked before the file is read,
+//!     and a file that is too big is refused before a byte of it is
+//!     read.
 //!
 //! # The rule that moved, and why
 //!
@@ -582,6 +589,9 @@ pub fn check(root: &Path) -> Vec<Finding> {
     // Rule 9: every test file is a test the tree runs.
     every_test_file_is_a_test(root, &mut findings);
 
+    // Rule 10: a picture is read within a bound.
+    pictures_are_read_within_a_bound(root, &mut findings);
+
     findings
 }
 
@@ -665,6 +675,100 @@ fn every_test_file_is_a_test(root: &Path, findings: &mut Vec<Finding>) {
                 continue;
             }
             seen.push((path.clone(), bytes));
+        }
+    }
+}
+
+/// The **decoders of a picture**: the calls that turn a picture's bytes
+/// into a picture's pixels.
+///
+/// A decoder is the tree's own — the PNG reader and the JPEG decoder —
+/// and each of them takes a limit: a decoder's default limit is a limit
+/// on **one call**, and a picture is memory before anybody knows how big
+/// it is.
+const PICTURE_DECODERS: &[&str] =
+    &["craftkit_png::read(", "craftkit_png::inflate_bytes(", "craftkit_jpeg::decode("];
+
+/// The **limits** a decoder is given: the fields of the tree's own
+/// limit types.
+///
+/// A decoder that is given no limit of its own is a decoder that is
+/// given the default one, and the default one is a number written for
+/// the library and not for the program.
+const PICTURE_LIMITS: &[&str] = &["max_output", "max_pixels", "max_alloc"];
+
+/// Whether the code **states a limit** of its own.
+///
+/// A limit is stated when the field is **given a value**: `limits.max_output
+/// = 1024` and `Limits { max_output: 1024 }` are the same statement, and
+/// a field that is only read is not a statement.
+fn states_a_limit(code: &str) -> bool {
+    PICTURE_LIMITS.iter().any(|limit| {
+        let mut rest = code;
+        while let Some(at) = rest.find(limit) {
+            let after = rest[at + limit.len()..].trim_start();
+            if after.starts_with('=') || after.starts_with(':') {
+                return true;
+            }
+            rest = &rest[at + limit.len()..];
+        }
+        false
+    })
+}
+
+/// Rule 10: **a picture is read within a bound**.
+///
+/// A picture is **memory**: four bytes a pixel, and the pixels are read
+/// before anybody knows how big the picture is. A file that says it is a
+/// hundred thousand by a hundred thousand pixels is a bomb, and a
+/// program that reads it takes the machine's memory first and says so
+/// afterwards.
+///
+/// The tree's rule is the one every other reader of a file from outside
+/// already keeps: **the length is checked before the file is read**, and
+/// the decoder is given a limit of the program's own. So this rule says
+/// two things about every file of the tree that decodes a picture:
+///
+/// - it **states a limit** of its own — a decoder called with no limit
+///   is a decoder called with the library's default, and the library's
+///   default is not the program's promise;
+/// - it does not **read a file without a bound** — an unbounded read is
+///   a read that takes the file's whole size, whatever the file says it
+///   is.
+///
+/// The rule reads the **code**: a name in a comment is not a call, and a
+/// name in a string is not a call either.
+fn pictures_are_read_within_a_bound(root: &Path, findings: &mut Vec<Finding>) {
+    for crate_ in crates(root) {
+        for file in rust_files(&crate_.dir) {
+            let Ok(text) = std::fs::read_to_string(&file) else { continue };
+            let code = code_only(&text);
+            if !PICTURE_DECODERS.iter().any(|decoder| code.contains(decoder)) {
+                continue;
+            }
+            if !states_a_limit(&code) {
+                findings.push(Finding {
+                    rule: "picture",
+                    crate_: crate_.name.clone(),
+                    message: format!(
+                        "{} decodes a picture and states no limit of its own: a decoder's default \
+                         limit is a limit on one call, and a picture is memory before anybody knows \
+                         how big it is",
+                        file.display()
+                    ),
+                });
+            }
+            if code.contains("std::fs::read(") {
+                findings.push(Finding {
+                    rule: "picture",
+                    crate_: crate_.name.clone(),
+                    message: format!(
+                        "{} reads a file without a bound: the length is checked before the file \
+                         is read, and a file that is too big is refused before a byte of it is read",
+                        file.display()
+                    ),
+                });
+            }
         }
     }
 }

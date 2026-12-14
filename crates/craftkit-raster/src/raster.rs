@@ -12,16 +12,17 @@ use crate::image::Image;
 /// The most pixels a picture may hold.
 ///
 /// A picture is memory, and a picture that is asked to be enormous is a
-/// program that runs out of memory. The number is this crate's, and a
-/// program that wants a different one says so.
-pub const MAX_IMAGE_PIXELS: usize = 16_777_216;
+/// program that runs out of memory. The number is the **kit's own** —
+/// the same number the picture readers keep to — and a program that
+/// wants a different one says so.
+pub const MAX_IMAGE_PIXELS: usize = craftkit_sdk::picture::MAX_PICTURE_PIXELS as usize;
 
 /// The longest side a picture may have.
 ///
 /// A picture that is one pixel wide and sixteen million tall is within
 /// the pixels and is not a picture anybody wants; the bound is a shape
 /// and not only a size.
-pub const MAX_IMAGE_SIDE: usize = 8192;
+pub const MAX_IMAGE_SIDE: usize = craftkit_sdk::picture::MAX_PICTURE_SIDE as usize;
 
 /// How many pieces a curve is cut into.
 ///

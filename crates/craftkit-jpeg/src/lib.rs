@@ -93,6 +93,14 @@ fn unsupported(m: impl Into<String>) -> Error {
 /// let mut limits = craftkit_jpeg::Limits::default();
 /// limits.max_alloc = 512 << 20;
 /// ```
+///
+/// The default is **this crate's own** and it is generous: a decoder is a
+/// library, and the library does not decide how much memory a program may
+/// use. A program that knows better says so — and a program **in this
+/// tree** says so always: the tree's own gate finds a file that decodes a
+/// picture without a limit of its own, because a decoder's default limit
+/// is a limit on one call and a picture is memory before anybody knows how
+/// big it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Limits {

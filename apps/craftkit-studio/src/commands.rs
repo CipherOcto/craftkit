@@ -1213,11 +1213,17 @@ fn draw_picture(
     format: &str,
     rect: craftkit_sdk::Rect,
 ) -> Result<(), String> {
-    let bytes = craftkit_sdk::files::read_bounded(file, 64 * 1024 * 1024)?;
+    use craftkit_sdk::picture::{MAX_PICTURE_BYTES, MAX_PICTURE_DECODE_BYTES, MAX_PICTURE_PIXELS};
+    // The file is read within a bound, and the picture is decoded within
+    // the **kit's** bounds: the canvas cannot draw a picture larger than
+    // the raster's own, and a decoder's default limit is a limit on one
+    // call and not on the program's memory.
+    let bytes = craftkit_sdk::files::read_bounded(file, MAX_PICTURE_BYTES)?;
     match format {
         "jpeg" => {
             let mut limits = craftkit_jpeg::Limits::default();
-            limits.max_pixels = 64 * 1024 * 1024;
+            limits.max_pixels = MAX_PICTURE_PIXELS;
+            limits.max_alloc = MAX_PICTURE_DECODE_BYTES;
             let decoded = craftkit_jpeg::decode(&bytes, &limits, None)
                 .map_err(|error| format!("`{}` could not be decoded: {error}", file.display()))?;
             let samples: Vec<u8> = match &decoded.samples {
@@ -1230,8 +1236,19 @@ fn draw_picture(
             Ok(())
         }
         "png" => {
-            let picture = craftkit_png::read(&bytes, &Default::default())
+            let limits = craftkit_png::Limits { max_output: MAX_PICTURE_BYTES as usize };
+            let picture = craftkit_png::read(&bytes, &limits)
                 .map_err(|error| format!("`{}` could not be decoded: {error}", file.display()))?;
+            // The **pixels** are the bound too: a picture of one sample a
+            // pixel is fewer bytes than a picture of four, and the canvas
+            // holds four a pixel.
+            let pixels = u64::from(picture.width) * u64::from(picture.height);
+            if pixels == 0 || pixels > MAX_PICTURE_PIXELS {
+                return Err(format!(
+                    "`{}` holds {pixels} pixels, and the limit is {MAX_PICTURE_PIXELS}",
+                    file.display()
+                ));
+            }
             raster.blit(&picture.samples, picture.width, picture.height, picture.channels, rect);
             Ok(())
         }

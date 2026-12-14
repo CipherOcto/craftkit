@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and fifty-seven caps of the tree are all named, the last of them by the fixtures, the kit and the three head bounds (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds and the four bounds of a picture (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -6608,7 +6608,22 @@ the kit from a document model into something a person can look at.
 - **The picture is bounded.** `MAX_IMAGE_PIXELS` (sixteen million
   pixels) and `MAX_IMAGE_SIDE` (eight thousand and ninety-two) are the
   crate's own numbers and they are named here. A picture that is asked
-  to be enormous is **refused** and not made smaller.
+  to be enormous is **refused** and not made smaller. The numbers
+  themselves are the **kit's** (§ the picture's own bounds): the SDK
+  holds `MAX_PICTURE_PIXELS`, `MAX_PICTURE_SIDE`, `MAX_PICTURE_BYTES`
+  and `MAX_PICTURE_DECODE_BYTES`, and the rasteriser and every reader
+  in the tree are given them — a decoder's own default limit is a limit
+  on one call, and a picture is memory before anybody knows how big it
+  is.
+- **A picture is read within a bound — the tree's tenth rule.** Every
+  file of the tree that decodes a picture states a limit of its own,
+  and does not read a file without a bound: the length is checked
+  before the file is read, and a file that is too big is refused before
+  a byte of it is read. That is the rule every other reader of a file
+  from outside already kept — the sound, the MIDI file and the PDF
+  form all check the length first — and the picture was the one that
+  did not. `craftkit-gates` says so now, and a file that breaks it is
+  a finding.
 
 ### What the port found
 
@@ -56322,7 +56337,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 32 | 58 |
+| craftkit-plugin-grid | 32 | 57 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56332,7 +56347,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-vector | 1 | 12 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
-| craftkit-sdk | 17 | 11 |
+| craftkit-sdk | 21 | 11 |
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
 | craftkit-vst3 | 0 | 1 |
@@ -56341,7 +56356,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 157 | 222 |
+| the tree | 161 | 221 |
 <!-- the counts of the tree: end -->
 
 ### What the port found

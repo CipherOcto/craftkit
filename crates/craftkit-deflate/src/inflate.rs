@@ -30,6 +30,12 @@ impl std::error::Error for Error {}
 /// The limit is **the caller's**: a picture that says it is a hundred
 /// thousand by a hundred thousand pixels is a bomb, and the decoder does
 /// not decide how much memory a program may use.
+///
+/// The default is this crate's own, and it is generous for the same
+/// reason. A program that knows better says so — and a program **in this
+/// tree** says so always: the tree's own gate finds a file that decodes a
+/// picture without a limit of its own, because a stream that inflates to
+/// half a gigabyte is memory before anybody knows how big it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     /// The most bytes the inflated stream may hold.

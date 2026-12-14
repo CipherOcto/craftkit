@@ -28,6 +28,17 @@ pub fn picture_of(path: &str) -> Option<Picture> {
     if stopped {
         return None;
     }
-    let picture = craftkit_png::read(&bytes, &craftkit_png::Limits::default()).ok()?;
+    // The picture is read under the **kit's** bound and not under the
+    // PNG reader's own: a stream that inflates to more than the kit's
+    // sample bytes is refused while it is still being read.
+    let limits = craftkit_png::Limits { max_output: craftkit_sdk::picture::MAX_PICTURE_BYTES as usize };
+    let picture = craftkit_png::read(&bytes, &limits).ok()?;
+    // And the **pixels** are the bound too: a picture of one sample a
+    // pixel is fewer bytes than a picture of four, and the samples are
+    // made into four a pixel afterwards.
+    let pixels = u64::from(picture.width) * u64::from(picture.height);
+    if pixels == 0 || pixels > craftkit_sdk::picture::MAX_PICTURE_PIXELS {
+        return None;
+    }
     Some(Picture::from_samples(picture.width, picture.height, picture.channels, picture.samples))
 }

@@ -79,10 +79,12 @@ const HEADER_SIZE: f64 = 10.0;
 pub const MAX_HEADER_LINES: usize = 20;
 
 /// The **most** bytes of a picture file that are read.
-const MAX_PICTURE_BYTES: u64 = 40 * 1024 * 1024;
-
-/// The **most** pixels a picture on a page may have.
-const MAX_PICTURE_PIXELS: u64 = 16_000_000;
+///
+/// The **file** is this battery's own bound: a page may carry a picture,
+/// and a picture that is longer than the page it is put on is not one
+/// anybody wants. The **picture** itself is the kit's bound, and the
+/// decoders are given that one (§ the picture's own bounds).
+const MAX_PICTURE_FILE_BYTES: u64 = 40 * 1024 * 1024;
 
 /// The **size of a pixel of a picture**, in points: the tree's own
 /// (a pixel is a pixel at ninety-six dots to the inch).
@@ -94,14 +96,22 @@ const PIXEL: f64 = 0.75;
 /// tree can decode, when it is too big, and when it is a picture in
 /// colours a PDF does not carry: the CMYK of a JPEG is one of them.
 fn pixels_of(path: &str) -> Option<(u32, u32, Vec<u8>)> {
-    let bytes = craftkit_sdk::files::read_bounded(std::path::Path::new(path), MAX_PICTURE_BYTES).ok()?;
+    let bytes = craftkit_sdk::files::read_bounded(std::path::Path::new(path), MAX_PICTURE_FILE_BYTES).ok()?;
     pixels_of_bytes(&bytes)
 }
 
 /// The **pixels** of a picture's bytes, as **RGBA**.
+///
+/// The picture is read under the **kit's** bounds and not under the
+/// decoders' own: a decoder's default limit is a limit on one call, and
+/// a picture is memory before anybody knows how big it is. So the
+/// inflation of a PNG is bounded by the kit's sample bytes, and a JPEG
+/// is bounded by the kit's pixels and by the kit's decoder bytes.
 fn pixels_of_bytes(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
+    use craftkit_sdk::picture::{MAX_PICTURE_BYTES, MAX_PICTURE_DECODE_BYTES, MAX_PICTURE_PIXELS};
     if craftkit_image::is_png(bytes) {
-        let picture = craftkit_png::read(bytes, &craftkit_png::Limits::default()).ok()?;
+        let limits = craftkit_png::Limits { max_output: MAX_PICTURE_BYTES as usize };
+        let picture = craftkit_png::read(bytes, &limits).ok()?;
         let pixels = u64::from(picture.width) * u64::from(picture.height);
         if pixels == 0 || pixels > MAX_PICTURE_PIXELS {
             return None;
@@ -135,7 +145,10 @@ fn pixels_of_bytes(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         return Some((picture.width, picture.height, rgba));
     }
     if craftkit_image::is_jpeg(bytes) {
-        let decoded = craftkit_jpeg::decode(bytes, &craftkit_jpeg::Limits::default(), None).ok()?;
+        let mut limits = craftkit_jpeg::Limits::default();
+        limits.max_pixels = MAX_PICTURE_PIXELS;
+        limits.max_alloc = MAX_PICTURE_DECODE_BYTES;
+        let decoded = craftkit_jpeg::decode(bytes, &limits, None).ok()?;
         let pixels = u64::from(decoded.width) * u64::from(decoded.height);
         if pixels == 0 || pixels > MAX_PICTURE_PIXELS || decoded.components != 3 {
             return None;
