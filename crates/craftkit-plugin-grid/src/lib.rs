@@ -516,6 +516,7 @@ mod views;
 mod whatifs;
 mod words;
 mod workbookreading;
+mod xls;
 mod xlsximport;
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
@@ -645,6 +646,7 @@ pub use views::{
 };
 pub use whatifs::GridWhatif;
 pub use workbookreading::GridWorkbookGet;
+pub use xls::GridImportXls;
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -668,6 +670,7 @@ pub use spelling::{
     MAX_ISSUES, MAX_RELATED, MAX_SPELLING_LINES, MAX_SPELLING_SUGGESTIONS, MAX_SPELLING_WORD,
 };
 pub use trendlines::{MAX_ORDER, MAX_PERIOD};
+pub use xls::MAX_XLS_CELLS;
 
 /// The grid layer.
 ///

@@ -142,6 +142,21 @@ the rest of the upstream's are **not**: a format the library does not hold is
 refused by name, and the battery's door over it is the word plan's arc
 (§1313).
 
+**Arc D has landed (§1257).** The plan's **crate**, **module** and
+**test** were right, and the **command** is `grid.import.xls` — the
+tree's own name for it, beside `grid.import.xlsx`, and not
+`grid.workbook.import.xls`.
+
+The reader is the grid battery's own and it is **beside** the command
+that uses it, so the same answer does not live in two places: a
+legacy workbook is a compound file, and the records of it are read for
+the **values** of the sheets. The formulas of the file are not read —
+the tree's formula language is its own — and a formula cell keeps the
+result the file saved.
+
+The gridcraft plan's **arc G** is this arc: the same reader and the
+same command, and the gridcraft plan names it so.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

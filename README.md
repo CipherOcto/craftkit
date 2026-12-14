@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Twenty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The hundred and sixty-seven caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4734,6 +4734,7 @@ so.
 | **changing a chart's design is a command on the chart** | **built.** A chart's design is its quick layout — one of six, and each says the legend, the data labels, the gridlines and the titles of the axes at once — and the colour behind its series and the colour of their edges; what is not said stays as it was (§1239) | §1239 |
 | **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
 | **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
+| **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56314,7 +56315,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 261 |
+| grid | 262 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -56348,7 +56349,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
-| craftkit-plugin-grid | 34 | 57 |
+| craftkit-plugin-grid | 35 | 58 |
 | craftkit-plugin-image | 1 | 0 |
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56367,7 +56368,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 6 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 166 | 225 |
+| the tree | 167 | 226 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81093,3 +81094,59 @@ plan's first wave.
   of the split, and the front end is what divides the window.
 - **A saved view is the sheet's own**: it is not a view of the
   workbook, and it does not carry a sheet of its own.
+
+---
+
+## 1257. The legacy binary workbook is read by the grid battery
+
+Arc **D** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+legacy workbook of the old format.
+
+### What was built
+
+- **One new command**: `grid.import.xls` reads a **legacy workbook** —
+  the file of the old format — and its sheets and their values become a
+  workbook of the tree.
+- A legacy workbook is a **compound file** — the small file system in
+  one file — and inside it a **stream** of records called BIFF8. The
+  tree's own reader opens the compound file and reads the records that
+  hold the **values**: the strings of the shared table, the numbers, the
+  numbers in the RK way, the booleans, the errors and the results that
+  the formulas kept.
+- The **formulas** of the file are **not** read: the tree's formula
+  language is its own, and a formula of another one is not a formula
+  here. A formula cell keeps the **result** the file saved for it.
+- A file that is **not** a legacy workbook is refused by name, and so is
+  a workbook of **Excel 5.0 or 95**: this reader reads the newer ones.
+- The cells of a workbook are read within the tree's own bound:
+  **MAX_XLS_CELLS** (1 000 000 cells).
+- The grid battery now carries **262** commands.
+
+### What the port found
+
+- **The upstream reads a legacy workbook through its own library** and
+  maps it into its model. Here the reader is the grid battery's own —
+  the command is the battery's, and the reader is beside it, so the
+  same answer does not live in two places.
+- **The upstream reads the formats, the validations, the pivots and the
+  charts** of a legacy workbook as well. Here the **values** are read,
+  and the rest is not: the tree's own model of a format is its own.
+- **The upstream replaces a shared table that was split across
+  records**. Here a table that was split is read as far as it goes and
+  the count says that there may be more.
+
+### What it cost
+
+- **One new module**: `src/xls.rs` — the reader of the records and the
+  one command.
+- **One new command** and **four tests** in the arc's test file
+  (`tests/xls.rs`). The grid battery now carries **262** commands.
+- **One new bound**: `MAX_XLS_CELLS`.
+
+### What it does not settle
+
+- **The formulas are not read**: a formula cell keeps the result the
+  file saved, and the formula itself is nowhere.
+- **The number formats are not read**: a cell holds its value and not
+  the way it was written.
+- **There is no writer**: a legacy workbook is read and not written.

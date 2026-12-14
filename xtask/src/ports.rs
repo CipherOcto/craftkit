@@ -3032,6 +3032,15 @@ pub const PORTS: &[Port] = &[
         section: "§1241",
     },
     Port {
+        rule: "the legacy binary workbook is read by the grid battery",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-plugin-grid",
+        module: "src/xls.rs",
+        command: "grid.import.xls",
+        test: "crates/craftkit-plugin-grid/tests/xls.rs",
+        section: "§1257",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
