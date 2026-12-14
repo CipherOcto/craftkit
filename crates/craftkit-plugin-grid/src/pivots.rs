@@ -63,6 +63,8 @@ pub enum Aggregate {
     Var,
     /// Their variance: the variance of all of them.
     VarP,
+    /// How many **different** values there are among them.
+    DistinctCount,
 }
 
 impl Aggregate {
@@ -80,6 +82,7 @@ impl Aggregate {
             "stddevp" => Some(Aggregate::StdDevP),
             "var" => Some(Aggregate::Var),
             "varp" => Some(Aggregate::VarP),
+            "distinctcount" | "distinct count" | "distinct" => Some(Aggregate::DistinctCount),
             _ => None,
         }
     }
@@ -98,18 +101,48 @@ impl Aggregate {
             Aggregate::StdDevP => "stdDevP",
             Aggregate::Var => "var",
             Aggregate::VarP => "varP",
+            Aggregate::DistinctCount => "distinctCount",
         }
     }
 
     /// The names of the ways, as the tree says them, for a message.
     pub fn names() -> &'static str {
-        "sum, average, min, max, count, countNumbers, product, stdDev, stdDevP, var or varP"
+        "sum, average, min, max, count, countNumbers, product, stdDev, stdDevP, var, varP or distinctCount"
     }
 }
 
 /// A **group** of a pivot: the key of the group, and the columns of it
 /// with the numbers they hold.
 type Group = (Value, Vec<(Value, Vec<Value>)>);
+
+/// The **distinct count** of some values: how many **different** ones
+/// there are among them.
+fn distinct_count(values: &[Value]) -> f64 {
+    let mut seen: Vec<String> = Vec::new();
+    for value in values {
+        let Some(key) = distinct_key(value) else { continue };
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+    }
+    seen.len() as f64
+}
+
+/// The **key** of a value for the **distinct count**: what makes two
+/// values the same value.
+///
+/// An empty cell is not a value, and a name is a name whatever its
+/// case: `Alice` and `alice` are one customer.
+fn distinct_key(value: &Value) -> Option<String> {
+    match value {
+        Value::Empty => None,
+        Value::Number(number) => Some(format!("n:{number}")),
+        Value::Text(text) => Some(format!("t:{}", text.to_lowercase())),
+        Value::Bool(flag) => Some(format!("b:{flag}")),
+        Value::Error(message) => Some(format!("e:{}", message.to_lowercase())),
+    }
+}
 
 /// The **short names** of the months: the tree's own, and the names the
 /// pivot writes them with.
@@ -594,8 +627,8 @@ commands! {
             /// The column it puts together, as `B`.
             value: Option<Text>,
             /// The way it puts them together: `sum`, `average`, `min`, `max`,
-            /// `count`, `countNumbers`, `product`, `stdDev`, `stdDevP`, `var`
-            /// or `varP`.
+            /// `count`, `countNumbers`, `product`, `stdDev`, `stdDevP`, `var`,
+            /// `varP` or `distinctCount`.
             aggregate: Option<Text>,
         },
         run: {
@@ -1073,6 +1106,79 @@ commands! {
         }
     }
 
+    /// **Say** how a pivot puts its values together.
+    ///
+    /// The tree's own ways: `sum`, `average`, `min`, `max`, `count`,
+    /// `countNumbers`, `product`, `stdDev`, `stdDevP`, `var`, `varP` and
+    /// `distinctCount` — and a way that is not one of them is refused by
+    /// name.
+    ///
+    /// The **distinct count** is how many **different** values there
+    /// are: an empty cell is not a value, and a name is a name whatever
+    /// its case.
+    grid.pivot.set {
+        area: "grid",
+        layer: "grid",
+        icon: "grid",
+        mutates,
+        undoable,
+        params: {
+            /// The sheet it is in.
+            sheet: NodeRef,
+            /// The name of the pivot.
+            name: Text,
+            /// The way it puts its values together.
+            aggregate: Text,
+        },
+        run: {
+            let id = "grid.pivot.set".to_string();
+            let sheet = self.sheet.0;
+            let node = sheet_of(session, &id, sheet)?;
+            let name = self.name.0.trim().to_string();
+            let mut pivots = pivots_of(&node);
+            let Some(pivot) = pivots.iter_mut().find(|pivot| pivot.name == name) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the sheet `{sheet}` has no pivot called `{name}`"),
+                });
+            };
+            let text = self.aggregate.0.trim().to_string();
+            let Some(aggregate) = Aggregate::parse(&text) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "`{}` is not a way of putting numbers together: {}",
+                        text,
+                        Aggregate::names()
+                    ),
+                });
+            };
+            // A way that puts numbers together needs the column it puts
+            // together.
+            if aggregate != Aggregate::Count && pivot.value_field.is_none() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "the way of putting numbers together is `{}`, and it needs the column it puts together",
+                        aggregate.to_text()
+                    ),
+                });
+            }
+            pivot.aggregate = aggregate;
+            if let Some(node) = session.document_mut()?.node_mut(sheet) {
+                node.data["pivots"] = pivots_into(&pivots);
+            }
+            Ok(Outcome::changed(format!("the pivot `{name}` puts its values together another way")).with_data(
+                json!({
+                    "sheet": sheet,
+                    "name": name,
+                    "aggregate": aggregate.to_text(),
+                }),
+            ))
+
+        }
+    }
+
     /// **Say** how the values of a pivot are **shown**.
     ///
     /// The tree's own ways: `normal`, `percentOfGrandTotal`,
@@ -1246,17 +1352,25 @@ commands! {
                     Some(column) => {
                         let cell = CellRef { col: column, row };
                         let value = value_at(cell);
+                        // A way that **counts** values counts texts as
+                        // well: a name is a value, and a number is not
+                        // put together with it.
+                        let counts = matches!(pivot.aggregate, Aggregate::Count | Aggregate::DistinctCount);
                         match value {
                             Value::Empty => Value::Empty,
                             Value::Number(number) => Value::Number(number),
-                            Value::Text(_) => {
-                                return Err(EngineError::Failed {
-                                    id: id.clone(),
-                                    message: format!(
-                                        "the cell {} holds text, and a number cannot be put together with a text",
-                                        cell.to_text()
-                                    ),
-                                });
+                            Value::Text(text) => {
+                                if counts {
+                                    Value::Text(text)
+                                } else {
+                                    return Err(EngineError::Failed {
+                                        id: id.clone(),
+                                        message: format!(
+                                            "the cell {} holds text, and a number cannot be put together with a text",
+                                            cell.to_text()
+                                        ),
+                                    });
+                                }
                             }
                             Value::Bool(_) | Value::Error(_) => {
                                 return Err(EngineError::Failed {
@@ -1327,6 +1441,12 @@ commands! {
                     let count = numbers.iter().filter(|value| value.as_number().is_some()).count();
                     return Some(count as f64);
                 }
+                // The **distinct count**: how many **different** values
+                // there are. An empty cell is not a value, and a name is
+                // a name whatever its case.
+                if pivot.aggregate == Aggregate::DistinctCount {
+                    return Some(distinct_count(numbers));
+                }
                 let values: Vec<f64> = numbers.iter().filter_map(|value| value.as_number()).collect();
                 if values.is_empty() {
                     return None;
@@ -1360,6 +1480,10 @@ commands! {
                         Ok(variance) => variance,
                         Err(_) => return None,
                     },
+                    // The **distinct count** is over the values and not
+                    // over the numbers of them, so it is answered
+                    // before them.
+                    Aggregate::DistinctCount => distinct_count(numbers),
                 })
             };
 
@@ -1398,6 +1522,16 @@ commands! {
             // whether they are shown or not.
             let mut column_totals: Vec<(String, Option<f64>)> = Vec::new();
             let mut all: Vec<Value> = Vec::new();
+            // A pivot that spreads **no** groups over columns gathers
+            // the whole of its values, and the grand total is of all of
+            // them.
+            if columns.is_empty() {
+                for (_, group) in &groups {
+                    if let Some((_, numbers)) = group.first() {
+                        all.extend(numbers.iter().cloned());
+                    }
+                }
+            }
             for column in &columns {
                 let numbers: Vec<Value> = groups
                     .iter()
@@ -1641,17 +1775,25 @@ commands! {
                     Some(column) => {
                         let cell = CellRef { col: column, row };
                         let value = value_at(cell);
+                        // A way that **counts** values counts texts as
+                        // well: a name is a value, and a number is not
+                        // put together with it.
+                        let counts = matches!(pivot.aggregate, Aggregate::Count | Aggregate::DistinctCount);
                         match value {
                             Value::Empty => Value::Empty,
                             Value::Number(number) => Value::Number(number),
-                            Value::Text(_) => {
-                                return Err(EngineError::Failed {
-                                    id: id.clone(),
-                                    message: format!(
-                                        "the cell {} holds text, and a number cannot be put together with a text",
-                                        cell.to_text()
-                                    ),
-                                });
+                            Value::Text(text) => {
+                                if counts {
+                                    Value::Text(text)
+                                } else {
+                                    return Err(EngineError::Failed {
+                                        id: id.clone(),
+                                        message: format!(
+                                            "the cell {} holds text, and a number cannot be put together with a text",
+                                            cell.to_text()
+                                        ),
+                                    });
+                                }
                             }
                             Value::Bool(_) | Value::Error(_) => {
                                 return Err(EngineError::Failed {

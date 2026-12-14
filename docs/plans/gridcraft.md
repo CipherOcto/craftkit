@@ -90,6 +90,22 @@ in one** is still left out and counted: the file's chart has a group
 of its own for each of its kinds, and the tree's chart has one form
 for all of its series.
 
+**Arc B has landed (§1237).** The plan's **crate** and **test** were
+right, and the **module** is `src/pivots.rs` — the tree's file is
+plural — and the **command** is `grid.pivot.set`, which the arc
+needed: the way a pivot puts its values together could only be named
+when the pivot was made, and the upstream changes it on a pivot that
+is already made.
+
+The way the tree was missing is the **distinct count**, and it is
+counted over the **values** and not over the numbers of them: an empty
+cell is not a value and a name is a name whatever its case.
+
+Two things the arc found and fixed: a way that **counts** values
+counts texts as well — a name is a value — and the **grand total** of a
+pivot without columns was the sum of no columns, which is a zero, and
+is now the total of everything the pivot gathers.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

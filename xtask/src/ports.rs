@@ -2987,6 +2987,15 @@ pub const PORTS: &[Port] = &[
         section: "§1236",
     },
     Port {
+        rule: "a summary is a named aggregate over a pivot's values",
+        from: "docs/plans/gridcraft.md",
+        to: "craftkit-plugin-grid",
+        module: "src/pivots.rs",
+        command: "grid.pivot.set",
+        test: "crates/craftkit-plugin-grid/tests/pivots.rs",
+        section: "§1237",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

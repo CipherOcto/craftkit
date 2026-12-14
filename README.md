@@ -4729,6 +4729,7 @@ so.
 | **a stroke may carry arrowheads at its ends** | **built.** The heads are part of the line and are drawn in its own colour, as big as the line says, there are four of them and a name that is not one of them is refused by name (§1234) | §1234 |
 | **the battery exports PDF as well as SVG and EPS** | **built.** The export is a canvas and the paths draw themselves on it, the page is the box of the drawing, and a gradient is written as the colour at its middle (§1235) | §1235 |
 | **a chart kind is a value the battery names, not a drawing the battery draws** | **built.** The battery names seventeen kinds of chart, the numbers of each kind are worked out from the range of the sheet every time they are asked for, and a kind the battery does not name is refused by name (§1236) | §1236 |
+| **a summary is a named aggregate over a pivot's values** | **built.** The tree knows twelve ways of putting the values of a pivot together, and the way may be changed on a pivot that is already made; a distinct count counts each different value once, an empty cell is not a value and a name is a name whatever its case (§1237) | §1237 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56309,7 +56310,7 @@ are checked now by asking the tree what it has.
 <!-- the counts of the tree: begin -->
 | battery | commands |
 |---|---|
-| grid | 251 |
+| grid | 252 |
 | prose | 145 |
 | pdf | 148 |
 | film | 123 |
@@ -80788,3 +80789,64 @@ upstream's chart kinds.
 - **The view is not a drawing**: there is no picture of a chart
   anywhere in this arc, and the front end is what turns the numbers
   into one.
+
+---
+
+## 1237. A summary is a named aggregate over a pivot's values
+
+Arc **B** of the [gridcraft plan](../docs/plans/gridcraft.md): the
+upstream's pivot summaries.
+
+### What was built
+
+- **One new command**: `grid.pivot.set` says how a pivot puts its
+  values together, so the summary of a pivot that is already made may
+  be another summary.
+- The ways the tree knows are **twelve**: `sum`, `average`, `min`,
+  `max`, `count`, `countNumbers`, `product`, `stdDev`, `stdDevP`, `var`,
+  `varP` and — the one this arc adds — **`distinctCount`**.
+- The **distinct count** is how many **different** values there are: an
+  empty cell is not a value, and a name is a name whatever its case, so
+  `Alice` and `alice` are one customer. It is counted over the values
+  themselves and not over the numbers of them, so a pivot of names has
+  an answer.
+- The **grand total** of a distinct count is the distinct count of
+  everything the pivot gathers, and not the sum of the counts of the
+  groups: three customers in all is three, and not four.
+- A way that **counts** values — `count` and `distinctCount` — counts
+  texts as well as numbers: a name is a value, and a number is not put
+  together with it. Every other way still refuses a text.
+- A way the tree does not know is **refused by name**, and the refusal
+  says what the ways are.
+- The grid battery now carries **252** commands.
+
+### What the port found
+
+- **The upstream's way of putting values together is thirteen**: it has
+  a distinct count and a count of numbers, and the tree has both of
+  those already. The one it was missing is the distinct count.
+- **The upstream may change the way of a pivot that is already made** —
+  it has a command for the settings of a value. Here the way was named
+  when the pivot was made and could not be changed, so this arc adds
+  the command that changes it.
+- **The upstream refuses a distinct count over a calculated field**: the
+  field is not a column of the source. The tree has no calculated
+  fields, so there is nothing to refuse.
+
+### What it cost
+
+- **No new module**: the ways and the counts are in `src/pivots.rs`.
+- **One new command** and **six tests** in the arc's test file
+  (`tests/pivots.rs`). The grid battery now carries **252** commands.
+- **No new cap**, **no new crate and no new dependency**.
+
+### What it does not settle
+
+- **The grand total of a pivot without columns was nothing, and now is
+  the total of everything the pivot gathers**: it was the sum of no
+  columns, which is a zero, and a zero is not the truth of a pivot that
+  gathers three groups.
+- **A distinct count is a count of values**: it says how many different
+  ones there are, and not how many of them are numbers.
+- **There is one way of counting**: a distinct count of the casefolded
+  name. Two names that differ only in their case are one name.

@@ -263,7 +263,9 @@ fn an_aggregate_that_is_not_one_is_refused() {
     let message = failure.to_string();
     assert!(
         message
-            .contains("sum, average, min, max, count, countNumbers, product, stdDev, stdDevP, var or varP"),
+            .contains(
+                "sum, average, min, max, count, countNumbers, product, stdDev, stdDevP, var, varP or distinctCount"
+            ),
         "the refusal says why: {message}"
     );
 }
@@ -385,4 +387,183 @@ fn a_pivot_measures_the_spread_of_a_group() {
         .expect("the pivot is made");
     let measured = rows(&mut session, sheet, "the spread");
     assert_eq!(measured[0]["value"], 0.5, "the spread of three and two");
+}
+
+/// A sheet of **customers**: ann three in 2024, bob five in 2024 and
+/// ann two in 2025.
+fn a_sheet_of_customers(session: &mut Session) -> u64 {
+    let (_, sheet) = a_workbook(session);
+    a_text(session, sheet, "A1", "region");
+    a_text(session, sheet, "B1", "customer");
+    a_text(session, sheet, "A2", "East");
+    a_text(session, sheet, "B2", "Alice");
+    a_text(session, sheet, "A3", "East");
+    a_text(session, sheet, "B3", "Bob");
+    a_text(session, sheet, "A4", "East");
+    a_text(session, sheet, "B4", "alice");
+    a_text(session, sheet, "A5", "West");
+    a_text(session, sheet, "B5", "Alice");
+    a_text(session, sheet, "A6", "West");
+    a_text(session, sheet, "B6", "Charlie");
+    sheet
+}
+
+/// The **summary** of a pivot.
+fn summary_of(session: &mut Session, sheet: u64, name: &str) -> craftkit_sdk::serde_json::Value {
+    let outcome = session
+        .execute("grid.pivot.read", &json!({ "sheet": sheet, "name": name }))
+        .expect("the pivot is read");
+    outcome.data.clone()
+}
+
+/// **A pivot may count the different values of a group.**
+#[test]
+fn a_pivot_counts_the_different_values_of_a_group() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({
+                "sheet": sheet,
+                "name": "by region",
+                "range": "A1:B6",
+                "row": "A",
+                "value": "B",
+                "aggregate": "distinctCount",
+            }),
+        )
+        .expect("the pivot is made");
+    let summary = summary_of(&mut session, sheet, "by region");
+    assert_eq!(summary["aggregate"], json!("distinctCount"), "the way is said: {summary:?}");
+    let rows = summary["rows"].as_array().expect("the rows are a list");
+    let east = rows.iter().find(|row| row["key"] == json!("East")).expect("the East is there");
+    assert_eq!(east["value"], json!(2.0), "Alice and Bob are two customers: {east:?}");
+    let west = rows.iter().find(|row| row["key"] == json!("West")).expect("the West is there");
+    assert_eq!(west["value"], json!(2.0), "Alice and Charlie are two customers: {west:?}");
+}
+
+/// **A name is a name whatever its case, and an empty cell is not a
+/// value.**
+#[test]
+fn a_name_is_a_name_whatever_its_case() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({
+                "sheet": sheet,
+                "name": "by region",
+                "range": "A1:B6",
+                "row": "A",
+                "value": "B",
+                "aggregate": "distinctCount",
+            }),
+        )
+        .expect("the pivot is made");
+    let rows = rows(&mut session, sheet, "by region");
+    let east = rows.iter().find(|row| row["key"] == json!("East")).expect("the East is there");
+    assert_eq!(east["value"], json!(2.0), "`alice` is `Alice`: {east:?}");
+}
+
+/// **The distinct count of the whole is the distinct count of
+/// everything, and not the sum of the counts.**
+#[test]
+fn the_distinct_count_of_the_whole_is_of_everything() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({
+                "sheet": sheet,
+                "name": "by region",
+                "range": "A1:B6",
+                "row": "A",
+                "value": "B",
+                "aggregate": "distinctCount",
+            }),
+        )
+        .expect("the pivot is made");
+    let summary = summary_of(&mut session, sheet, "by region");
+    assert_eq!(
+        summary["grand_total"]["total"],
+        json!(3.0),
+        "Alice, Bob and Charlie are three customers in all: {summary:?}"
+    );
+}
+
+/// **The way of putting the values together may be changed.**
+#[test]
+fn the_way_of_putting_the_values_together_may_be_changed() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({
+                "sheet": sheet,
+                "name": "by region",
+                "range": "A1:B6",
+                "row": "A",
+                "value": "B",
+                "aggregate": "count",
+            }),
+        )
+        .expect("the pivot is made");
+    let rows = rows(&mut session, sheet, "by region");
+    let east = rows.iter().find(|row| row["key"] == json!("East")).expect("the East is there");
+    assert_eq!(east["value"], json!(3.0), "the count says three rows: {east:?}");
+    session
+        .execute(
+            "grid.pivot.set",
+            &json!({ "sheet": sheet, "name": "by region", "aggregate": "distinctCount" }),
+        )
+        .expect("the way is changed");
+    let summary = summary_of(&mut session, sheet, "by region");
+    assert_eq!(summary["aggregate"], json!("distinctCount"), "the way is said: {summary:?}");
+    let rows = summary["rows"].as_array().expect("the rows are a list");
+    let east = rows.iter().find(|row| row["key"] == json!("East")).expect("the East is there");
+    assert_eq!(east["value"], json!(2.0), "and there are two customers: {east:?}");
+}
+
+/// **A way that is not one of the tree's is refused by name.**
+#[test]
+fn a_way_that_is_not_one_is_refused() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({ "sheet": sheet, "name": "by region", "range": "A1:B6", "row": "A", "value": "B" }),
+        )
+        .expect("the pivot is made");
+    let outcome = session
+        .execute("grid.pivot.set", &json!({ "sheet": sheet, "name": "by region", "aggregate": "median" }));
+    assert!(outcome.is_err(), "`median` is not a way of putting numbers together");
+    let outcome = session.execute(
+        "grid.pivot.set",
+        &json!({ "sheet": sheet, "name": "by nobody", "aggregate": "distinctCount" }),
+    );
+    assert!(outcome.is_err(), "there is no pivot called `by nobody`");
+}
+
+/// **A way that puts numbers together needs the column it puts
+/// together.**
+#[test]
+fn a_way_that_puts_numbers_together_needs_the_column() {
+    let mut session = session();
+    let sheet = a_sheet_of_customers(&mut session);
+    session
+        .execute(
+            "grid.pivot.create",
+            &json!({ "sheet": sheet, "name": "by region", "range": "A1:B6", "row": "A", "aggregate": "count" }),
+        )
+        .expect("the pivot is made");
+    let outcome = session.execute(
+        "grid.pivot.set",
+        &json!({ "sheet": sheet, "name": "by region", "aggregate": "distinctCount" }),
+    );
+    assert!(outcome.is_err(), "there is no column to put together");
 }
