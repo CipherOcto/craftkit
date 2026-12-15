@@ -18,6 +18,8 @@ craftkit-zip = { workspace = true }
 # The **XML reader**: the model of a 3MF file, and a whole COLLADA
 # document, are XML.
 craftkit-xml = { workspace = true }
+# The **inflate**: an array of a binary FBX file may be a zlib stream.
+craftkit-deflate = { workspace = true }
 
 [dev-dependencies]
 # The **package reader**, for the tests only: the tests build the

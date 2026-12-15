@@ -20,7 +20,9 @@
 //!   **GLB** form;
 //! - **3MF** — the package container: a ZIP archive whose model part is
 //!   XML;
-//! - **COLLADA** — the markup container: the whole file is XML.
+//! - **COLLADA** — the markup container: the whole file is XML;
+//! - **FBX** — the binary container: a magic, a version, and a tree of
+//!   records.
 //!
 //! # The model
 //!
@@ -44,9 +46,9 @@
 //!
 //! # What is not here
 //!
-//! - **The two binary containers** — FBX and Alembic — are not read by
-//!   this crate. They are a binary container of their own, and they are
-//!   a later arc, and they read into *this* model.
+//! - **The Alembic container** is not read by this crate. It is a
+//!   binary container of its own, and it is a later arc, and it reads
+//!   into *this* model.
 //! - **A writer.** This crate reads. The tree has no mesh container of
 //!   its own to write into, and a writer for a format nobody here
 //!   exports would be a library with no caller.
@@ -69,6 +71,10 @@
 //!   names an **input** with an **offset**, and the numbers of a face
 //!   are interleaved. Neither is the other's spelling, and the model
 //!   is the same for both.
+//! - **A polygon of a binary file ends with a negative number.** The
+//!   FBX file says the vertices of a polygon by the numbers of the
+//!   points, and the last of them is the complement of its number — so
+//!   a triangle of the points 0, 1 and 2 ends with `-3`.
 
 #![deny(
     clippy::unwrap_used,
@@ -81,6 +87,7 @@
 #![forbid(unsafe_code)]
 
 mod dae;
+mod fbx;
 mod gltf;
 mod obj;
 mod ply;
@@ -89,6 +96,7 @@ mod threemf;
 mod triangulate;
 
 pub use dae::Dae;
+pub use fbx::Fbx;
 pub use gltf::Gltf;
 pub use obj::Obj;
 pub use ply::Ply;
@@ -296,6 +304,9 @@ impl Mesh {
         }
         if ThreeMf::is_3mf(bytes) {
             return ThreeMf::read(bytes);
+        }
+        if Fbx::is_fbx(bytes) {
+            return Fbx::read(bytes);
         }
         Stl::read(bytes)
     }

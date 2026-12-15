@@ -4760,6 +4760,7 @@ so.
 | **other tools' native design containers are read by one shared library** | **built.** A foreign design file is a set of pages and a tree of nodes under them, and the **Sketch** file and the **Penpot** export are read into that one model by one library; a version the reader does not know is refused and not guessed at, and a container that names a file the archive does not hold is refused too (§1359) | §1359 |
 | **the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere** | **built.** A widget is a **theme** (the colours and the sizes), a **state** and the **marks** it is made of — boxes, paths and text — and the tree's own widgets are those marks, drawn by whichever front end is drawing; the window draws its buttons and its headings with them, and nothing in the crate is read from a disk (§1360) | §1360 |
 | **the mesh containers that need a package or a markup are read into the same neutral mesh model** | **built.** The **3MF** package and the **COLLADA** markup are read into the one neutral mesh model of the tree — the points, the normals, the texture coordinates, the faces and the materials — and what the file says that the model cannot keep is a warning (§1362) | §1362 |
+| **the FBX container is read into the same neutral mesh model** | **built.** The binary **FBX** file is read into the one neutral mesh model of the tree — the records, the points, the faces, the normals, the texture coordinates and the materials — and the text form of the file is refused by name (§1363) | §1363 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56369,7 +56370,7 @@ are checked now by asking the tree what it has.
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
 | craftkit-mcp | 1 | 0 |
-| craftkit-mesh | 14 | 0 |
+| craftkit-mesh | 14 | 2 |
 | craftkit-metafile | 10 | 0 |
 | craftkit-midi | 3 | 1 |
 | craftkit-numeric | 1 | 0 |
@@ -56406,7 +56407,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 252 | 234 |
+| the tree | 252 | 236 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82773,3 +82774,60 @@ model the tree already has.
 - **The materials of a COLLADA file are their names and their diffuse
   colour.** The other shading of an effect — the specular, the
   emissive, the textures of it — is not read.
+
+## 1363. The FBX container is read into the same neutral mesh model
+
+Arc **T** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**FBX** container — the binary one, the one every tool that writes a
+shape writes.
+
+### What was built
+
+- **One new reader** in `craftkit-mesh`: `src/fbx.rs`. It reads the
+  binary container into the model the crate already had, and
+  `Mesh::read` finds it by its magic.
+- The **records**: a record says where it ends, how many properties it
+  has and how long the list of them is; then come the properties, and
+  then the records under it. The **properties** are a type and a value:
+  a number, a text, a blob, or an **array** — and an array may be a
+  **zlib** stream, which the tree's own inflate reads.
+- The **scene**: the **Objects** — the geometries, the models and the
+  materials — and the **Connections**, which say which model holds
+  which geometry.
+- **Three new tests** in `crates/craftkit-mesh/tests/mesh.rs`, and the
+  file in them is built in the test.
+
+### What the port found
+
+- **A polygon ends with a negative number.** The indices of the
+  vertices of a polygon are the numbers of the points, and the last one
+  is the bitwise complement of its number — so a triangle of the points
+  0, 1 and 2 ends with `-3`.
+- **A layer says how its numbers are numbered.** The **mapping** says
+  whether the numbers are per vertex, per face, per face-corner or the
+  same for all of them, and the **reference** says whether they are the
+  numbers themselves or indices into them.
+- **The name of a shape is the name of the model that holds it.** The
+  geometry of a file says nothing about what it is called; the
+  connection between the model and the geometry does.
+- **What this crate does not keep is said.** The **transform** of a
+  model is a warning, and the **skins** and the **animations** are not
+  read at all.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-mesh`: `src/fbx.rs`.
+- **Three new tests** in `crates/craftkit-mesh/tests/mesh.rs`.
+- The crate depends on the tree's **inflate** now, for the arrays that
+  are zlib streams.
+
+### What it does not settle
+
+- **The text form of FBX is refused by name.** The file is a text with
+  braces in it, and this reader reads the binary one.
+- **The Alembic container is not read.** It is a binary container of
+  its own, and it is the plan's **arc U** (§1364).
+- **Only the diffuse colour of a material is read**, and only the
+  faces, the normals and the texture coordinates of a geometry: the
+  shapes of the file that are not those — the curves, the constraints,
+  the blendshapes — are not read.

@@ -5,7 +5,7 @@
 //! would break that rule.
 
 use craftkit_mesh::{
-    Dae, Error, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
+    Dae, Error, Fbx, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
     MAX_MESH_FACES, MAX_MESH_FILE_BYTES, MAX_MESH_HEADER_BYTES, MAX_MESH_JSON_BYTES, MAX_MESH_LINE_BYTES,
     MAX_MESH_MATERIALS, MAX_MESH_PARTS, MAX_MESH_PROPERTIES, MAX_MESH_UV_SETS, MAX_MESH_VERTICES, Mesh,
     NO_INDEX, Obj, Ply, Stl, ThreeMf,
@@ -431,6 +431,137 @@ fn a_dae() -> Vec<u8> {
         .to_vec()
 }
 
+/// One **property** of a record, as it is written.
+enum Prop {
+    Int(i64),
+    Float(f64),
+    Str(String),
+    Floats(Vec<f64>),
+    Ints(Vec<i64>),
+}
+
+/// One **record**, as it is written.
+struct Rec {
+    name: String,
+    props: Vec<Prop>,
+    children: Vec<Rec>,
+}
+
+impl Rec {
+    fn new(name: &str, props: Vec<Prop>) -> Rec {
+        Rec { name: name.to_string(), props, children: Vec::new() }
+    }
+
+    fn with(mut self, child: Rec) -> Rec {
+        self.children.push(child);
+        self
+    }
+}
+
+/// The bytes of the **properties** of a record.
+fn property_bytes(props: &[Prop]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    for prop in props {
+        match prop {
+            Prop::Int(number) => {
+                out.push(b'I');
+                out.extend_from_slice(&(*number as i32).to_le_bytes());
+            }
+            Prop::Float(number) => {
+                out.push(b'D');
+                out.extend_from_slice(&number.to_le_bytes());
+            }
+            Prop::Str(text) => {
+                out.push(b'S');
+                out.extend_from_slice(&(text.len() as u32).to_le_bytes());
+                out.extend_from_slice(text.as_bytes());
+            }
+            Prop::Floats(numbers) => {
+                out.push(b'd');
+                out.extend_from_slice(&(numbers.len() as u32).to_le_bytes());
+                out.extend_from_slice(&0u32.to_le_bytes());
+                out.extend_from_slice(&(numbers.len() as u32 * 8).to_le_bytes());
+                for number in numbers {
+                    out.extend_from_slice(&number.to_le_bytes());
+                }
+            }
+            Prop::Ints(numbers) => {
+                out.push(b'l');
+                out.extend_from_slice(&(numbers.len() as u32).to_le_bytes());
+                out.extend_from_slice(&0u32.to_le_bytes());
+                out.extend_from_slice(&(numbers.len() as u32 * 8).to_le_bytes());
+                for number in numbers {
+                    out.extend_from_slice(&number.to_le_bytes());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Write a record, and the records under it.
+///
+/// The **end offset** of a record is where it ends in the file, and it
+/// is absolute: so the records are written first and their offsets are
+/// patched afterwards.
+fn write_record(record: &Rec, out: &mut Vec<u8>, patches: &mut Vec<(usize, usize)>) {
+    let start = out.len();
+    out.extend_from_slice(&[0u8; 13]);
+    patches.push((start, out.len()));
+    out.extend_from_slice(record.name.as_bytes());
+    let properties = property_bytes(&record.props);
+    out.extend_from_slice(&properties);
+    let list_length = properties.len();
+    for child in &record.children {
+        write_record(child, out, patches);
+    }
+    let end = out.len();
+    for (at, _) in patches.iter() {
+        if *at == start {
+            out[*at..*at + 4].copy_from_slice(&(end as u32).to_le_bytes());
+            out[*at + 4..*at + 8].copy_from_slice(&(record.props.len() as u32).to_le_bytes());
+            out[*at + 8..*at + 12].copy_from_slice(&(list_length as u32).to_le_bytes());
+            out[*at + 12] = record.name.len() as u8;
+        }
+    }
+}
+
+/// A **binary FBX** file: a magic, a version, and the records.
+fn a_fbx() -> Vec<u8> {
+    let geometry = Rec::new("Geometry", vec![Prop::Int(100)])
+        .with(Rec::new("Vertices", vec![Prop::Floats(vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0])]))
+        .with(Rec::new("PolygonVertexIndex", vec![Prop::Ints(vec![0, 1, -3])]))
+        .with(
+            Rec::new("LayerElementNormal", vec![])
+                .with(Rec::new("MappingInformationType", vec![Prop::Str("ByVertex".to_string())]))
+                .with(Rec::new("ReferenceInformationType", vec![Prop::Str("IndexToDirect".to_string())]))
+                .with(Rec::new("Normals", vec![Prop::Floats(vec![0.0, 0.0, 1.0])]))
+                .with(Rec::new("NormalsIndex", vec![Prop::Ints(vec![0])])),
+        )
+        .with(
+            Rec::new("LayerElementMaterial", vec![])
+                .with(Rec::new("MappingInformationType", vec![Prop::Str("AllSame".to_string())]))
+                .with(Rec::new("ReferenceInformationType", vec![Prop::Str("IndexToDirect".to_string())]))
+                .with(Rec::new("Materials", vec![Prop::Ints(vec![200])])),
+        );
+    let material = Rec::new("Material", vec![Prop::Int(200), Prop::Str("Material::Red".to_string())])
+        .with(Rec::new("DiffuseColor", vec![Prop::Float(0.8)]));
+    let model = Rec::new("Model", vec![Prop::Int(300), Prop::Str("Model::Cube".to_string())]);
+    let objects = Rec::new("Objects", vec![]).with(geometry).with(material).with(model);
+    let connections = Rec::new("Connections", vec![])
+        .with(Rec::new("C", vec![Prop::Str("OO".to_string()), Prop::Int(100), Prop::Int(300)]));
+    let root = Rec::new("FBXRoot", vec![]).with(objects).with(connections);
+
+    let mut out: Vec<u8> = Vec::new();
+    out.extend_from_slice(b"Kaydara FBX Binary  \0\x1a\0");
+    out.extend_from_slice(&7400u32.to_le_bytes());
+    let mut patches: Vec<(usize, usize)> = Vec::new();
+    write_record(&root, &mut out, &mut patches);
+    // The **null record**: it ends the file.
+    out.extend_from_slice(&[0u8; 13]);
+    out
+}
+
 /// A **file** is read by the shape of its bytes.
 #[test]
 fn a_file_is_read_by_its_shape() {
@@ -539,6 +670,46 @@ fn a_package_with_no_model_part_is_refused() {
     let bytes = a_package(&[("other.txt", "not a model")]);
     let error = ThreeMf::read(&bytes).expect_err("the package holds no model");
     assert!(matches!(error, Error::Malformed(_)), "{error:?}");
+}
+
+/// A binary FBX file is read into the neutral model.
+#[test]
+fn a_binary_fbx_is_read() {
+    let scene = Fbx::read(&a_fbx()).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1, "the file holds one mesh");
+    let mesh = &scene.meshes[0];
+    // The **name** of the mesh is the name of the model that holds it.
+    assert_eq!(mesh.name, "Cube");
+    assert_eq!(mesh.positions.len(), 3, "and three points");
+    assert_eq!(mesh.normals.len(), 1, "and one normal");
+    assert_eq!(mesh.parts.len(), 1, "and one part");
+    let part = &mesh.parts[0];
+    assert_eq!(part.face_count(), 1, "with one face");
+    assert_eq!(part.face(0).map(|face| face.len()), Some(3), "of three corners");
+    assert_eq!(part.corners[0].position, 0);
+    assert_eq!(part.corners[1].position, 1);
+    assert_eq!(part.corners[2].position, 2);
+    assert_eq!(part.corners[0].normal, 0, "and the normal of the layer");
+    assert_eq!(part.corners[1].normal, NO_INDEX, "and none where the layer has none");
+    assert_eq!(part.material, Some(0), "and the material of the layer");
+    assert_eq!(scene.materials.len(), 1, "and one material");
+    assert_eq!(scene.materials[0].name, "Red");
+    assert_eq!(scene.materials[0].base_color, Some([0.8, 0.8, 0.8, 1.0]));
+}
+
+/// A binary FBX file is read by the reader of any mesh.
+#[test]
+fn a_binary_fbx_is_read_by_the_reader_of_any_mesh() {
+    let scene = Mesh::read(&a_fbx()).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1);
+    assert_eq!(scene.triangle_count().expect("the triangles are counted"), 1);
+}
+
+/// The text form of FBX is refused by name.
+#[test]
+fn the_text_form_of_fbx_is_refused() {
+    let error = Fbx::read(b"; FBX 7.4.0 project file\n").expect_err("the text form is not read");
+    assert!(matches!(error, Error::Unsupported(_)), "{error:?}");
 }
 
 /// The **bounds** of the crate are the bounds it says they are.

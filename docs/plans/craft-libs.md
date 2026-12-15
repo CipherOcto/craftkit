@@ -4,8 +4,8 @@ The upstream is a large collection of format crates; this tree reads and writes 
 small fraction of those formats today. This plan names the capabilities worth
 porting, the arcs that would port them, and the order the arcs would come in.
 
-The plan holds **nineteen arcs** and reserves **§1254 to §1363** of the README:
-nine arcs for the first wave and ten for the second, and the second wave is
+The plan holds **twenty arcs** and reserves **§1254 to §1364** of the README:
+nine arcs for the first wave and eleven for the second, and the second wave is
 the whole upstream.
 
 Nothing here is built. Every arc below is future work, and every capability
@@ -80,7 +80,8 @@ collaboration, and neither is this tree's business.
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `craftkit-ui::button` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
 | **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
 | **S** | the mesh containers that need a package or a markup are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1362 |
-| **T** | the binary mesh containers are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1363 |
+| **T** | the FBX container is read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1363 |
+| **U** | the Alembic container is read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1364 |
 
 The second wave is the rest of the upstream, and it is **eight arcs**, one for
 each row the survey rated LATER. The survey's "later" verdicts were judgements
@@ -121,7 +122,7 @@ the workspace `Cargo.toml`, the row in the layer table, and the row in
 an arc that added a crate and forgot those edits would not build.
 
 The arcs reserve **§1254–§1262** of the README, one section per arc, in
-order, and the second wave reserves **§1353–§1363**, one section per arc, in
+order, and the second wave reserves **§1353–§1364**, one section per arc, in
 order.
 
 The arcs are in the survey's order, and they are deliberately not one
@@ -187,6 +188,33 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc T has landed (§1363).** The plan's **crate**, **module**,
+**command** and **test** were right, and the plan's **rule** said *the
+binary mesh containers*, which is two of them: the arc reads the
+**FBX** one, and the rule is amended forward to name it. The
+**Alembic** container is the plan's **arc U** (§1364).
+
+The **FBX** container is a **magic**, a **version**, and a tree of
+**records**. Every record says where it ends, how many properties it
+has and how long the list of them is; then come the properties, and
+then the records under it.
+
+What the port found is that **a property is a type and a value**, and
+that the type may say the value is an **array** — a count, an
+**encoding** and a payload, and the encoding may say the payload is a
+**zlib** stream. And that **a polygon ends with a negative number**:
+the indices of the vertices of a polygon are the numbers of the points,
+and the last one is the complement of its number.
+
+And that a **layer** says how its numbers are numbered: the **mapping**
+says whether they are per vertex, per face, per face-corner or the
+same for all of them, and the **reference** says whether they are the
+numbers themselves or indices into them.
+
+What the arc does not settle is said in the section: the **text** form
+of FBX is refused by name, and the **transform** of a model is a
+warning.
 
 **Arc S has landed (§1362).** The plan's **crate**, **module**,
 **command** and **test** were all right: the containers that need a
@@ -472,8 +500,10 @@ container, and the arc reads the ones that are plain files. The two
 that are a package or a markup — 3MF and COLLADA — need the tree's
 package and markup readers, which live above this crate, and they are
 the plan's **arc S** (§1362), reading into this same model. The two
-that are a binary container of their own — FBX and Alembic — are the
-plan's **arc T** (§1363), and they read into this same model too.
+that are a binary container of their own — FBX and Alembic — are two
+more arcs: the **FBX** one is the plan's **arc T** (§1363) and the
+**Alembic** one is the plan's **arc U** (§1364), and both read into this
+same model.
 
 **Arc B has landed (§1255).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that

@@ -607,6 +607,7 @@ dependencies = [
 name = "craftkit-mesh"
 version = "0.2.0"
 dependencies = [
+ "craftkit-deflate",
  "craftkit-payload",
  "craftkit-xml",
  "craftkit-zip",
