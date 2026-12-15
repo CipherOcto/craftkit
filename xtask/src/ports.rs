@@ -3086,6 +3086,15 @@ pub const PORTS: &[Port] = &[
         section: "§1258",
     },
     Port {
+        rule: "the machine-output languages are written by the vector battery",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-plugin-vector",
+        module: "src/machine_output.rs",
+        command: "vector.machine.output.export",
+        test: "crates/craftkit-plugin-vector/tests/machine_output.rs",
+        section: "§1259",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **ninety-eight commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **ninety-nine commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -147,6 +147,7 @@ mod joinscrub;
 mod knife;
 mod linecut;
 mod livepaint;
+mod machine_output;
 mod mask;
 mod mirrorcut;
 mod movepoints;
@@ -222,6 +223,10 @@ pub use joinscrub::VectorPathJoinScrub;
 pub use knife::VectorPathKnife;
 pub use linecut::VectorPathCutLine;
 pub use livepaint::{VectorPaintLive, VectorPaintLiveClear, VectorPaintLiveRead};
+pub use machine_output::{
+    Contour, Dialect, MAX_MACHINE_COORD, MAX_MACHINE_PASSES, MAX_MACHINE_PATHS, MAX_MACHINE_POINTS,
+    MAX_MACHINE_POWER, MILLIMETRES_PER_POINT, VectorMachineOutputExport,
+};
 pub use mask::{VectorMaskAdd, VectorMaskClip, VectorMaskGet, VectorMaskRelease};
 pub use mirrorcut::VectorPathCutMirror;
 pub use movepoints::VectorPathMovePoints;

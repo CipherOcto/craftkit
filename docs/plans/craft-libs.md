@@ -129,6 +129,25 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc F has landed (§1259).** The plan's **crate** and **module** were
+right, and the plan's **command** was amended forward: the tree's own
+name for it is `vector.machine.output.export`, beside
+`vector.export.svg` and `vector.export.eps`.
+
+The **languages** are four: the **Grbl** G-code of a laser or a mill,
+the **HP-GL** of a plotter, the **DMPL** of a cutter and the **GP-GL**
+of the older plotters. The upstream's own DMPL framing is experimental
+and says so, and this crate writes what the language says.
+
+What the port found is that the languages have **no curves**: every one
+of them moves a head from point to point, and the upstream says that
+flattening them is the caller's business. This tree flattens them
+itself, with the tree's own geometry, and the unit of the drawing is a
+point and the programs are in millimetres.
+
+The **Silhouette** dialect and the plotter lineage of the upstream are
+not written here, and the section says so.
+
 **Arc E has landed (§1258).** The plan's **crate**, **module**,
 **command** and **test** were all right: a metafile is read and written
 by one shared library, and its entry point is the **symbol** —
