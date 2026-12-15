@@ -215,6 +215,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // picture of a drawing. It is above the inflate, whose zip stream it
     // reads, and it knows nothing about a document or a canvas. §1355.
     ("craftkit-psd", 1),
+    // The **camera raw** containers: the mosaic of a sensor, and the
+    // levels that say how to read it. It is above the TIFF reader,
+    // whose containers most of the raw files are, and it knows nothing
+    // about a document or a canvas. §1356.
+    ("craftkit-raw", 1),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

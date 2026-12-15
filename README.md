@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and thirty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and forty caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4754,6 +4754,7 @@ so.
 | **a metafile is read and written into one neutral vector picture** | **built.** The enhanced metafile and the older one are both read into one picture — the paths, the fills, the strokes and the text — and the picture is written back out as an enhanced metafile; a record the tree does not play is counted and the rest of the file is read (§1258) | §1258 |
 | **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
 | **the layered image format is read and written by one shared library** | **built.** A layered image file is a stack of layers and a flat picture of the same drawing, and both are read by one library — the header, the colour mode data, the image resources, the layers with their own boxes, and the flattened picture; the writer writes the flat picture and no layers (§1355) | §1355 |
+| **the camera raw containers are read into one neutral raw image** | **built.** A raw file is a mosaic — one colour of a pattern a pixel — and the tree reads the mosaic, the pattern, the levels, the crop and the orientation into one model; the samples come out as the file stores them, and a file whose samples are in a coding the tree does not read is refused by name (§1356) | §1356 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56384,6 +56385,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-psd | 5 | 1 |
 | craftkit-raster | 2 | 1 |
+| craftkit-raw | 4 | 0 |
 | craftkit-sdk | 21 | 11 |
 | craftkit-settings | 5 | 0 |
 | craftkit-sound-time | 1 | 0 |
@@ -56396,7 +56398,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 236 | 233 |
+| the tree | 240 | 233 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82374,3 +82376,70 @@ and written.
   the **indexed** one, whose palette would be lost, and the
   **duotone** one, whose ink would be lost. A file that is written is a
   file that can be read back.
+
+## 1356. The camera raw containers are read into one neutral raw image
+
+Arc **M** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**camera raw** files — the **DNG**, the **PEF**, the **SRW**, the
+**NEF**, the **ARW**, the **MEF**, the **ERF** and the **MRW** — read
+into one model.
+
+### What was built
+
+- **One new crate**: `craftkit-raw` — four modules: `src/lib.rs` (the
+  model), `src/tiffraw.rs` (the containers in the TIFF layout),
+  `src/mrw.rs` (the one that is not a TIFF) and `src/unpack.rs` (the
+  bits of a sample). It is at **L1**, above the tree's own **TIFF
+  reader** and its own **inflate**.
+- The **model**: the mosaic, the **pattern** of the colours, the
+  **levels** (the black, the white, the active area), the **shape**
+  (the crop, the orientation) and the **camera**.
+- The **reading**: the header, the mosaic's directory, the strips, the
+  packing of the samples in them — the **plain** one, the **packed**
+  ones (twelve-bit samples in three bytes, samples in words, ten
+  twelve-bit samples in sixteen bytes) and the **deflate** of a DNG —
+  and the tags that say what the picture is.
+- **Four new bounds**: `MAX_RAW_FILE_BYTES`, `MAX_RAW_DIMENSION`,
+  `MAX_RAW_SAMPLES` and `MAX_MRW_BLOCKS`.
+- **One new test file**: `crates/craftkit-raw/tests/raw.rs`, twelve
+  tests, and every file in it is built in the test.
+
+### What the port found
+
+- **The layout is the same in almost all of them.** A raw container in
+  the TIFF layout is a TIFF file whose directories hold a preview, and
+  one of them holds the **mosaic**: the directory whose samples are a
+  **CFA** one. The makers differ in where they put that directory and
+  in how the samples are packed inside it — and in nothing else that
+  matters here.
+- **The one that is not a TIFF is the small one.** The **MRW** is a
+  list of blocks, the block that says the size of the sensor is
+  twenty-four bytes of big-endian numbers, and the samples are at the
+  end of the file.
+- **The upstream's crate reads a great deal more.** It decodes the
+  **lossless JPEG** of a Kodak and of a Hasselblad, the **Huffman
+  codings** of a Nikon, a Pentax and a Panasonic, the **compressed
+  RAW** of a Sony and a Canon, and the **JPEG XL** of a DNG. This
+  crate is the containers that keep their samples in the open.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-raw`, four modules.
+- **One new test file**: `crates/craftkit-raw/tests/raw.rs`, twelve
+  tests.
+- The crate is at **L1**, and the tree's own TIFF reader and its own
+  inflate are the only things it depends on.
+
+### What it does not settle
+
+- **The codecs that hide the samples are refused by name.** A file that
+  keeps its mosaic in a compressed coding — the lossless JPEG, the
+  maker's own Huffman coding, the compressed RAW, the JPEG XL — is
+  refused, and the refusal says which coding it was.
+- **The maker notes are not read**, and so the **colour matrices** and
+  the **white balance** of a maker are not read: the tree reads the
+  levels and the pattern, and the rest of the colour of a picture is
+  the develop pipeline's work.
+- **The previews are not read**, and **nothing is demosaiced**: the
+  samples come out as the file stores them, black is not subtracted,
+  nothing is scaled and nothing is cropped.

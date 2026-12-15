@@ -73,7 +73,7 @@ collaboration, and neither is this tree's business.
 | **J** | the OpenDocument workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-ods` | `src/lib.rs` | `craftkit-ods::read` | `crates/craftkit-ods/tests/ods.rs` | §1353 |
 | **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `craftkit-word::Word::read` | `crates/craftkit-word/tests/word.rs` | §1354 |
 | **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `craftkit-psd::read_psd` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
-| **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `raw.image.read` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
+| **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `craftkit-raw::read_raw` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
 | **N** | the other audio codecs are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-audio` | `src/lib.rs` | `audio.codec.read` | `crates/craftkit-audio/tests/audio.rs` | §1357 |
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `cms.profile.read` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
 | **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `foreign.container.read` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
@@ -186,6 +186,34 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc M has landed (§1356).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that does
+not exist: a library contributes no command to the registry, so the
+arc's entry point is the **symbol** — `craftkit-raw::read_raw` — and the
+plan's row is amended forward.
+
+The library is at **L1**, above the tree's own **TIFF reader**: a raw
+container in the TIFF layout is a TIFF file, and the mosaic is one of
+its directories. The one container that is not a TIFF at all — the
+**MRW** — is read by the crate itself.
+
+The **model** is the point of the arc: a raw image is the **mosaic**
+(the samples and the **pattern** of the colours they are in), the
+**levels** (the black, the white, the **active area**), the **shape**
+(the crop, the orientation) and the **camera**. The samples come out
+**as the file stores them**: black is not subtracted, nothing is scaled,
+nothing is cropped and nothing is demosaiced.
+
+What the port found is that **the layout is the same in almost all of
+them** — a preview, and one directory that holds the mosaic — and that
+the makers differ in where they put that directory and in how the
+samples are packed inside it, and in nothing else that matters here.
+
+What the arc does not settle is said in the section: the **codecs that
+hide the samples** — the lossless JPEG, the maker's own Huffman
+coding, the compressed RAW — are **refused by name**, and so are the
+**maker notes**, whose colour matrices and white balance are not read.
 
 **Arc L has landed (§1355).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that does

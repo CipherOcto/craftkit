@@ -3635,6 +3635,15 @@ pub const PORTS: &[Port] = &[
         section: "§1355",
     },
     Port {
+        rule: "the camera raw containers are read into one neutral raw image",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-raw",
+        module: "src/lib.rs",
+        command: "craftkit-raw::read_raw",
+        test: "crates/craftkit-raw/tests/raw.rs",
+        section: "§1356",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

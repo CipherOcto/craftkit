@@ -894,6 +894,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-raw"
+version = "0.2.0"
+dependencies = [
+ "craftkit-deflate",
+ "craftkit-tiff",
+ "flate2",
+]
+
+[[package]]
 name = "craftkit-repl"
 version = "0.2.0"
 dependencies = [

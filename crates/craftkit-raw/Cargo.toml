@@ -1,0 +1,19 @@
+[package]
+name = "craftkit-raw"
+description = "The camera raw containers, read into one neutral raw image: the mosaic, the levels, the pattern and the shape of the frame."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **TIFF reader** of the tree: a raw container in the TIFF layout is
+# a TIFF file, and the mosaic is one of its directories.
+craftkit-tiff = { workspace = true }
+# The **inflate**: the deflate of a DNG's strips is the tree's own.
+craftkit-deflate = { workspace = true }
+
+[dev-dependencies]
+# A **compressor**, for the tests only: an inflate is tested against
+# streams that were compressed by somebody else.
+flate2 = "1.1"

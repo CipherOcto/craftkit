@@ -153,6 +153,10 @@ pub const TABLE: &[(&str, Class)] = &[
     // of a drawing. It reads the tree's own inflate, and it depends on
     // nothing else.
     ("craftkit-psd", Class::Layer(1)),
+    // The camera raw containers: the mosaic of a sensor, and the levels
+    // that say how to read it. It reads the tree's own TIFF reader and
+    // its own inflate, and it depends on nothing else.
+    ("craftkit-raw", Class::Layer(1)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),
