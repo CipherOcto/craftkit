@@ -3032,6 +3032,15 @@ pub const PORTS: &[Port] = &[
         section: "§1241",
     },
     Port {
+        rule: "an element is duplicated on its own, animations and all",
+        from: "docs/plans/artcraft.md",
+        to: "craftkit-plugin-art",
+        module: "src/duplicate.rs",
+        command: "art.element.duplicate",
+        test: "crates/craftkit-plugin-art/tests/duplicate.rs",
+        section: "§1242",
+    },
+    Port {
         rule: "a TIFF is read and written by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-tiff",

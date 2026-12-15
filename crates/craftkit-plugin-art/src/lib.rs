@@ -59,9 +59,13 @@
 )]
 #![forbid(unsafe_code)]
 
+mod duplicate;
+
 use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
+
+pub use duplicate::DuplicateElement;
 
 /// The art layer.
 ///
@@ -1228,6 +1232,7 @@ craftkit_sdk::plugin_anchor!(
     MoveElement,
     RemoveElement,
     RetimeElement,
+    DuplicateElement,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

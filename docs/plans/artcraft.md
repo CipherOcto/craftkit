@@ -114,6 +114,25 @@ its pages are front ends: the drawing canvas drives the vector commands that
 already exist, and the mesh, storyboard and moodboard pages drive the art
 commands that already exist, so those rows add a page and not a command.
 
+**Arc 1 has landed (§1242).** The plan's **crate**, **module**,
+**command** and **test** were all right, and the **rule** — *an element
+is duplicated on its own, animations and all* — is the rule the command
+holds.
+
+The **copy** is an element of its own: its own id, its own place on the
+timeline, and the **payload** of the original whole. What was under the
+element is copied one for one.
+
+What the port found is that the upstream duplicates the **selection** and
+puts the copies on a **new track** it makes for them, and it keeps the
+name of the original. Here the copy goes on the track it is told to go
+on, or on the track the original is on, and it is named after the
+original and says it is a copy.
+
+The **animations** of an element are in its payload in this tree, so the
+copy carries them because it carries the payload — and the keyframes
+that will live there are a later arc of this plan.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

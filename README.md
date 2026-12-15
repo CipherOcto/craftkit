@@ -4734,6 +4734,7 @@ so.
 | **changing a chart's design is a command on the chart** | **built.** A chart's design is its quick layout — one of six, and each says the legend, the data labels, the gridlines and the titles of the axes at once — and the colour behind its series and the colour of their edges; what is not said stays as it was (§1239) | §1239 |
 | **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
 | **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
+| **an element is duplicated on its own, animations and all** | **built.** The copy of an element is an element of its own — its own id, its own place on the timeline, the payload of the original whole, and the animations that are in it — and it is named after the element it was made from (§1242) | §1242 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -82900,3 +82901,56 @@ Arc **U** of the [craft-libs plan](../docs/plans/craft-libs.md): the
   read, and neither is the colour of a material.
 - **The place of an object is a warning**, and the shape is read where
   it stands rather than where it is placed.
+
+## 1242. An element is duplicated on its own, animations and all
+
+Arc **1** of the [artcraft plan](../docs/plans/artcraft.md): the
+**duplicate** of an element.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.element.duplicate`,
+  in the new module `src/duplicate.rs`.
+- The **copy** is an element of its own: it has its own id, its own
+  place on the timeline, and the **payload** of the original whole — the
+  media it plays, its trim, its rate, and the animations that are in it.
+- What was **under** the element is copied one for one, and each of
+  those is a thing of its own too.
+- The **track** and the **start** are both optional: the copy goes on
+  the track the original is on and starts where it starts, unless the
+  caller says otherwise.
+- **Seven new tests** in `crates/craftkit-plugin-art/tests/duplicate.rs`.
+
+### What the port found
+
+- **The upstream duplicates the selection**, and the copies go on a
+  **new track** that the command makes for them. Here the copy goes on
+  the track it is told to go on, or on the track the original is on:
+  the tree's containment is the truth about which track a thing is on.
+- **The upstream keeps the name of the original**, and the copy is told
+  apart by its id. Here the copy is named after the original and says
+  it is a copy, because two elements with the same name are two things
+  a reader cannot tell apart.
+- **The upstream's animations are a list inside the element**, and the
+  copy takes them with fresh keyframe ids. Here the animations of an
+  element are in its **payload**, so the copy carries them because it
+  carries the payload — and what is under the element is copied one for
+  one, with ids of its own.
+- **The copy is not moved.** Moving it is the job of
+  `art.element.move`, and the copy keeps the place it was given.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/duplicate.rs`.
+- **Seven new tests** in `crates/craftkit-plugin-art/tests/duplicate.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The tree has no animations yet.** The copy carries the payload and
+  the things under the element, and the keyframes that will live there
+  are a later arc of this plan — and the test that says a copy carries
+  an animation lands with them.
+- **There is no duplicate of a whole selection.** The element is the
+  thing that is duplicated, and a selection of many is many
+  duplications.
