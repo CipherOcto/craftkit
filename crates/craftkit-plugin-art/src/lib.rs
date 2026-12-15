@@ -60,12 +60,14 @@
 #![forbid(unsafe_code)]
 
 mod duplicate;
+mod split;
 
 use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
 pub use duplicate::DuplicateElement;
+pub use split::SplitElement;
 
 /// The art layer.
 ///
@@ -1233,6 +1235,7 @@ craftkit_sdk::plugin_anchor!(
     RemoveElement,
     RetimeElement,
     DuplicateElement,
+    SplitElement,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

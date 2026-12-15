@@ -4735,6 +4735,7 @@ so.
 | **a validation list is searched before it is picked** | **built.** The entries of the rule over a cell are read and searched — the term appears as one piece that starts at the beginning of a word, and the case is not what a name is — and the entries are read within the tree's own bounds, which the answer names (§1240) | §1240 |
 | **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
 | **an element is duplicated on its own, animations and all** | **built.** The copy of an element is an element of its own — its own id, its own place on the timeline, the payload of the original whole, and the animations that are in it — and it is named after the element it was made from (§1242) | §1242 |
+| **an element is split at a point in time** | **built.** A split cuts one element into two that meet at the split point — the left half keeps the original's id and the right half is an element of its own — and the two halves play the two halves of the original's media, the rate scaling the cut; a point outside the element is refused (§1243) | §1243 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -82954,3 +82955,50 @@ Arc **1** of the [artcraft plan](../docs/plans/artcraft.md): the
 - **There is no duplicate of a whole selection.** The element is the
   thing that is duplicated, and a selection of many is many
   duplications.
+
+## 1243. An element is split at a point in time
+
+Arc **2** of the [artcraft plan](../docs/plans/artcraft.md): the **split**
+of an element.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.element.split`, in
+  the new module `src/split.rs`.
+- A split cuts one element into **two that meet** at the split point: the
+  left half keeps the id of the original, the right half is a new element
+  on the same track, and the two halves play the two halves of the
+  original's media.
+- A split point **outside the element** is refused — before the start, at
+  the start, at the end, or after it — and so is a split of something that
+  is not an element.
+- **Six new tests** in `crates/craftkit-plugin-art/tests/split.rs`.
+
+### What the port found
+
+- **A split is about the media as well as the timeline.** The element
+  plays a range of its media, from `trim_start` to `trim_end`; a split at
+  a tick of the timeline is a split at a point of that range, and the
+  left half ends there while the right half begins there.
+- **The rate scales the cut.** A span of the timeline is the span of the
+  media divided by the rate, so the span of media the cut passes is the
+  timeline cut times the rate. The cut is rounded **once** and the right
+  half is derived from it, so the two halves always add up to the original.
+- **The two halves say which half they are.** Each is named after the
+  original and says whether it is the left or the right one.
+- **A split does not change the length of the track.** The two halves
+  cover the span the element covered, and the derived timeline agrees.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/split.rs`.
+- **Six new tests** in `crates/craftkit-plugin-art/tests/split.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **There is no retain-side choice.** The upstream can keep only the left
+  half or only the right half; here a split is two halves, and taking one
+  away is `art.element.remove`.
+- **The animations are split with the payload**, and the keyframes that
+  will live in it are a later arc of this plan.

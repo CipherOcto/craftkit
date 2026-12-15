@@ -3041,6 +3041,15 @@ pub const PORTS: &[Port] = &[
         section: "§1242",
     },
     Port {
+        rule: "an element is split at a point in time",
+        from: "docs/plans/artcraft.md",
+        to: "craftkit-plugin-art",
+        module: "src/split.rs",
+        command: "art.element.split",
+        test: "crates/craftkit-plugin-art/tests/split.rs",
+        section: "§1243",
+    },
+    Port {
         rule: "a TIFF is read and written by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-tiff",

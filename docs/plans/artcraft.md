@@ -133,6 +133,19 @@ The **animations** of an element are in its payload in this tree, so the
 copy carries them because it carries the payload — and the keyframes
 that will live there are a later arc of this plan.
 
+**Arc 2 has landed (§1243).** The plan's **crate**, **module**,
+**command** and **test** were all right: a split cuts one element into
+two that meet at the split point.
+
+What the port found is that a split is about the **media** as well as
+about the timeline: the element plays a range of its media, and the two
+halves play the two halves of that range. The **rate** scales the cut,
+the cut is rounded once and the right half is derived from it, so the two
+halves always add up to what the original played.
+
+The **retain-side** choice the upstream offers is not here: a split is
+two halves, and taking one away is `art.element.remove`.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
