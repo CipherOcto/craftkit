@@ -88,6 +88,10 @@ craftkit-psd = { path = "crates/craftkit-psd", version = "0.2.0" }
 # that say how to read it. A **library**, not a plugin: it contributes
 # nothing to the registry and the linker does not wire it in.
 craftkit-raw = { path = "crates/craftkit-raw", version = "0.2.0" }
+# The **audio codecs** that are arithmetic over bytes: the QOA codec and
+# the ADPCM family. A **library**, not a plugin: it contributes nothing
+# to the registry and the linker does not wire it in.
+craftkit-codec = { path = "crates/craftkit-codec", version = "0.2.0" }
 
 craftkit-wav = { path = "crates/craftkit-wav", version = "0.2.0" }
 # The **mixer**: the samples of many tracks, summed into one. A

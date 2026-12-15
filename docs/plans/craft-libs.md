@@ -74,7 +74,7 @@ collaboration, and neither is this tree's business.
 | **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `craftkit-word::Word::read` | `crates/craftkit-word/tests/word.rs` | §1354 |
 | **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `craftkit-psd::read_psd` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
 | **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `craftkit-raw::read_raw` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
-| **N** | the other audio codecs are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-audio` | `src/lib.rs` | `audio.codec.read` | `crates/craftkit-audio/tests/audio.rs` | §1357 |
+| **N** | the audio codecs that are arithmetic over bytes are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-codec` | `src/lib.rs` | `craftkit-codec::decode_qoa` | `crates/craftkit-codec/tests/codec.rs` | §1357 |
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `cms.profile.read` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
 | **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `foreign.container.read` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `ui.widget.draw` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
@@ -186,6 +186,34 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc N has landed (§1357).** The plan's **rule**, **crate**,
+**module** and **test** were amended forward, and the plan's **command**
+named a thing that does not exist.
+
+The plan's crate was `craftkit-audio`, but the tree's `craftkit-audio`
+is **the mixer**: the samples of many tracks, summed into one. The
+codecs are a different thing, and they are their own library —
+`craftkit-codec` — at **L0**, beside the TIFF and the WebP: a codec is
+arithmetic over the bytes of a stream, and it depends on nothing.
+
+The plan's rule was amended from *the other audio codecs* to **the
+audio codecs that are arithmetic over bytes**, because that is what
+this arc is: the **QOA** codec (a whole file, read and written) and
+three dialects of the **ADPCM** family (the IMA one and the Microsoft
+one in their WAV blocks, and the Yamaha one as a raw stream). Every one
+of them has a reader and a writer.
+
+What the port found is that **the ADPCM family is one machine with
+several front ends**: the predictor, the step size and the table of
+steps are shared, and what changes is the block layout, the width of a
+code and which channel a code belongs to.
+
+What the arc does not settle is said in the section: the **Flash**
+dialect needs a **bit reader** under it, and the tree has none yet, and
+the compressed codecs — **MP3**, **AAC**, **ALAC**, **Opus**,
+**Vorbis**, **FLAC**, **AC-3**, **SBC**, **G.722**, **G.726** and
+**GSM** — are refused by name.
 
 **Arc M has landed (§1356).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that does

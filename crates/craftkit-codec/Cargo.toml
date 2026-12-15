@@ -1,0 +1,11 @@
+[package]
+name = "craftkit-codec"
+description = "The audio codecs that are arithmetic over bytes: QOA, and the ADPCM family. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# Nothing. A codec is arithmetic over the bytes of a stream: it knows
+# nothing about a document, a container or the kit.

@@ -204,6 +204,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // The **atomic replacement** of a file: a stage file and a rename.
     // It knows nothing about a document, a canvas or the kit.
     ("craftkit-atomic", 0),
+    // The **audio codecs** that are arithmetic over bytes: the QOA codec
+    // and the ADPCM family. It knows nothing about a document, a
+    // container or the kit — it reads a stream and gives back samples.
+    // §1357.
+    ("craftkit-codec", 0),
     // The **mesh model**: the neutral model of a shape, and the readers
     // that fill it. It is above the payload reader, whose JSON it
     // reads, and it knows nothing about a document or a canvas.

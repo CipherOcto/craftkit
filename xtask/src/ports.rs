@@ -3644,6 +3644,15 @@ pub const PORTS: &[Port] = &[
         section: "§1356",
     },
     Port {
+        rule: "the audio codecs that are arithmetic over bytes are read and written by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-codec",
+        module: "src/lib.rs",
+        command: "craftkit-codec::decode_qoa",
+        test: "crates/craftkit-codec/tests/codec.rs",
+        section: "§1357",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

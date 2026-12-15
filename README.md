@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-eight crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and forty caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and forty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4755,6 +4755,7 @@ so.
 | **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
 | **the layered image format is read and written by one shared library** | **built.** A layered image file is a stack of layers and a flat picture of the same drawing, and both are read by one library — the header, the colour mode data, the image resources, the layers with their own boxes, and the flattened picture; the writer writes the flat picture and no layers (§1355) | §1355 |
 | **the camera raw containers are read into one neutral raw image** | **built.** A raw file is a mosaic — one colour of a pattern a pixel — and the tree reads the mosaic, the pattern, the levels, the crop and the orientation into one model; the samples come out as the file stores them, and a file whose samples are in a coding the tree does not read is refused by name (§1356) | §1356 |
+| **the audio codecs that are arithmetic over bytes are read and written by one shared library** | **built.** The QOA codec and three dialects of the ADPCM family are read and written by one library — a codec is a predictor, a step size and a table, and each of these has both a reader and a writer (§1357) | §1357 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56357,6 +56358,7 @@ are checked now by asking the tree what it has.
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
 | craftkit-clap | 0 | 4 |
+| craftkit-codec | 3 | 1 |
 | craftkit-control | 1 | 0 |
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
@@ -56398,7 +56400,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 240 | 233 |
+| the tree | 243 | 234 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82443,3 +82445,67 @@ into one model.
 - **The previews are not read**, and **nothing is demosaiced**: the
   samples come out as the file stores them, black is not subtracted,
   nothing is scaled and nothing is cropped.
+
+## 1357. The audio codecs that are arithmetic over bytes are read and written by one shared library
+
+Arc **N** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**audio codecs** — the **QOA** codec and the **ADPCM** family — read
+and written.
+
+### What was built
+
+- **One new crate**: `craftkit-codec` — four modules: `src/lib.rs` (the
+  crate and its error), `src/qoa.rs` (the QOA codec) and
+  `src/adpcm.rs` with `src/adpcm/{ima,ms,yamaha}.rs` (the ADPCM
+  family). It is at **L0**: a codec is arithmetic over the bytes of a
+  stream, and it depends on nothing.
+- The **QOA codec**: a whole file, read and written — the header, the
+  frames, the four-tap predictor a channel, and the sixty-four-bit
+  slices of twenty samples.
+- The **ADPCM family**, in three dialects: the **IMA** one and the
+  **Microsoft** one in their WAV blocks, and the **Yamaha** one as a
+  raw stream of four-bit codes. Each has a reader and a writer.
+- **Three new bounds**: `MAX_QOA_CHANNELS`, `MAX_QOA_FRAME_SAMPLES` and
+  `MAX_ADPCM_CHANNELS`.
+- **One new test file**: `crates/craftkit-codec/tests/codec.rs`,
+  seventeen tests, and every stream in it is built in the test.
+
+### What the port found
+
+- **The ADPCM family is one machine with several front ends.** The
+  predictor, the step size and the table of steps are shared; what
+  changes is the **block layout**, the **width of a code** and which
+  channel a code belongs to. The IMA and the Microsoft dialects differ
+  in their header (four bytes a channel against seven) and in their
+  **nibble order** (low first against high first); the Yamaha one has
+  no header at all.
+- **The codecs begin with the samples they predict from.** The IMA
+  block carries the first sample of its channel, and the Microsoft
+  block carries the two samples before the block. So a reader gives
+  back one or two samples more than the codes it read.
+- **QOA is lossy, and the round trip says so.** A code is three bits
+  of a residual under a four-bit scale factor, so what is written and
+  read again is close and not equal — and the tests say which they
+  expect.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-codec`, four modules.
+- **One new test file**: `crates/craftkit-codec/tests/codec.rs`,
+  seventeen tests.
+- The crate is at **L0**, and it depends on nothing at all.
+
+### What it does not settle
+
+- **The compressed codecs are refused by name**: the **MP3**, the
+  **AAC**, the **ALAC**, the **Opus**, the **Vorbis**, the **FLAC**,
+  the **AC-3**, the **SBC**, the **G.722**, the **G.726** and the
+  **GSM**. They are not arithmetic over bytes alone: each of them
+  needs a bit reader, a filter bank or a container under it.
+- **The Flash dialect of ADPCM is not here**: its codes are two to
+  five bits wide, and a stream whose codes are not a whole number of
+  bytes wide needs a **bit reader**. The tree has none yet, and this
+  crate does not write a second one.
+- **The containers are not here.** A file that holds these codes — the
+  WAV blocks, the `qoaf` file — is read by the container: the tree's
+  own WAV reader for a WAV file, and this crate for a QOA file.
