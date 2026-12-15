@@ -3095,6 +3095,15 @@ pub const PORTS: &[Port] = &[
         section: "§1259",
     },
     Port {
+        rule: "the settings file is read and written by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-settings",
+        module: "src/lib.rs",
+        command: "craftkit-settings::Settings::save",
+        test: "crates/craftkit-settings/tests/settings.rs",
+        section: "§1260",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

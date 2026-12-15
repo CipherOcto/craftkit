@@ -903,6 +903,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-settings"
+version = "0.2.0"
+dependencies = [
+ "craftkit-scratch",
+]
+
+[[package]]
 name = "craftkit-sound-time"
 version = "0.2.0"
 

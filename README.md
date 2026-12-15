@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and twenty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-five crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and twenty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4747,6 +4747,7 @@ so.
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
+| **the settings file is read and written by one shared library** | **built.** The file is a list of keys and values — a text, a whole number, a number or a flag — and it is read strictly or recovered kindly, and the file that is written is the file that was read (§1260) | §1260 |
 | **the machine-output languages are written by the vector battery** | **built.** A drawing is written as a program for a machine — the Grbl G-code, the HP-GL, the DMPL or the GP-GL — and the curves of the drawing are flattened to the polylines the languages have; the head is never moved with the beam on (§1259) | §1259 |
 | **a metafile is read and written into one neutral vector picture** | **built.** The enhanced metafile and the older one are both read into one picture — the paths, the fills, the strokes and the text — and the picture is written back out as an enhanced metafile; a record the tree does not play is counted and the rest of the file is read (§1258) | §1258 |
 | **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
@@ -56379,6 +56380,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
+| craftkit-settings | 5 | 0 |
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
 | craftkit-tiff | 6 | 0 |
@@ -56389,7 +56391,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 221 | 231 |
+| the tree | 226 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82113,3 +82115,68 @@ languages a machine reads, and the drawing written in them.
   before the shape itself.
 - **No machine is spoken to.** The programs are written to a file, and
   nothing here sends a byte to a laser.
+
+## 1260. The settings file is read and written by one shared library
+
+Arc **G** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+settings file — the facts a program remembers between one run and the
+next.
+
+### What was built
+
+- **One new crate**: `craftkit-settings` — the settings file, read and
+  written. It is at **L0**, beside the other readers of files that are
+  not packages, and it depends on nothing at all.
+- The **file**: a list of **lines**, and a line is a comment, a blank,
+  or a **key** and a **value**. The value is a **text** in quotes, a
+  **whole number**, a **number** with a point in it, or one of the two
+  words `true` and `false`.
+- The **four kinds of value are kept apart**: a file that says `1` and
+  a file that says `1.0` say different things, and a reader that mixed
+  them would lose the difference.
+- **Two readings**: a strict one that **refuses** a file with a line it
+  does not understand and says which line it was, and a kind one that
+  **recovers** what it can and **says what it skipped**.
+
+### What the port found
+
+- **The upstream's settings file is not one file.** It is a store of
+  several: the settings of the program, the **profiles**, the
+  **presets**, and the paths they live at — and the file is a whole
+  TOML document with sections, arrays and tables of tables. This crate
+  is one file of key and value: the flat half of TOML, and nothing
+  else.
+- **The upstream moves a damaged file aside and carries on with the
+  defaults.** This crate does not move anything and does not choose
+  defaults: it **refuses** the file, and the caller may recover it by
+  hand — the file's own bytes are the only truth about it.
+- **The upstream writes the file atomically, with a backup, under a
+  lock, and merges another program's changes into it.** This crate
+  writes the file where it stands. Replacing a file so that it is never
+  half written is the **atomic** library's work, and it is the next
+  arc.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-settings`, three modules.
+- **One new test file**: `crates/craftkit-settings/tests/settings.rs`,
+  nine tests.
+- **Five new bounds**: `MAX_SETTINGS_BYTES`, `MAX_SETTINGS_LINES`,
+  `MAX_SETTINGS_KEYS`, `MAX_SETTINGS_KEY_LENGTH` and
+  `MAX_SETTINGS_VALUE_LENGTH`.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+
+### What it does not settle
+
+- **The file is not written atomically**, and there is no backup of it
+  and no lock over it: a machine that stops in the middle of the write
+  leaves a file that is half a settings file. The **atomic** library is
+  the answer to that, and it is the next arc.
+- **There are no sections, no arrays and no tables.** The file is flat,
+  and a setting that needs more than one fact is a setting whose value
+  is a text.
+- **No program of the tree reads it yet.** The library is the tree's
+  answer to *where the facts of a program live*, and the program that
+  holds them is the tree's own business.

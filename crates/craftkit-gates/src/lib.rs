@@ -201,6 +201,9 @@ pub const LAYERS: &[(&str, u8)] = &[
     // two containers that fill it. It knows nothing about a document, a
     // canvas or the kit.
     ("craftkit-metafile", 0),
+    // The **settings file**: the facts a program remembers. It knows
+    // nothing about a document, a canvas or the kit.
+    ("craftkit-settings", 0),
     // The **mesh model**: the neutral model of a shape, and the readers
     // that fill it. It is above the payload reader, whose JSON it
     // reads, and it knows nothing about a document or a canvas.

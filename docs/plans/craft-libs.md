@@ -129,6 +129,26 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc G has landed (§1260).** The plan's **crate**, **module** and
+**command** were right: the settings file is read and written by one
+shared library, and its entry point is the **symbol** —
+`craftkit-settings::Settings::save` — because a library contributes no
+command to the registry.
+
+The library is at **L0**, beside the other readers of files that are
+not packages, and it depends on nothing at all: the file is the **flat**
+half of TOML, and the tree has no TOML of its own.
+
+What the port found is that the upstream's settings file is **not one
+file**: it is a store of the settings of the program, the profiles, the
+presets and the paths they live at, and it is a whole TOML document
+with sections, arrays and tables of tables. This crate is one file of
+key and value, read strictly or recovered kindly, and it says so.
+
+What it does not settle is said in the section: the file is not written
+atomically and there is no backup of it and no lock over it — that is
+the **atomic** library, and it is the next arc.
+
 **Arc F has landed (§1259).** The plan's **crate** and **module** were
 right, and the plan's **command** was amended forward: the tree's own
 name for it is `vector.machine.output.export`, beside
