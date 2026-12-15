@@ -149,6 +149,10 @@ pub const TABLE: &[(&str, Class)] = &[
     ("craftkit-atomic", Class::Layer(0)),
     ("craftkit-mesh", Class::Layer(1)),
     ("craftkit-settings", Class::Layer(1)),
+    // The layered image format: the stack of layers and the flat picture
+    // of a drawing. It reads the tree's own inflate, and it depends on
+    // nothing else.
+    ("craftkit-psd", Class::Layer(1)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),

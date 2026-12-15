@@ -878,6 +878,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-psd"
+version = "0.2.0"
+dependencies = [
+ "craftkit-deflate",
+ "flate2",
+]
+
+[[package]]
 name = "craftkit-raster"
 version = "0.2.0"
 dependencies = [

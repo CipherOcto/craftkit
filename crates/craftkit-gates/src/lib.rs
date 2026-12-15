@@ -211,6 +211,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // The **settings file**: the facts a program remembers. It is above
     // the atomic replacement, whose work its own save does.
     ("craftkit-settings", 1),
+    // The **layered image format**: the stack of layers and the flat
+    // picture of a drawing. It is above the inflate, whose zip stream it
+    // reads, and it knows nothing about a document or a canvas. §1355.
+    ("craftkit-psd", 1),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

@@ -72,7 +72,7 @@ collaboration, and neither is this tree's business.
 |---|---|---|---|---|---|---|---|
 | **J** | the OpenDocument workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-ods` | `src/lib.rs` | `craftkit-ods::read` | `crates/craftkit-ods/tests/ods.rs` | §1353 |
 | **K** | the word-processing document and its model are one shared library, and the battery's own commands over it are the word plan's arc | `docs/plans/craft-libs.md` | `craftkit-word` | `src/lib.rs` | `craftkit-word::Word::read` | `crates/craftkit-word/tests/word.rs` | §1354 |
-| **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `psd.image.read` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
+| **L** | the layered image format is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-psd` | `src/lib.rs` | `craftkit-psd::read_psd` | `crates/craftkit-psd/tests/psd.rs` | §1355 |
 | **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `raw.image.read` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
 | **N** | the other audio codecs are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-audio` | `src/lib.rs` | `audio.codec.read` | `crates/craftkit-audio/tests/audio.rs` | §1357 |
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `cms.profile.read` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
@@ -186,6 +186,31 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc L has landed (§1355).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that does
+not exist: a library contributes no command to the registry, so the
+arc's entry point is the **symbol** — `craftkit-psd::read_psd` — and
+the plan's row is amended forward.
+
+The library is at **L1**, above the **inflate**: the format's own zip
+compression is the tree's own, and the file is read with nothing else.
+
+The **file** is read in the two forms it has — the **PSD** and the large
+**PSB** — and what is read is the **header**, the **colour mode data**,
+the **image resources** (counted), the **layers** (their box, their
+name, their opacity, their blend, and the pixels of each of their
+channels) and the **flattened** picture.
+
+What the port found is that the **PSB** differs in exactly **two
+numbers** — the lengths of the layer section and of the mask section
+are sixty-four bits wide instead of thirty-two — and that a **layer's
+pixels live in the layer's own box**, not in the canvas.
+
+The **writer writes a flat picture**: the layers of a document are not
+written, the image resources are not written, and a mode that needs
+colour mode data — the indexed one and the duotone one — is refused
+rather than written without its palette or its ink.
 
 **Arc F has landed (§1259).** The plan's **crate** and **module** were
 right, and the plan's **command** was amended forward: the tree's own

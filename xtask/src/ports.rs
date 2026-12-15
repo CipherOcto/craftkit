@@ -3626,6 +3626,15 @@ pub const PORTS: &[Port] = &[
         section: "§1354",
     },
     Port {
+        rule: "the layered image format is read and written by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-psd",
+        module: "src/lib.rs",
+        command: "craftkit-psd::read_psd",
+        test: "crates/craftkit-psd/tests/psd.rs",
+        section: "§1355",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

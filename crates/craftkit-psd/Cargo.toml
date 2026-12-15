@@ -1,0 +1,16 @@
+[package]
+name = "craftkit-psd"
+description = "The layered image format, read and written: the stack of layers and the flat picture of a drawing."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **inflate**: the zip compression of the format is the tree's own.
+craftkit-deflate = { workspace = true }
+
+[dev-dependencies]
+# A **compressor**, for the tests only: an inflate is tested against
+# streams that were compressed by somebody else.
+flate2 = "1.1"

@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-six crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and thirty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-seven crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and thirty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4753,6 +4753,7 @@ so.
 | **the machine-output languages are written by the vector battery** | **built.** A drawing is written as a program for a machine — the Grbl G-code, the HP-GL, the DMPL or the GP-GL — and the curves of the drawing are flattened to the polylines the languages have; the head is never moved with the beam on (§1259) | §1259 |
 | **a metafile is read and written into one neutral vector picture** | **built.** The enhanced metafile and the older one are both read into one picture — the paths, the fills, the strokes and the text — and the picture is written back out as an enhanced metafile; a record the tree does not play is counted and the rest of the file is read (§1258) | §1258 |
 | **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
+| **the layered image format is read and written by one shared library** | **built.** A layered image file is a stack of layers and a flat picture of the same drawing, and both are read by one library — the header, the colour mode data, the image resources, the layers with their own boxes, and the flattened picture; the writer writes the flat picture and no layers (§1355) | §1355 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56381,6 +56382,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
+| craftkit-psd | 5 | 1 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
 | craftkit-settings | 5 | 0 |
@@ -56394,7 +56396,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 231 | 232 |
+| the tree | 236 | 233 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82305,3 +82307,70 @@ them.
 - **The arithmetic of PostScript is not here.** The operators that
   compute — the stack, the arithmetic, the procedures that loop — are
   the ones that draw a file; the rest of the language is not read.
+
+## 1355. The layered image format is read and written by one shared library
+
+Arc **L** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+layered image file — the **PSD** and its large form, the **PSB** — read
+and written.
+
+### What was built
+
+- **One new crate**: `craftkit-psd` — three modules: `src/lib.rs` (the
+  model), `src/read.rs` (the reading) and `src/write.rs` (the writing).
+  It is at **L1**, above the tree's own **inflate**: the format's zip
+  compression is that one.
+- The **model**: the version, the colour mode, the compression, the
+  blend mode, the box of a layer, its channels, the layers themselves,
+  the flattened picture, and the file that holds them.
+- The **reading**: the header, the colour mode data, the image
+  resources (counted), the layers and their pixels, and the flattened
+  picture — in the **plain**, **packed** and **zip** compressions, at
+  the depths of **eight** and **sixteen** bits, in the **grey**,
+  **RGB**, **CMYK**, **multi-channel**, **duotone** and **Lab** modes.
+- The **writing**: a flat picture, in the plain compression.
+- **Five new bounds**: `MAX_PSD_FILE_BYTES`, `MAX_PSD_DIMENSION`,
+  `MAX_PSD_CHANNELS`, `MAX_PSD_LAYERS` and `MAX_PSD_RESOURCES`.
+- **One new test file**: `crates/craftkit-psd/tests/psd.rs`, twenty-one
+  tests, and every file in it is built in the test.
+
+### What the port found
+
+- **The large form differs in two numbers.** A **PSB** file has the
+  same shape as a **PSD** file, and the lengths of two of its sections
+  — the layer information and the mask information — are sixty-four
+  bits wide instead of thirty-two. Everything else is the same, and
+  the reader and the writer both carry the difference in one place.
+- **A layer's pixels live in the layer's own box.** A layer is not the
+  size of the picture: it is the box it says it is, and the pixels of
+  a channel are the pixels of that box. The crate keeps the box with
+  the pixels, and the flattened picture is a separate thing.
+- **The upstream's crate holds more than this format.** It reads and
+  writes the **brush**, the **colour table**, the **palette** and the
+  **shape** files as well, and it holds the **engine data** and the
+  **descriptors** of a file. This crate is the layered image file and
+  nothing else.
+- **The mode of a file and the channels of its picture must agree**, and
+  the tree refuses a file whose picture does not match its mode rather
+  than reading the channels it does not need.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-psd`, three modules.
+- **One new test file**: `crates/craftkit-psd/tests/psd.rs`,
+  twenty-one tests.
+- The crate is at **L1**, and the tree's own inflate is the only thing
+  it depends on.
+
+### What it does not settle
+
+- **The writer writes a flat picture.** A file it writes has the
+  picture and no layers, and it says so by its own shape: the section
+  of the layers is empty. The **layers of a document are read but not
+  written.**
+- **The image resources are counted and not written**, and the text of
+  a layer is the name of it and nothing else.
+- **The modes that need colour mode data are refused by the writer** —
+  the **indexed** one, whose palette would be lost, and the
+  **duotone** one, whose ink would be lost. A file that is written is a
+  file that can be read back.
