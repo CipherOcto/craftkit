@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Thirty-six crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and twenty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and thirty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4747,6 +4747,7 @@ so.
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
+| **an EPS file is interpreted, not only written** | **built.** The file is a program in PostScript, and the tree plays the part of it that draws — the paths, the fills, the strokes and the place they are put — and an operator it does not know is counted (§1262) | §1262 |
 | **a file is replaced atomically, or not at all** | **built.** The new contents go to a stage file beside the file, the stage is flushed to the disk and the stage is renamed over the file, so the file is either the old one or the new one and never half of each; the settings file is saved that way (§1261) | §1261 |
 | **the settings file is read and written by one shared library** | **built.** The file is a list of keys and values — a text, a whole number, a number or a flag — and it is read strictly or recovered kindly, and the file that is written is the file that was read (§1260) | §1260 |
 | **the machine-output languages are written by the vector battery** | **built.** A drawing is written as a program for a machine — the Grbl G-code, the HP-GL, the DMPL or the GP-GL — and the curves of the drawing are flattened to the polylines the languages have; the head is never moved with the beam on (§1259) | §1259 |
@@ -56340,7 +56341,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 144 |
-| vector | 99 |
+| vector | 100 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56378,7 +56379,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-prose | 50 | 7 |
 | craftkit-plugin-sound | 3 | 13 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 11 | 17 |
+| craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-raster | 2 | 1 |
 | craftkit-sdk | 21 | 11 |
@@ -56393,7 +56394,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 228 | 231 |
+| the tree | 231 | 232 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82246,3 +82247,61 @@ replacement of a file, and the settings file saved that way.
 - **The folder is flushed on a best effort.** A machine that stops
   between the rename and the flush of the folder leaves the old name
   over the old bytes, and the file is not lost — it is the old one.
+
+## 1262. An EPS file is interpreted, not only written
+
+Arc **I** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+reading of an EPS file — the tree wrote these files, and now it reads
+them.
+
+### What was built
+
+- **Two new modules** in the vector battery:
+  `crates/craftkit-plugin-vector/src/postscript.rs` — the **reader** of
+  PostScript — and `crates/craftkit-plugin-vector/src/eps.rs` — the
+  reading of an EPS file.
+- The **PostScript** that is played: the **path** operators, the
+  **painting** operators, the **ink**, the **state** (`gsave` and
+  `grestore`), the **place** (`concat`, `translate`, `scale`,
+  `rotate`) and the **definitions** (`def`, `dict`, `begin` and `end`),
+  so that a file that names its own operators is read.
+- **One new command**: `vector.eps.import` — it reads the file, and the
+  paths of the file become paths of the document.
+- The tree's own **EPS writer** was **fixed**: it put its definitions
+  in a dictionary and then closed the dictionary, so the names were out
+  of scope when the drawing used them. The drawing is now drawn inside
+  the dictionary.
+
+### What the port found
+
+- **The upstream's EPS reader is a whole PostScript interpreter** that
+  paints into a raster or a PDF. This reader plays the part of the
+  language that **draws**, and it plays it into the tree's own model of
+  a path: an operator it does not know is **counted**, and the count is
+  in the answer.
+- **A file is in points, and the tree counts in points**, so a drawing
+  is read where it stands — and the turn of the world that the tree's
+  writer puts in the file is undone by the reader, which is what makes
+  the round trip exact.
+- **The definitions of a file are read.** A file that names its own
+  operators — and the tree's own writer does — is read by those names,
+  and a file that names an operator the reader does not know says so.
+
+### What it cost
+
+- **Two new modules** in the vector battery, and **one new command**:
+  `vector.eps.import`.
+- **One new test file**: `crates/craftkit-plugin-vector/tests/eps.rs`,
+  six tests.
+- The vector battery now carries **100** commands.
+
+### What it does not settle
+
+- **The text of a file is not read**, and neither are the **images**,
+  the **shadings** and the **clip**. A file that draws text says so,
+  and the drawing of it is not read.
+- **The upstream paints into a picture**, and this reader paints into
+  the document: an EPS file comes in as paths, and not as a bitmap.
+- **The arithmetic of PostScript is not here.** The operators that
+  compute — the stack, the arithmetic, the procedures that loop — are
+  the ones that draw a file; the rest of the language is not read.

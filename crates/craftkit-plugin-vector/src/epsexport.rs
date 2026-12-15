@@ -339,12 +339,17 @@ pub fn the_eps(document: &Document) -> Result<(String, usize), EngineError> {
     out.push_str("%%BeginProlog\n");
     out.push_str(PROLOG);
     out.push_str("%%EndProlog\n");
+    // The **names** of the prolog live in the tree's own dictionary, and
+    // the drawing is drawn with them: the dictionary is opened again
+    // here, and closed at the end of the drawing.
+    out.push_str("VCdict begin\n");
     out.push_str("%%Page: 1 1\n");
     out.push_str("q\n");
     // The world has Y down and the paper has Y up.
     out.push_str("1 0 0 -1 0 0 cm\n");
     out.push_str(&body);
     out.push_str("Q\n");
+    out.push_str("VCdict end\n");
     out.push_str("showpage\n");
     out.push_str("%%Trailer\n%%EOF\n");
     Ok((out, count))

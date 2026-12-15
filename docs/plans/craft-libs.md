@@ -129,6 +129,26 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc I has landed (§1262).** The plan's **crate**, **module** and
+**command** were all right: an EPS file is interpreted, not only written,
+and the command is `vector.eps.import`.
+
+The **reader** is the tree's own: a small **PostScript** reader that
+plays the part of the language that draws — the paths, the fills, the
+strokes, the state and the place — and it plays it into the tree's own
+model of a path. An operator it does not know is **counted**, and the
+count is in the answer.
+
+What the port found is that the upstream's reader is a **whole**
+PostScript interpreter that paints into a raster or a PDF, and that the
+tree's own **EPS writer** had a fault of its own: it put its
+definitions in a dictionary and then closed the dictionary, so the names
+were out of scope when the drawing used them. The writer is fixed, and
+the round trip is exact.
+
+The **text** of a file is not read, and neither are the images, the
+shadings and the clip; the section says so.
+
 **Arc H has landed (§1261).** The plan's **crate**, **module** and
 **command** were right: a file is replaced atomically, or not at all, and
 the entry point is the **symbol** — `craftkit-atomic::replace` — because

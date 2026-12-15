@@ -3122,6 +3122,15 @@ pub const PORTS: &[Port] = &[
         section: "§1261",
     },
     Port {
+        rule: "an EPS file is interpreted, not only written",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-plugin-vector",
+        module: "src/eps.rs",
+        command: "vector.eps.import",
+        test: "crates/craftkit-plugin-vector/tests/eps.rs",
+        section: "§1262",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

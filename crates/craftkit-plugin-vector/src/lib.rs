@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **ninety-nine commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **one hundred commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -135,6 +135,7 @@ mod dashes;
 mod distribute;
 mod duplicate;
 mod envelope;
+mod eps;
 mod epsexport;
 mod erasepath;
 mod eraseregion;
@@ -158,6 +159,7 @@ mod pathops;
 mod paths;
 mod patterns;
 mod pdf;
+mod postscript;
 mod rectcut;
 mod reshape;
 mod shapes;
@@ -209,6 +211,7 @@ pub use dashes::VectorPathDash;
 pub use distribute::VectorDistributeObjects;
 pub use duplicate::VectorPathDuplicate;
 pub use envelope::VectorTransformEnvelope;
+pub use eps::VectorEpsImport;
 pub use epsexport::VectorExportEps;
 pub use erasepath::VectorPathErase;
 pub use eraseregion::VectorPathEraseRegion;
@@ -237,6 +240,7 @@ pub use pathops::{VectorPathExclude, VectorPathIntersect, VectorPathSubtract, Ve
 pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
 pub use patterns::{Pattern, VectorFillPattern};
 pub use pdf::VectorExportPdf;
+pub use postscript::{MAX_EPS_PATHS, MAX_EPS_POINTS, MAX_EPS_TOKENS};
 pub use rectcut::VectorPathCutRect;
 pub use shapes::{
     MAX_SHAPE_TEXT_CHARS, MAX_WORDART_CHARS, ShapeKind, ShapeNode, VectorLine, VectorShapeAdd,
