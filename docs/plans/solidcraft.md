@@ -134,6 +134,30 @@ it only so that the solid battery has something to read; it is not duplicated
 here. The kernel that turns a closed mesh back into a parametric solid is the
 solid battery's own work, and it is the hard half of the row.
 
+**Arc A has landed (§1263).** The plan's **crate**, **module**,
+**command** and **test** were right: `doc.autosave.write` in the SDK's
+`src/autosave.rs` writes the session's document into a recovery folder as
+a saved copy, in the oldest format of the `craftkit` family that loses
+nothing.
+
+The copy is replaced through the tree's own `craftkit-atomic` crate, so a
+write that is interrupted leaves the previous copy whole; the copy's name
+is the document's own when it is not given, and a name that is a path or
+is empty is refused by name. The timer that would call it is the front
+end's business, and the copy is the document file, not a bundle of its
+assets.
+
+**Arc B has landed (§1264).** The plan's **crate**, **module**, **command**
+and **test** were right: `doc.recovery.list` and `doc.recovery.discard` in
+`src/recovery.rs`.
+
+The list names every file in the folder whose name ends with
+`.autosave.json` and nothing else, reading each back as a document; a copy
+whose file is gone or does not read back is one entry with `missing: true`
+and does not stop the listing. A folder that does not exist has no copies.
+The discard takes one copy away, leaving the others untouched, and refuses
+a path that is not a saved copy by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

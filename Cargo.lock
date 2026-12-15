@@ -939,6 +939,7 @@ version = "0.2.0"
 name = "craftkit-sdk"
 version = "0.2.0"
 dependencies = [
+ "craftkit-atomic",
  "craftkit-derive",
  "craftkit-ffi",
  "craftkit-scratch",

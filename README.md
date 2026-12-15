@@ -4784,6 +4784,8 @@ so.
 | **the mesh containers that need a package or a markup are read into the same neutral mesh model** | **built.** The **3MF** package and the **COLLADA** markup are read into the one neutral mesh model of the tree — the points, the normals, the texture coordinates, the faces and the materials — and what the file says that the model cannot keep is a warning (§1362) | §1362 |
 | **the FBX container is read into the same neutral mesh model** | **built.** The binary **FBX** file is read into the one neutral mesh model of the tree — the records, the points, the faces, the normals, the texture coordinates and the materials — and the text form of the file is refused by name (§1363) | §1363 |
 | **the Alembic container is read into the same neutral mesh model** | **built.** The **Alembic** file in its **Ogawa** container is read into the one neutral mesh model of the tree — the points, the faces, the normals, the texture coordinates and the face sets as materials — and the older HDF5 container is refused by name (§1364) | §1364 |
+| **a document is written down without being asked, and the write is whole or nothing** | **built.** `doc.autosave.write` writes the session's document into a recovery folder as a saved copy named by the caller or by the document, in the oldest format that loses nothing; the copy is replaced atomically through `craftkit-atomic`, so an interrupted write leaves the previous copy whole, and a folder or name that cannot be written is refused by name (§1263) | §1263 |
+| **the recoverable saves are listed, and each one is either kept or discarded** | **built.** `doc.recovery.list` names every saved copy in a folder and nothing else, reading each one back as a document; a copy whose file is gone or unreadable is reported as missing and does not stop the listing; `doc.recovery.discard` takes one copy away and refuses a file that is not a saved copy (§1264) | §1264 |
 
 ### The list of things that are honestly not there: empty
 
@@ -83870,3 +83872,129 @@ Arc **18** of the [artcraft plan](../docs/plans/artcraft.md): the
   `image.picture` node is an arc of the image battery.
 - **The pages are pinned, not drawn**: the canvas and the three art pages
   are the front end's arrangement, and no window or page is shipped here.
+
+## 1263. A document is written down without being asked, and the write is whole or nothing
+
+Arc **A** of the [solidcraft plan](../docs/plans/solidcraft.md): the
+**autosave**.
+
+### What was built
+
+- **One new command** in `craftkit-sdk`, in the new module
+  `src/autosave.rs`: `doc.autosave.write`, with the folder the copies are
+  kept in and, when given, the name of the copy.
+- **A saved copy is a document.** The session's document is written in the
+  oldest format of the `craftkit` family that loses nothing — the same rule
+  the bundle follows — so a program that knows only an older version can
+  read the copy back.
+- **The copy's name is the document's own** when the caller does not give
+  one. A name that is empty or that names a path (`/`, `\`, `.` or `..`)
+  is refused by name rather than cleaned up into something else.
+- **The write is whole or nothing.** The copy goes through
+  `craftkit-atomic::replace`: the bytes are written to a stage file beside
+  the copy, the stage is flushed, and the stage is renamed over the copy.
+  A copy of the same name is replaced atomically; a copy of another name
+  is untouched.
+- **A path that cannot be written is refused**, not swallowed: a folder
+  that cannot be made and a copy that cannot be replaced are errors that
+  name what failed.
+- The answer says the folder, the name, the path, how many bytes were
+  written, the format tag, the document's name and how many nodes the
+  document has.
+- **Four new tests** in `crates/craftkit-sdk/tests/autosave.rs`.
+
+### What the port found
+
+- **The autosave belongs to the session, not to an application.** It is a
+  command in the SDK, so every door gets the same one, and the copy is
+  written from the session's document with the session's own formats and
+  migrations.
+- **The tree already replaces a file atomically** — `craftkit-atomic` is
+  the one answer to a half-written file, and the settings crate already
+  uses it. The SDK depends on that crate rather than writing a second
+  stage-and-rename of its own.
+- **The copy is written at the oldest format that loses nothing** (the
+  bundle's rule), so a recovery copy is not trapped in the newest version
+  of the program that wrote it.
+- **The upstream writes a recovery copy on its own timer.** The timer is a
+  front end's business: the command writes one copy when it is called.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-sdk`: `src/autosave.rs`.
+- **One new command** in the SDK.
+- **One new dependency**: the SDK now depends on `craftkit-atomic`, a
+  crate the tree already carries; there is no new external dependency and
+  no new cap.
+- **Four new tests** in `crates/craftkit-sdk/tests/autosave.rs`.
+
+### What it does not settle
+
+- **The timer is not here**: nothing in the SDK decides when an autosave
+  runs, and a document that is never asked for is never written.
+- **The assets are not bundled with the copy**: the copy is the document
+  file, not the files beside it.
+- **A recovery copy is not loaded back into the session by this command**;
+  reading a document from a file is the caller's work with
+  `read_document`.
+
+## 1264. The recoverable saves are listed, and each one is either kept or discarded
+
+Arc **B** of the [solidcraft plan](../docs/plans/solidcraft.md): the
+**recovery list** and the discard.
+
+### What was built
+
+- **Two new commands** in `craftkit-sdk`, in the new module
+  `src/recovery.rs`: `doc.recovery.list` and `doc.recovery.discard`.
+- **The list names every saved copy in a folder and nothing else.** A
+  file in the folder is a copy when its name ends with `.autosave.json`;
+  any other file in the folder — notes, temp files — is not listed.
+- **Each copy is read back as a document.** The entry says the copy's
+  path, its name, how many bytes it holds, the document's name, its node
+  count and the format tag it was written with.
+- **A copy that is missing is reported as missing**, not as an error that
+  stops the listing: a copy whose file has gone, is too large to read, or
+  does not read back as a document is one entry with `missing: true` and
+  the reason; the other copies are still listed, and the count of missing
+  copies is in the answer.
+- **A folder that does not exist has no copies**: the list returns an
+  empty listing rather than failing.
+- **A copy that is not discarded is kept.** The list changes nothing;
+  `doc.recovery.discard` takes one copy away and leaves the others
+  untouched.
+- **Only a saved copy is discarded.** A path that is not there, a
+  directory and a file without the autosave suffix are refused by name,
+  so the command cannot delete something that is not a copy.
+- **Four new tests** in `crates/craftkit-sdk/tests/recovery.rs`.
+
+### What the port found
+
+- **The recovery list is a question about a folder, not about the
+  document.** It scans the folder each time it is asked, so a copy that
+  was written by an earlier run — or by another program — is seen without
+  a record in the document.
+- **A missing copy does not stop the list.** A recovery screen must be
+  able to say "this one is gone" and still show the rest; the listing
+  reports it as an entry with `missing: true` rather than refusing the
+  whole request.
+- **The suffix is the one rule for what a copy is.** Both the autosave and
+  the recovery list share the constant, so the writer and the reader can
+  never disagree about what a saved copy is called.
+- **The upstream's recovery list is part of its start-up screen.** That
+  screen is a front end; the two commands are what it is built over.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-sdk`: `src/recovery.rs`.
+- **Two new commands** in the SDK, and no new dependency and no new cap.
+- **Four new tests** in `crates/craftkit-sdk/tests/recovery.rs`.
+
+### What it does not settle
+
+- **Nothing loads a copy into a session**: the list says what is there,
+  and reading one back is `read_document`'s work.
+- **A copy is not marked as kept or opened**: keeping it is simply not
+  discarding it, and the list has no per-copy state of its own.
+- **Nothing expires an old copy**: the autosave replaces a copy of the
+  same name, and copies of other names stay until they are discarded.

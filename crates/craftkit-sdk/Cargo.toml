@@ -20,6 +20,8 @@ inventory = { workspace = true }
 # that comes from. The door's own `unsafe` is in that crate and nowhere
 # else.
 craftkit-ffi = { workspace = true }
+# The atomic file replace: an autosave is written whole or not at all.
+craftkit-atomic = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken
