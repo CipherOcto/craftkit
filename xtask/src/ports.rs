@@ -3706,6 +3706,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-mesh/tests/mesh.rs",
         section: "§1363",
     },
+    Port {
+        rule: "the Alembic container is read into the same neutral mesh model",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-mesh",
+        module: "src/lib.rs",
+        command: "craftkit-mesh::Mesh::read",
+        test: "crates/craftkit-mesh/tests/mesh.rs",
+        section: "§1364",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -5,10 +5,10 @@
 //! would break that rule.
 
 use craftkit_mesh::{
-    Dae, Error, Fbx, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
-    MAX_MESH_FACES, MAX_MESH_FILE_BYTES, MAX_MESH_HEADER_BYTES, MAX_MESH_JSON_BYTES, MAX_MESH_LINE_BYTES,
-    MAX_MESH_MATERIALS, MAX_MESH_PARTS, MAX_MESH_PROPERTIES, MAX_MESH_UV_SETS, MAX_MESH_VERTICES, Mesh,
-    NO_INDEX, Obj, Ply, Stl, ThreeMf,
+    Abc, Dae, Error, Fbx, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS,
+    MAX_MESH_FACE_CORNERS, MAX_MESH_FACES, MAX_MESH_FILE_BYTES, MAX_MESH_HEADER_BYTES, MAX_MESH_JSON_BYTES,
+    MAX_MESH_LINE_BYTES, MAX_MESH_MATERIALS, MAX_MESH_PARTS, MAX_MESH_PROPERTIES, MAX_MESH_UV_SETS,
+    MAX_MESH_VERTICES, Mesh, NO_INDEX, Obj, Ply, Stl, ThreeMf,
 };
 
 /// The bytes of a **binary** STL of one facet.
@@ -736,4 +736,259 @@ fn the_bounds_of_the_crate_are_named() {
     assert!(parts > 0 && materials > 0 && sets > 0, "and so may the rest of it");
     assert!(face_corners > 2, "a face has at least three corners");
     assert!(elements > 0 && properties > 0 && accessors > 0, "a header may declare something");
+}
+
+// ── The Alembic container ─────────────────────────────────────────────
+
+/// The bytes of some numbers of one kind.
+fn f32s(values: &[f32]) -> Vec<u8> {
+    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+}
+
+/// The bytes of some whole numbers.
+fn i32s(values: &[i32]) -> Vec<u8> {
+    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+}
+
+/// The bytes of some whole numbers that are never negative.
+fn u32s(values: &[u32]) -> Vec<u8> {
+    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+}
+
+/// The bytes of some numbers of the widest kind.
+fn f64s(values: &[f64]) -> Vec<u8> {
+    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+}
+
+/// One **property** of an Alembic object, as it is written.
+struct OgawaProp {
+    name: String,
+    meta: String,
+    kind: u32,
+    pod: u32,
+    extent: u32,
+    group: u64,
+}
+
+/// The writer of the **Ogawa** container: groups, blocks of data, and the
+/// numbers that link them.
+struct Ogawa {
+    bytes: Vec<u8>,
+}
+
+impl Ogawa {
+    fn new() -> Ogawa {
+        Ogawa { bytes: vec![0u8; 16] }
+    }
+
+    /// A **block of data**: its length, and then the bytes.
+    fn data(&mut self, payload: &[u8]) -> u64 {
+        let at = self.bytes.len() as u64;
+        self.bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+        self.bytes.extend_from_slice(payload);
+        at | (1u64 << 63)
+    }
+
+    /// A **group**: how many children it has, and then the children.
+    fn group(&mut self, children: &[u64]) -> u64 {
+        let at = self.bytes.len() as u64;
+        self.bytes.extend_from_slice(&(children.len() as u64).to_le_bytes());
+        for child in children {
+            self.bytes.extend_from_slice(&child.to_le_bytes());
+        }
+        at
+    }
+
+    /// A **sample**: a key, and then the numbers.
+    fn sample(&mut self, payload: &[u8]) -> u64 {
+        let mut block = vec![0u8; 16];
+        block.extend_from_slice(payload);
+        self.data(&block)
+    }
+
+    /// An **array** property: a sample, and the shape of it.
+    fn array(&mut self, name: &str, meta: &str, pod: u32, extent: u32, payload: &[u8]) -> OgawaProp {
+        let sample = self.sample(payload);
+        let shape = self.data(&[]);
+        let group = self.group(&[sample, shape]);
+        OgawaProp { name: name.to_string(), meta: meta.to_string(), kind: 2, pod, extent, group }
+    }
+
+    /// A **scalar** property: one sample.
+    fn scalar(&mut self, name: &str, pod: u32, extent: u32, payload: &[u8]) -> OgawaProp {
+        let sample = self.sample(payload);
+        let group = self.group(&[sample]);
+        OgawaProp { name: name.to_string(), meta: String::new(), kind: 1, pod, extent, group }
+    }
+
+    /// A **compound** property: other properties.
+    fn compound(&mut self, name: &str, meta: &str, properties: Vec<OgawaProp>) -> OgawaProp {
+        let mut header: Vec<u8> = Vec::new();
+        for property in &properties {
+            let info =
+                property.kind | (2 << 2) | (property.pod << 4) | (property.extent << 12) | (0xff << 20);
+            header.extend_from_slice(&info.to_le_bytes());
+            if property.kind != 0 {
+                header.extend_from_slice(&1u32.to_le_bytes());
+            }
+            header.extend_from_slice(&(property.name.len() as u32).to_le_bytes());
+            header.extend_from_slice(property.name.as_bytes());
+            header.extend_from_slice(&(property.meta.len() as u32).to_le_bytes());
+            header.extend_from_slice(property.meta.as_bytes());
+        }
+        let mut children: Vec<u64> = properties.iter().map(|property| property.group).collect();
+        children.push(self.data(&header));
+        let group = self.group(&children);
+        OgawaProp { name: name.to_string(), meta: meta.to_string(), kind: 0, pod: 0, extent: 0, group }
+    }
+
+    /// An **object**: its properties, its children, and the header that
+    /// names them.
+    fn object(&mut self, properties: Vec<OgawaProp>, children: Vec<(&str, &str, u64)>) -> u64 {
+        let properties = self.compound("", "", properties);
+        let mut header: Vec<u8> = Vec::new();
+        for (name, meta, _) in &children {
+            header.extend_from_slice(&(name.len() as u32).to_le_bytes());
+            header.extend_from_slice(name.as_bytes());
+            if meta.is_empty() {
+                header.push(0);
+            } else {
+                header.push(0xff);
+                header.extend_from_slice(&(meta.len() as u32).to_le_bytes());
+                header.extend_from_slice(meta.as_bytes());
+            }
+        }
+        // The hash of the object ends the header.
+        header.extend_from_slice(&[0u8; 32]);
+        let mut kids = vec![properties.group];
+        kids.extend(children.iter().map(|child| child.2));
+        kids.push(self.data(&header));
+        self.group(&kids)
+    }
+
+    /// The **archive**: the six things it holds.
+    fn archive(mut self, top: u64, indexed_meta: &[&str]) -> Vec<u8> {
+        let mut meta: Vec<u8> = Vec::new();
+        for entry in indexed_meta {
+            meta.push(entry.len() as u8);
+            meta.extend_from_slice(entry.as_bytes());
+        }
+        let kids = [
+            self.data(&0i32.to_le_bytes()),
+            self.data(&10709i32.to_le_bytes()),
+            top,
+            self.data(b"_ai_Application=test"),
+            self.data(&[]),
+            self.data(&meta),
+        ];
+        let root = self.group(&kids);
+        self.bytes[..5].copy_from_slice(b"Ogawa");
+        self.bytes[5] = 0xff;
+        self.bytes[6..8].copy_from_slice(&[0, 1]);
+        self.bytes[8..16].copy_from_slice(&root.to_le_bytes());
+        self.bytes
+    }
+}
+
+/// An **Alembic** file in the Ogawa container: a transform that holds a
+/// mesh of two quads, with a face set for each of them.
+fn an_alembic() -> Vec<u8> {
+    let mut file = Ogawa::new();
+    let points =
+        f32s(&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0]);
+    let indices = i32s(&[0, 3, 4, 1, 1, 4, 5, 2]);
+    let counts = i32s(&[4, 4]);
+    let normals =
+        f32s(&[0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]);
+    let uv_values = f32s(&[0.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.0, 0.5, 0.5, 0.5, 1.0, 0.5]);
+    let uv_indices = u32s(&[0, 3, 4, 1, 1, 4, 5, 2]);
+
+    let p = file.array("P", "interpretation=point", 10, 3, &points);
+    let face_indices = file.array(".faceIndices", "", 6, 1, &indices);
+    let face_counts = file.array(".faceCounts", "", 6, 1, &counts);
+    let uv_values = file.array(".vals", "", 10, 2, &uv_values);
+    let uv_indices = file.array(".indices", "", 5, 1, &uv_indices);
+    let uv = file.compound("uv", "geoScope=fvr", vec![uv_values, uv_indices]);
+    let normal = file.array("N", "geoScope=vtx", 10, 3, &normals);
+    let geometry =
+        file.compound(".geom", "schema=AbcGeom_PolyMesh_v1", vec![p, face_indices, face_counts, uv, normal]);
+
+    let left_faces = file.array(".faces", "", 6, 1, &i32s(&[0]));
+    let left_set = file.compound(".faceset", "schema=AbcGeom_FaceSet_v1", vec![left_faces]);
+    let left = file.object(vec![left_set], Vec::new());
+    let right_faces = file.array(".faces", "", 6, 1, &i32s(&[1]));
+    let right_set = file.compound(".faceset", "schema=AbcGeom_FaceSet_v1", vec![right_faces]);
+    let right = file.object(vec![right_set], Vec::new());
+    let mesh = file.object(
+        vec![geometry],
+        vec![("left", "schema=AbcGeom_FaceSet_v1", left), ("right", "schema=AbcGeom_FaceSet_v1", right)],
+    );
+
+    let ops = file.scalar(".ops", 1, 2, &[0x10, 0x00]);
+    let values = file.scalar(".vals", 11, 6, &f64s(&[1.0, 2.0, 3.0, 2.0, 2.0, 2.0]));
+    let xform = file.compound(".xform", "schema=AbcGeom_Xform_v3", vec![ops, values]);
+    let xform_object = file.object(vec![xform], vec![("shape", "schema=AbcGeom_PolyMesh_v1", mesh)]);
+    let top = file.object(Vec::new(), vec![("strip", "schema=AbcGeom_Xform_v3", xform_object)]);
+    file.archive(top, &["schema=AbcGeom_PolyMesh_v1"])
+}
+
+/// An **Alembic** file is read into the neutral model.
+#[test]
+fn an_alembic_file_is_read() {
+    let scene = Abc::read(&an_alembic()).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1, "the file holds one mesh");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.name, "strip", "and it is named after the transform that holds it");
+    assert_eq!(mesh.positions.len(), 6, "with six points");
+    assert_eq!(mesh.normals.len(), 1, "and one normal, because the file says it six times");
+    assert_eq!(mesh.uv_sets.len(), 1, "and one set of texture coordinates");
+    assert_eq!(mesh.uv_sets[0].len(), 6, "of six pairs");
+
+    assert_eq!(mesh.parts.len(), 2, "and two parts, one for each face set");
+    let left = &mesh.parts[0];
+    assert_eq!(left.material, Some(0), "the first part is the first face set");
+    assert_eq!(left.face_count(), 1, "with one face");
+    assert_eq!(left.face(0).map(|face| face.len()), Some(4), "of four corners");
+    // The file winds its polygons the other way round, and every container
+    // in this crate says the same thing.
+    let corners: Vec<u32> = left.face(0).unwrap_or_default().iter().map(|corner| corner.position).collect();
+    assert_eq!(corners, [1, 4, 3, 0], "so the corners are the other way round");
+    assert_eq!(left.corners[0].normal, 0, "and every corner has the one normal");
+    let uv = left.corners[0].uv as usize;
+    assert_eq!(mesh.uv_sets[0][uv], [0.5, 1.0], "and a texture coordinate of its own");
+
+    assert_eq!(scene.materials.len(), 2, "and two materials");
+    assert_eq!(scene.materials[0].name, "left", "named after the face set");
+    assert_eq!(scene.materials[1].name, "right", "and the other one too");
+    assert_eq!(scene.triangle_count().expect("the triangles are derived"), 4, "and four triangles");
+}
+
+/// The **transform** of an object has no place in this model, and it is
+/// said.
+#[test]
+fn the_transform_of_an_alembic_object_is_a_warning() {
+    let scene = Abc::read(&an_alembic()).expect("the file is read");
+    assert!(
+        scene.warnings.iter().any(|warning| warning.contains("transform")),
+        "the transform is said: {:?}",
+        scene.warnings
+    );
+}
+
+/// The Alembic file is read by the reader of **any** mesh.
+#[test]
+fn an_alembic_file_is_read_by_the_reader_of_any_mesh() {
+    let scene = Mesh::read(&an_alembic()).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1, "the file holds one mesh");
+}
+
+/// The other container an Alembic file may be written in is refused by
+/// name.
+#[test]
+fn the_hdf5_form_of_alembic_is_refused_by_name() {
+    let bytes = b"\x89HDF\r\n\x1a\n and then the rest of the file";
+    match Abc::read(bytes) {
+        Err(Error::Unsupported(_)) => {}
+        other => panic!("the file is refused, and it was {other:?}"),
+    }
 }

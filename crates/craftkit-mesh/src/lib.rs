@@ -22,7 +22,9 @@
 //!   XML;
 //! - **COLLADA** — the markup container: the whole file is XML;
 //! - **FBX** — the binary container: a magic, a version, and a tree of
-//!   records.
+//!   records;
+//! - **Alembic** — the Ogawa container: a tree of groups and blocks of
+//!   data, and every link in it is a number.
 //!
 //! # The model
 //!
@@ -46,9 +48,6 @@
 //!
 //! # What is not here
 //!
-//! - **The Alembic container** is not read by this crate. It is a
-//!   binary container of its own, and it is a later arc, and it reads
-//!   into *this* model.
 //! - **A writer.** This crate reads. The tree has no mesh container of
 //!   its own to write into, and a writer for a format nobody here
 //!   exports would be a library with no caller.
@@ -75,6 +74,12 @@
 //!   FBX file says the vertices of a polygon by the numbers of the
 //!   points, and the last of them is the complement of its number — so
 //!   a triangle of the points 0, 1 and 2 ends with `-3`.
+//! - **A container of groups and blocks is a tree of numbers.** The
+//!   Alembic file names everything by the number that says where it
+//!   lives, and the highest bit of that number says whether it names a
+//!   group or a block of data. The **scope** of a parameter is said in
+//!   words: per vertex, per face, per corner, or the same for all of
+//!   them.
 
 #![deny(
     clippy::unwrap_used,
@@ -86,6 +91,7 @@
 )]
 #![forbid(unsafe_code)]
 
+mod abc;
 mod dae;
 mod fbx;
 mod gltf;
@@ -95,6 +101,7 @@ mod stl;
 mod threemf;
 mod triangulate;
 
+pub use abc::Abc;
 pub use dae::Dae;
 pub use fbx::Fbx;
 pub use gltf::Gltf;
@@ -307,6 +314,9 @@ impl Mesh {
         }
         if Fbx::is_fbx(bytes) {
             return Fbx::read(bytes);
+        }
+        if Abc::is_abc(bytes) {
+            return Abc::read(bytes);
         }
         Stl::read(bytes)
     }

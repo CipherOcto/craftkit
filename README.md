@@ -4761,6 +4761,7 @@ so.
 | **the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere** | **built.** A widget is a **theme** (the colours and the sizes), a **state** and the **marks** it is made of — boxes, paths and text — and the tree's own widgets are those marks, drawn by whichever front end is drawing; the window draws its buttons and its headings with them, and nothing in the crate is read from a disk (§1360) | §1360 |
 | **the mesh containers that need a package or a markup are read into the same neutral mesh model** | **built.** The **3MF** package and the **COLLADA** markup are read into the one neutral mesh model of the tree — the points, the normals, the texture coordinates, the faces and the materials — and what the file says that the model cannot keep is a warning (§1362) | §1362 |
 | **the FBX container is read into the same neutral mesh model** | **built.** The binary **FBX** file is read into the one neutral mesh model of the tree — the records, the points, the faces, the normals, the texture coordinates and the materials — and the text form of the file is refused by name (§1363) | §1363 |
+| **the Alembic container is read into the same neutral mesh model** | **built.** The **Alembic** file in its **Ogawa** container is read into the one neutral mesh model of the tree — the points, the faces, the normals, the texture coordinates and the face sets as materials — and the older HDF5 container is refused by name (§1364) | §1364 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56370,7 +56371,7 @@ are checked now by asking the tree what it has.
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
 | craftkit-mcp | 1 | 0 |
-| craftkit-mesh | 14 | 2 |
+| craftkit-mesh | 14 | 4 |
 | craftkit-metafile | 10 | 0 |
 | craftkit-midi | 3 | 1 |
 | craftkit-numeric | 1 | 0 |
@@ -56407,7 +56408,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 252 | 236 |
+| the tree | 252 | 238 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82825,9 +82826,77 @@ shape writes.
 
 - **The text form of FBX is refused by name.** The file is a text with
   braces in it, and this reader reads the binary one.
-- **The Alembic container is not read.** It is a binary container of
-  its own, and it is the plan's **arc U** (§1364).
+- **The Alembic container was not read by this arc.** It is a binary
+  container of its own, and it is the plan's **arc U** (§1364).
 - **Only the diffuse colour of a material is read**, and only the
   faces, the normals and the texture coordinates of a geometry: the
   shapes of the file that are not those — the curves, the constraints,
   the blendshapes — are not read.
+
+## 1364. The Alembic container is read into the same neutral mesh model
+
+Arc **U** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**Alembic** container — the Ogawa one, the cache of geometry over time.
+
+### What was built
+
+- **One new reader** in `craftkit-mesh`: `src/abc.rs`. It reads the
+  Ogawa container into the model the crate already had, and `Mesh::read`
+  finds it by its magic.
+- The **container**: groups and blocks of data, and every link in the
+  tree is a number that says where the thing it names lives in the
+  file; the highest bit of that number says whether it names a group or
+  a block of data.
+- The **objects**: a transform, a mesh and a face set, and each says
+  what it is in its **schema**. A mesh says where its points are (`P`),
+  which points make a face (`.faceIndices`) and how many corners each
+  face has (`.faceCounts`); it may also say where its normals are (`N`)
+  and where its texture coordinates are (`uv`).
+- The **face sets** are the materials of a mesh: each says which faces
+  belong to it.
+- **Four new tests** in `crates/craftkit-mesh/tests/mesh.rs`, and the
+  file in them is built in the test.
+
+### What the port found
+
+- **A container of groups and blocks is a tree of numbers.** Nothing in
+  the file says where an object is; a number says it, and the highest
+  bit of that number says whether the thing it names is a group or a
+  block of data.
+- **A property is a type and a shape.** The header of a property says
+  whether it is a number, an array or a compound, and it says how wide
+  each element is and how many elements there are in a row. The first
+  **sample** of a property holds its numbers, and a key of sixteen
+  bytes comes before them.
+- **The scope of a parameter is said in words.** A parameter of a mesh
+  may be **per vertex**, **per face**, **per corner** or **the same for
+  all of them**, and the file says which, in a word. When it says
+  nothing, the number of the elements says it: as many as the corners
+  of the faces, or as many as the points, or as many as the faces.
+- **The file winds its polygons the other way round.** Every other
+  container in this crate says a face the same way round, so the faces
+  of an Alembic file are turned to match, and the file's own order is
+  not what the model holds.
+- **What this crate does not keep is said.** The **transform** of an
+  object has no place in this model, so it is a warning, and the
+  **hierarchy** of the objects is not kept either: a mesh under a
+  transform is named after the transform that holds it.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-mesh`: `src/abc.rs`.
+- **Four new tests** in `crates/craftkit-mesh/tests/mesh.rs`.
+- **Two private caps** in the module: how deep the objects may be
+  nested, and how many entries the indexed meta may hold.
+
+### What it does not settle
+
+- **The HDF5 container is refused by name.** An Alembic file may be
+  written in the older container, and this reader reads the Ogawa one.
+- **Only the first sample of a property is read.** The file is a cache
+  of geometry over time, and it says the geometry again for each time;
+  this reader reads the first and says nothing about the rest.
+- **A face set is a material, and nothing more.** Its colour is not
+  read, and neither is the colour of a material.
+- **The place of an object is a warning**, and the shape is read where
+  it stands rather than where it is placed.

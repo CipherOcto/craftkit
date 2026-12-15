@@ -4,8 +4,8 @@ The upstream is a large collection of format crates; this tree reads and writes 
 small fraction of those formats today. This plan names the capabilities worth
 porting, the arcs that would port them, and the order the arcs would come in.
 
-The plan holds **twenty arcs** and reserves **§1254 to §1364** of the README:
-nine arcs for the first wave and eleven for the second, and the second wave is
+The plan holds **twenty-one arcs** and reserves **§1254 to §1364** of the README:
+nine arcs for the first wave and twelve for the second, and the second wave is
 the whole upstream.
 
 Nothing here is built. Every arc below is future work, and every capability
@@ -83,7 +83,7 @@ collaboration, and neither is this tree's business.
 | **T** | the FBX container is read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1363 |
 | **U** | the Alembic container is read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1364 |
 
-The second wave is the rest of the upstream, and it is **eight arcs**, one for
+The second wave is the rest of the upstream, and it is **twelve arcs**, one for
 each row the survey rated LATER. The survey's "later" verdicts were judgements
 about **size** — how much work a row was — and not about **scope**: what was
 in scope was never in question, and the owner has now decided that every
@@ -188,6 +188,30 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc U has landed (§1364).** The plan's **crate**, **module**,
+**command** and **test** were all right: the Alembic container is read
+into the same neutral mesh model, and the entry point is the **symbol**
+— `craftkit-mesh::Mesh::read` — because a library contributes no
+command to the registry.
+
+The **Ogawa** container is a tree of **groups** and **blocks of data**,
+and every link in the tree is a number that says where the thing it
+names lives in the file. The **highest bit** of that number says
+whether it names a group or a block of data.
+
+What the port found is that the file is a tree of **objects**, and that
+each object says what it is in its **schema** — a transform, a mesh, a
+face set — and that a mesh says where its points are, which points make
+a face and how many corners each face has. And that the **scope** of a
+parameter is said in words: per vertex, per face, per corner, or the
+same for all of them.
+
+And that the file **winds its polygons the other way round**, and that
+the **transform** of an object has no place in this model, so it is a
+warning, and the **hierarchy** of the objects is not kept either.
+
+The **HDF5** container, the older one, is **refused by name**.
 
 **Arc T has landed (§1363).** The plan's **crate**, **module**,
 **command** and **test** were right, and the plan's **rule** said *the
