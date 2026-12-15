@@ -213,6 +213,21 @@ does not have, and a value outside the range of its definition.
 What the port does not do is render: the effect stack says what would be
 applied, and the rasteriser does not draw the art battery's elements yet.
 
+**Arc 9 has landed (§1250).** The plan's **crate**, **module**,
+**command** and **test** were all right: elements and keyframes are
+copied and pasted on the timeline by two commands, a copy and a paste.
+
+A **copy** is a snapshot of a set of elements — the kind, the name, the
+payload with its effects and animations, the flags and the track — and a
+**paste** puts the snapshots back as elements of their own, the earliest
+at the point asked for and the others keeping their distance from it.
+The clipboard is in the document's own data, the way the view is.
+
+A copy of nothing, a paste of an empty clipboard, and a paste onto a
+track that is not there are all refused by name. The keyframe-only
+clipboard the upstream has is not here: a keyframe is part of the
+element's payload, and the keyframe model is a later arc.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

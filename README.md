@@ -4742,6 +4742,7 @@ so.
 | **a scene can be removed, not only added** | **built.** A scene that is taken away is gone, and the tracks under it are gone with it and counted in the answer; the main scene is not removed, because the project's length is the length of its main scene, and a scene that is not there is refused by name (§1247) | §1247 |
 | **a scene carries its bookmarks, and a bookmark is toggled** | **built.** A bookmark is a point in time on a scene — a whole number of ticks inside the scene — and the same command adds it at a time that has none and takes it away at a time that has one; the bookmarks are kept in order of time, and a bookmark past the end of the scene is refused (§1248) | §1248 |
 | **an element's effects are a stack, and the stack is edited** | **built.** An element carries a stack of effects in its payload — each an id, a type, a table of parameters and an enabled flag — and five commands add, remove, reorder, toggle and set a parameter of it; a type or a parameter the crate does not know is refused by name, and a non-visual element has no stack (§1249) | §1249 |
+| **elements and keyframes are copied and pasted on the timeline** | **built.** A copy of an element is a snapshot of it — its kind, its name, its payload with its effects and its animations, its flags and its track — and a paste puts it back as an element of its own at the point on the timeline that is asked for, the other copied elements keeping their distance from it; a copy of nothing and a paste of an empty clipboard are refused by name (§1250) | §1250 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -83256,3 +83257,57 @@ stack** of an element.
 - **The upstream has a registry that hosts may extend.** Here the
   definitions are a table in the crate: a new kind of effect is a new
   entry in that table.
+
+## 1250. Elements and keyframes are copied and pasted on the timeline
+
+Arc **9** of the [artcraft plan](../docs/plans/artcraft.md): the **timeline
+clipboard**.
+
+### What was built
+
+- **Two new commands** in `craftkit-plugin-art`, in the new module
+  `src/clipboard.rs`: `art.clipboard.copy` and `art.clipboard.paste`.
+- A **copy** is a snapshot of a set of elements: their kind, name,
+  payload (which carries the effects and the animations), flags, stream
+  and the things under them, and the track each one was on.
+- A **paste** puts the snapshots back as elements of their own at a point
+  on the timeline: the earliest copied element starts at the point asked
+  for, and the others keep their distance from it. The paste goes on the
+  track it is told to, or back on the track each element was copied from.
+- The **clipboard** is kept in the document's own data under
+  `art.clipboard`, the way the view is kept.
+- A **copy of nothing** and a **paste of an empty clipboard** are both
+  refused by name.
+- **Eight new tests** in `crates/craftkit-plugin-art/tests/clipboard.rs`.
+
+### What the port found
+
+- **The clipboard keeps the offsets between the copied elements.** A
+  paste places the earliest at the point asked for and adds each other's
+  distance from the earliest, so a block of elements pastes as a block.
+- **A paste is never a silent no-op.** The upstream's paste returns when
+  the clipboard is empty; here an empty clipboard is a refusal, so a
+  paste that did nothing is never mistaken for one that lost its work.
+- **The pasted element keeps the name it was copied with**, as the
+  upstream does. The duplicate of arc 1 is the command that renames its
+  copy.
+- **The clips are in the document's own data**, so the clipboard travels
+  with the document and the history holds it; the upstream's clipboard is
+  a singleton in the editor core and is lost when the editor closes.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/clipboard.rs`.
+- **Eight new tests** in `crates/craftkit-plugin-art/tests/clipboard.rs`.
+- **Two new commands**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **There is no keyframe-only clipboard.** The upstream's second
+  clipboard kind copies the keyframes of one element and pastes them
+  into another. Here a keyframe is part of the element's payload, and
+  the keyframe model is a later arc of this plan.
+- **The paste does not look for a track above the source.** The upstream
+  does when its time span is taken; here a track is named or the track
+  the element was copied from is used, and a track that is not there is
+  refused by name.

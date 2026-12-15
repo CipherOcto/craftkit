@@ -3104,6 +3104,15 @@ pub const PORTS: &[Port] = &[
         section: "§1249",
     },
     Port {
+        rule: "elements and keyframes are copied and pasted on the timeline",
+        from: "docs/plans/artcraft.md",
+        to: "craftkit-plugin-art",
+        module: "src/clipboard.rs",
+        command: "art.clipboard.copy",
+        test: "crates/craftkit-plugin-art/tests/clipboard.rs",
+        section: "§1250",
+    },
+    Port {
         rule: "a TIFF is read and written by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-tiff",

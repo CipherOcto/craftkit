@@ -59,6 +59,7 @@
 )]
 #![forbid(unsafe_code)]
 
+mod clipboard;
 mod duplicate;
 mod effects;
 mod scene;
@@ -69,6 +70,7 @@ use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
+pub use clipboard::{CopyElements, PasteElements};
 pub use duplicate::DuplicateElement;
 pub use effects::{AddEffect, RemoveEffect, ReorderEffects, SetEffectParam, ToggleEffect};
 pub use scene::{BookmarkScene, RemoveScene};
@@ -1252,6 +1254,8 @@ craftkit_sdk::plugin_anchor!(
     ReorderEffects,
     ToggleEffect,
     SetEffectParam,
+    CopyElements,
+    PasteElements,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,
