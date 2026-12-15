@@ -4787,6 +4787,7 @@ so.
 | **a document is written down without being asked, and the write is whole or nothing** | **built.** `doc.autosave.write` writes the session's document into a recovery folder as a saved copy named by the caller or by the document, in the oldest format that loses nothing; the copy is replaced atomically through `craftkit-atomic`, so an interrupted write leaves the previous copy whole, and a folder or name that cannot be written is refused by name (§1263) | §1263 |
 | **the recoverable saves are listed, and each one is either kept or discarded** | **built.** `doc.recovery.list` names every saved copy in a folder and nothing else, reading each one back as a document; a copy whose file is gone or unreadable is reported as missing and does not stop the listing; `doc.recovery.discard` takes one copy away and refuses a file that is not a saved copy (§1264) | §1264 |
 | **a data-model update replaces the value at a path, and nothing else in the model changes** | **built.** `craftkit_a2ui::model::set` replaces the value at a path that is already there and leaves the rest of the model alone; a path that does not exist and a path that is not a path are refused by name, a value of null deletes the key at the path, the empty path replaces the whole model, `a2ui.data.set` applies it in the document so a set is undoable, and the door's `updateDataModel` reads the specification's `path` and `value` instead of writing the whole model from `contents` (§1265) | §1265 |
+| **a renderer function call carries its nested `callFunction`, its `catalogId` and its `functionCallId`** | **built.** `craftkit_a2ui::functions::call` reads the specification's nested call shape — the required `functionCallId`, the optional `surfaceId`, and the nested `callFunction` with its `@call`, its required `catalogId` and its optional `args`; a call that leaves one out, names another catalogue, a reserved or unknown function, or a non-object `args` is refused by name; `Call::json` writes the same shape back; `declaration` requires `@call` alone at the envelope, matching the shape the door reads; the door's `callRendererFunction` reads the nested shape and returns the `functionCallId` (§1266) | §1266 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84078,3 +84079,88 @@ Arc **A** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
   new help text.
 - **The door still uses JSON-RPC as its transport**, and carries the
   protocol's messages inside it; the plan leaves that shape open.
+
+## 1266. A renderer function call carries its nested call function, its catalog id and its function call id
+
+Arc **B** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**function call's shape**.
+
+### What was built
+
+- **A call's reader in the layer**, `craftkit_a2ui::functions::call`, in
+  `crates/craftkit-a2ui/src/functions.rs`: it reads the shape the
+  specification words for `callRendererFunction` — the required
+  `functionCallId`, the optional `surfaceId`, and the nested `callFunction`
+  with its `@call`, its required `catalogId` and its optional `args` — into
+  a `Call`. A call without a `functionCallId`, without `callFunction`,
+  without an `@call` or without a `catalogId` is refused by name; a
+  `catalogId` that is not the layer's own, a reserved function name and a
+  name in neither table are refused too; an `args` that is not an object is
+  refused.
+- **The same shape written back**: `Call::json` writes the specification's
+  nested JSON, and reading what it writes returns the same call.
+- **The declaration publishes the call shape the door reads**:
+  `functions::declaration` now requires only `@call` at the envelope — the
+  `args` an agent must supply are the function's own required arguments,
+  inside the `args` schema — matching the specification's
+  `FunctionCallValidationSchema` and the door's reader. The wire's
+  `catalogId` stays on `FunctionCommon`, not in the definition, because the
+  specification's definition schema refuses any property but `@call` and
+  `args`.
+- **The door reads that shape**: `callRendererFunction` hands the request's
+  params to the layer's reader and returns the `functionCallId` beside the
+  function's name, so an agent that copies the id into its next message gets
+  the same id back.
+- **Three new tests** in `crates/craftkit-a2ui/tests/functions.rs`: a call
+  carries the nested `callFunction`, its `catalogId` and its
+  `functionCallId` and writes them back; a call without a `functionCallId`
+  (or `callFunction`, `@call` or `catalogId`, or with another catalogue, a
+  reserved or unknown name, or a non-object `args`) is refused; the
+  catalogue publishes the shape the door reads.
+- **A new door test** in `apps/craftkit-a2ui-server/tests/door.rs`: a call's
+  `functionCallId` comes back in the result, a call without it is refused,
+  and one naming another catalogue is refused by name. The door's existing
+  call tests were moved to the nested shape.
+
+### What the port found
+
+- **The flat shape was the gap.** The door read `name` and `args` from the
+  top of the params, so a `catalogId`, a `functionCallId` and a nested
+  `callFunction` were never read — and the layer's table had no notion of a
+  call at all. Now the layer owns the call's shape, and the door does not
+  parse it piece by piece.
+- **The declaration required `args` at the envelope, and the
+  specification's does not.** The specification's
+  `FunctionCallValidationSchema` requires only `@call`, and its own test
+  cases accept a call with no `args`. The declaration now requires `@call`
+  alone; the required arguments are still listed inside `args`.
+- **`catalogId` cannot be a property of the declaration.** The
+  specification's definition schema allows only `@call` and `args` in
+  `properties` (`additionalProperties: false`), so the catalogue keeps the
+  catalogue id on `FunctionCommon` and the declaration stays a valid
+  catalogue entry.
+- **A call without a `functionCallId` is malformed, not a wrong request to
+  the function.** The specification's `CallRendererFunctionMessage` requires
+  it; the layer refuses it before the door reaches the function table.
+
+### What it cost
+
+- **One new type and two new functions** in `craftkit-a2ui`
+  (`functions::Call`, `functions::call`, `Call::json`), and one field of
+  `functions::declaration` changed.
+- **No new command, no new cap and no new dependency.**
+- **Three new tests** in the layer's function table and **one** in the door,
+  with the existing call tests moved to the nested shape.
+
+### What it does not settle
+
+- **The answer is still a JSON-RPC result and not a
+  `rendererFunctionResponse`** — that is Arc E.
+- **The call's evaluation scope is not settled here**: a `surfaceId` that is
+  omitted runs against an empty data model elsewhere, and the door does not
+  yet resolve `{"@path": ...}` bindings inside a call's `args`.
+- **The door still uses JSON-RPC as its transport**, and carries the
+  protocol's messages inside it; the plan leaves that shape open.
+- **The other six rows of the first wave are still arcs**: the check rules,
+  the bindings, the response message, the extensions and the template child
+  lists.

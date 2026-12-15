@@ -26,6 +26,18 @@ fn request(method: &str, params: Json) -> Request {
     Request { id: Some(json!(1)), method: method.to_string(), params }
 }
 
+/// A renderer function call, in the specification's shape.
+fn call(function_call_id: &str, name: &str, args: Json) -> Json {
+    json!({
+        "functionCallId": function_call_id,
+        "callFunction": {
+            "@call": name,
+            "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+            "args": args,
+        },
+    })
+}
+
 /// The **methods** are a2ui's, and the transport's one.
 #[test]
 fn the_methods_are_a2uis() {
@@ -256,7 +268,7 @@ fn the_agents_answer_is_refused_and_not_swallowed() {
 #[test]
 fn a_reserved_function_is_refused() {
     let mut server = server();
-    let answer = server.handle(&request("callRendererFunction", json!({ "name": "@index" })));
+    let answer = server.handle(&request("callRendererFunction", call("call-1", "@index", json!({}))));
     assert!(answer.get("error").is_some(), "{answer}");
     let message = answer["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("reserved"), "{message}");
@@ -266,10 +278,53 @@ fn a_reserved_function_is_refused() {
 #[test]
 fn an_unknown_function_is_refused() {
     let mut server = server();
-    let answer = server.handle(&request("callRendererFunction", json!({ "name": "somethingElse" })));
+    let answer = server.handle(&request("callRendererFunction", call("call-1", "somethingElse", json!({}))));
     assert!(answer.get("error").is_some(), "{answer}");
     let message = answer["error"]["message"].as_str().unwrap_or_default();
     assert!(message.contains("neither"), "{message}");
+}
+
+/// A call **carries** its `functionCallId` and its nested `catalogId`, and
+/// a call that leaves the id or the catalogue out is refused.
+#[test]
+fn a_call_carries_its_function_call_id_and_catalog_id() {
+    let mut server = server();
+    server.handle(&request("createSurface", json!({ "surfaceId": "s2", "dataModel": { "pressed": false } })));
+    let answer = server.handle(&request(
+        "callRendererFunction",
+        call("call-7", "dataSet", json!({ "surfaceId": "s2", "path": "/pressed", "value": true })),
+    ));
+    assert_eq!(answer["result"]["functionCallId"], json!("call-7"), "{answer}");
+    assert_eq!(answer["result"]["name"], json!("dataSet"), "{answer}");
+    // There is **no** `functionCallId`: the call is malformed and refused.
+    let answer = server.handle(&request(
+        "callRendererFunction",
+        json!({
+            "callFunction": {
+                "@call": "dataSet",
+                "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+                "args": { "surfaceId": "s2", "path": "/pressed", "value": false },
+            },
+        }),
+    ));
+    assert!(answer.get("error").is_some(), "{answer}");
+    let message = answer["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("functionCallId"), "{message}");
+    // And a catalogue the door does not serve is refused by name.
+    let answer = server.handle(&request(
+        "callRendererFunction",
+        json!({
+            "functionCallId": "call-8",
+            "callFunction": {
+                "@call": "dataSet",
+                "catalogId": "https://example.com/other.json",
+                "args": { "surfaceId": "s2", "path": "/pressed", "value": false },
+            },
+        }),
+    ));
+    assert!(answer.get("error").is_some(), "{answer}");
+    let message = answer["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("other.json"), "{message}");
 }
 
 /// A method that is not there is an error, and it says which are.
@@ -363,9 +418,10 @@ fn a_button_runs_its_command() {
     // names to craftkit's.
     let answer = server.handle(&request(
         "callRendererFunction",
-        json!({ "name": "dataSet", "args": { "surfaceId": "s2", "path": "/pressed", "value": true } }),
+        call("call-1", "dataSet", json!({ "surfaceId": "s2", "path": "/pressed", "value": true })),
     ));
     assert_eq!(answer["result"]["name"], json!("dataSet"), "{answer}");
+    assert_eq!(answer["result"]["functionCallId"], json!("call-1"), "{answer}");
     assert!(answer.get("error").is_none(), "{answer}");
     let model = server.with_session(|session| {
         session
@@ -386,7 +442,7 @@ fn an_argument_the_table_does_not_name_is_refused() {
     server.handle(&request("createSurface", json!({ "surfaceId": "s2" })));
     let answer = server.handle(&request(
         "callRendererFunction",
-        json!({ "name": "dataSet", "args": { "surface_id": "s2", "path": "/pressed", "value": true } }),
+        call("call-1", "dataSet", json!({ "surface_id": "s2", "path": "/pressed", "value": true })),
     ));
     assert!(answer.get("error").is_some(), "{answer}");
     let message = answer["error"]["message"].as_str().unwrap_or_default();

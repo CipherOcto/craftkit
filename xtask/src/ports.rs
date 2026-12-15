@@ -3266,6 +3266,15 @@ pub const PORTS: &[Port] = &[
         section: "§1265",
     },
     Port {
+        rule: "a renderer function call carries its nested `callFunction`, its `catalogId` and its `functionCallId`",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-a2ui",
+        module: "src/functions.rs",
+        command: "craftkit-a2ui::functions::call",
+        test: "crates/craftkit-a2ui/tests/functions.rs",
+        section: "§1266",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

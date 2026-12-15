@@ -39,6 +39,18 @@
 //! protocol says it is always local and must never go to the agent, and
 //! the layer implements no reserved functions — so a call to one is
 //! **refused**, with the reason.
+//!
+//! # The call shape
+//!
+//! The specification words a renderer function call as an object carrying
+//! its own `functionCallId`, an optional `surfaceId`, and the **nested**
+//! `callFunction` with its `@call`, its `catalogId` and its optional
+//! `args` (`specification/v1_0/docs/a2ui_protocol.md:300`). [`call`] reads
+//! that shape and refuses a call that leaves the id, the catalogue or the
+//! name out; [`Call::json`] writes the same shape back; and [`declaration`]
+//! publishes the shape of a call in the catalogue the door serves.
+
+use craftkit_sdk::serde_json::{Map as JsonMap, Value as Json, json};
 
 /// The **kind** of a function in the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -341,6 +353,118 @@ pub fn is_reserved(name: &str) -> bool {
     name.starts_with('@')
 }
 
+/// One **renderer function call**, in the shape the specification words.
+///
+/// `callRendererFunction` carries the `functionCallId`, an optional
+/// `surfaceId`, and the nested `callFunction` with its `@call`, its
+/// `catalogId` and its optional `args`
+/// (`specification/v1_0/docs/a2ui_protocol.md:300`). The layer reads that
+/// shape and refuses a call that leaves a required part out; the door
+/// runs the command the call names, and the catalogue's [`declaration`]
+/// publishes the same call shape.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Call {
+    /// The id the agent gave the call, which a response copies verbatim.
+    pub function_call_id: String,
+    /// The catalogue the call resolves against.
+    pub catalog_id: String,
+    /// The function's a2ui name.
+    pub name: String,
+    /// The surface the call evaluates in, if it names one.
+    pub surface_id: Option<String>,
+    /// The arguments, as the agent sent them; an absent `args` is `{}`.
+    pub args: Json,
+}
+
+/// Read **one call** of the specification's shape.
+///
+/// A call without a `functionCallId`, without `callFunction`, without an
+/// `@call`, or without a `catalogId` is **refused by name**, because the
+/// specification says all four are required. A `catalogId` that is not
+/// the layer's own, a reserved function name and a name in neither table
+/// are refused too — a name that is not known is not used.
+pub fn call(payload: &Json) -> Result<Call, String> {
+    let Some(object) = payload.as_object() else {
+        return Err("a function call is an object".to_string());
+    };
+    let function_call_id = object
+        .get("functionCallId")
+        .and_then(Json::as_str)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| "there is no `functionCallId` in the call".to_string())?
+        .to_string();
+    let Some(call_function) = object.get("callFunction").and_then(Json::as_object) else {
+        return Err("there is no `callFunction` in the call".to_string());
+    };
+    let name = call_function
+        .get("@call")
+        .and_then(Json::as_str)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| "there is no `@call` in the call's `callFunction`".to_string())?
+        .to_string();
+    let catalog_id = call_function
+        .get("catalogId")
+        .and_then(Json::as_str)
+        .filter(|catalog| !catalog.is_empty())
+        .ok_or_else(|| {
+            "there is no `catalogId` in the call's `callFunction`, and a call without one is malformed"
+                .to_string()
+        })?
+        .to_string();
+    if catalog_id != crate::catalog::CATALOG_ID {
+        return Err(format!(
+            "the call names the catalogue `{catalog_id}`, and the layer serves only `{}`",
+            crate::catalog::CATALOG_ID
+        ));
+    }
+    if is_reserved(&name) {
+        return Err(format!(
+            "the function `{name}` is reserved, and the layer implements no reserved function"
+        ));
+    }
+    if by_name(&name).is_none() {
+        return Err(format!(
+            "the function `{name}` is in neither the layer's table nor the agent-side table"
+        ));
+    }
+    let args = match call_function.get("args") {
+        None | Some(Json::Null) => Json::Object(JsonMap::new()),
+        Some(args) if args.is_object() => args.clone(),
+        Some(_) => return Err(format!("the arguments of `{name}` are not an object")),
+    };
+    let surface_id = match object.get("surfaceId") {
+        None | Some(Json::Null) => None,
+        Some(surface) => Some(
+            surface.as_str().ok_or_else(|| "the `surfaceId` of a call is a string".to_string())?.to_string(),
+        ),
+    };
+    Ok(Call { function_call_id, catalog_id, name, surface_id, args })
+}
+
+impl Call {
+    /// The call, in the specification's own JSON shape.
+    ///
+    /// The shape this writes is the shape [`call`] reads: the
+    /// `functionCallId`, the `surfaceId` when the call names one, and the
+    /// nested `callFunction` with its `@call`, its `catalogId` and its
+    /// `args`.
+    pub fn json(&self) -> Json {
+        let mut call_function = JsonMap::new();
+        call_function.insert("@call".to_string(), json!(self.name));
+        call_function.insert("catalogId".to_string(), json!(self.catalog_id));
+        if !self.args.is_null() {
+            call_function.insert("args".to_string(), self.args.clone());
+        }
+        let mut call = JsonMap::new();
+        call.insert("functionCallId".to_string(), json!(self.function_call_id));
+        if let Some(surface_id) = &self.surface_id {
+            call.insert("surfaceId".to_string(), json!(surface_id));
+        }
+        call.insert("callFunction".to_string(), Json::Object(call_function));
+        Json::Object(call)
+    }
+}
+
 /// The **declaration** of a function, in a2ui's `catalog_definition` shape.
 ///
 /// a2ui validates this shape: a `FunctionDefinition` requires a **`@call`**
@@ -348,28 +472,33 @@ pub fn is_reserved(name: &str) -> bool {
 /// `required` holding `"@call"` — plus a **`returnType`**, and the
 /// definition **refuses** a property it does not name.
 ///
+/// **The call's own `catalogId` is not in the definition's properties**:
+/// the specification's `FunctionCallValidationSchema` allows only `@call`
+/// and `args` there, and carries the catalogue on the wire's
+/// `FunctionCommon` instead. So the declaration says the shape of the
+/// **function**: the name it answers to, the arguments it takes, and the
+/// arguments it requires — the same shape [`call`] reads.
+///
 /// And that last part is the reason the declaration carries no
 /// `unevaluatedProperties` of its own: the keyword belongs to a
 /// **schema**, and the declaration is an **instance**. The keyword is
 /// inside the `args` — which is a schema — and nowhere else, so the
 /// catalogue a2ui's own schema checks is a catalogue that passes.
-pub fn declaration(function: &Function) -> craftkit_sdk::serde_json::Value {
-    use craftkit_sdk::serde_json::json;
+pub fn declaration(function: &Function) -> Json {
     // The **arguments** the function takes: the a2ui names, and the
     // shapes they are. A function that takes arguments says which, so
     // an agent that follows the catalogue can call it.
-    let mut properties = craftkit_sdk::serde_json::Map::new();
+    let mut properties = JsonMap::new();
     for (name, _) in function.args {
         properties.insert((*name).to_string(), json!({}));
     }
     // And the ones it **must** be given.
-    let required: Vec<craftkit_sdk::serde_json::Value> =
-        function.required.iter().map(|name| json!(name)).collect();
-    let mut args = craftkit_sdk::serde_json::Map::new();
+    let required: Vec<Json> = function.required.iter().map(|name| json!(name)).collect();
+    let mut args = JsonMap::new();
     args.insert("type".to_string(), json!("object"));
-    args.insert("properties".to_string(), craftkit_sdk::serde_json::Value::Object(properties));
+    args.insert("properties".to_string(), Json::Object(properties));
     if !required.is_empty() {
-        args.insert("required".to_string(), craftkit_sdk::serde_json::Value::Array(required));
+        args.insert("required".to_string(), Json::Array(required));
     }
     args.insert("unevaluatedProperties".to_string(), json!(false));
     json!({
@@ -379,9 +508,9 @@ pub fn declaration(function: &Function) -> craftkit_sdk::serde_json::Value {
         "allowedCallers": function.allowed_callers,
         "properties": {
             "@call": { "const": function.name },
-            "args": craftkit_sdk::serde_json::Value::Object(args),
+            "args": Json::Object(args),
         },
-        "required": ["@call", "args"],
+        "required": ["@call"],
     })
 }
 
@@ -452,8 +581,8 @@ mod tests {
     fn the_declaration_carries_the_envelope() {
         let function = by_name("surfaceApply").expect("the function is there");
         let declaration = declaration(&function);
-        assert_eq!(declaration["properties"]["@call"], crate::serde_json::json!({ "const": "surfaceApply" }));
-        assert_eq!(declaration["required"], crate::serde_json::json!(["@call", "args"]));
+        assert_eq!(declaration["properties"]["@call"], json!({ "const": "surfaceApply" }));
+        assert_eq!(declaration["required"], json!(["@call"]));
         assert!(declaration["returnType"].is_string(), "and it says what it returns");
         // And the **arguments** it takes, and the ones it must be given.
         let args = &declaration["properties"]["args"];

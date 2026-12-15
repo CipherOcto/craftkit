@@ -120,6 +120,23 @@ a set is undoable with the document, and the door's `updateDataModel` reads
 the specification's required `value` and optional `path` instead of
 `contents`, with a `path` that is omitted or `/` replacing the whole model.
 
+**Arc B has landed (§1266).** The plan's **crate**, **module** and **test**
+were right. The plan named `declaration` as the symbol; the arc changed the
+declaration (`args` is no longer required at the envelope — only `@call` is)
+and landed the call's own reader as `craftkit_a2ui::functions::call`, with
+`Call` and `Call::json`, in `crates/craftkit-a2ui/src/functions.rs`.
+
+A call is read in the specification's nested shape — the required
+`functionCallId`, the optional `surfaceId`, and the nested `callFunction`
+with its `@call`, its required `catalogId` and its optional `args`. A call
+without a `functionCallId` (or `callFunction`, `@call` or `catalogId`), one
+naming another catalogue, a reserved or unknown function, or a non-object
+`args` is refused by name. The catalogue's `declaration` publishes the same
+shape the door reads: `@call` is the only required envelope property, and
+the function's required arguments live inside `args`. The door's
+`callRendererFunction` reads the nested shape through the layer and returns
+the `functionCallId` with the name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

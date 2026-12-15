@@ -47,7 +47,7 @@ fn the_declaration_carries_the_envelope() {
     let function = functions::by_name("surfaceApply").expect("the function is there");
     let declaration = functions::declaration(&function);
     assert_eq!(declaration["properties"]["@call"], json!({ "const": "surfaceApply" }));
-    assert_eq!(declaration["required"], json!(["@call", "args"]));
+    assert_eq!(declaration["required"], json!(["@call"]));
     assert!(declaration["returnType"].is_string(), "and it says what it returns");
     // The keyword that refuses an unknown property belongs to a
     // **schema**: the `args` are a schema and carry it, and the
@@ -90,6 +90,132 @@ fn the_arguments_are_written_down() {
     let declared = functions::declaration(&functions::LOCAL[1]);
     assert_eq!(declared["properties"]["args"]["properties"]["surfaceId"], json!({}));
     assert_eq!(declared["properties"]["args"]["properties"]["components"], json!({}));
+}
+
+/// A **call** carries the nested `callFunction`, its `catalogId` and its
+/// `functionCallId`.
+#[test]
+fn a_call_carries_the_nested_call_function_catalog_id_and_function_call_id() {
+    let payload = json!({
+        "surfaceId": "s2",
+        "functionCallId": "call-1",
+        "callFunction": {
+            "@call": "dataSet",
+            "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+            "args": { "surfaceId": "s2", "path": "/pressed", "value": true },
+        },
+    });
+    let call = functions::call(&payload).expect("the call is read");
+    assert_eq!(call.function_call_id, "call-1");
+    assert_eq!(call.catalog_id, craftkit_a2ui::catalog::CATALOG_ID);
+    assert_eq!(call.name, "dataSet");
+    assert_eq!(call.surface_id.as_deref(), Some("s2"));
+    assert_eq!(call.args["path"], json!("/pressed"));
+    // And the JSON it writes carries the same nested shape.
+    let written = call.json();
+    assert_eq!(written["functionCallId"], json!("call-1"));
+    assert_eq!(written["functionCallId"], json!(call.function_call_id));
+    assert_eq!(written["callFunction"]["@call"], json!("dataSet"));
+    assert_eq!(written["callFunction"]["catalogId"], json!(craftkit_a2ui::catalog::CATALOG_ID));
+    assert_eq!(written["callFunction"]["args"]["value"], json!(true));
+    assert_eq!(functions::call(&written), Ok(call), "the shape reads back as it was written");
+}
+
+/// A call **without a `functionCallId`** is refused, and so is one that
+/// leaves out the nested `callFunction`, its `catalogId` or its `@call`.
+#[test]
+fn a_call_without_a_function_call_id_is_refused() {
+    let catalog = craftkit_a2ui::catalog::CATALOG_ID;
+    let no_id = json!({
+        "callFunction": { "@call": "dataSet", "catalogId": catalog },
+    });
+    let error = functions::call(&no_id).expect_err("the call is refused");
+    assert!(error.contains("functionCallId"), "{error}");
+    // An **empty** id is not an id.
+    let empty_id = json!({
+        "functionCallId": "",
+        "callFunction": { "@call": "dataSet", "catalogId": catalog },
+    });
+    let error = functions::call(&empty_id).expect_err("the call is refused");
+    assert!(error.contains("functionCallId"), "{error}");
+    // There is **no** nested `callFunction`.
+    let no_call = json!({ "functionCallId": "call-1" });
+    let error = functions::call(&no_call).expect_err("the call is refused");
+    assert!(error.contains("callFunction"), "{error}");
+    // There is **no** `catalogId` in the nested call.
+    let no_catalog = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "@call": "dataSet" },
+    });
+    let error = functions::call(&no_catalog).expect_err("the call is refused");
+    assert!(error.contains("catalogId"), "{error}");
+    // A catalogue the layer does not serve is refused by name.
+    let another = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "@call": "dataSet", "catalogId": "https://example.com/other.json" },
+    });
+    let error = functions::call(&another).expect_err("the call is refused");
+    assert!(error.contains("https://example.com/other.json"), "{error}");
+    assert!(error.contains(catalog), "and it names the one the layer serves: {error}");
+    // There is **no** `@call` in the nested call.
+    let no_name = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "catalogId": catalog },
+    });
+    let error = functions::call(&no_name).expect_err("the call is refused");
+    assert!(error.contains("@call"), "{error}");
+    // A reserved name, an unknown name and a bad `args` are refused too.
+    let reserved = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "@call": "@index", "catalogId": catalog },
+    });
+    let error = functions::call(&reserved).expect_err("the call is refused");
+    assert!(error.contains("reserved"), "{error}");
+    let unknown = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "@call": "somethingElse", "catalogId": catalog },
+    });
+    let error = functions::call(&unknown).expect_err("the call is refused");
+    assert!(error.contains("neither"), "{error}");
+    let bad_args = json!({
+        "functionCallId": "call-1",
+        "callFunction": { "@call": "dataSet", "catalogId": catalog, "args": 7 },
+    });
+    let error = functions::call(&bad_args).expect_err("the call is refused");
+    assert!(error.contains("not an object"), "{error}");
+}
+
+/// The **catalogue** publishes the same call shape the door reads.
+#[test]
+fn the_catalogue_publishes_the_shape_the_door_reads() {
+    let call = functions::call(&json!({
+        "functionCallId": "call-1",
+        "callFunction": {
+            "@call": "dataSet",
+            "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+            "args": { "surfaceId": "s2", "path": "/pressed", "value": true },
+        },
+    }))
+    .expect("the call is read");
+    let function = functions::by_name(&call.name).expect("the function is declared");
+    let declaration = functions::declaration(&function);
+    // The name the declaration answers to is the name the call names.
+    assert_eq!(declaration["properties"]["@call"]["const"], json!(call.name));
+    // The `args` the call carries are the `args` the declaration names.
+    let declared_args = &declaration["properties"]["args"]["properties"];
+    for argument in call.args.as_object().expect("the arguments are an object").keys() {
+        assert!(declared_args.get(argument).is_some(), "the catalogue names `{argument}`");
+    }
+    // And every argument the table requires is required in both.
+    let declared_required =
+        declaration["properties"]["args"]["required"].as_array().expect("there is a required list").clone();
+    for required in functions::required_of(&call.name).expect("the function has required arguments") {
+        assert!(declared_required.contains(&json!(required)), "the catalogue requires `{required}`");
+        assert!(call.args.get(*required).is_some(), "and the call carries `{required}`");
+    }
+    // The call's envelope is the `@call` alone; its `args` are optional at
+    // the envelope and required only by the arguments that need them.
+    assert_eq!(declaration["required"], json!(["@call"]));
 }
 
 /// Every **declaration** is a catalogue entry a2ui's own schema

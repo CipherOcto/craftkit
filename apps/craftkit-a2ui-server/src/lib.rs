@@ -698,35 +698,28 @@ impl Server {
     /// **`callRendererFunction`**: the agent asks the renderer to do
     /// something local.
     ///
-    /// The layer's **own** functions run through `Session::execute`, and
-    /// a name that is in neither table is **refused** — the protocol's
-    /// own default is a fallback to the agent, and craftkit's rule is
-    /// that an unknown name is refused.
+    /// The call is read in the **specification's shape** — the nested
+    /// `callFunction` with its `catalogId`, beside the `functionCallId`
+    /// — by the layer's own reader, which refuses a call that leaves a
+    /// required part out. The layer's **own** functions run through
+    /// `Session::execute`, and a name that is in neither table is
+    /// **refused** — the protocol's own default is a fallback to the
+    /// agent, and craftkit's rule is that an unknown name is refused.
     fn call_renderer_function(&mut self, request: &Request) -> Result<Json, Fault> {
-        let name = request
-            .params
-            .get("name")
-            .and_then(Json::as_str)
-            .ok_or_else(|| Fault::Params("there is no `name`".to_string()))?
-            .to_string();
-        if craftkit_a2ui::functions::is_reserved(&name) {
-            return Err(Fault::Params(format!(
-                "the function `{name}` is reserved, and the door implements no reserved function"
-            )));
-        }
+        let call = craftkit_a2ui::functions::call(&request.params).map_err(Fault::Params)?;
+        let name = call.name;
         let Some(command) = craftkit_a2ui::functions::command_of(&name) else {
             return Err(Fault::Params(format!(
                 "the function `{name}` is in neither the layer's table nor the agent-side table"
             )));
         };
-        let args = request.params.get("args").cloned().unwrap_or(Json::Null);
         // The arguments are **translated**: a2ui says `surfaceId` and
         // craftkit says `surface_id`, and the layer's table says which
         // is which — so the names are translated and not guessed, and an
         // argument the table does not name is refused.
-        let args = translate(&name, &args).map_err(Fault::Params)?;
+        let args = translate(&name, &call.args).map_err(Fault::Params)?;
         self.run(command, &args).map_err(|error| Fault::Refused(error.to_string()))?;
-        Ok(json!({ "name": name }))
+        Ok(json!({ "name": name, "functionCallId": call.function_call_id }))
     }
 }
 
@@ -1075,7 +1068,13 @@ mod tests {
         let request = Request {
             id: Some(json!(1)),
             method: "callRendererFunction".to_string(),
-            params: json!({ "name": "@index" }),
+            params: json!({
+                "functionCallId": "call-1",
+                "callFunction": {
+                    "@call": "@index",
+                    "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+                },
+            }),
         };
         let answer = server.handle(&request);
         assert!(answer.get("error").is_some(), "{answer}");
@@ -1090,7 +1089,13 @@ mod tests {
         let request = Request {
             id: Some(json!(1)),
             method: "callRendererFunction".to_string(),
-            params: json!({ "name": "somethingElse" }),
+            params: json!({
+                "functionCallId": "call-1",
+                "callFunction": {
+                    "@call": "somethingElse",
+                    "catalogId": craftkit_a2ui::catalog::CATALOG_ID,
+                },
+            }),
         };
         let answer = server.handle(&request);
         assert!(answer.get("error").is_some(), "{answer}");
