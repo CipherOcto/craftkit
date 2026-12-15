@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Forty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and forty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Forty-one crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and fifty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4757,6 +4757,7 @@ so.
 | **the camera raw containers are read into one neutral raw image** | **built.** A raw file is a mosaic — one colour of a pattern a pixel — and the tree reads the mosaic, the pattern, the levels, the crop and the orientation into one model; the samples come out as the file stores them, and a file whose samples are in a coding the tree does not read is refused by name (§1356) | §1356 |
 | **the audio codecs that are arithmetic over bytes are read and written by one shared library** | **built.** The QOA codec and three dialects of the ADPCM family are read and written by one library — a codec is a predictor, a step size and a table, and each of these has both a reader and a writer (§1357) | §1357 |
 | **every colour in the tree is a colour in a space, and this arc is what says which space** | **built.** A colour space is its primaries, its white point and its curve, and the crate holds the spaces, the conversions between them and the ICC profiles that say which space a device is in; a colour outside the gamut of a space is reported and not clamped (§1358) | §1358 |
+| **other tools' native design containers are read by one shared library** | **built.** A foreign design file is a set of pages and a tree of nodes under them, and the **Sketch** file and the **Penpot** export are read into that one model by one library; a version the reader does not know is refused and not guessed at, and a container that names a file the archive does not hold is refused too (§1359) | §1359 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56362,6 +56363,7 @@ are checked now by asking the tree what it has.
 | craftkit-cms | 3 | 0 |
 | craftkit-codec | 3 | 1 |
 | craftkit-control | 1 | 0 |
+| craftkit-foreign | 6 | 0 |
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
 | craftkit-mcp | 1 | 0 |
@@ -56402,7 +56404,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 246 | 234 |
+| the tree | 252 | 234 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82576,3 +82578,70 @@ device is in.
   compensation, the cache, the soft proofing and the device link
   chains are all the develop pipeline's work, and this crate is the
   space they are drawn in.
+
+## 1359. Another tool's own design file is read into one neutral model
+
+Arc **P** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**foreign design containers** — the files other design tools write for
+themselves.
+
+### What was built
+
+- **One new crate**: `craftkit-foreign` — three modules: `src/lib.rs`
+  (the model, the error and the entry point), `src/sketch.rs` (the
+  **Sketch** container) and `src/penpot.rs` (the **Penpot** export). It
+  is at **L2**, above the tree's own **package reader**: a design
+  container is a package, and the package is a reader of its own.
+- The **model**: a **design** — which container it was read from, the
+  version it says, and its **pages**; a **page** — a name and its
+  **nodes**; and a **node** — its kind, its name, whether it is shown,
+  how opaque it is, its **box**, and the nodes under it.
+- The **readers**: the **`.sketch`** file of Sketch, and the
+  **`.penpot`** export of Penpot. Both are read into that one model.
+- **Six new bounds**: `MAX_FOREIGN_JSON_BYTES`,
+  `MAX_FOREIGN_JSON_TOTAL`, `MAX_FOREIGN_PAGES`, `MAX_FOREIGN_NODES`,
+  `MAX_FOREIGN_DEPTH` and `MAX_SKETCH_FORMAT`.
+- **One new test file**: `crates/craftkit-foreign/tests/foreign.rs`,
+  thirteen tests, and every container in it is built in the test.
+
+### What the port found
+
+- **The two containers are the same shape.** Both are a ZIP archive whose
+  parts are JSON, and both keep the tree in one place: the Sketch
+  page's `layers`, and the Penpot shape's `shapes`. The neutral model
+  is that tree and little else, which is why one library can hold both.
+- **The version of a Sketch file is two numbers.** The `meta.json` says
+  which version of Sketch saved the file, and which **format version**
+  the file itself is — and only the second one says what the file
+  means. A file saved by a Sketch older than 48 is refused, because the
+  text of a layer was not JSON then; a file whose format version is
+  past the newest this reader knows is refused as well.
+- **A container names the files it needs.** A Sketch layer points at an
+  image in `images/`, and a Penpot shape points at a media record. A
+  name that the archive does not answer is a hole in the drawing, and a
+  hole is **refused**, not filled with nothing.
+- **The kind of a node is what the container calls it.** A Sketch layer
+  says its kind in `_class` and a Penpot shape in `type`, and a kind
+  the model has no name for is kept by its own name, so a caller can
+  say what it saw.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-foreign`, three modules.
+- **One new test file**: `crates/craftkit-foreign/tests/foreign.rs`,
+  thirteen tests.
+- The crate is at **L2**, and it depends on the tree's **package
+  reader** and on the tree's **JSON** — and on nothing else.
+
+### What it does not settle
+
+- **The `.fig` container of Figma is not read.** That file is a ZIP of
+  parts that are **zstd** streams of a **binary schema**, and the tree
+  has neither a zstd decoder nor a codec for that schema.
+- **The `.xcf` container of GIMP is not read.** That file holds **gzip**
+  and **raw DEFLATE** streams, and the tree's inflate reads zlib and
+  nothing else.
+- **Only the tree of a design is read.** The **fills** of a layer, the
+  **text** it carries, the **styles** a document shares and the
+  **components** a library holds are not read into the model: the model
+  is the pages and the nodes, and what is painted in them is not.

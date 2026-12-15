@@ -3662,6 +3662,15 @@ pub const PORTS: &[Port] = &[
         section: "§1358",
     },
     Port {
+        rule: "other tools' native design containers are read by one shared library",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-foreign",
+        module: "src/lib.rs",
+        command: "craftkit-foreign::read_container",
+        test: "crates/craftkit-foreign/tests/foreign.rs",
+        section: "§1359",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

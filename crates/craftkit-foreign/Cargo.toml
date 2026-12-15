@@ -1,0 +1,20 @@
+[package]
+name = "craftkit-foreign"
+description = "Another tool's own design container, read into one neutral model. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **package reader**: a ZIP archive, and both of these containers are
+# one — a set of named parts, each of them JSON.
+craftkit-zip = { workspace = true }
+# The **JSON**: the parts of these containers are JSON, and the tree has
+# a reader for JSON already.
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# The **package reader**, for the tests only: the tests build the
+# archives they read, and an archive needs a checksum.
+craftkit-zip = { workspace = true }

@@ -536,6 +536,14 @@ name = "craftkit-font"
 version = "0.2.0"
 
 [[package]]
+name = "craftkit-foreign"
+version = "0.2.0"
+dependencies = [
+ "craftkit-zip",
+ "serde_json",
+]
+
+[[package]]
 name = "craftkit-gates"
 version = "0.2.0"
 dependencies = [

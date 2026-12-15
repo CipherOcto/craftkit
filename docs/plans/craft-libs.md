@@ -76,7 +76,7 @@ collaboration, and neither is this tree's business.
 | **M** | the camera raw containers are read into one neutral raw image | `docs/plans/craft-libs.md` | `craftkit-raw` | `src/lib.rs` | `craftkit-raw::read_raw` | `crates/craftkit-raw/tests/raw.rs` | §1356 |
 | **N** | the audio codecs that are arithmetic over bytes are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-codec` | `src/lib.rs` | `craftkit-codec::decode_qoa` | `crates/craftkit-codec/tests/codec.rs` | §1357 |
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `craftkit-cms::read_profile` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
-| **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `foreign.container.read` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
+| **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `craftkit-foreign::read_container` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `ui.widget.draw` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
 | **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
 | **S** | the mesh containers that need a package or a markup are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1362 |
@@ -216,6 +216,45 @@ a profile that says its white point in other terms carries the matrix
 What the arc does not settle is said in the section: the **LUT** tags
 are not evaluated, the **parametric** curves are refused by name, and
 the **gamut mapping** of a profile is not read.
+
+**Arc P has landed (§1359).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that does
+not exist: a library contributes no command to the registry, so the
+arc's entry point is the **symbol** — `craftkit-foreign::read_container`
+— and the plan's row is amended forward.
+
+The library is at **L2**, above the tree's own **package reader**: a
+design container is a **package** — a ZIP archive of JSON parts — and
+the package is a reader of its own. It is beside the workbook readers,
+for the same reason.
+
+The **model** is the point of the arc: a foreign design file is a set
+of **pages**, and a tree of **nodes** under them, and both containers
+are read into that one model — the **Sketch** file (`.sketch`) and the
+**Penpot** export (`.penpot`).
+
+The **rule of the version** is the one the plan asks for: a version
+this reader does not know is **refused**, and not guessed at. A Sketch
+file says which **format version** it is and which version of Sketch
+saved it, and a file outside the range this reader was written for is
+an error with the number in it.
+
+The **rule of the missing file** is the other one: a container that
+names a file the archive does not hold — an image in a Sketch layer, a
+media record in a Penpot shape — is **refused**. A hole in the drawing
+is reported, and not filled with nothing.
+
+What the port found is that **the two containers are the same shape**:
+both are a ZIP archive whose parts are JSON, and both keep the tree in
+one place — the Sketch page's `layers`, and the Penpot shape's
+`shapes`. And that **the version of a Sketch file is two numbers**:
+the version of the app that saved it, and the version of the format
+itself, and only the second one says what the file means.
+
+What the arc does not settle is said in the section: the **`.fig`**
+container of Figma needs a **zstd** decoder and a **binary schema**
+codec, and the **`.xcf`** container of GIMP needs **gzip** — and the
+tree has neither.
 
 **Arc N has landed (§1357).** The plan's **rule**, **crate**,
 **module** and **test** were amended forward, and the plan's **command**

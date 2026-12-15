@@ -284,6 +284,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // document is a **package**, and the package is a reader of its
     // own.
     ("craftkit-ods", 2),
+    // The **foreign design containers**: another tool's own design file,
+    // read into one neutral model. It is here and not at L1 for the
+    // same reason: a design container is a **package**, and the package
+    // is a reader of its own. §1359.
+    ("craftkit-foreign", 2),
     // L3 — the things that sit above the SDK and are not plugins: the
     // MCP server, the control channel, and the vector geometry library,
     // which speaks the SDK's own types.
