@@ -3671,6 +3671,15 @@ pub const PORTS: &[Port] = &[
         section: "§1359",
     },
     Port {
+        rule: "the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-ui",
+        module: "src/lib.rs",
+        command: "craftkit-ui::button",
+        test: "crates/craftkit-ui/tests/ui.rs",
+        section: "§1360",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

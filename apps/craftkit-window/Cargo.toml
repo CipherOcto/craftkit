@@ -32,6 +32,10 @@ craftkit-studio = { path = "../craftkit-studio", version = "0.2.0", features = [
 # It serves the window's own session, so a command that an agent runs
 # changes the document the window is drawing.
 craftkit-control = { workspace = true }
+# The **widgets**: the tree's own buttons and headings, drawn once, in
+# code. It is a **library** and not a plugin: it contributes no command
+# and no kind.
+craftkit-ui = { workspace = true }
 # The **rasteriser**: the canvas that draws a document into a picture.
 # It is a **library** and not a plugin: it contributes no command and
 # no kind.

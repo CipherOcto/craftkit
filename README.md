@@ -4758,6 +4758,7 @@ so.
 | **the audio codecs that are arithmetic over bytes are read and written by one shared library** | **built.** The QOA codec and three dialects of the ADPCM family are read and written by one library — a codec is a predictor, a step size and a table, and each of these has both a reader and a writer (§1357) | §1357 |
 | **every colour in the tree is a colour in a space, and this arc is what says which space** | **built.** A colour space is its primaries, its white point and its curve, and the crate holds the spaces, the conversions between them and the ICC profiles that say which space a device is in; a colour outside the gamut of a space is reported and not clamped (§1358) | §1358 |
 | **other tools' native design containers are read by one shared library** | **built.** A foreign design file is a set of pages and a tree of nodes under them, and the **Sketch** file and the **Penpot** export are read into that one model by one library; a version the reader does not know is refused and not guessed at, and a container that names a file the archive does not hold is refused too (§1359) | §1359 |
+| **the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere** | **built.** A widget is a **theme** (the colours and the sizes), a **state** and the **marks** it is made of — boxes, paths and text — and the tree's own widgets are those marks, drawn by whichever front end is drawing; the window draws its buttons and its headings with them, and nothing in the crate is read from a disk (§1360) | §1360 |
 
 ### The list of things that are honestly not there: empty
 
@@ -82645,3 +82646,72 @@ themselves.
   **text** it carries, the **styles** a document shares and the
   **components** a library holds are not read into the model: the model
   is the pages and the nodes, and what is painted in them is not.
+
+## 1360. The widgets the tree's own front ends draw are drawn once, in code
+
+Arc **Q** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**shared widgets** — the buttons, the labels and the rest that every
+front end of the tree draws.
+
+### What was built
+
+- **One new crate**: `craftkit-ui` — three modules: `src/lib.rs` (the
+  model, the error and the entry point), `src/theme.rs` (the colours and
+  the sizes) and `src/widgets.rs` (the widgets themselves), with
+  `src/text.rs` (the measurement of a string). It is at **L3**, above
+  the kit's own types: a widget is made of the tree's own colours and
+  the tree's own boxes, and it says nothing about the document.
+- The **theme**: the colours of a widget — the face, the line around it,
+  the letters, the filled part, the track and the thumb — and the sizes
+  — the radius, the padding, the size of the letters, the height of a
+  row. A **dark** theme and a **light** one.
+- The **states**: at rest, under the pointer, held down, and not to be
+  used.
+- The **marks**: a **box**, a **path** and some **text** — and a
+  **widget**, which is where it is, how big it is, what it is made of,
+  and which characters the typeface could not measure.
+- The **widgets**: a button, a label, a heading, a checkbox, a slider, a
+  divider and a panel.
+- **The window draws with them**: its command buttons, its headings, the
+  run button and the undo and redo buttons are the tree's own widgets
+  now, and the window paints the marks with its own toolkit.
+- **One new test file**: `crates/craftkit-ui/tests/ui.rs`, thirteen
+  tests.
+
+### What the port found
+
+- **The upstream's shared widgets are enormous, and they carry files.**
+  Three hundred and fifty-seven thousand lines over seven crates, with
+  **SVG icon sets** and **Inter fonts** embedded in them — and this tree
+  may hold neither. So the port is not the upstream's surface: it is the
+  **rule** that surface serves, and this crate holds the widgets a front
+  end of this tree actually draws.
+- **A widget that is shared must know no toolkit.** If the shared crate
+  spoke one toolkit's drawing calls, it could be shared by the doors
+  that have that toolkit and by no others. So the crate says what a
+  widget looks like — boxes, paths and text — and the front end paints
+  it. That is what lets the window and the browser door share one set of
+  widgets.
+- **The tree's own typeface does not have every letter yet.** A letter
+  it lacks is measured as wide as an `n`, so a label is never shorter
+  than its text, and the widget says which characters those were.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-ui`, four modules.
+- **One new test file**: `crates/craftkit-ui/tests/ui.rs`, thirteen
+  tests.
+- **The window** draws its buttons and its headings with the shared
+  widgets now, and it paints them itself.
+
+### What it does not settle
+
+- **The browser door does not draw the shared widgets yet.** The door is
+  a command door, and the page beside it draws with the canvas of the
+  browser — and the marks of a widget are what it would need.
+- **The letters are the front end's.** The widget says how big a letter
+  is and where it goes; the front end draws it in its own typeface, and
+  the tree's own typeface is still short of every letter.
+- **The theme is two themes, not a design system.** There is no token
+  file and no theme the caller may extend: the colours are the ones the
+  crate holds.

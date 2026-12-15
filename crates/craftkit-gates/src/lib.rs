@@ -299,6 +299,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // is a **library** and not a plugin — and a plugin may not depend
     // on another plugin, so a layout in a plugin could never be shared.
     ("craftkit-a2ui", 3),
+    // The **widgets**: what the tree's own front ends draw, drawn once,
+    // in code. It is here and not at L0 because a widget speaks the
+    // kit's own types — the colours and the boxes it is made of. §1360.
+    ("craftkit-ui", 3),
     // The numeric library is here and not at L0 because a **length** can
     // be a command's parameter, and that means implementing the kit's
     // own `ParamKind` — which is speaking the SDK's types. §56.

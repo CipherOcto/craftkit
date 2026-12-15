@@ -77,7 +77,7 @@ collaboration, and neither is this tree's business.
 | **N** | the audio codecs that are arithmetic over bytes are read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-codec` | `src/lib.rs` | `craftkit-codec::decode_qoa` | `crates/craftkit-codec/tests/codec.rs` | §1357 |
 | **O** | every colour in the tree is a colour in a space, and this arc is what says which space | `docs/plans/craft-libs.md` | `craftkit-cms` | `src/lib.rs` | `craftkit-cms::read_profile` | `crates/craftkit-cms/tests/cms.rs` | §1358 |
 | **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `craftkit-foreign::read_container` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
-| **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `ui.widget.draw` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
+| **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `craftkit-ui::button` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
 | **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
 | **S** | the mesh containers that need a package or a markup are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1362 |
 
@@ -187,35 +187,39 @@ What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
 
-**Arc O has landed (§1358).** The plan's **crate**, **module** and
+**Arc Q has landed (§1360).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that does
 not exist: a library contributes no command to the registry, so the
-arc's entry point is the **symbol** — `craftkit-cms::read_profile` — and
-the plan's row is amended forward.
+arc's entry point is the **symbol** — `craftkit-ui::button` — and the
+plan's row is amended forward.
 
-The library is at **L0**: a colour space is arithmetic over numbers,
-and an ICC profile is a file of numbers.
+The library is at **L3**, above the kit's own types: a widget is made of
+the tree's own colours and the tree's own boxes, and it says nothing
+about the document.
 
-The **rule** of the arc is kept as the plan wrote it, and it is what
-the crate holds: the **spaces** (the primaries, the white point and the
-curve), the **conversions** between them, the **profiles** that say
-which space a device is in, and the **gamut**.
+The **rule** of the arc is kept as the plan wrote it, and it is what the
+crate holds: the **theme** (the colours and the sizes), the **states** a
+widget is in, and the **marks** a widget is made of — the boxes, the
+paths and the text.
 
-The **rule of the gamut** is the one the plan asks for: a colour
-outside the destination gamut is **reported**, not clamped. Clamping
-would turn an impossible colour into a possible one that is not the
-colour asked for.
+The crate knows **no toolkit**. It does not draw on a screen and it
+holds no window: it says what a widget looks like, and the front end
+paints it with the toolkit the front end has. That is what lets the
+window and the browser door share one set of widgets, and it is why the
+**window** now draws its buttons and its headings with the shared
+widgets.
 
-What the port found is that **the ICC connection space is the D50 white
-point** and that **a profile says its colour space in its header and
-nowhere else**: the four-letter signature at bytes sixteen to twenty,
-and the PCS beside it. The primaries are the three colourant tags, and
-a profile that says its white point in other terms carries the matrix
-(`chad`) that adapts it.
+What the port found is that the upstream's shared widgets are **three
+hundred and fifty-seven thousand lines** over seven crates, and that
+they carry **SVG icon sets** and **Inter fonts** as files — neither of
+which this tree may hold. So the port is not the upstream's surface: it
+is the **rule** the upstream's surface serves, and this crate holds the
+widgets a front end of this tree actually draws.
 
-What the arc does not settle is said in the section: the **LUT** tags
-are not evaluated, the **parametric** curves are refused by name, and
-the **gamut mapping** of a profile is not read.
+What the arc does not settle is said in the section: the tree's own
+typeface does not have every letter yet, so a label is measured with
+what it has and the missing letters are reported; and the **browser
+door** does not draw the shared widgets yet.
 
 **Arc P has landed (§1359).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that does
@@ -255,6 +259,36 @@ What the arc does not settle is said in the section: the **`.fig`**
 container of Figma needs a **zstd** decoder and a **binary schema**
 codec, and the **`.xcf`** container of GIMP needs **gzip** — and the
 tree has neither.
+
+**Arc O has landed (§1358).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that does
+not exist: a library contributes no command to the registry, so the
+arc's entry point is the **symbol** — `craftkit-cms::read_profile` — and
+the plan's row is amended forward.
+
+The library is at **L0**: a colour space is arithmetic over numbers,
+and an ICC profile is a file of numbers.
+
+The **rule** of the arc is kept as the plan wrote it, and it is what
+the crate holds: the **spaces** (the primaries, the white point and the
+curve), the **conversions** between them, the **profiles** that say
+which space a device is in, and the **gamut**.
+
+The **rule of the gamut** is the one the plan asks for: a colour
+outside the destination gamut is **reported**, not clamped. Clamping
+would turn an impossible colour into a possible one that is not the
+colour asked for.
+
+What the port found is that **the ICC connection space is the D50 white
+point** and that **a profile says its colour space in its header and
+nowhere else**: the four-letter signature at bytes sixteen to twenty,
+and the PCS beside it. The primaries are the three colourant tags, and
+a profile that says its white point in other terms carries the matrix
+(`chad`) that adapts it.
+
+What the arc does not settle is said in the section: the **LUT** tags
+are not evaluated, the **parametric** curves are refused by name, and
+the **gamut mapping** of a profile is not read.
 
 **Arc N has landed (§1357).** The plan's **rule**, **crate**,
 **module** and **test** were amended forward, and the plan's **command**

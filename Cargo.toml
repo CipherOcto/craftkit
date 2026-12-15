@@ -101,6 +101,10 @@ craftkit-cms = { path = "crates/craftkit-cms", version = "0.2.0" }
 # contributes nothing to the registry and the linker does not wire it
 # in.
 craftkit-foreign = { path = "crates/craftkit-foreign", version = "0.2.0" }
+# The **widgets**: what the tree's own front ends draw, drawn once, in
+# code. A **library**, not a plugin: it contributes nothing to the
+# registry and the linker does not wire it in.
+craftkit-ui = { path = "crates/craftkit-ui", version = "0.2.0" }
 
 craftkit-wav = { path = "crates/craftkit-wav", version = "0.2.0" }
 # The **mixer**: the samples of many tracks, summed into one. A

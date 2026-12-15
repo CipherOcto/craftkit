@@ -1000,6 +1000,14 @@ name = "craftkit-tiff"
 version = "0.2.0"
 
 [[package]]
+name = "craftkit-ui"
+version = "0.2.0"
+dependencies = [
+ "craftkit-font",
+ "craftkit-sdk",
+]
+
+[[package]]
 name = "craftkit-vector-geom"
 version = "0.2.0"
 dependencies = [
@@ -1052,6 +1060,7 @@ dependencies = [
  "craftkit-raster",
  "craftkit-sdk",
  "craftkit-studio",
+ "craftkit-ui",
  "eframe",
  "egui",
 ]

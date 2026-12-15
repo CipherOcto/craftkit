@@ -195,6 +195,10 @@ pub const TABLE: &[(&str, Class)] = &[
     // bindings and the box layout. It is a library and not a plugin, so
     // a plugin may depend on it.
     ("craftkit-a2ui", Class::Layer(3)),
+    // The widgets: what the tree's own front ends draw, drawn once, in
+    // code. It sits above the kit's own types, which is what a widget is
+    // made of.
+    ("craftkit-ui", Class::Layer(3)),
     ("craftkit-numeric", Class::Layer(3)),
     ("craftkit-raster", Class::Layer(3)),
     ("craftkit-vector-geom", Class::Layer(3)),

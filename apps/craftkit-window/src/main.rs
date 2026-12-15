@@ -8,6 +8,7 @@ use egui::Widget;
 
 use craftkit_sdk::Doc;
 use craftkit_sdk::serde_json::{Value as Json, json};
+use craftkit_ui::{Mark, State, Theme};
 use craftkit_window::Window;
 
 /// The window's own state, and the values being edited.
@@ -141,6 +142,114 @@ fn open_the_channel(window: &mut Window, port: u16) -> Option<craftkit_control::
     }
 }
 
+/// The **theme** the window draws with.
+///
+/// It is the tree's own: the colours and the sizes of every widget the
+/// window draws are written down once, in [`craftkit_ui`], and the window
+/// draws what they say.
+fn theme() -> Theme {
+    Theme::dark()
+}
+
+/// The **size** of a widget, in the toolkit's own units.
+fn size_of(widget: &craftkit_ui::Widget) -> egui::Vec2 {
+    egui::vec2(widget.size.w as f32, widget.size.h as f32)
+}
+
+/// A **button** of the tree's own.
+///
+/// The widget is the shared crate's — the face, the line around it and
+/// the size of it — and the painting is the window's, because the window
+/// is the one that knows the toolkit.
+fn a_button(ui: &mut egui::Ui, label: &str) -> bool {
+    let theme = theme();
+    let Ok(idle) = craftkit_ui::button(&theme, label, State::Idle) else {
+        return false;
+    };
+    let (rect, response) = ui.allocate_exact_size(size_of(&idle), egui::Sense::click());
+    let state = if response.is_pointer_button_down_on() {
+        State::Pressed
+    } else if response.hovered() {
+        State::Hover
+    } else {
+        State::Idle
+    };
+    let Ok(widget) = craftkit_ui::button(&theme, label, state) else {
+        return false;
+    };
+    paint(ui, &widget, rect);
+    response.clicked()
+}
+
+/// A **heading** of the tree's own.
+fn a_heading(ui: &mut egui::Ui, text: &str) {
+    let theme = theme();
+    let Ok(widget) = craftkit_ui::heading(&theme, text) else {
+        return;
+    };
+    let (rect, _) = ui.allocate_exact_size(size_of(&widget), egui::Sense::hover());
+    paint(ui, &widget, rect);
+}
+
+/// The **marks** of a widget, painted with the window's toolkit.
+///
+/// A box is a filled rectangle, a path is a line, and the text is drawn
+/// in the toolkit's own typeface — the widget says how big the letters
+/// are, and the toolkit says what they look like.
+fn paint(ui: &egui::Ui, widget: &craftkit_ui::Widget, at: egui::Rect) {
+    let x = at.min.x;
+    let y = at.min.y;
+    for mark in &widget.marks {
+        match mark {
+            Mark::Box { at, colour, radius } => {
+                let rect = egui::Rect::from_min_size(
+                    egui::pos2(x + at.x as f32, y + at.y as f32),
+                    egui::vec2(at.w as f32, at.h as f32),
+                );
+                ui.painter().rect_filled(rect, *radius as f32, colour_of(*colour));
+            }
+            Mark::Path { points, colour, width, closed } => {
+                let points: Vec<egui::Pos2> =
+                    points.iter().map(|point| egui::pos2(x + point.x as f32, y + point.y as f32)).collect();
+                let stroke = egui::Stroke::new(*width as f32, colour_of(*colour));
+                let shape = if *closed {
+                    egui::Shape::closed_line(points, stroke)
+                } else {
+                    egui::Shape::line(points, stroke)
+                };
+                ui.painter().add(shape);
+            }
+            Mark::Text { at, text, colour, size } => {
+                // The widget says how tall a capital letter is; the
+                // toolkit wants the size of the letter itself.
+                let font = egui::FontId::proportional((*size * 1.4) as f32);
+                ui.painter().text(
+                    egui::pos2(x + at.x as f32, y + at.y as f32),
+                    egui::Align2::LEFT_TOP,
+                    text.clone(),
+                    font,
+                    colour_of(*colour),
+                );
+            }
+        }
+    }
+}
+
+/// A colour of the tree, as the toolkit wants it.
+///
+/// The toolkit's colour is four bytes and the tree's is four fractions:
+/// a fraction outside zero and one is not a byte, and the toolkit has no
+/// other way to say it.
+fn colour_of(colour: craftkit_sdk::document::Colour) -> egui::Color32 {
+    let [r, g, b, a] = colour.0;
+    egui::Color32::from_rgba_unmultiplied(
+        (r.clamp(0.0, 1.0) * 255.0) as u8,
+        (g.clamp(0.0, 1.0) * 255.0) as u8,
+        (b.clamp(0.0, 1.0) * 255.0) as u8,
+        (a.clamp(0.0, 1.0) * 255.0) as u8,
+    )
+}
+
 /// The **commands**, by area, on the left.
 ///
 /// Every command that was linked in is here, and every one of them is
@@ -171,7 +280,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
                 for id in &panel.commands {
                     let Some(command) = app.window.command(id) else { continue };
                     let label = format!("{} — {}", command.label, command.id);
-                    if ui.button(label).clicked() {
+                    if a_button(ui, &label) {
                         app.open(command.id);
                     }
                 }
@@ -192,7 +301,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
             egui::CollapsingHeader::new(area).default_open(false).show(ui, |ui| {
                 for command in commands {
                     let label = format!("{} — {}", command.2, command.1);
-                    if ui.button(label).clicked() {
+                    if a_button(ui, &label) {
                         app.open(&command.1);
                     }
                     if !command.3.is_empty() {
@@ -207,7 +316,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
 /// The **document**, in the middle: the tree of nodes, and the picture
 /// of it.
 fn tree(app: &App, ui: &mut egui::Ui) {
-    ui.heading("the document");
+    a_heading(ui, "the document");
     let rows = app.window.tree();
     egui::ScrollArea::vertical().show(ui, |ui| {
         for row in rows {
@@ -304,7 +413,7 @@ fn interact(app: &mut App, ui: &egui::Ui, response: &egui::Response) {
 
 /// The **plan**, on the right: what the document means.
 fn plan(app: &App, ui: &mut egui::Ui) {
-    ui.heading("the plan");
+    a_heading(ui, "the plan");
     // The plan is a **command** (`doc.plan`), and it is read when it is
     // drawn: the window has no rows of its own, and it keeps nothing.
     let rows = app.window.plan();
@@ -393,7 +502,7 @@ fn form(app: &mut App, ui: &mut egui::Ui) {
                 ui.label(&field.help).on_hover_text(&field.help);
             }
         }
-        if ui.button("run").clicked() {
+        if a_button(ui, "run") {
             let _ = app.window.run();
             app.open = None;
             app.values.clear();
@@ -411,19 +520,19 @@ fn log(app: &App, ui: &mut egui::Ui) {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
-            ui.heading("craftkit");
+            a_heading(ui, "craftkit");
             ui.label("the registry, the document and the plan — and nothing else");
             // The history is reached the way everything else is: by
             // running a command.
-            if ui.button("undo").clicked() {
+            if a_button(ui, "undo") {
                 let _ = self.window.run_id("doc.undo", json!({}));
             }
-            if ui.button("redo").clicked() {
+            if a_button(ui, "redo") {
                 let _ = self.window.run_id("doc.redo", json!({}));
             }
         });
         egui::SidePanel::left("commands").default_width(320.0).show(ctx, |ui| {
-            ui.heading("the commands");
+            a_heading(ui, "the commands");
             commands(self, ui);
         });
         egui::SidePanel::right("plan").default_width(360.0).show(ctx, |ui| {

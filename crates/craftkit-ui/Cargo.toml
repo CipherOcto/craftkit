@@ -1,0 +1,14 @@
+[package]
+name = "craftkit-ui"
+description = "The widgets the tree's own front ends draw, drawn once, in code. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **kit's own types**: the colours and the boxes a widget is made of.
+craftkit-sdk = { workspace = true }
+# The **typeface**: the tree's own, drawn in code — there is no font file
+# anywhere in this tree, and this crate measures with it.
+craftkit-font = { workspace = true }
