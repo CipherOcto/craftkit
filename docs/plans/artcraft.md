@@ -258,6 +258,63 @@ the command is not told which, kept in the order of their kinds. The
 upstream's platform guides are one front end's definitions and are not
 here; the blur is a number, not a shading.
 
+**Arc 13 has landed (§1347).** The plan's **crate**, **module** and
+**test** were right: the media library is a list of assets in the
+project's payload, and an asset is added and removed by two commands.
+
+An **asset** is a token, not a file: an id, a name, a kind of image,
+video or audio, the token the elements that play it name, and — when
+given — its width, its height and its duration. A kind the crate does not
+know, a token already held by another asset, and a width, height or
+duration of zero are refused by name.
+
+**Removing** an asset takes it out of the library and takes the elements
+that play its token with it, as the upstream does. The frame-rate ratchet
+and the media caches of the upstream are not here.
+
+**Arc 14 has landed (§1348).** The plan's **crate**, **module**,
+**commands** and **test** were right: an animatable parameter takes a
+keyframe by `art.keyframe.upsert`, a keyframe is moved by
+`art.keyframe.retime`, and one is removed by `art.keyframe.remove`.
+
+A parameter's **channel** is a list of keyframes in the element's payload
+under `animations`: an id, a time inside the element, a value and an
+interpolation, kept in order of time. The parameters are the upstream's
+animatable paths — the transform, opacity, volume, colour and the
+background measures — and a parameter the crate does not know is refused
+by name. A value is checked against its parameter's kind, a time outside
+the element is refused rather than clamped, and a retime onto another
+keyframe's time is refused. The upstream's bezier handles and tangent
+modes are not carried: an interpolation is `linear` or `hold`.
+
+**Arc 15 has landed (§1349).** The plan's **crate**, **module**,
+**commands** and **test** were right: an element carries a mask with
+points (`art.mask.point`), an inversion (`art.mask.invert`), a feather
+(`art.mask.feather`) and a size (`art.mask.size`).
+
+A mask is a shape over the element's own box: freeform points from zero
+to one, a size above zero as a fraction of the box. Only a video, an
+image and a graphic carry a mask, as the upstream's predicate says, and a
+point outside the box is refused by name. A mask is created by its first
+point; the upstream's built-in shapes and the stroke of a mask are not
+here.
+
+**Arc 16 has landed (§1350).** The plan's **crate**, **module**,
+**command** and **test** were right, and the plan's **encoder** is
+amended forward: the container is the new library crate
+`craftkit-video`, which the film battery depends on directly rather than
+through the rasteriser, because the rasteriser draws and the container
+packs.
+
+`craftkit-video` writes an **MP4 of uncompressed frames** and reads it
+back; `film.export.video` draws the document through the rasteriser,
+packs the frames and writes the file. The tree writes **mp4**; `webm` is
+refused by name because a WebM track is VP8, VP9 or AV1 and the tree
+compresses no picture. The four quality presets are accepted and refuse
+any other name; the sound is refused by name because a movie here is a
+picture track. The tree evaluates no time into pixels yet, so every frame
+of an export is the same picture.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

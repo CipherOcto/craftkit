@@ -711,6 +711,7 @@ dependencies = [
  "craftkit-raster",
  "craftkit-scratch",
  "craftkit-sdk",
+ "craftkit-video",
 ]
 
 [[package]]
@@ -1018,6 +1019,10 @@ dependencies = [
  "kurbo",
  "linesweeper",
 ]
+
+[[package]]
+name = "craftkit-video"
+version = "0.2.0"
 
 [[package]]
 name = "craftkit-vst3"

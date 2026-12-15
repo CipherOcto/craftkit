@@ -90,6 +90,15 @@ impl Image {
         slice[3] = a;
     }
 
+    /// The picture's **pixels**: four bytes a pixel, red, green, blue and
+    /// alpha, in a row.
+    ///
+    /// The slice is the whole picture, row by row, and it is the bytes a
+    /// container carries into a file.
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+
     /// The picture, as a PNG file.
     ///
     /// The stream is **stored** and not compressed: a picture that is a

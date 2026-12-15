@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Forty-one crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and fifty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Forty-two crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and fifty-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4746,6 +4746,10 @@ so.
 | **the composition has a canvas size, and the size is a setting** | **built.** The canvas size is the width and the height of a project in pixels, a whole number above zero each; a size that is not a whole number above zero is refused rather than clamped, and so is anything that is not a project (§1251) | §1251 |
 | **the project's settings are one record, and the record is edited** | **built.** A project's settings are one record in its payload — the frame rate, the time base, the canvas, the background and the guides — and the command edits the frame rate and the time base and gives the whole record back; a setting that is not given is left as it was, and a rate that is not above zero is refused (§1252) | §1252 |
 | **what is drawn around the composition — the background and the guides — is a setting** | **built.** A project's background is a colour or a blur, not both: a colour written `#rrggbb` checked by the kit's own reader, or an intensity from zero up; the guides are thirds, grid and safe, each set on or off or flipped when the command is not told which, and a kind or a colour the crate does not know is refused by name (§1253) | §1253 |
+| **the media library is a list of assets, and an asset is added and removed** | **built.** A project holds a media library in its payload — each asset an id, a name, a kind of image, video or audio, and the token it is — and adding an asset refuses a second one for the same token and any kind the crate does not know; removing an asset takes the elements that play it with it and counts them (§1347) | §1347 |
+| **an animatable parameter takes a keyframe, and a keyframe can be moved and removed** | **built.** A parameter's channel is a list of keyframes, each a time inside the element and a value, kept in order of time in the element's payload; a parameter the crate does not know, a value of the wrong kind, a time outside the element, an unknown interpolation and a retime onto another keyframe's time are all refused by name (§1348) | §1348 |
+| **an element carries a mask, and the mask has points, an inversion, a feather and a size** | **built.** A mask is a shape over the element's own box — freeform points from zero to one, an inversion, a feather from zero up and a size above zero — created by its first point and kept in the element's payload; only a video, an image and a graphic carry one, and a point outside the box is refused rather than clamped (§1349) | §1349 |
+| **the composition is exported to a video file, and the file's format and quality are asked for** | **built.** An export packs the composition's frames into an MP4 of uncompressed frames and writes the file; the format the tree writes is mp4, WebM is refused by name because the tree compresses no picture, the four quality presets are accepted and anything else is refused by name, and the sound is refused by name (§1350) | §1350 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -56357,7 +56361,7 @@ are checked now by asking the tree what it has.
 | grid | 280 |
 | prose | 145 |
 | pdf | 148 |
-| film | 123 |
+| film | 124 |
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
@@ -56413,6 +56417,7 @@ are checked now by asking the tree what it has.
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
 | craftkit-tiff | 6 | 0 |
+| craftkit-video | 3 | 0 |
 | craftkit-vst3 | 0 | 1 |
 | craftkit-vst3-fixture | 1 | 0 |
 | craftkit-webp | 5 | 0 |
@@ -56420,7 +56425,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 252 | 238 |
+| the tree | 255 | 238 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -83453,3 +83458,253 @@ Arc **12** of the [artcraft plan](../docs/plans/artcraft.md): the
   background is not this battery's.
 - **The guides are the kinds and whether they are drawn**, not the lines
   themselves: drawing them is a front end's business.
+
+## 1347. The media library is a list of assets, and an asset is added and removed
+
+Arc **13** of the [artcraft plan](../docs/plans/artcraft.md): the **media
+library**.
+
+### What was built
+
+- **Two new commands** in `craftkit-plugin-art`, in the new module
+  `src/media.rs`: `art.media.add` and `art.media.remove`.
+- An **asset** is an id, a name, a kind of media — image, video or audio —
+  the token it is, and, when given, its width, its height and its
+  duration. A field that is not given is not stored.
+- The **library** is kept in the project's payload under `media`, the
+  way the canvas, the background and the guides are; each asset takes the
+  next number, one more than the largest.
+- A **kind the crate does not know** is refused by name, a **token an
+  asset already holds** is refused by name, and a **width, height or
+  duration of zero** is refused rather than clamped.
+- **Removing an asset** takes it out of the library and takes the
+  elements that play its token with it, counted in the answer; an asset
+  that is not there is refused by name.
+- **Ten new tests** in `crates/craftkit-plugin-art/tests/media.rs`.
+
+### What the port found
+
+- **An asset is a token, not a file.** The art battery's elements play a
+  `media` token; the upstream's asset holds the file, its object URL, its
+  size and its last-modified time. Here the asset carries the token and
+  what the timeline needs to know about it, and the file stays where the
+  host keeps it.
+- **The library is a setting of the project.** It travels with the
+  document and the history holds it, where the upstream's media list is
+  the editor's own and is persisted beside the project.
+- **A token belongs to one asset.** The timeline looks an element's media
+  up by its token, so a second asset for the same token would make the
+  removal of one remove the elements of the other; the project refuses
+  it by name.
+- **Removing an asset removes what plays it**, as the upstream does.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/media.rs`.
+- **Ten new tests** in `crates/craftkit-plugin-art/tests/media.rs`.
+- **Two new commands**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The upstream's frame-rate ratchet is not here.** Adding an asset of a
+  higher rate than the project's raises the project's rate upstream; here
+  an asset does not touch the project's settings, and the frame rate is
+  set by its own command.
+- **The upstream's waveform and video caches are not here**: this battery
+  derives nothing from a media file.
+- **The upstream's `fps` and `hasAudio` are not carried**: an asset keeps
+  the token, the name, the kind, the size and the length the timeline
+  needs.
+
+## 1348. An animatable parameter takes a keyframe, and a keyframe can be moved and removed
+
+Arc **14** of the [artcraft plan](../docs/plans/artcraft.md): the
+**keyframes**.
+
+### What was built
+
+- **Three new commands** in `craftkit-plugin-art`, in the new module
+  `src/keyframes.rs`: `art.keyframe.upsert`, `art.keyframe.retime` and
+  `art.keyframe.remove`.
+- A parameter's **channel** is a list of keyframes in the element's
+  payload under `animations`, each an id, a **time** in ticks from the
+  element's start, a **value** and an **interpolation**. The keys are
+  kept in order of time, and a keyframe at a time that already has one
+  replaces it.
+- The **parameters** the crate knows are the upstream's animatable
+  paths: the transform, opacity, volume, colour and the background
+  padding, offset and corner radius. A path the crate does not know is
+  refused by name.
+- A **numeric** parameter takes a number and a **colour** parameter
+  takes a colour written `#rrggbb`; a value of the wrong kind is refused
+  by name.
+- A **time** before the element's start or past its end is refused by
+  name, not clamped; so is an **interpolation** other than `linear` or
+  `hold`, a **retime** onto the time of another keyframe of the same
+  channel, and a keyframe that is not there.
+- Removing the last keyframe of a channel takes the channel away.
+- **Twelve new tests** in `crates/craftkit-plugin-art/tests/keyframes.rs`.
+
+### What the port found
+
+- **A keyframe's time is inside the element**, relative to its start, and
+  the end of the element is the **derived** length of the timeline — the
+  trim and the rate of the element. The upstream clamps a time to the
+  element's length; here a time past the end is refused by name.
+- **An upsert is one keyframe per time.** The upstream's upsert updates
+  the keyframe at the time or inserts one; here the same rule holds, and
+  the keys are written back in order of time.
+- **A retime never collides**: moving a keyframe onto another's time is
+  refused, so a channel never holds two keys at one time.
+- **The upstream's easing curves are not carried.** The segment type and
+  the tangent mode and the bezier handles of the upstream are not in the
+  keyframe here: an interpolation is `linear` or `hold`.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/keyframes.rs`.
+- **Twelve new tests** in `crates/craftkit-plugin-art/tests/keyframes.rs`.
+- **Three new commands**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The value of a parameter at a time is not evaluated here.** The
+  channel says what the parameter was set to at its keyframes; the
+  evaluator that reads a channel at a time is not this battery's yet.
+- **The effect-parameter channels of the upstream are not here**: a
+  keyframe animates a parameter of the element, not one of its effects'
+  parameters.
+- **Removing the last keyframe leaves the element's own fields as they
+  were**: the upstream keeps the value the playhead showed; here the
+  channel goes and nothing is written elsewhere.
+
+## 1349. An element carries a mask, and the mask has points, an inversion, a feather and a size
+
+Arc **15** of the [artcraft plan](../docs/plans/artcraft.md): the
+**masks**.
+
+### What was built
+
+- **Four new commands** in `craftkit-plugin-art`, in the new module
+  `src/masks.rs`: `art.mask.point`, `art.mask.invert`, `art.mask.feather`
+  and `art.mask.size`.
+- A **mask** is a shape over the element's own box: freeform **points**
+  from zero to one, an **inversion**, a **feather** from zero up and a
+  **size** — a width and a height above zero, as fractions of the box.
+  The masks live in the element's payload under `masks`.
+- A mask is **created by its first point**: `art.mask.point` makes the
+  mask when its number is the next one, and a number that is neither
+  there nor next is refused by name. The defaults of a new mask are those
+  of a mask that covers the whole element, not inverted and not feathered.
+- **Inversion** flips when it is not told which way, and an explicit
+  value sets it.
+- Only a **video, an image and a graphic** carry a mask — the upstream's
+  own predicate; a text, audio, sticker or effect element is refused by
+  name.
+- A point **outside the box**, a feather **below zero**, a size **of
+  zero** and a mask that is not there are all refused by name.
+- **Nine new tests** in `crates/craftkit-plugin-art/tests/masks.rs`.
+
+### What the port found
+
+- **A mask's numbers are fractions of the element's own box.** A point is
+  a position from zero to one, and a size is a fraction above zero; a
+  point outside the box is refused by name, not clamped to its edge.
+- **A mask is created by its first point.** The upstream's masks come
+  from presets and a freeform path; here a mask comes into being when its
+  first point is put on it, and the commands that change a mask refuse a
+  mask that is not there by name.
+- **The built-in shapes of the upstream are not here.** The rectangle,
+  the ellipse, the heart, the diamond, the star and the bars are shapes
+  a later arc may fill the points from.
+- **The stroke of a mask is not here**: the colour, the width and the
+  alignment of the outline are what a front end draws.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/masks.rs`.
+- **Nine new tests** in `crates/craftkit-plugin-art/tests/masks.rs`.
+- **Four new commands**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The mask is not rendered.** It says what would be shown; the
+  rasteriser does not draw the art battery's elements yet.
+- **There is no command to remove a point or a mask**: the plan's four
+  commands are point, inversion, feather and size, and the removal of one
+  is a later arc.
+- **The built-in presets are not in the crate**: a preset is a shape a
+  front end may fill the points from.
+
+## 1350. The composition is exported to a video file, and the file's format and quality are asked for
+
+Arc **16** of the [artcraft plan](../docs/plans/artcraft.md): the
+**video export**.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-film`, in the new module
+  `src/export.rs`: `film.export.video`, with the sequence, the format,
+  the quality, the width and the height of the pictures, the frame rate
+  and whether the sound is included, and where the file is written.
+- **One new library crate**, `craftkit-video`, at L0: an **MP4
+  container** of uncompressed frames, written and read back. Its bounds
+  are `MAX_VIDEO_FRAMES` (100 000 frames), `MAX_VIDEO_SIDE` (16 384
+  pixels a side) and `MAX_VIDEO_BYTES` (128 MiB of frames), and a movie
+  outside a bound is refused by name.
+- **The frames** are the pictures the tree's own rasteriser draws of the
+  document, packed into the MP4 file by `craftkit-video`.
+- The **format** the tree writes is `mp4`; `webm` is refused by name, and
+  says why — a WebM track is VP8, VP9 or AV1, and the tree compresses no
+  picture — and any other format is refused by name too.
+- The **quality** is one of the upstream's four presets — `low`,
+  `medium`, `high`, `very_high` — and anything else is refused by name.
+- **The sound** is refused by name: a movie of the tree is a picture
+  track and no sound track is written.
+- A composition **of no length**, a node that is **not a sequence**, a
+  sequence that is not there, a size outside the rasteriser's bounds and
+  a movie outside the container's bounds are all refused by name.
+- **Eight new tests** in `crates/craftkit-video/tests/video.rs` and
+  **six new tests** in `crates/craftkit-plugin-film/tests/export.rs`.
+
+### What the port found
+
+- **The tree had no video encoder**, and the plan said the encoder would
+  be the rasteriser's dependency: the arc names it `craftkit-video`, and
+  the film battery depends on it directly rather than through the
+  rasteriser, because the rasteriser draws and the container packs. It
+  writes an **MP4 of uncompressed frames** — a real container with a real
+  index — and **does not compress**: the frames are carried as the pixels
+  the rasteriser drew.
+- **The tree writes one format, not two.** The upstream exports `mp4` or
+  `webm`; the tree has no VP8, VP9 or AV1 encoder, and saying so by name
+  is the house's answer where the upstream would offer the button.
+- **The quality presets are four names.** With an uncompressed track,
+  the four presets write the same pixels; the command accepts them and
+  refuses a name that is not one of them.
+- **A movie is a picture track.** The upstream's export may include the
+  audio; the tree carries no sound into a movie, and asks are refused by
+  name rather than silently writing a silent movie.
+- **The tree draws what it draws**: each frame is the document as the
+  rasteriser paints it, and the tree evaluates no time into pixels yet,
+  so every frame of an export is the same picture. A clip's media is not
+  decoded and not drawn.
+
+### What it cost
+
+- **One new command**: the film battery now carries **124** commands.
+- **One new module** in `crates/craftkit-plugin-film`: `src/export.rs`.
+- **One new library crate**, `craftkit-video`, with its own test file.
+- **Eight new tests** in `crates/craftkit-video/tests/video.rs` and
+  **six new tests** in `crates/craftkit-plugin-film/tests/export.rs`.
+- **One new command**, three new published bounds and no new external
+  dependency.
+
+### What it does not settle
+
+- **There is no compression, and therefore no WebM.** A codec is a
+  different piece of work and a later arc.
+- **There is no sound track.** A movie is a picture track.
+- **The frames do not change with time yet**: the tree evaluates no
+  animation into pixels, so an export is the same picture written once
+  for every frame of the composition's length.

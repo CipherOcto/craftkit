@@ -64,6 +64,9 @@ mod canvas;
 mod clipboard;
 mod duplicate;
 mod effects;
+mod keyframes;
+mod masks;
+mod media;
 mod project;
 mod scene;
 mod split;
@@ -78,6 +81,9 @@ pub use canvas::CanvasSize;
 pub use clipboard::{CopyElements, PasteElements};
 pub use duplicate::DuplicateElement;
 pub use effects::{AddEffect, RemoveEffect, ReorderEffects, SetEffectParam, ToggleEffect};
+pub use keyframes::{RemoveKeyframe, RetimeKeyframe, UpsertKeyframe};
+pub use masks::{MaskFeather, MaskInvert, MaskPoint, MaskSize};
+pub use media::{AddMedia, RemoveMedia};
 pub use project::ProjectSettings;
 pub use scene::{BookmarkScene, RemoveScene};
 pub use split::SplitElement;
@@ -1267,6 +1273,15 @@ craftkit_sdk::plugin_anchor!(
     BackgroundColor,
     BackgroundBlur,
     GuidesSet,
+    AddMedia,
+    RemoveMedia,
+    UpsertKeyframe,
+    RetimeKeyframe,
+    RemoveKeyframe,
+    MaskPoint,
+    MaskInvert,
+    MaskFeather,
+    MaskSize,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

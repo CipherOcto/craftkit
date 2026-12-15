@@ -90,12 +90,25 @@ pub fn rate_from_float(fps: f64) -> (i64, i64) {
     ((fps * 1000.0).round() as i64, 1000)
 }
 
+/// The rate a sequence runs at when it does not say: 25 frames a second.
+pub(crate) const DEFAULT_SEQUENCE_RATE: (i64, i64) = (25, 1);
+
+/// The **rate** of a sequence: its own, or the tree's default.
+pub(crate) fn sequence_rate(sequence: &craftkit_sdk::Node) -> (i64, i64) {
+    let stored = sequence.data.get("rate");
+    let number = |name: &str| stored.and_then(|rate| rate.get(name)).and_then(|value| value.as_i64());
+    match (number("num"), number("den")) {
+        (Some(num), Some(den)) if num > 0 && den > 0 => (num, den),
+        _ => DEFAULT_SEQUENCE_RATE,
+    }
+}
+
 /// The **length** of a sequence in frames: the end of the longest of
 /// its tracks.
 ///
 /// It is **derived**: the tracks change when a clip moves, and the
 /// length of the sequence changes with them.
-fn length_in_frames(sequence: &craftkit_sdk::Node) -> u64 {
+pub(crate) fn length_in_frames(sequence: &craftkit_sdk::Node) -> u64 {
     sequence
         .children
         .iter()

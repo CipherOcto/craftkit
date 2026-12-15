@@ -16,6 +16,10 @@ craftkit-derive = { workspace = true }
 craftkit-font = { path = "../craftkit-font", version = "0.2.0" }
 # The **picture**: the frame of a caption is one, and it is written as a PNG.
 craftkit-raster = { path = "../craftkit-raster", version = "0.2.0" }
+# The **MP4 container**: the frames of an export are carried into a file of
+# their own. A library and not a plugin, and the film battery asks it to pack
+# the frames and not to encode them.
+craftkit-video = { path = "../craftkit-video", version = "0.2.0" }
 
 [dev-dependencies]
 # The **scratch**: the file a test writes, taken back when the test's

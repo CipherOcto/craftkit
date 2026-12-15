@@ -1,0 +1,9 @@
+[package]
+name = "craftkit-video"
+description = "The MP4 container: a movie of uncompressed frames, written and read back, by the tree's own writer and reader. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]

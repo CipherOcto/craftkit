@@ -218,6 +218,7 @@ mod edits;
 mod edl;
 mod edlimport;
 mod enabling;
+mod export;
 mod fcp7import;
 mod fcpxml;
 mod fcpxmlimport;
@@ -288,6 +289,7 @@ pub use edits::{FilmPlayheadNextedit, FilmPlayheadPrevedit, FilmTimelineRazor};
 pub use edl::FilmExportEdl;
 pub use edlimport::FilmImportEdl;
 pub use enabling::FilmClipEnable;
+pub use export::FilmExportVideo;
 pub use fcp7import::FilmImportFcp7;
 pub use fcpxml::FilmExportFcpxml;
 pub use fcpxmlimport::FilmImportFcpxml;
@@ -1099,6 +1101,7 @@ craftkit_sdk::plugin_anchor!(
     FilmImportFcpxml,
     FilmImportFcp7,
     FilmExportOtio,
+    FilmExportVideo,
     FilmImportOtio,
     FilmTimeline,
     FilmClipTrim,
