@@ -62,6 +62,11 @@ craftkit-tiff = { path = "crates/craftkit-tiff", version = "0.2.0" }
 # it contributes nothing to the registry and the linker does not wire it
 # in.
 craftkit-webp = { path = "crates/craftkit-webp", version = "0.2.0" }
+# The **mesh model**, and the readers that fill it: the neutral model of
+# a shape, and the containers a shape comes in. A **library**, not a
+# plugin: it contributes nothing to the registry and the linker does not
+# wire it in.
+craftkit-mesh = { path = "crates/craftkit-mesh", version = "0.2.0" }
 
 craftkit-wav = { path = "crates/craftkit-wav", version = "0.2.0" }
 # The **mixer**: the samples of many tracks, summed into one. A

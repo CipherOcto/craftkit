@@ -581,6 +581,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-mesh"
+version = "0.2.0"
+dependencies = [
+ "craftkit-payload",
+ "serde_json",
+]
+
+[[package]]
 name = "craftkit-midi"
 version = "0.2.0"
 

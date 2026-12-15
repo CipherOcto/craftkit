@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-two crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The hundred and ninety-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4747,6 +4747,7 @@ so.
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
+| **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56352,6 +56353,7 @@ are checked now by asking the tree what it has.
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
 | craftkit-mcp | 1 | 0 |
+| craftkit-mesh | 14 | 0 |
 | craftkit-midi | 3 | 1 |
 | craftkit-numeric | 1 | 0 |
 | craftkit-ods | 2 | 2 |
@@ -56384,7 +56386,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 192 | 231 |
+| the tree | 206 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81871,3 +81873,93 @@ WebP container.
   The door over the format waits for the codec.
 - **The alpha is a flag and a bit**, and the **ALPH** chunk is written
   and not read.
+
+## 1256. Every mesh container that is a plain file is read into one neutral mesh model
+
+Arc **C** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+mesh model, and the readers that fill it.
+
+### What was built
+
+- **One new crate**: `craftkit-mesh` — the neutral mesh model, and the
+  readers that fill it. It is at **L0**, beside the other readers of
+  files that are not packages, and it depends on nothing but the tree's
+  own **JSON** and the tree's own **payload reader**.
+- The **model**: a mesh holds the pools of its **positions**, its
+  **normals**, its **texture coordinates** (one pool per set) and its
+  **colours**, and a list of **parts**. A part is a name, a material,
+  and a list of **faces**; a face is a list of **corners**; a corner
+  names a position, a normal and a texture coordinate, and any of the
+  three may be **nothing at all**.
+- The **triangles** are derived, and are never stored: a face of five
+  corners is three triangles, worked out by the **ear-clipping** of the
+  polygon when somebody asks, and the same derivation is used for every
+  container, so two files that say the same shape say the same
+  triangles.
+- **Five readers**: the printing container in its **binary** and its
+  **text** forms, the modelling container, the scan container in its
+  text and its binary forms, and the web container in its JSON and its
+  **GLB** forms.
+- `craftkit-mesh::Mesh::read` reads **any** of them, and finds which one
+  it is by the shape of the bytes and the words in them.
+
+### What the port found
+
+- **A face is a polygon in four of the five containers.** Only the web
+  container insists on triangles. Keeping the polygon whole is what
+  makes the model neutral: a fan is right for one file and wrong for
+  another, and the ear-clipping is right for both.
+- **The printing container has two spellings and no marker.** A binary
+  file may begin with the word `solid`, so the length of the file is
+  read first — the count of the facets says how long the file is — and
+  the words are read second.
+- **The web container's binary form is its JSON with a header.** The
+  two are read by one reader, and the binary form is the JSON form with
+  one more chunk.
+- **The modelling container has no reader of its material file.** The
+  tree has no resolver for a file beside another one, so the statement
+  that names the file is **recorded**, and the materials of the scene
+  are the names the file used.
+- **The pools are shared by the parts of the mesh.** An object and a
+  group of the modelling container are parts of one mesh, and the
+  points they use are points of that mesh.
+- **A file of points is a file of the scan container.** A file with no
+  faces is read, and it is a mesh with no parts and all of its points.
+- **The texture coordinate of a point is flipped.** The scan container
+  says the top of a texture is one, and not zero, and this crate reads
+  it the way the format says.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-mesh`, six modules.
+- **One new test file**: `crates/craftkit-mesh/tests/mesh.rs`, fifteen
+  tests.
+- **Fourteen new bounds**: `MAX_MESH_FILE_BYTES`,
+  `MAX_MESH_JSON_BYTES`, `MAX_MESH_HEADER_BYTES`,
+  `MAX_MESH_LINE_BYTES`, `MAX_MESH_VERTICES`, `MAX_MESH_FACES`,
+  `MAX_MESH_CORNERS`, `MAX_MESH_PARTS`, `MAX_MESH_MATERIALS`,
+  `MAX_MESH_UV_SETS`, `MAX_MESH_FACE_CORNERS`, `MAX_MESH_ELEMENTS`,
+  `MAX_MESH_PROPERTIES` and `MAX_MESH_ACCESSORS`.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+- **One small addition to a library that was already there**: the
+  payload reader can now hand back the **value** under a name, and not
+  only the numbers and the strings, so that the web container's tables
+  of tables are read by the tree's own reader.
+
+### What it does not settle
+
+- **Four containers are not read**: the package of 3MF, the binary
+  container of FBX, the markup of COLLADA and the container of
+  Alembic. Two of them need the tree's package and markup readers,
+  which live above this crate, and the plan holds them for the next
+  mesh arc (§1362).
+- **There is no writer.** The tree has no mesh container of its own to
+  write into, and a writer for a format nobody here exports would be a
+  library with no caller.
+- **No battery reads a mesh yet**, because the tree has no shape to
+  draw: the doors over the format wait for a battery that wants one.
+- **The web container's lines, its points and its joints are not
+  read**, and its own primitives in modes other than triangles are
+  refused by name.

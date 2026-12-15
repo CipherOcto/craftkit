@@ -1,0 +1,14 @@
+[package]
+name = "craftkit-mesh"
+description = "The neutral mesh model, and the container readers that fill it: the library of the shape."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The **JSON** of a glTF file, and the **bounded reader** over it. The
+# reader is the tree's own: a file that came from outside is read
+# within limits, and this crate does not write a second set of them.
+serde_json = { workspace = true }
+craftkit-payload = { workspace = true }

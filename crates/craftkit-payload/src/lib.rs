@@ -178,6 +178,15 @@ impl<'a> Payload<'a> {
         self.value.get(name).ok_or_else(|| Refusal::NotFound { name: name.to_string() })
     }
 
+    /// The **value** under a name, whatever it is.
+    ///
+    /// A payload may hold a value that is neither a number nor a string:
+    /// a table of tables, a list of lists. This is the way to reach one,
+    /// and the value it gives is read with a reader of its own.
+    pub fn value(&self, name: &str) -> Result<&'a Json, Refusal> {
+        self.get(name)
+    }
+
     /// A **number** under a name.
     ///
     /// It has to be a number, it has to be finite, and it has to be

@@ -3059,6 +3059,15 @@ pub const PORTS: &[Port] = &[
         section: "§1255",
     },
     Port {
+        rule: "every mesh container that is a plain file is read into one neutral mesh model",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-mesh",
+        module: "src/lib.rs",
+        command: "craftkit-mesh::Mesh::read",
+        test: "crates/craftkit-mesh/tests/mesh.rs",
+        section: "§1256",
+    },
+    Port {
         rule: "the legacy binary workbook is read by the grid battery",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-plugin-grid",

@@ -197,6 +197,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // nothing about a document, a canvas or the kit — it reads a format
     // and writes it back. §1255.
     ("craftkit-webp", 0),
+    // The **mesh model**: the neutral model of a shape, and the readers
+    // that fill it. It is above the payload reader, whose JSON it
+    // reads, and it knows nothing about a document or a canvas.
+    ("craftkit-mesh", 1),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

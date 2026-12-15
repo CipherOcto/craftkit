@@ -22,7 +22,7 @@ library, and the batteries call it.**
 |---|---|---|---|
 | TIFF / BigTIFF read and write (IFD chain, Exif/GPS pointers, strips and tiles) | `crates/tiff/Cargo.toml:3` | absent | PORT |
 | WebP read and write (canvas, alpha, animation frames) | `crates/webp/Cargo.toml:3` | absent | PORT |
-| 3-D mesh containers: STL, OBJ, glTF/GLB, 3MF, PLY, FBX behind one neutral model | `crates/mesh/Cargo.toml:3` | absent — craftkit has no mesh format at all | PORT |
+| 3-D mesh containers: STL, OBJ, glTF/GLB, 3MF, PLY, FBX behind one neutral model | `crates/mesh/Cargo.toml:3` | absent — craftkit has no mesh format at all | PORT — two arcs: the plain containers, and the ones that need a package or a markup |
 | Spreadsheet workbook of the legacy binary kind (BIFF8) read | `crates/xls/Cargo.toml:3` | absent (only the OOXML workbook reader) | PORT |
 | Windows metafiles (WMF, EMF, EMF+) read and write into a neutral vector picture | `crates/metafile/Cargo.toml:3` | absent | PORT |
 | Machine output languages: Grbl G-code writer, HP-GL / DMPL / GP-GL plotter commands | `crates/gcode/Cargo.toml:3`, `crates/plotter/Cargo.toml:3` | absent | PORT |
@@ -58,7 +58,7 @@ collaboration, and neither is this tree's business.
 |---|---|---|---|---|---|---|---|
 | **A** | TIFF is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-tiff` | `src/lib.rs` | `craftkit-tiff::Tiff::read` | `crates/craftkit-tiff/tests/tiff.rs` | §1254 |
 | **B** | WebP is read and written by one shared library | `docs/plans/craft-libs.md` | `craftkit-webp` | `src/lib.rs` | `craftkit-webp::WebP::read` | `crates/craftkit-webp/tests/webp.rs` | §1255 |
-| **C** | every mesh container is read into one neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1256 |
+| **C** | every mesh container that is a plain file is read into one neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1256 |
 | **D** | the legacy binary workbook is read by the grid battery | `docs/plans/craft-libs.md` | `craftkit-plugin-grid` | `src/xls.rs` | `grid.workbook.import.xls` | `crates/craftkit-plugin-grid/tests/xls.rs` | §1257 |
 | **E** | a metafile is read and written into one neutral vector picture | `docs/plans/craft-libs.md` | `craftkit-metafile` | `src/lib.rs` | `craftkit-metafile::Metafile::read` | `crates/craftkit-metafile/tests/metafile.rs` | §1258 |
 | **F** | the machine-output languages are written by the vector battery | `docs/plans/craft-libs.md` | `craftkit-plugin-vector` | `src/machine_output.rs` | `vector.machine.output.export` | `crates/craftkit-plugin-vector/tests/machine_output.rs` | §1259 |
@@ -79,6 +79,7 @@ collaboration, and neither is this tree's business.
 | **P** | other tools' native design containers are read by one shared library | `docs/plans/craft-libs.md` | `craftkit-foreign` | `src/lib.rs` | `foreign.container.read` | `crates/craftkit-foreign/tests/foreign.rs` | §1359 |
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `ui.widget.draw` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
 | **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
+| **S** | the mesh containers that need a package or a markup are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1362 |
 
 The second wave is the rest of the upstream, and it is **eight arcs**, one for
 each row the survey rated LATER. The survey's "later" verdicts were judgements
@@ -119,7 +120,7 @@ the workspace `Cargo.toml`, the row in the layer table, and the row in
 an arc that added a crate and forgot those edits would not build.
 
 The arcs reserve **§1254–§1262** of the README, one section per arc, in
-order, and the second wave reserves **§1353–§1360**, one section per arc, in
+order, and the second wave reserves **§1353–§1362**, one section per arc, in
 order.
 
 The arcs are in the survey's order, and they are deliberately not one
@@ -127,6 +128,37 @@ capability per arc in the abstract: the TIFF, WebP and mesh libraries are the
 formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
+
+**Arc C has landed (§1256).** The plan's **crate**, **module** and
+**test** were right, and the plan's **command** named a thing that
+does not exist: a library contributes no command to the registry, so
+the arc's entry point is the **symbol** — `craftkit-mesh::Mesh::read` —
+and the plan's row is amended forward.
+
+The library is at **L0**, beside the TIFF and the WebP: a mesh file is
+a file of numbers, and it is read with the standard library, the
+tree's own **JSON** and the tree's own **payload reader** — the
+reader of a JSON value within limits, which was extended by one
+method so that the web container's tables of tables are read by it too.
+
+The **model** is the point of the arc: a mesh holds the pools of its
+positions, its normals, its texture coordinates and its colours, and a
+list of parts; a part holds its faces; a face holds its corners; and a
+corner names a position, a normal and a texture coordinate, any of
+which may be nothing at all. The **triangles** of a face are derived
+when somebody asks for them, and are never stored.
+
+The **readers** are five: the printing container in its binary and its
+text forms, the modelling container, the scan container in its text and
+its binary forms, and the web container in its JSON and its **GLB**
+forms.
+
+The plan's **rule** was amended forward as well: it said *every* mesh
+container, and the arc reads the ones that are plain files. The two
+that are a package or a markup — 3MF and COLLADA — and the two that
+are a binary container of their own — FBX and Alembic — need the
+tree's package and markup readers, which live above this crate, and
+they are the plan's **arc S** (§1362), reading into this same model.
 
 **Arc B has landed (§1255).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that

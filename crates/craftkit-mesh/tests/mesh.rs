@@ -1,0 +1,360 @@
+//! The **neutral mesh model**, and the readers that fill it.
+//!
+//! The files the tests build are built **here**, in the test: the tree
+//! carries no artwork of any kind, and a test that brought its own mesh
+//! would break that rule.
+
+use craftkit_mesh::{
+    Error, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
+    MAX_MESH_FACES, MAX_MESH_FILE_BYTES, MAX_MESH_HEADER_BYTES, MAX_MESH_JSON_BYTES, MAX_MESH_LINE_BYTES,
+    MAX_MESH_MATERIALS, MAX_MESH_PARTS, MAX_MESH_PROPERTIES, MAX_MESH_UV_SETS, MAX_MESH_VERTICES, Mesh,
+    NO_INDEX, Obj, Ply, Stl,
+};
+
+/// The bytes of a **binary** STL of one facet.
+fn a_binary_stl() -> Vec<u8> {
+    let mut bytes = vec![0u8; 80];
+    bytes.extend_from_slice(&1u32.to_le_bytes());
+    for value in [0.0f32, 0.0, 1.0] {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    for (x, y) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] {
+        for value in [x, y, 0.0f32] {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    bytes.extend_from_slice(&0u16.to_le_bytes());
+    bytes
+}
+
+/// The bytes of a **text** STL of one solid.
+fn a_text_stl(corners: usize) -> Vec<u8> {
+    let mut text = String::from("solid shape\n  facet normal 0 0 1\n    outer loop\n");
+    let pentagon = [(1.0, 0.0), (0.309, 0.951), (-0.809, 0.588), (-0.809, -0.588), (0.309, -0.951)];
+    for index in 0..corners {
+        let (x, y) = pentagon[index % pentagon.len()];
+        text.push_str(&format!("      vertex {x} {y} 0\n"));
+    }
+    text.push_str("    endloop\n  endfacet\nendsolid shape\n");
+    text.into_bytes()
+}
+
+/// The bytes of an **OBJ** file.
+fn an_obj() -> Vec<u8> {
+    let text = "\
+v 0 0 0
+v 1 0 0
+v 0 1 0
+vt 0 0
+vt 1 0
+vn 0 0 1
+o triangle
+f 1/1/1 2/2/1 3//1
+";
+    text.as_bytes().to_vec()
+}
+
+/// The bytes of a **PLY** file in text.
+fn a_text_ply() -> Vec<u8> {
+    let text = "\
+ply
+format ascii 1.0
+comment made by a test
+element vertex 3
+property float x
+property float y
+property float z
+property float nx
+property float ny
+property float nz
+property float s
+property float t
+element face 1
+property list uchar int vertex_indices
+end_header
+0 0 0 0 0 1 0 1
+1 0 0 0 0 1 1 1
+0 1 0 0 0 1 0 0
+3 0 1 2
+";
+    text.as_bytes().to_vec()
+}
+
+/// The bytes of a **PLY** file in the little-endian binary form.
+fn a_binary_ply() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(
+        b"ply\nformat binary_little_endian 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n",
+    );
+    for (x, y) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] {
+        for value in [x, y, 0.0f32] {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    bytes.push(3);
+    for index in 0..3u32 {
+        bytes.extend_from_slice(&index.to_le_bytes());
+    }
+    bytes
+}
+
+/// The **JSON** of a glTF file whose buffer is in the file itself.
+fn a_gltf_json() -> Vec<u8> {
+    let text = format!(
+        "{{\"asset\":{{\"version\":\"2.0\"}},\"buffers\":[{{\"byteLength\":36,\"uri\":\"data:application/octet-stream;base64,{}\"}}],\
+\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36}}],\
+\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"}}],\
+\"meshes\":[{{\"name\":\"triangle\",\"primitives\":[{{\"attributes\":{{\"POSITION\":0}},\"material\":0}}]}}],\
+\"materials\":[{{\"name\":\"red\",\"pbrMetallicRoughness\":{{\"baseColorFactor\":[1,0,0,1],\"metallicFactor\":0.5}}}}]}}",
+        "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+    );
+    text.into_bytes()
+}
+
+/// The bytes of a **GLB** file: the JSON, and the binary chunk beside it.
+fn a_glb() -> Vec<u8> {
+    let json = "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":42}],\
+\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":36},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":6}],\
+\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},\
+{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}],\
+\"meshes\":[{\"name\":\"triangle\",\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1}]}]}";
+    let mut binary = Vec::new();
+    for (x, y) in [(0.0f32, 0.0f32), (1.0, 0.0), (0.0, 1.0)] {
+        for value in [x, y, 0.0f32] {
+            binary.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    for index in 0..3u16 {
+        binary.extend_from_slice(&index.to_le_bytes());
+    }
+    let mut json_bytes = json.as_bytes().to_vec();
+    while !json_bytes.len().is_multiple_of(4) {
+        json_bytes.push(b' ');
+    }
+    let mut binary_bytes = binary;
+    while !binary_bytes.len().is_multiple_of(4) {
+        binary_bytes.push(0);
+    }
+    let total = 12 + 8 + json_bytes.len() + 8 + binary_bytes.len();
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(b"glTF");
+    bytes.extend_from_slice(&2u32.to_le_bytes());
+    bytes.extend_from_slice(&(total as u32).to_le_bytes());
+    bytes.extend_from_slice(&(json_bytes.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(&0x4E4F_534Au32.to_le_bytes());
+    bytes.extend_from_slice(&json_bytes);
+    bytes.extend_from_slice(&(binary_bytes.len() as u32).to_le_bytes());
+    bytes.extend_from_slice(&0x004E_4942u32.to_le_bytes());
+    bytes.extend_from_slice(&binary_bytes);
+    bytes
+}
+
+/// A **binary** STL is read into the model.
+#[test]
+fn a_binary_stl_is_read() {
+    let bytes = a_binary_stl();
+    assert!(Stl::is_binary(&bytes), "the file is the binary form");
+    let scene = Stl::read(&bytes).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1, "the file holds one mesh");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.parts.len(), 1, "and the mesh holds one part");
+    let part = &mesh.parts[0];
+    assert_eq!(part.face_count(), 1, "the part holds one face");
+    assert_eq!(part.corner_count(), 3, "and the face holds three corners");
+    assert_eq!(mesh.positions.len(), 3, "the mesh holds three points");
+    assert_eq!(mesh.positions[1], [1.0, 0.0, 0.0], "and the points are the ones of the file");
+    assert_eq!(mesh.normals.len(), 1, "the facet has one normal");
+    assert_eq!(part.corners[0].normal, 0, "and every corner of the facet uses it");
+}
+
+/// The **binary** form is told by the length of the file.
+#[test]
+fn the_binary_form_is_told_by_its_length() {
+    let mut bytes = a_binary_stl();
+    bytes.push(0);
+    assert!(!Stl::is_binary(&bytes), "a file that is longer than it says is not the binary form");
+}
+
+/// A **text** STL is read into the model.
+#[test]
+fn a_text_stl_is_read() {
+    let bytes = a_text_stl(3);
+    let scene = Stl::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.name, "shape", "the solid is named by the file");
+    assert_eq!(mesh.parts.len(), 1, "the file holds one solid");
+    assert_eq!(mesh.parts[0].face_count(), 1, "with one facet");
+    assert_eq!(mesh.positions.len(), 3, "and three points");
+    assert_eq!(mesh.normals.len(), 1, "and one normal");
+}
+
+/// A **facet** of more than three corners is kept whole, and the
+/// triangles of it are derived.
+#[test]
+fn a_polygon_is_kept_whole_and_triangulated_on_demand() {
+    let bytes = a_text_stl(5);
+    let scene = Stl::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.parts[0].face_sizes, vec![5], "the facet is a face of five corners");
+    let triangles = mesh.triangles(0).expect("the face is triangulated");
+    assert_eq!(triangles.len(), 3, "a face of five corners is three triangles");
+    let positions = mesh.triangle_positions(0).expect("the triangles have points");
+    assert_eq!(positions.len(), 9, "three triangles are nine points");
+}
+
+/// An **OBJ** file is read into the model.
+#[test]
+fn an_obj_is_read() {
+    let bytes = an_obj();
+    let scene = Obj::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.positions.len(), 3, "the file holds three points");
+    assert_eq!(mesh.uv_sets.len(), 1, "and one set of texture coordinates");
+    assert_eq!(mesh.uv_sets[0].len(), 2, "with two of them");
+    assert_eq!(mesh.normals.len(), 1, "and one normal");
+    let part = &mesh.parts[0];
+    assert_eq!(part.name, "triangle", "the object is named by the file");
+    assert_eq!(part.face_count(), 1, "and holds one face");
+    let face = part.face(0).expect("the face is there");
+    assert_eq!(face.len(), 3, "with three corners");
+    assert_eq!(face[0].position, 0, "the first corner is the first point");
+    assert_eq!(face[0].uv, 0, "and the first texture coordinate");
+    assert_eq!(face[0].normal, 0, "and the normal");
+    assert_eq!(face[2].uv, NO_INDEX, "and a corner may name no texture coordinate");
+}
+
+/// The **indices** of an OBJ file may count from the end.
+#[test]
+fn the_indices_of_an_obj_may_count_from_the_end() {
+    let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n";
+    let scene = Obj::read(text.as_bytes()).expect("the file is read");
+    let face = scene.meshes[0].parts[0].face(0).expect("the face is there");
+    assert_eq!(face[0].position, 0, "the last point is the first corner");
+    assert_eq!(face[2].position, 2, "and the first point is the last corner");
+}
+
+/// An **OBJ** file holds as many objects as it says.
+#[test]
+fn an_obj_holds_its_objects() {
+    let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\no first\no second\nf 1 2 3\n";
+    let scene = Obj::read(text.as_bytes()).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.parts.len(), 2, "the file holds two objects");
+    assert_eq!(mesh.parts[0].name, "first", "the first is named by the file");
+    assert_eq!(mesh.parts[1].name, "second", "and so is the second");
+}
+
+/// A **PLY** file in text is read into the model.
+#[test]
+fn a_text_ply_is_read() {
+    let bytes = a_text_ply();
+    assert!(Ply::is_ply(&bytes), "the file is a PLY");
+    let scene = Ply::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.positions.len(), 3, "the file holds three points");
+    assert_eq!(mesh.normals.len(), 3, "and three normals");
+    assert_eq!(mesh.uv_sets[0].len(), 3, "and three texture coordinates");
+    assert_eq!(mesh.uv_sets[0][0], [0.0, 0.0], "the texture coordinate is flipped");
+    assert_eq!(mesh.parts.len(), 1, "the file holds one part");
+    assert_eq!(mesh.parts[0].face_count(), 1, "with one face");
+}
+
+/// A **PLY** file in the binary form is read into the model, and the
+/// model does not care which form it came in.
+#[test]
+fn a_binary_ply_is_read() {
+    let scene = Ply::read(&a_binary_ply()).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.positions.len(), 3, "the file holds three points");
+    assert_eq!(mesh.parts[0].face_count(), 1, "and one face");
+    let text = Ply::read(&a_text_ply()).expect("the text file is read");
+    assert_eq!(mesh.positions, text.meshes[0].positions, "the two forms of the file say the same shape");
+}
+
+/// A **glTF** file whose buffer is in the file itself is read.
+#[test]
+fn a_gltf_is_read() {
+    let bytes = a_gltf_json();
+    let scene = Gltf::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.name, "triangle", "the mesh is named by the file");
+    assert_eq!(mesh.positions.len(), 3, "and holds three points");
+    assert_eq!(mesh.parts.len(), 1, "and one primitive");
+    assert_eq!(mesh.parts[0].face_count(), 1, "with one face");
+    assert_eq!(scene.materials.len(), 1, "the file holds one material");
+    assert_eq!(scene.materials[0].base_color, Some([1.0, 0.0, 0.0, 1.0]), "and its colour");
+    assert_eq!(scene.materials[0].metallic, Some(0.5), "and how metallic it is");
+}
+
+/// A **GLB** file is the JSON form with a header, and it is read.
+#[test]
+fn a_glb_is_read() {
+    let bytes = a_glb();
+    assert!(Gltf::is_gltf(&bytes), "the file is the binary form");
+    let scene = Gltf::read(&bytes).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.positions.len(), 3, "the file holds three points");
+    assert_eq!(mesh.parts[0].face_count(), 1, "and one face");
+    let triangles = mesh.triangles(0).expect("the face is triangulated");
+    assert_eq!(triangles.len(), 1, "and one triangle");
+}
+
+/// A **file** is read by the shape of its bytes.
+#[test]
+fn a_file_is_read_by_its_shape() {
+    let scene = Mesh::read(&an_obj()).expect("the file is read");
+    assert_eq!(scene.meshes.len(), 1, "the file holds one mesh");
+    assert_eq!(scene.meshes[0].parts.len(), 1, "and one part");
+    assert!(Mesh::read(&a_binary_stl()).is_ok(), "the binary form is read too");
+    assert!(Mesh::read(&a_text_ply()).is_ok(), "and so is the scan one");
+}
+
+/// A file that is **not** a mesh is refused by name.
+#[test]
+fn a_file_that_is_not_a_mesh_is_refused() {
+    let bytes = b"this is not a mesh at all, and it is not one either";
+    match Mesh::read(bytes) {
+        Err(Error::Malformed(_)) => {}
+        other => panic!("the file is refused, and it was {other:?}"),
+    }
+}
+
+/// A file that says **more faces** than the bound allows is refused.
+#[test]
+fn a_file_with_too_many_faces_is_refused() {
+    let mut bytes = vec![0u8; 80];
+    bytes.extend_from_slice(&((MAX_MESH_FACES + 1) as u32).to_le_bytes());
+    match Stl::read_binary(&bytes) {
+        Err(Error::TooLarge { what, limit }) => {
+            assert_eq!(what, "faces", "the faces are what is too many");
+            assert_eq!(limit, MAX_MESH_FACES, "and the bound is the bound of the crate");
+        }
+        other => panic!("the file is refused, and it was {other:?}"),
+    }
+}
+
+/// The **bounds** of the crate are the bounds it says they are.
+#[test]
+fn the_bounds_of_the_crate_are_named() {
+    let file = MAX_MESH_FILE_BYTES;
+    let json = MAX_MESH_JSON_BYTES;
+    let header = MAX_MESH_HEADER_BYTES;
+    let line = MAX_MESH_LINE_BYTES;
+    let vertices = MAX_MESH_VERTICES;
+    let faces = MAX_MESH_FACES;
+    let corners = MAX_MESH_CORNERS;
+    let parts = MAX_MESH_PARTS;
+    let materials = MAX_MESH_MATERIALS;
+    let sets = MAX_MESH_UV_SETS;
+    let face_corners = MAX_MESH_FACE_CORNERS;
+    let elements = MAX_MESH_ELEMENTS;
+    let properties = MAX_MESH_PROPERTIES;
+    let accessors = MAX_MESH_ACCESSORS;
+    assert!(file >= json, "the file is bigger than the JSON in it");
+    assert!(header < file, "the header is smaller than the file");
+    assert!(line < header, "a line is smaller than a header");
+    assert!(vertices > 0 && faces > 0 && corners > 0, "the shape may hold something");
+    assert!(parts > 0 && materials > 0 && sets > 0, "and so may the rest of it");
+    assert!(face_corners > 2, "a face has at least three corners");
+    assert!(elements > 0 && properties > 0 && accessors > 0, "a header may declare something");
+}
