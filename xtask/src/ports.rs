@@ -3095,6 +3095,15 @@ pub const PORTS: &[Port] = &[
         section: "§1248",
     },
     Port {
+        rule: "an element's effects are a stack, and the stack is edited",
+        from: "docs/plans/artcraft.md",
+        to: "craftkit-plugin-art",
+        module: "src/effects.rs",
+        command: "art.effect.add",
+        test: "crates/craftkit-plugin-art/tests/effects.rs",
+        section: "§1249",
+    },
+    Port {
         rule: "a TIFF is read and written by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-tiff",

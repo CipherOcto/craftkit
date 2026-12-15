@@ -195,6 +195,24 @@ the **derived** end of the scene, and kept in the scene's payload in
 order of time. The upstream's move, update and removal of one bookmark
 are not here.
 
+**Arc 8 has landed (§1249).** The plan's **crate**, **module**,
+**command** and **test** were right: an element's effects are a stack,
+and the stack is edited by five commands — add, remove, reorder, toggle
+and set.
+
+The **stack** is in the element's payload: each entry is an id within the
+stack, a type, a table of parameters and an enabled flag, and the order
+is the order the effects were added. Only a **visual** element has a
+stack, as the upstream's predicate says.
+
+The crate carries **one effect definition**, the blur the upstream's
+registry builds in, with its one parameter and its range. A type the
+crate does not know is refused by name, and so is a parameter the effect
+does not have, and a value outside the range of its definition.
+
+What the port does not do is render: the effect stack says what would be
+applied, and the rasteriser does not draw the art battery's elements yet.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

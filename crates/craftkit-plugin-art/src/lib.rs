@@ -60,6 +60,7 @@
 #![forbid(unsafe_code)]
 
 mod duplicate;
+mod effects;
 mod scene;
 mod split;
 mod track;
@@ -69,6 +70,7 @@ use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
 pub use duplicate::DuplicateElement;
+pub use effects::{AddEffect, RemoveEffect, ReorderEffects, SetEffectParam, ToggleEffect};
 pub use scene::{BookmarkScene, RemoveScene};
 pub use split::SplitElement;
 pub use track::{MuteTrack, RemoveTrack, VisibilityTrack};
@@ -1245,6 +1247,11 @@ craftkit_sdk::plugin_anchor!(
     RemoveTrack,
     RemoveScene,
     BookmarkScene,
+    AddEffect,
+    RemoveEffect,
+    ReorderEffects,
+    ToggleEffect,
+    SetEffectParam,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,
