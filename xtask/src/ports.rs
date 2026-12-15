@@ -3077,6 +3077,15 @@ pub const PORTS: &[Port] = &[
         section: "§1257",
     },
     Port {
+        rule: "a metafile is read and written into one neutral vector picture",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-metafile",
+        module: "src/lib.rs",
+        command: "craftkit-metafile::Metafile::read",
+        test: "crates/craftkit-metafile/tests/metafile.rs",
+        section: "§1258",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixteen caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4747,6 +4747,7 @@ so.
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
+| **a metafile is read and written into one neutral vector picture** | **built.** The enhanced metafile and the older one are both read into one picture — the paths, the fills, the strokes and the text — and the picture is written back out as an enhanced metafile; a record the tree does not play is counted and the rest of the file is read (§1258) | §1258 |
 | **every mesh container that is a plain file is read into one neutral mesh model** | **built.** A shape is one model — the points, the parts, the faces and the corners — and the printing, the modelling, the scan and the web containers are all read into it; the triangles of a face are worked out when they are asked for and are never stored (§1256) | §1256 |
 
 ### The list of things that are honestly not there: empty
@@ -56354,6 +56355,7 @@ are checked now by asking the tree what it has.
 | craftkit-image | 0 | 1 |
 | craftkit-mcp | 1 | 0 |
 | craftkit-mesh | 14 | 0 |
+| craftkit-metafile | 10 | 0 |
 | craftkit-midi | 3 | 1 |
 | craftkit-numeric | 1 | 0 |
 | craftkit-ods | 2 | 2 |
@@ -56386,7 +56388,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 206 | 231 |
+| the tree | 216 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -81963,3 +81965,83 @@ mesh model, and the readers that fill it.
 - **The web container's lines, its points and its joints are not
   read**, and its own primitives in modes other than triangles are
   refused by name.
+
+## 1258. A metafile is read and written into one neutral vector picture
+
+Arc **E** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+metafile, and the picture it is read into.
+
+### What was built
+
+- **One new crate**: `craftkit-metafile` — the metafile, read and
+  written. It is at **L0**, beside the other readers of files that are
+  not packages, and it depends on nothing at all.
+- The **picture**: a canvas, and a list of **items**. An item is a
+  **path** — the segments of a shape, with a fill and a stroke — or
+  **text**, with the words, the point they stand at, the font and the
+  colour.
+- The **segments**: a move, a line, a quadratic curve, a cubic curve
+  and a close. The file's own commands are kept as they are, and
+  nothing is flattened and nothing is guessed at.
+- Two **readers**: the **enhanced** metafile, with its header and its
+  records, and the older one in its **placeable** form and in its plain
+  form. Both draw into **one** canvas, because a metafile is a program
+  and a program has a state — the pen, the brush, the colour of the
+  text, and the stack of the states that were saved.
+- One **writer**: the picture is written out as an enhanced metafile,
+  with the header, the path brackets and the end of the file.
+
+### What the port found
+
+- **The two containers are the same program in two spellings.** The
+  enhanced one has a record per drawing command and a header that says
+  the frame; the older one has a function number and a size per record
+  and a header of nine words. This crate has **one** canvas that both
+  of them draw into.
+- **A record the tree does not know is skipped, and the file is still
+  read.** A metafile holds records for printing, for text, for bitmaps
+  and for things that were never meant to be drawn, and a file with one
+  of them is not a broken file. The number of the records that were
+  skipped is **counted**, and the count is in the picture.
+- **The two containers do not agree about where a point is.** The
+  enhanced one has records in logical units and records in hundredths
+  of a millimetre, and the older one has records in logical units and a
+  header that says how many of them there are to the inch. This crate
+  converts what it can and **says what it could not**: the picture is
+  in points, and the world transform is applied to the records that
+  are in logical units.
+- **A metafile is not a picture of a picture.** The upstream keeps the
+  pixels of a bitmap, and this crate does not: the tree has no decoder
+  for the bitmaps a metafile carries, and a picture the tree cannot
+  draw is not a picture it keeps. Such a picture is **counted**, and
+  the file is still read.
+- **The older container has no place of its own.** A placeable file
+  says the box of the picture; a plain one does not, and the canvas of
+  a plain file is worked out from what it draws.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-metafile`, five modules.
+- **One new test file**: `crates/craftkit-metafile/tests/metafile.rs`,
+  nine tests.
+- **Ten new bounds**: `MAX_METAFILE_BYTES`, `MAX_METAFILE_RECORDS`,
+  `MAX_METAFILE_ITEMS`, `MAX_METAFILE_OBJECTS`,
+  `MAX_METAFILE_PATH_OPS`, `MAX_METAFILE_STACK`, `MAX_META_CLIP_RECTS`,
+  `MAX_META_DASH_ENTRIES`, `MAX_META_TEXT_CHARS` and `MAX_META_COORD`.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+
+### What it does not settle
+
+- **The writer writes paths, and not text.** The text of a metafile is
+  a font and a string and a set of offsets, and the offsets are a
+  thing this crate does not measure.
+- **The writer writes one container.** The enhanced metafile is
+  written; the older one is read and not written.
+- **Three containers of the upstream are not read here**: the **EMF+**
+  records of the enhanced one, the picture of the older **PICT** one,
+  and the metafile a metafile may carry inside itself.
+- **The dashes of a stroke are the system's own** when the picture is
+  written out, and the **pattern brushes** and the **clip paths** are
+  not read.

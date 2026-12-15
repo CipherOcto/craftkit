@@ -67,6 +67,10 @@ craftkit-webp = { path = "crates/craftkit-webp", version = "0.2.0" }
 # plugin: it contributes nothing to the registry and the linker does not
 # wire it in.
 craftkit-mesh = { path = "crates/craftkit-mesh", version = "0.2.0" }
+# The **metafile** container, read and written into one neutral vector
+# picture. A **library**, not a plugin: it contributes nothing to the
+# registry and the linker does not wire it in.
+craftkit-metafile = { path = "crates/craftkit-metafile", version = "0.2.0" }
 
 craftkit-wav = { path = "crates/craftkit-wav", version = "0.2.0" }
 # The **mixer**: the samples of many tracks, summed into one. A

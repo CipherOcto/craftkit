@@ -197,6 +197,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     // nothing about a document, a canvas or the kit — it reads a format
     // and writes it back. §1255.
     ("craftkit-webp", 0),
+    // The **metafile** container: the neutral vector picture, and the
+    // two containers that fill it. It knows nothing about a document, a
+    // canvas or the kit.
+    ("craftkit-metafile", 0),
     // The **mesh model**: the neutral model of a shape, and the readers
     // that fill it. It is above the payload reader, whose JSON it
     // reads, and it knows nothing about a document or a canvas.

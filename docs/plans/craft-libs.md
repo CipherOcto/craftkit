@@ -129,6 +129,32 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc E has landed (§1258).** The plan's **crate**, **module**,
+**command** and **test** were all right: a metafile is read and written
+by one shared library, and its entry point is the **symbol** —
+`craftkit-metafile::Metafile::read` — because a library contributes no
+command to the registry.
+
+The library is at **L0**, beside the TIFF and the WebP: a metafile is
+a list of records, and it is read with nothing but the standard
+library.
+
+The **picture** is the point of the arc: a canvas, and a list of items,
+and an item is a **path** or **text**. The paths keep the segments the
+file gave — a move, a line, a quadratic, a cubic and a close — and
+nothing is flattened and nothing is guessed at.
+
+The **two containers** are read into **one** canvas, because a
+metafile is a program and a program has a state: the pen, the brush,
+the colour of the text, and the stack of the states that were saved.
+The **enhanced** one is read and the older one is read, and the picture
+is **written** back out as an enhanced metafile.
+
+What the arc does not settle is said in the section: the writer writes
+paths and not text, the **EMF+** records and the **PICT** container are
+not read, and a bitmap is counted rather than kept, because the tree
+has no decoder for one.
+
 **Arc C has landed (§1256).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that
 does not exist: a library contributes no command to the registry, so
