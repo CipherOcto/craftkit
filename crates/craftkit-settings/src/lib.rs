@@ -44,10 +44,10 @@
 //!
 //! # What is not here
 //!
-//! - **The file is not written atomically.** A file that is written may
-//!   be half written if the machine stops in the middle of it; the
-//!   **atomic** crate is the answer to that, and it is a separate
-//!   library.
+//! - **The file is replaced, not written where it stands.** The
+//!   replacement is the tree's own **atomic** library: the new
+//!   contents go to a stage file beside the file, and the stage is
+//!   renamed over the file.
 //! - **There is no place of its own.** The tree has no opinion about
 //!   where a settings file lives, and this crate takes a path.
 
@@ -216,13 +216,14 @@ impl Settings {
 
     /// **Save** the settings to a path.
     ///
-    /// The file is written where it stands: it is **not** replaced
-    /// atomically, and a machine that stops in the middle of the write
-    /// leaves a file that is half a settings file. The **atomic**
-    /// library is the answer to that, and it is a separate crate.
+    /// The file is **replaced** and not written where it stands: the
+    /// new contents go to a stage file beside it, and the stage is
+    /// renamed over the file. A machine that stops in the middle of the
+    /// write leaves the file that was there, and not a file that is
+    /// half a settings file.
     pub fn save(&self, path: &Path) -> Result<(), Error> {
         let text = self.to_text();
-        std::fs::write(path, text.as_bytes())
+        craftkit_atomic::replace(path, text.as_bytes())
             .map_err(|error| Error::Io(format!("`{}`: {error}", path.display())))
     }
 

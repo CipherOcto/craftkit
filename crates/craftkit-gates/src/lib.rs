@@ -201,13 +201,16 @@ pub const LAYERS: &[(&str, u8)] = &[
     // two containers that fill it. It knows nothing about a document, a
     // canvas or the kit.
     ("craftkit-metafile", 0),
-    // The **settings file**: the facts a program remembers. It knows
-    // nothing about a document, a canvas or the kit.
-    ("craftkit-settings", 0),
+    // The **atomic replacement** of a file: a stage file and a rename.
+    // It knows nothing about a document, a canvas or the kit.
+    ("craftkit-atomic", 0),
     // The **mesh model**: the neutral model of a shape, and the readers
     // that fill it. It is above the payload reader, whose JSON it
     // reads, and it knows nothing about a document or a canvas.
     ("craftkit-mesh", 1),
+    // The **settings file**: the facts a program remembers. It is above
+    // the atomic replacement, whose work its own save does.
+    ("craftkit-settings", 1),
     // L1 — the door: opening a shared library and calling the table in
     // it. One `unsafe` block, and it is named.
     ("craftkit-ffi", 1),

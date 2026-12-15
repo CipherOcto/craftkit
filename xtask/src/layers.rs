@@ -146,8 +146,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // format and writes it back, and it depends on nothing.
     ("craftkit-webp", Class::Layer(0)),
     ("craftkit-metafile", Class::Layer(0)),
-    ("craftkit-settings", Class::Layer(0)),
+    ("craftkit-atomic", Class::Layer(0)),
     ("craftkit-mesh", Class::Layer(1)),
+    ("craftkit-settings", Class::Layer(1)),
     // L1 — the doors: opening a shared library and calling the table in it,
     // and the reference plugins they open.
     ("craftkit-ffi", Class::Layer(1)),

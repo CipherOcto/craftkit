@@ -1,0 +1,17 @@
+[package]
+name = "craftkit-atomic"
+description = "A file is replaced atomically, or not at all: the library of the replacement."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# **Nothing.** A file is replaced with a stage file and a rename, and
+# the tree does it with nothing but the standard library.
+
+[dev-dependencies]
+# The **scratch**: the folder a test works in, taken back when the
+# thread that asked for it ends. A **dev** dependency: nothing that
+# ships links it.
+craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }

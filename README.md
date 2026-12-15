@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-five crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and twenty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Thirty-six crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and twenty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4747,6 +4747,7 @@ so.
 | **a shape, a WordArt and a text box are the vector battery's ink, and an ink drawing is the image battery's ink** | **built.** A shape is a node of its own that holds its box and works its outline out from it every time it is drawn, a text box holds text plainly and a WordArt holds it in one of the tree's own styles, and an ink drawing is a stroke of points that the image battery owns (§1346) | §1346 |
 | **the OpenDocument workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** The office spreadsheet is read by the tree's own shared reader — the values of its cells, the numbers, the texts, the booleans, the dates and the times — while the formulas themselves are not; the battery's own command hands the file to it (§1340) | §1340 |
 | **the OpenDocument workbook is read by one shared library** | **built.** The reader of the office spreadsheet is a library of its own, beside the other readers of documents, and it reads what fits the tree's bounds and counts the rest (§1353) | §1353 |
+| **a file is replaced atomically, or not at all** | **built.** The new contents go to a stage file beside the file, the stage is flushed to the disk and the stage is renamed over the file, so the file is either the old one or the new one and never half of each; the settings file is saved that way (§1261) | §1261 |
 | **the settings file is read and written by one shared library** | **built.** The file is a list of keys and values — a text, a whole number, a number or a flag — and it is read strictly or recovered kindly, and the file that is written is the file that was read (§1260) | §1260 |
 | **the machine-output languages are written by the vector battery** | **built.** A drawing is written as a program for a machine — the Grbl G-code, the HP-GL, the DMPL or the GP-GL — and the curves of the drawing are flattened to the polylines the languages have; the head is never moved with the beam on (§1259) | §1259 |
 | **a metafile is read and written into one neutral vector picture** | **built.** The enhanced metafile and the older one are both read into one picture — the paths, the fills, the strokes and the text — and the picture is written back out as an enhanced metafile; a record the tree does not play is counted and the rest of the file is read (§1258) | §1258 |
@@ -56349,6 +56350,7 @@ are checked now by asking the tree what it has.
 | craftkit-repl | 0 | 1 |
 | craftkit-studio | 0 | 2 |
 | craftkit-wasm | 0 | 1 |
+| craftkit-atomic | 2 | 0 |
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
 | craftkit-clap | 0 | 4 |
@@ -56391,7 +56393,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 226 | 231 |
+| the tree | 228 | 231 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82180,3 +82182,67 @@ next.
 - **No program of the tree reads it yet.** The library is the tree's
   answer to *where the facts of a program live*, and the program that
   holds them is the tree's own business.
+
+## 1261. A file is replaced atomically, or not at all
+
+Arc **H** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+replacement of a file, and the settings file saved that way.
+
+### What was built
+
+- **One new crate**: `craftkit-atomic` — a file is replaced, or it is
+  not. It is at **L0**, and it depends on nothing at all.
+- The **replacement**: the new contents are written to a **stage** file
+  beside the file, the stage is **flushed to the disk**, and the stage
+  is then **renamed** over the file. A rename is one thing that happens
+  or does not happen, and the file is either the old one or the new
+  one.
+- **A failure leaves the file alone**: whatever went wrong, the file
+  that was there is still there with the bytes it had, and the stage
+  file is taken away.
+- The **settings file** is saved that way: `craftkit-settings` is now
+  above the atomic library, and its save replaces the file instead of
+  writing over it.
+
+### What the port found
+
+- **The stage file is beside the file, and that is the whole trick.** A
+  stage file in another folder is a stage file on another disk, and a
+  rename across two disks is a copy — which is a copy that can be
+  half done. The stage is in the same folder, and the rename is a
+  rename.
+- **The stage is flushed before the rename.** A rename that happens
+  before the bytes are on the disk is a rename of a name that points at
+  nothing, and the file is lost.
+- **A stage file that is there already is not written through.** The
+  writer tries another name: a stage file is a file, and a file that
+  somebody else is writing is not this one's to overwrite.
+- **The permissions of the file that is replaced are kept.** The stage
+  is given them before it is renamed over the file, and a file that is
+  **new** is private — it is the user's own file and nobody else's.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-atomic`, one module.
+- **One new test file**: `crates/craftkit-atomic/tests/atomic.rs`, seven
+  tests.
+- **Two new bounds**: `MAX_ATOMIC_TEMP_BYTES` and
+  `MAX_ATOMIC_ATTEMPTS`.
+- **One crate moved a layer**: the settings file is now at **L1**,
+  above the atomic library whose work its own save does.
+- **Three extra edits** the arc that adds a crate carries: the
+  workspace `Cargo.toml`, the row in the layer table, and the row in
+  `docs/architecture.md`.
+
+### What it does not settle
+
+- **The upstream's stage file keeps more than the bytes.** It keeps the
+  owner, the group, the **attributes** of the file that is replaced and
+  the time it was made, and it locks the file while it writes it. This
+  crate keeps the **permissions** and nothing else.
+- **There is no backup.** The upstream writes the file that was there
+  to a copy beside it before it replaces it; this crate does not, and
+  the file that was there is gone once the rename has happened.
+- **The folder is flushed on a best effort.** A machine that stops
+  between the rename and the flush of the folder leaves the old name
+  over the old bytes, and the file is not lost — it is the old one.

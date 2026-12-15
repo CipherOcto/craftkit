@@ -425,6 +425,13 @@ name = "craftkit-alloc"
 version = "0.2.0"
 
 [[package]]
+name = "craftkit-atomic"
+version = "0.2.0"
+dependencies = [
+ "craftkit-scratch",
+]
+
+[[package]]
 name = "craftkit-au"
 version = "0.2.0"
 dependencies = [
@@ -906,6 +913,7 @@ dependencies = [
 name = "craftkit-settings"
 version = "0.2.0"
 dependencies = [
+ "craftkit-atomic",
  "craftkit-scratch",
 ]
 

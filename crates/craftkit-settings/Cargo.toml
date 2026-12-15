@@ -7,8 +7,11 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-# **Nothing.** A settings file is a list of lines, and the tree reads and
-# writes it with nothing but the standard library.
+# The **atomic replacement** of a file: the settings file is replaced
+# and not written where it stands, so that a machine that stops in the
+# middle of the write does not leave a file that is half a settings
+# file. A **library**, not a plugin: it adds no command and no kind.
+craftkit-atomic = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file a test works in, taken back when the thread

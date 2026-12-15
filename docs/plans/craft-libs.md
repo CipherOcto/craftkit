@@ -129,6 +129,24 @@ formats themselves, the workbook and EPS arcs are where a document already
 lives, and the two settings arcs are small enough to be done properly before
 anything depends on them.
 
+**Arc H has landed (§1261).** The plan's **crate**, **module** and
+**command** were right: a file is replaced atomically, or not at all, and
+the entry point is the **symbol** — `craftkit-atomic::replace` — because
+a library contributes no command to the registry.
+
+The library is at **L0** and it depends on nothing at all: a stage file
+beside the file, a flush, and a rename.
+
+What the port found is that the **stage file is beside the file**, and
+that is the whole trick: a stage file on another disk is a copy, and a
+copy can be half done. The stage is **flushed before the rename**, a
+stage file that is there already is not written through, and the
+**permissions** of the file that is replaced are given to the stage
+before it is renamed over it.
+
+The **settings file** now saves that way, and the settings crate moved a
+layer to be above the atomic one.
+
 **Arc G has landed (§1260).** The plan's **crate**, **module** and
 **command** were right: the settings file is read and written by one
 shared library, and its entry point is the **symbol** —
