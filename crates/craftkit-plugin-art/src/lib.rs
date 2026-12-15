@@ -61,6 +61,7 @@
 
 mod duplicate;
 mod split;
+mod track;
 
 use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json;
@@ -68,6 +69,7 @@ use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, 
 
 pub use duplicate::DuplicateElement;
 pub use split::SplitElement;
+pub use track::{MuteTrack, RemoveTrack, VisibilityTrack};
 
 /// The art layer.
 ///
@@ -1236,6 +1238,9 @@ craftkit_sdk::plugin_anchor!(
     RetimeElement,
     DuplicateElement,
     SplitElement,
+    MuteTrack,
+    VisibilityTrack,
+    RemoveTrack,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

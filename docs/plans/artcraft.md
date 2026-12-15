@@ -146,6 +146,37 @@ halves always add up to what the original played.
 The **retain-side** choice the upstream offers is not here: a split is
 two halves, and taking one away is `art.element.remove`.
 
+**Arc 3 has landed (§1244).** The plan's **crate**, **module**,
+**command** and **test** were all right: a track that has sound may be
+muted, and muting is a flag on the track.
+
+The **flag** is the node's own `muted` field, not a number in the
+payload: every node of the tree has it. The command flips it when it is
+not given a value, and sets it when it is.
+
+What the port found is that the upstream's sound check names two kinds —
+video and audio — and the rest have nothing to mute. A track of text, of
+a graphic or of an effect is refused by name.
+
+**Arc 4 has landed (§1245).** The plan's **crate**, **module**,
+**command** and **test** were all right: a track may be hidden, and
+hiding is a flag on the track.
+
+The **flag** is the node's own `hidden` field. Every kind of track but
+the audio one may be hidden, as the upstream's check says, and hiding an
+audio track is refused by name. A hidden track keeps its elements and
+its length.
+
+**Arc 5 has landed (§1246).** The plan's **crate**, **module**,
+**command** and **test** were all right: a track may be removed, and
+removing it takes its elements with it.
+
+The **elements** are under the track, and the core takes a node out with
+everything under it. The answer says how many elements went with the
+track. The upstream's removal keeps the main track, which is a single
+track in its own list; here a track is a node of a kind, and any track
+may be removed.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

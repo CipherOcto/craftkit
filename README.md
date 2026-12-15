@@ -4736,6 +4736,9 @@ so.
 | **a view is a saved arrangement of the sheet** | **built.** The panes of a sheet may be split at a cell — a split is not a freeze — and an arrangement of the sheet, its view and its zoom, may be saved under a name and put back as it was; a name that is not there is refused by name (§1241) | §1241 |
 | **an element is duplicated on its own, animations and all** | **built.** The copy of an element is an element of its own — its own id, its own place on the timeline, the payload of the original whole, and the animations that are in it — and it is named after the element it was made from (§1242) | §1242 |
 | **an element is split at a point in time** | **built.** A split cuts one element into two that meet at the split point — the left half keeps the original's id and the right half is an element of its own — and the two halves play the two halves of the original's media, the rate scaling the cut; a point outside the element is refused (§1243) | §1243 |
+| **a track can be muted, and muting is a flag on the track** | **built.** A track that has sound — a track of video or of audio — may be muted, and the flag is the node's own `muted` field; a track with no sound to mute is refused by name, and a muted track keeps its elements and its length (§1244) | §1244 |
+| **a track can be hidden, and hiding is a flag on the track** | **built.** Every kind of track but the audio one may be hidden, and the flag is the node's own `hidden` field; a hidden track keeps its elements and its length, and hiding an audio track is refused by name (§1245) | §1245 |
+| **a track can be removed, and removing it takes its elements with it** | **built.** A track that is taken away is gone, and the elements under it are gone with it and counted in the answer; a track that is not there is refused by name (§1246) | §1246 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -83002,3 +83005,117 @@ of an element.
   away is `art.element.remove`.
 - **The animations are split with the payload**, and the keyframes that
   will live in it are a later arc of this plan.
+
+## 1244. A track can be muted, and muting is a flag on the track
+
+Arc **3** of the [artcraft plan](../docs/plans/artcraft.md): the **mute**
+of a track.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.track.mute`, in the
+  new module `src/track.rs`.
+- The **flag**: `muted` is a field every node of the tree already has,
+  and a muted track is a track whose field is set. Nothing is written into
+  the payload.
+- The command **flips** the flag when it is not given a value, and sets
+  it when it is: an explicit `true` mutes, an explicit `false` unmutes.
+- **Seven new tests** in `crates/craftkit-plugin-art/tests/track_mute.rs`.
+
+### What the port found
+
+- **Muting is for a track that has sound.** The upstream's sound check
+  names the video and audio kinds. Here a track of video or of audio may
+  be muted, and a track of text, of a graphic or of an effect is refused
+  by name: it has no sound to mute.
+- **A muted track is still a track.** The flag is on the lane, so the
+  elements stay, the timeline still measures them, and the length does
+  not change.
+- **The flag is not in the payload.** The upstream stores it on the track
+  record; here every node of the tree has `muted`, so a track does not
+  need a second spelling for the same thing.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/track.rs`,
+  which holds the three track commands of this wave.
+- **Seven new tests** in `crates/craftkit-plugin-art/tests/track_mute.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The mute is not applied to the mix.** The tree's art battery has no
+  sound graph: the flag says the track is muted, and what a mixer does
+  with it is another battery's business.
+
+## 1245. A track can be hidden, and hiding is a flag on the track
+
+Arc **4** of the [artcraft plan](../docs/plans/artcraft.md): the
+**visibility** of a track.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.track.visibility`,
+  in `src/track.rs`.
+- The **flag**: `hidden` is the node's own field, and the command flips
+  it when it is not given a value and sets it when it is.
+- **Six new tests** in `crates/craftkit-plugin-art/tests/track_visibility.rs`.
+
+### What the port found
+
+- **Hiding is for a track that is seen.** The upstream's check is every
+  kind of track but the audio one. An audio track is not drawn, so hiding
+  it is refused by name.
+- **A hidden track keeps its elements.** The flag is on the lane; the
+  elements are still on the timeline, where they were, and the timeline
+  still measures them.
+- **A hidden node is not drawn and not picked.** The core already says
+  what `hidden` means for every node of the tree — a layer turned off, a
+  guide in the way — and a hidden track says the same thing about its
+  lane.
+
+### What it cost
+
+- **One new command**, six tests, and no new module: the command sits in
+  the module the mute of a track opened.
+
+### What it does not settle
+
+- **Nothing is drawn by this battery.** An art element is not painted by
+  the battery's own kinds; the flag says what the front end is to do.
+
+## 1246. A track can be removed, and removing it takes its elements with it
+
+Arc **5** of the [artcraft plan](../docs/plans/artcraft.md): the
+**removal** of a track.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.track.remove`, in
+  `src/track.rs`.
+- A removed track is **gone**, and the elements under it are gone with
+  it: the core takes the node out with everything under it, and takes the
+  relations that pointed at any of them with it.
+- The answer says **how many elements** went with the track.
+- **Four new tests** in `crates/craftkit-plugin-art/tests/track_remove.rs`.
+
+### What the port found
+
+- **The elements are under the track.** The tree's containment is the
+  truth about what is on a track, so removing the track removes them.
+- **A track that is not there is not a track.** Removing something that
+  is not a track is refused by name, and removing a track that is not
+  there is refused too.
+- **The other tracks are untouched.** The scene keeps the tracks it did
+  not lose, and its timeline is measured from what is left.
+
+### What it cost
+
+- **One new command**, four tests, and no new module.
+
+### What it does not settle
+
+- **The upstream's removal keeps the main track.** Its command filters
+  the overlay and the audio lists, and the main list is a single track it
+  does not touch. Here a track is a node of a kind, and any track may be
+  removed; the main scene is a flag on the scene and not a kind of track.
