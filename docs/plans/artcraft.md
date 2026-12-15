@@ -315,6 +315,38 @@ any other name; the sound is refused by name because a movie here is a
 picture track. The tree evaluates no time into pixels yet, so every frame
 of an export is the same picture.
 
+**Arc 17 has landed (§1351).** The plan's **crates**, **modules**,
+**commands** and **tests** were right: the SDK carries the price table as
+data in `src/prices.rs` (`ModelPrice` and `PRICES`, seven rows), and the
+art battery computes the estimate in `src/generate.rs` with
+`art.generate.parameters` and `art.generate.estimate`.
+
+The parameters of a generation are the model's own unit — images for an
+image model, seconds for video and audio, a generation for a splat — and
+the other kind is refused by name. A generation is a task `art.generate`
+opened, of kind `artcraft.generate`, and the parameters are kept in the
+document's data under `art.generations` keyed by that task. A model the
+table has no price for is refused by name; there is no default price and
+no zero, and a unit count outside the row's bounds is refused rather than
+clamped. The upstream's non-cost parameters (aspect ratio, resolution,
+quality) are not carried, and the tree makes no outbound call and holds no
+credential.
+
+**Arc 18 has landed (§1352).** The plan's **crates**, **modules**,
+**commands** and **tests** were right, and the two page rows added no
+command: `src/canvas.rs` in the vector battery and `src/pages.rs` in the
+art battery are page modules over commands that already exist, and their
+tests pin the commands they drive and the absence of any page command.
+
+`image.background.remove` and `image.watermark.remove` record the edit in
+the picture's payload under `edits` and open a task of the session's
+registry with the provider's id as the task's handle; an edit already
+recorded is refused by name, and the tree does no outbound call.
+`film.frame.extract` takes a frame by its number from zero out of a movie
+the tree's own container wrote and writes it as a PNG; a frame that is not
+there or a file that is not such a movie is refused by name, and the tree
+decodes no compressed video. The film battery now carries 125 commands.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

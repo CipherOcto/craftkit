@@ -127,6 +127,7 @@ mod anchors;
 mod arrowheads;
 mod axis;
 mod blob;
+mod canvas;
 mod colour;
 mod components;
 mod convert;

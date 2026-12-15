@@ -42,8 +42,10 @@
 )]
 #![forbid(unsafe_code)]
 
+mod edit;
 mod ink;
 
+pub use edit::{REMOVE_BACKGROUND, REMOVE_WATERMARK, RemoveBackground, RemoveWatermark};
 pub use ink::{INK_DRAW, INK_KIND, InkDraw, InkKind, InkNode, MAX_INK_POINTS, MAX_INK_WIDTH};
 
 use craftkit_derive::{Command, Layer, NodeKind, Panel};
@@ -408,5 +410,7 @@ craftkit_sdk::plugin_anchor!(
     MeasurePicture,
     ImagePanel,
     InkKind,
-    InkDraw
+    InkDraw,
+    RemoveBackground,
+    RemoveWatermark
 );

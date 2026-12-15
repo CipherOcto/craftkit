@@ -87,6 +87,7 @@ pub mod plan;
 pub mod plugin;
 pub mod plugincmds;
 pub mod plugins;
+pub mod prices;
 pub mod prompt;
 pub mod realtime;
 pub mod relation;

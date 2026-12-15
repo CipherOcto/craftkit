@@ -222,6 +222,7 @@ mod export;
 mod fcp7import;
 mod fcpxml;
 mod fcpxmlimport;
+mod frames;
 mod gaps;
 mod generators;
 mod hold;
@@ -293,6 +294,7 @@ pub use export::FilmExportVideo;
 pub use fcp7import::FilmImportFcp7;
 pub use fcpxml::FilmExportFcpxml;
 pub use fcpxmlimport::FilmImportFcpxml;
+pub use frames::FilmFrameExtract;
 pub use gaps::FilmTimelineClosegap;
 pub use generators::{FilmItemGenerator, FilmItemMatteColour};
 pub use hold::{FilmClipHold, FilmClipHoldDelete};
@@ -1102,6 +1104,7 @@ craftkit_sdk::plugin_anchor!(
     FilmImportFcp7,
     FilmExportOtio,
     FilmExportVideo,
+    FilmFrameExtract,
     FilmImportOtio,
     FilmTimeline,
     FilmClipTrim,

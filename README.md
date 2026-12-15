@@ -4750,6 +4750,12 @@ so.
 | **an animatable parameter takes a keyframe, and a keyframe can be moved and removed** | **built.** A parameter's channel is a list of keyframes, each a time inside the element and a value, kept in order of time in the element's payload; a parameter the crate does not know, a value of the wrong kind, a time outside the element, an unknown interpolation and a retime onto another keyframe's time are all refused by name (§1348) | §1348 |
 | **an element carries a mask, and the mask has points, an inversion, a feather and a size** | **built.** A mask is a shape over the element's own box — freeform points from zero to one, an inversion, a feather from zero up and a size above zero — created by its first point and kept in the element's payload; only a video, an image and a graphic carry one, and a point outside the box is refused rather than clamped (§1349) | §1349 |
 | **the composition is exported to a video file, and the file's format and quality are asked for** | **built.** An export packs the composition's frames into an MP4 of uncompressed frames and writes the file; the format the tree writes is mp4, WebM is refused by name because the tree compresses no picture, the four quality presets are accepted and anything else is refused by name, and the sound is refused by name (§1350) | §1350 |
+| **a generation carries per-model parameters, and a price table the kit carries as data gives the estimate before generating** | **built.** A generation names a model and says how many of that model's units it asks for — images for an image model, seconds for video and audio, a generation for a splat — and the parameters are kept in the document's own data keyed by the generation's task; a model the table has no price for, a unit of the wrong kind, a number outside the row's bounds and a task that is not a generation are all refused by name (§1351) | §1351 |
+| **the estimate is computed from that table, and a model the table has no price for is refused by name** | **built.** `art.generate.estimate` multiplies the price table's row by the units asked for, and there is no default price and no zero: a model the table does not name, a count of seconds for an image model, a count of images for a video model and a number outside the row's bounds are refused by name (§1351) | §1351 |
+| **a background is removed from a picture, and a watermark is removed from a picture** | **built.** The edit is recorded in the picture's payload and a task of the session's registry carries the work, with the provider's own id as the task's handle; only an image picture is edited, an edit that is already recorded is refused by name, and the tree makes no outbound call (§1352) | §1352 |
+| **a frame is taken out of a video, and the frame is a picture** | **built.** A frame is taken by its number, from zero, out of a movie the tree's own container wrote — an MP4 of uncompressed frames — and written as a PNG of that frame's size; a frame that is not there, a number that is not a whole number from zero, an unreadable file and a file that is not a movie the tree reads are all refused by name (§1352) | §1352 |
+| **the drawing canvas is a front end over the vector commands that already exist, and it adds no command of its own** | **built.** The canvas drives `vector.path.create` and `vector.path.freehand`, which the vector battery already carries; no command names a canvas or a page, and the page is the front end's own arrangement (§1352) | §1352 |
+| **the image-to-3D mesh, the storyboard and the moodboard pages are front ends over the art commands that already exist, and they add no command of their own** | **built.** The pages drive `art.generate` and `art.scene.add`, which the art battery already carries; no command names a page, a storyboard or a moodboard, and the pages are the front end's own layout (§1352) | §1352 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -56361,7 +56367,7 @@ are checked now by asking the tree what it has.
 | grid | 280 |
 | prose | 145 |
 | pdf | 148 |
-| film | 124 |
+| film | 125 |
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
@@ -83708,3 +83714,159 @@ Arc **16** of the [artcraft plan](../docs/plans/artcraft.md): the
 - **The frames do not change with time yet**: the tree evaluates no
   animation into pixels, so an export is the same picture written once
   for every frame of the composition's length.
+
+## 1351. A generation carries per-model parameters, and a price table the kit carries as data gives the estimate before generating
+
+Arc **17** of the [artcraft plan](../docs/plans/artcraft.md): the
+**price table** and the **estimate**.
+
+### What was built
+
+- **A price table in the SDK**, `crates/craftkit-sdk/src/prices.rs`: a
+  `ModelPrice` is a model's name, what it makes (`image`, `video`, `audio`
+  or `splat`), what one **unit** is (`image`, `second` or `generation`),
+  what a unit costs in cents, and the most units one generation may ask
+  for. `PRICES` is the table the kit carries — seven rows, one per model —
+  and `ModelPrice::lookup` answers the row for a model or `None` when the
+  table has no price for it.
+- **The estimate** is arithmetic over a row: `ModelPrice::estimate(units)`
+  multiplies the row's price by the units, checked so that a price larger
+  than the table can say is a refusal and not a wrap. A number of units of
+  zero, or above the row's `max_units`, is refused by name and not clamped.
+- **Two new commands** in `craftkit-plugin-art`, in the new module
+  `src/generate.rs`: `art.generate.parameters` and
+  `art.generate.estimate`.
+- **The parameters of a generation** are the model's own unit: a count of
+  images for an image model, a generation for a splat, seconds for a video
+  or audio model. Sending the other kind — a count for a model counted in
+  seconds, or seconds for a model counted in images — is refused by name
+  rather than ignored. When neither is given, one unit is taken.
+- **A generation is a task** the existing `art.generate` opened, of kind
+  `artcraft.generate`. `art.generate.parameters` refuses a task that is
+  not there and a task that is not a generation by name, and keeps the
+  parameters in the document's own data under `art.generations`, keyed by
+  the task's number: the model, its kind, its unit and the parameters.
+- **A model the table has no price for** is refused by name by both
+  commands: there is no default price and no zero.
+- **The estimate** is returned as `cents` along with the model's kind, its
+  unit and the units asked for; setting the parameters also returns the
+  estimate for the generation it recorded.
+- **Four new tests** in `crates/craftkit-sdk/tests/prices.rs` and **eight
+  new tests** in `crates/craftkit-plugin-art/tests/generate.rs`.
+
+### What the port found
+
+- **The tree makes no outbound call and holds no credential**, so the
+  price is not asked of a service as the upstream asks it: it is a table
+  the kit carries, and the estimate is a rule over data. The table is
+  somebody's to keep current, and a row is changed by changing the file.
+- **The parameters that decide the cost are the unit count**, and nothing
+  else. The upstream's aspect ratio, resolution and quality are not
+  parameters of the estimate here; they do not change the row's price and
+  are not carried.
+- **A unit count is refused rather than clamped**, and there is no
+  generation of zero units: a generation is one to the row's `max_units`.
+- **A generation's parameters travel with the document**, keyed by the
+  generation's task, the way the clipboard is kept: the record is in the
+  document's own data and the history holds it.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-sdk`: `src/prices.rs`, with its
+  own test file.
+- **One new module** in `crates/craftkit-plugin-art`: `src/generate.rs`.
+- **Two new commands** in the art battery, a new published type in the
+  SDK, and no new cap and no new external dependency.
+- **Four new tests** in `crates/craftkit-sdk/tests/prices.rs` and
+  **eight new tests** in `crates/craftkit-plugin-art/tests/generate.rs`.
+
+### What it does not settle
+
+- **The table is kept current by hand.** The crate does not fetch prices,
+  and a model the table does not name is refused by name rather than
+  estimated.
+- **The estimate is not a billing record.** It says what the table says
+  the units cost; no bill is written and no money moves.
+- **What a generation produces is not changed**: `art.generate` still
+  opens the task, and the parameters are a record beside it rather than a
+  field the provider reads.
+
+## 1352. The upstream's application pages: picture edits, frame extraction, and the canvas and pages as front ends
+
+Arc **18** of the [artcraft plan](../docs/plans/artcraft.md): the
+**application pages**, in the four batteries that own their commands.
+
+### What was built
+
+- **Two new commands** in `craftkit-plugin-image`, in the new module
+  `src/edit.rs`: `image.background.remove` and `image.watermark.remove`.
+  Only an `image.picture` is edited; a node that is not a picture is
+  refused by name.
+- **An edit is a fact about the picture**: it is recorded in the picture's
+  payload under `edits`, kept in the order `background`, `watermark`, and
+  the history holds it.
+- **The work is a task of the session's registry**: the command registers
+  it with the command's own id as its kind, starts it, and attaches the
+  provider's own id, when given, as the task's handle. An edit that is
+  already recorded is refused by name, because a second removal of a
+  background that is gone is not a second removal.
+- **One new command** in `craftkit-plugin-film`, in the new module
+  `src/frames.rs`: `film.frame.extract`. It reads a movie the tree's own
+  container wrote, takes the frame by its number from zero, and writes a
+  PNG of that frame's size where the caller says.
+- **The refusals are by name**: a frame number that is not a whole number
+  from zero, a number past the last frame (`no frame N`), an unreadable
+  file, a file that is not a movie the tree reads, an empty path and an
+  empty destination. The answer says the frame, how many the movie has,
+  its width and height, its rate and the bytes written.
+- **Two front ends that add no command**: the drawing canvas in
+  `crates/craftkit-plugin-vector/src/canvas.rs` drives `vector.path.create`
+  and `vector.path.freehand`, and the image-to-3D mesh, storyboard and
+  moodboard pages in `crates/craftkit-plugin-art/src/pages.rs` drive
+  `art.generate` and `art.scene.add`. Each module is a page over commands
+  that already exist; no command names a canvas or a page.
+- **Five new tests** in `crates/craftkit-plugin-image/tests/edit.rs`,
+  **three** in `crates/craftkit-plugin-film/tests/frames.rs`, **two** in
+  `crates/craftkit-plugin-vector/tests/canvas.rs` and **two** in
+  `crates/craftkit-plugin-art/tests/pages.rs`.
+
+### What the port found
+
+- **The work outlives the process.** The upstream polls a provider until
+  the job finishes; here the job is a task of the session's registry —
+  pending, running, done — and the provider's own id is the task's handle,
+  attached the way `art.generate` attaches it.
+- **The tree does not do the work itself.** It decodes no compressed video
+  and makes no outbound call: the pixels are the provider's, and the tree
+  records the edit and carries the task.
+- **The frame is a picture file, not a document node**: an `image.picture`
+  belongs to the image battery, which a plugin may not depend on, so the
+  frame is written where the caller says.
+- **There is no video decoder.** The tree reads the container it wrote —
+  an MP4 of uncompressed frames — and refuses a file of another codec by
+  name.
+- **The pages add no command.** The drawing canvas and the three art pages
+  are front ends over commands that already work; the tests pin that the
+  commands they drive are there and that no command names a page.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-image`: `src/edit.rs`.
+- **One new module** in `crates/craftkit-plugin-film`: `src/frames.rs`.
+- **Two page modules** with no command: `crates/craftkit-plugin-vector/src/canvas.rs`
+  and `crates/craftkit-plugin-art/src/pages.rs`.
+- **One new command**: the film battery now carries **125** commands.
+- **Three new commands** in the two command modules, and no new cap and no
+  new external dependency.
+- **Twelve new tests** across the four test files.
+
+### What it does not settle
+
+- **The pixels are not touched.** The edit says what the picture is to
+  show; the file the provider returns is the file the stream names.
+- **There is no outbound call and no credential**: the task is the door
+  the outside world comes in by.
+- **A frame is not put into the document**: it is a picture file, and an
+  `image.picture` node is an arc of the image battery.
+- **The pages are pinned, not drawn**: the canvas and the three art pages
+  are the front end's arrangement, and no window or page is shipped here.
