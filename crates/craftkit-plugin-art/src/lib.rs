@@ -59,9 +59,12 @@
 )]
 #![forbid(unsafe_code)]
 
+mod background;
+mod canvas;
 mod clipboard;
 mod duplicate;
 mod effects;
+mod project;
 mod scene;
 mod split;
 mod track;
@@ -70,9 +73,12 @@ use craftkit_derive::{Command, Evaluator, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
+pub use background::{BackgroundBlur, BackgroundColor, GuidesSet};
+pub use canvas::CanvasSize;
 pub use clipboard::{CopyElements, PasteElements};
 pub use duplicate::DuplicateElement;
 pub use effects::{AddEffect, RemoveEffect, ReorderEffects, SetEffectParam, ToggleEffect};
+pub use project::ProjectSettings;
 pub use scene::{BookmarkScene, RemoveScene};
 pub use split::SplitElement;
 pub use track::{MuteTrack, RemoveTrack, VisibilityTrack};
@@ -1256,6 +1262,11 @@ craftkit_sdk::plugin_anchor!(
     SetEffectParam,
     CopyElements,
     PasteElements,
+    CanvasSize,
+    ProjectSettings,
+    BackgroundColor,
+    BackgroundBlur,
+    GuidesSet,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

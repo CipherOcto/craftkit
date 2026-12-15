@@ -4743,6 +4743,9 @@ so.
 | **a scene carries its bookmarks, and a bookmark is toggled** | **built.** A bookmark is a point in time on a scene — a whole number of ticks inside the scene — and the same command adds it at a time that has none and takes it away at a time that has one; the bookmarks are kept in order of time, and a bookmark past the end of the scene is refused (§1248) | §1248 |
 | **an element's effects are a stack, and the stack is edited** | **built.** An element carries a stack of effects in its payload — each an id, a type, a table of parameters and an enabled flag — and five commands add, remove, reorder, toggle and set a parameter of it; a type or a parameter the crate does not know is refused by name, and a non-visual element has no stack (§1249) | §1249 |
 | **elements and keyframes are copied and pasted on the timeline** | **built.** A copy of an element is a snapshot of it — its kind, its name, its payload with its effects and its animations, its flags and its track — and a paste puts it back as an element of its own at the point on the timeline that is asked for, the other copied elements keeping their distance from it; a copy of nothing and a paste of an empty clipboard are refused by name (§1250) | §1250 |
+| **the composition has a canvas size, and the size is a setting** | **built.** The canvas size is the width and the height of a project in pixels, a whole number above zero each; a size that is not a whole number above zero is refused rather than clamped, and so is anything that is not a project (§1251) | §1251 |
+| **the project's settings are one record, and the record is edited** | **built.** A project's settings are one record in its payload — the frame rate, the time base, the canvas, the background and the guides — and the command edits the frame rate and the time base and gives the whole record back; a setting that is not given is left as it was, and a rate that is not above zero is refused (§1252) | §1252 |
+| **what is drawn around the composition — the background and the guides — is a setting** | **built.** A project's background is a colour or a blur, not both: a colour written `#rrggbb` checked by the kit's own reader, or an intensity from zero up; the guides are thirds, grid and safe, each set on or off or flipped when the command is not told which, and a kind or a colour the crate does not know is refused by name (§1253) | §1253 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -83311,3 +83314,142 @@ clipboard**.
   does when its time span is taken; here a track is named or the track
   the element was copied from is used, and a track that is not there is
   refused by name.
+
+## 1251. The composition has a canvas size, and the size is a setting
+
+Arc **10** of the [artcraft plan](../docs/plans/artcraft.md): the **canvas
+size**.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`, in the new module
+  `src/canvas.rs`: `art.canvas.size`, with the project and the width and
+  height it is to have.
+- The size is written in the project's payload under `canvas`, as
+  `{width, height}`.
+- A size that is **not a whole number above zero** is refused by name,
+  not clamped, and the project is left as it was.
+- A canvas size of something that is **not a project**, or of a project
+  that is not there, is refused by name.
+- **Four new tests** in `crates/craftkit-plugin-art/tests/canvas.rs`.
+
+### What the port found
+
+- **The canvas size is a setting of the project, not a node.** The
+  upstream keeps it in the project's settings; here it is in the
+  project's payload beside the frame rate and the time base.
+- **A size is a whole number of pixels.** Half a pixel is refused by
+  name, because a canvas has a whole number of pixels and a fraction is
+  not one that a front end could show.
+- **The presets are a front end's buttons.** The upstream's list of
+  named sizes is a table of buttons a person picks; the command takes
+  the width and the height, and a front end offers the presets.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/canvas.rs`.
+- **Four new tests** in `crates/craftkit-plugin-art/tests/canvas.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The presets are not in the crate.** A front end that wants a list of
+  named sizes keeps the list; the plan's crate, module and command are
+  the whole of the port.
+- **The rendering of the canvas is not here.** The size says how large
+  the composition is; the rasteriser does not draw the art battery's
+  composition yet.
+
+## 1252. The project's settings are one record, and the record is edited
+
+Arc **11** of the [artcraft plan](../docs/plans/artcraft.md): the **project
+settings**.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`, in the new module
+  `src/project.rs`: `art.project.settings`, with the project and the
+  optional frame rate and time base.
+- The settings are **one record** in the project's payload: the frame
+  rate, the ticks in a second, the canvas, the background and the guides
+  — the last three read from the payload the other commands of this wave
+  write.
+- A setting that is **not given is left as it was**, and the whole
+  record is given back in the answer.
+- A frame rate or a time base that is **not a whole number above zero**
+  is refused by name, and so are the settings of something that is not a
+  project.
+- **Five new tests** in `crates/craftkit-plugin-art/tests/project.rs`.
+
+### What the port found
+
+- **The record is one record, not a set of scattered fields.** The
+  answer carries all five settings together, so a front end reads one
+  value instead of five.
+- **The frame rate and the time base the battery already carried are in
+  the record.** `art.project.add` already set them; this command edits
+  them and reads the whole record.
+- **An absent setting is not a zero.** Each setting is optional, and one
+  that is not given keeps its value; a setting of zero is refused
+  instead.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/project.rs`.
+- **Five new tests** in `crates/craftkit-plugin-art/tests/project.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The canvas size, the background and the guides have their own
+  commands.** This command edits the two settings of the time base and
+  reads the record whole; the others are the commands of arcs 10 and 12.
+- **The upstream's settings object is not a node.** Here the project is
+  the node and its payload is the record.
+
+## 1253. What is drawn around the composition — the background and the guides — is a setting
+
+Arc **12** of the [artcraft plan](../docs/plans/artcraft.md): the
+**background and the guides**.
+
+### What was built
+
+- **Three new commands** in `craftkit-plugin-art`, in the new module
+  `src/background.rs`: `art.background.color`, `art.background.blur` and
+  `art.guides.set`.
+- The **background** is a colour or a blur, never both: the command that
+  sets one sets the other away. A colour is written `#rrggbb`, checked by
+  `craftkit_sdk::Colour::from_hex` and stored in lower case; a blur is an
+  intensity from zero up.
+- The **guides** are the kinds the crate knows — `thirds`, `grid` and
+  `safe` — kept in the project's payload in the order of their kinds. A
+  guide is set on or off, and flips when the command is not told which.
+- A kind or a colour the crate does not know is **refused by name**, and
+  so is a background or a guide of something that is not a project.
+- **Nine new tests** in `crates/craftkit-plugin-art/tests/background.rs`.
+
+### What the port found
+
+- **The background is one of two things, not both.** The upstream's
+  background is a union of a colour and a blur; here the stored value
+  says which of the two it is, and setting one replaces the other.
+- **A colour is written the way a person writes one**, and the kit's own
+  reader is the check: a text that is not a colour is refused by name.
+- **The upstream's platform guides are not here.** The TikTok, the Reels
+  and the Shorts layouts are one front end's definitions; the plan's
+  three kinds are the tree's own.
+- **The blur's presets are three numbers a front end may offer.** The
+  crate stores the intensity asked for and refuses one below zero.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/background.rs`.
+- **Nine new tests** in `crates/craftkit-plugin-art/tests/background.rs`.
+- **Three new commands**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The blur is a number, not a shading.** The renderer that blurs the
+  background is not this battery's.
+- **The guides are the kinds and whether they are drawn**, not the lines
+  themselves: drawing them is a front end's business.

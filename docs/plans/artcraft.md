@@ -228,6 +228,36 @@ track that is not there are all refused by name. The keyframe-only
 clipboard the upstream has is not here: a keyframe is part of the
 element's payload, and the keyframe model is a later arc.
 
+**Arc 10 has landed (§1251).** The plan's **crate**, **module**,
+**command** and **test** were right: the composition has a canvas size,
+and the size is a setting of the project, written in its payload as a
+width and a height in pixels.
+
+A size that is not a whole number above zero is refused rather than
+clamped, and so is a canvas size of something that is not a project. The
+upstream's named presets are a front end's buttons, not the crate's.
+
+**Arc 11 has landed (§1252).** The plan's **crate**, **module**,
+**command** and **test** were right: the project's settings are one
+record, and the command edits the frame rate and the time base and gives
+the whole record back — the canvas, the background and the guides
+included, read from the payload the other commands of this wave write.
+
+A setting that is not given is left as it was, and a rate that is not a
+whole number above zero is refused.
+
+**Arc 12 has landed (§1253).** The plan's **crate**, **module**,
+**command** and **test** were all right: the background and the guides
+are settings of the project.
+
+The background is one of two things, not both — a colour written
+`#rrggbb`, checked by the kit's own reader, or a blur of an intensity
+from zero up — and the command that sets one sets the other away. The
+guides are `thirds`, `grid` and `safe`: set on or off, or flipped when
+the command is not told which, kept in the order of their kinds. The
+upstream's platform guides are one front end's definitions and are not
+here; the blur is a number, not a shading.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
