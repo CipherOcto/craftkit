@@ -150,6 +150,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // The audio codecs that are arithmetic over bytes: the QOA codec and
     // the ADPCM family. It depends on nothing else.
     ("craftkit-codec", Class::Layer(0)),
+    // The colour spaces, and the ICC profiles that say which space a
+    // device is in. It depends on nothing else.
+    ("craftkit-cms", Class::Layer(0)),
     ("craftkit-mesh", Class::Layer(1)),
     ("craftkit-settings", Class::Layer(1)),
     // The layered image format: the stack of layers and the flat picture

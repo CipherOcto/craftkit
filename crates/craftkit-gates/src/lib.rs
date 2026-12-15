@@ -209,6 +209,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // container or the kit — it reads a stream and gives back samples.
     // §1357.
     ("craftkit-codec", 0),
+    // The **colour spaces**, and the **ICC profiles** that say which
+    // space a device is in. It knows nothing about a document, a canvas
+    // or the kit — it is arithmetic over the numbers of a colour.
+    // §1358.
+    ("craftkit-cms", 0),
     // The **mesh model**: the neutral model of a shape, and the readers
     // that fill it. It is above the payload reader, whose JSON it
     // reads, and it knows nothing about a document or a canvas.

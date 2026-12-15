@@ -3653,6 +3653,15 @@ pub const PORTS: &[Port] = &[
         section: "§1357",
     },
     Port {
+        rule: "every colour in the tree is a colour in a space, and this arc is what says which space",
+        from: "docs/plans/craft-libs.md",
+        to: "craftkit-cms",
+        module: "src/lib.rs",
+        command: "craftkit-cms::read_profile",
+        test: "crates/craftkit-cms/tests/cms.rs",
+        section: "§1358",
+    },
+    Port {
         rule: "the binary workbook is read by one shared library",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-xlsx",

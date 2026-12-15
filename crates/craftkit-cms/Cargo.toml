@@ -1,0 +1,12 @@
+[package]
+name = "craftkit-cms"
+description = "The colour spaces, and the ICC profiles that say which space a device is in. A library, not a plugin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# Nothing. A colour space is arithmetic over numbers, and an ICC
+# profile is a file of numbers: it knows nothing about a document, a
+# canvas or the kit.

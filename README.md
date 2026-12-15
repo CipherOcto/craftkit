@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Thirty-nine crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and forty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Forty crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and forty-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4756,6 +4756,7 @@ so.
 | **the layered image format is read and written by one shared library** | **built.** A layered image file is a stack of layers and a flat picture of the same drawing, and both are read by one library — the header, the colour mode data, the image resources, the layers with their own boxes, and the flattened picture; the writer writes the flat picture and no layers (§1355) | §1355 |
 | **the camera raw containers are read into one neutral raw image** | **built.** A raw file is a mosaic — one colour of a pattern a pixel — and the tree reads the mosaic, the pattern, the levels, the crop and the orientation into one model; the samples come out as the file stores them, and a file whose samples are in a coding the tree does not read is refused by name (§1356) | §1356 |
 | **the audio codecs that are arithmetic over bytes are read and written by one shared library** | **built.** The QOA codec and three dialects of the ADPCM family are read and written by one library — a codec is a predictor, a step size and a table, and each of these has both a reader and a writer (§1357) | §1357 |
+| **every colour in the tree is a colour in a space, and this arc is what says which space** | **built.** A colour space is its primaries, its white point and its curve, and the crate holds the spaces, the conversions between them and the ICC profiles that say which space a device is in; a colour outside the gamut of a space is reported and not clamped (§1358) | §1358 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56358,6 +56359,7 @@ are checked now by asking the tree what it has.
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
 | craftkit-clap | 0 | 4 |
+| craftkit-cms | 3 | 0 |
 | craftkit-codec | 3 | 1 |
 | craftkit-control | 1 | 0 |
 | craftkit-hyphen | 0 | 1 |
@@ -56400,7 +56402,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 243 | 234 |
+| the tree | 246 | 234 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -82509,3 +82511,68 @@ and written.
 - **The containers are not here.** A file that holds these codes — the
   WAV blocks, the `qoaf` file — is read by the container: the tree's
   own WAV reader for a WAV file, and this crate for a QOA file.
+
+## 1358. Every colour in the tree is a colour in a space, and this arc is what says which space
+
+Arc **O** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**colour spaces**, and the **ICC profiles** that say which space a
+device is in.
+
+### What was built
+
+- **One new crate**: `craftkit-cms` — four modules: `src/lib.rs` (the
+  crate and its error), `src/space.rs` (the spaces and the
+  conversions), `src/curve.rs` (the curves) and `src/profile.rs` (the
+  ICC reader). It is at **L0**: a colour space is arithmetic over
+  numbers, and it depends on nothing.
+- The **spaces**: the primaries, the white point and the curve; the
+  **sRGB** and the **Adobe RGB** by name; and the **conversions** — a
+  colour of a space into **XYZ**, into **Lab**, and into another space.
+- The **ICC reader**: the header, the table of tags, and the tags that
+  say what a profile is about — the class, the colour space, the
+  connection space, the intent, the white point, the black point, the
+  adaptation matrix, the matrix of the primaries, the curves and the
+  texts.
+- The **gamut**: whether a colour is inside a space at all.
+- **Three new bounds**: `MAX_CMS_PROFILE_BYTES`, `MAX_CMS_TAGS` and
+  `MAX_CMS_CURVE_SAMPLES`.
+- **One new test file**: `crates/craftkit-cms/tests/cms.rs`, nine
+  tests, and every profile in it is built in the test.
+
+### What the port found
+
+- **The ICC connection space is the D50 white point, and every profile
+  is adapted to it.** A profile that says what its space is in terms
+  of the D50 white point needs no adaptation; one that says it in
+  terms of another white point carries a **matrix** (`chad`) that
+  adapts it.
+- **A profile says its colour space in its header, and nowhere else.**
+  The header holds the four-letter signature of the space, at bytes
+  sixteen to twenty, and the **PCS** beside it. The primaries are the
+  three colourant tags, and the upstream's crate has no `chrs` tag and
+  no `chrm` tag: the space is the header.
+- **The gamut is a question, not a repair.** A colour that no light of
+  a space can make is **reported**, and the caller decides what to do
+  about it. Clamping would turn an impossible colour into a possible
+  one that is not the colour asked for.
+
+### What it cost
+
+- **One new crate**: `crates/craftkit-cms`, four modules.
+- **One new test file**: `crates/craftkit-cms/tests/cms.rs`, nine
+  tests.
+- The crate is at **L0**, and it depends on nothing at all.
+
+### What it does not settle
+
+- **The LUT tags are not evaluated.** The **A2B** and **B2A** tags of a
+  profile — the tables that map a device colour into the connection
+  space — are not read into a pipeline, so a profile that carries
+  only LUTs makes no space.
+- **The parametric curves are refused by name**, and the **gamut
+  mapping** of a profile — the tag that says how to bring a colour
+  that is out of gamut back into it — is not read.
+- **The transforms of the upstream are not here**: the black point
+  compensation, the cache, the soft proofing and the device link
+  chains are all the develop pipeline's work, and this crate is the
+  space they are drawn in.
