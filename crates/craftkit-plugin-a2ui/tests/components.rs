@@ -310,7 +310,10 @@ fn a_bound_prop_is_resolved_against_the_model() {
     let mut session = ecosystem().session();
     session.execute("a2ui.surface.create", &json!({ "surface_id": "s1" })).expect("the surface is made");
     session
-        .execute("a2ui.data.set", &json!({ "surface_id": "s1", "path": "/greeting", "value": "hello" }))
+        .execute(
+            "a2ui.data.set",
+            &json!({ "surface_id": "s1", "path": "", "value": { "greeting": "hello" } }),
+        )
         .expect("the model holds it");
     session
         .execute(

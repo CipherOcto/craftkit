@@ -107,6 +107,19 @@ places: the layer and the door. Where the two would touch — the door's reply
 to a call, the door's reading of a surface's metadata — this plan's arc goes
 first, and the other plan's arc follows it.
 
+**Arc A has landed (§1265).** The plan's **crate**, **module**, **symbol**
+and **test** were right: `craftkit_a2ui::model::set` in
+`crates/craftkit-a2ui/src/model.rs` replaces the value at an existing path
+and leaves the rest of the model alone.
+
+A path that does not exist, and a path that is not a JSON Pointer, are
+refused by name; a value of `null` deletes the key or entry at the path;
+the empty path replaces the whole model. `Model::set` remains the creating
+write used to build a model. `a2ui.data.set` now uses the strict update, so
+a set is undoable with the document, and the door's `updateDataModel` reads
+the specification's required `value` and optional `path` instead of
+`contents`, with a `path` that is omitted or `/` replacing the whole model.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -148,7 +148,11 @@ craftkit_derive::commands! {
         }
     }
 
-    /// Write a value into the data model, and mirror it into craftkit.
+    /// Replace a value in the data model, and mirror it into craftkit.
+    ///
+    /// A path that is not already in the model is refused by name: the
+    /// model is not re-shaped to fit a path. The empty path replaces the
+    /// whole model.
     a2ui.data.set {
         label: "Set an a2ui data value",
         area: "a2ui",
@@ -157,7 +161,7 @@ craftkit_derive::commands! {
         params: {
             /// The surface the value belongs to.
             surface_id: Text,
-            /// Where the value goes. The empty path is the whole model.
+            /// Where the value goes. The empty path is the whole model; another path must already be there.
             path: Text,
             /// The value.
             value: craftkit_sdk::serde_json::Value,

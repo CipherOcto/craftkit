@@ -186,6 +186,78 @@ impl Model {
 ///
 /// A JSON Pointer: a string of `/`-separated steps, each one decoded the
 /// way RFC 6901 says — `~1` is `/` and `~0` is `~`.
+/// **Replace** the value at an existing path, leaving the rest of the
+/// model alone.
+///
+/// This is the specification's data-model update: `updateDataModel`
+/// replaces the value at the specified path with the new content, and a
+/// path that is not already there is refused by name rather than being
+/// created. The empty path replaces the whole model.
+///
+/// [`Model::set`] is the creating write: it is the one a caller uses to
+/// build a model from nothing. This function is the update, and its rule
+/// is the house rule — an unknown name is refused.
+pub fn set(model: &mut Model, path: &str, value: Json) -> Result<(), String> {
+    if path.is_empty() {
+        model.root = value;
+        return Ok(());
+    }
+    if !is_path(path) {
+        return Err(format!("the path `{path}` is not a path"));
+    }
+    if model.get(path).is_none() {
+        return Err(format!("there is no value at `{path}` to replace"));
+    }
+    // The specification says a value of `null` deletes the key or entry at
+    // the path. A value that is not null replaces it.
+    if value.is_null() {
+        return remove_at(model, path);
+    }
+    model.set(path, value)
+}
+
+/// **Delete** the value at a path that is already there — what a data-model
+/// update with a `null` value does.
+fn remove_at(model: &mut Model, path: &str) -> Result<(), String> {
+    let steps = steps_of(path);
+    let mut current = &mut model.root;
+    for step in &steps[..steps.len() - 1] {
+        current = match current {
+            Json::Object(map) => {
+                map.get_mut(step).ok_or_else(|| format!("there is no value at `{path}` to delete"))?
+            }
+            Json::Array(items) => {
+                let index: usize = step.parse().map_err(|_| {
+                    format!("the path `{path}` steps through a list by a name that is not a number")
+                })?;
+                items
+                    .get_mut(index)
+                    .ok_or_else(|| format!("the path `{path}` steps through a list at {index}"))?
+            }
+            _ => return Err(format!("the path `{path}` steps through a value that is not a tree")),
+        };
+    }
+    let last = &steps[steps.len() - 1];
+    match current {
+        Json::Object(map) => {
+            map.remove(last);
+            Ok(())
+        }
+        Json::Array(items) => {
+            let index: usize = last
+                .parse()
+                .map_err(|_| format!("the path `{path}` names a list entry that is not a number"))?;
+            if index < items.len() {
+                items.remove(index);
+                Ok(())
+            } else {
+                Err(format!("the path `{path}` names a list entry that is not there"))
+            }
+        }
+        _ => Err(format!("the path `{path}` steps through a value that is not a tree")),
+    }
+}
+
 fn steps_of(path: &str) -> Vec<String> {
     if path.is_empty() {
         return Vec::new();

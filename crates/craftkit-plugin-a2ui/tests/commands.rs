@@ -43,6 +43,14 @@ fn tree(session: &mut Session, id: &str) {
         .expect("the tree is drawn");
 }
 
+/// Give a surface an **initial model**: the empty path replaces the whole
+/// model, and the command is how a value gets into an empty model.
+fn seed(session: &mut Session, id: &str, model: craftkit_sdk::serde_json::Value) {
+    session
+        .execute("a2ui.data.set", &json!({ "surface_id": id, "path": "", "value": model }))
+        .expect("the model is seeded");
+}
+
 /// The **model** of a surface, as the document holds it.
 fn model_of(session: &Session, id: &str) -> craftkit_sdk::serde_json::Value {
     let document = session.document();
@@ -228,6 +236,7 @@ fn a_surface_that_is_not_there_is_refused() {
 fn a_value_is_set_and_mirrored() {
     let mut session = session();
     surface(&mut session, "s5");
+    seed(&mut session, "s5", json!({ "title": "old" }));
     let outcome = session
         .execute("a2ui.data.set", &json!({ "surface_id": "s5", "path": "/title", "value": "hello" }))
         .expect("the value is set");
@@ -243,6 +252,7 @@ fn the_model_is_the_surfaces_own() {
     let mut session = session();
     surface(&mut session, "s5");
     surface(&mut session, "s6");
+    seed(&mut session, "s5", json!({ "title": "old" }));
     session
         .execute("a2ui.data.set", &json!({ "surface_id": "s5", "path": "/title", "value": "hello" }))
         .expect("the value is set");
@@ -255,12 +265,13 @@ fn the_model_is_the_surfaces_own() {
 fn a_value_that_is_set_is_undone() {
     let mut session = session();
     surface(&mut session, "s5");
+    seed(&mut session, "s5", json!({ "title": "old" }));
     session
         .execute("a2ui.data.set", &json!({ "surface_id": "s5", "path": "/title", "value": "hello" }))
         .expect("the value is set");
     assert_eq!(model_of(&session, "s5")["title"], json!("hello"));
     session.undo().expect("the set is undone");
-    assert!(model_of(&session, "s5").get("title").is_none(), "and the value is gone");
+    assert_eq!(model_of(&session, "s5")["title"], json!("old"), "and the value that was there is back");
 }
 
 /// Two surfaces may hold a value at the **same path**, and each has
@@ -270,6 +281,8 @@ fn two_surfaces_may_hold_a_value_at_the_same_path() {
     let mut session = session();
     surface(&mut session, "s5");
     surface(&mut session, "s6");
+    seed(&mut session, "s5", json!({ "title": "old" }));
+    seed(&mut session, "s6", json!({ "title": "old" }));
     session
         .execute("a2ui.data.set", &json!({ "surface_id": "s5", "path": "/title", "value": "one" }))
         .expect("the value is set");
@@ -278,9 +291,13 @@ fn two_surfaces_may_hold_a_value_at_the_same_path() {
         .expect("the value is set");
     assert_eq!(model_of(&session, "s5")["title"], json!("one"), "the first surface has its own");
     assert_eq!(model_of(&session, "s6")["title"], json!("two"), "and the second has its own");
-    // And each surface holds **one** mirror: two mirrors would be two
-    // copies of one value.
-    let mirrors = session.document().walk().filter(|node| node.kind == "a2ui.data").count();
+    // And each surface holds **one** mirror for the path: two mirrors
+    // for one surface's path would be two copies of one value.
+    let mirrors = session
+        .document()
+        .walk()
+        .filter(|node| node.kind == "a2ui.data" && node.data["path"] == json!("/title"))
+        .count();
     assert_eq!(mirrors, 2, "one mirror each: {mirrors}");
 }
 
@@ -355,6 +372,7 @@ fn a_local_function_runs_with_translated_arguments() {
     let mut session = session();
     surface(&mut session, "s7");
     tree(&mut session, "s7");
+    seed(&mut session, "s7", json!({ "title": "old" }));
     session
         .execute(
             "a2ui.component.invoke",
@@ -379,6 +397,7 @@ fn an_action_and_its_command_are_one_undo_step() {
     let mut session = session();
     surface(&mut session, "s7");
     tree(&mut session, "s7");
+    seed(&mut session, "s7", json!({ "title": "old" }));
     session
         .execute(
             "a2ui.component.invoke",
@@ -395,7 +414,7 @@ fn an_action_and_its_command_are_one_undo_step() {
         )
         .expect("the function ran");
     session.undo().expect("the action is undone");
-    assert!(model_of(&session, "s7").get("title").is_none(), "and one undo takes the whole action back");
+    assert_eq!(model_of(&session, "s7")["title"], json!("old"), "and one undo takes the whole action back");
 }
 
 /// An argument the table does not name is **refused**.
@@ -404,6 +423,7 @@ fn an_argument_the_table_does_not_name_is_refused() {
     let mut session = session();
     surface(&mut session, "s7");
     tree(&mut session, "s7");
+    seed(&mut session, "s7", json!({ "title": "old" }));
     let error = session
         .execute(
             "a2ui.component.invoke",

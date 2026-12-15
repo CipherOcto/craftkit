@@ -3257,6 +3257,15 @@ pub const PORTS: &[Port] = &[
         section: "§1264",
     },
     Port {
+        rule: "a data-model update replaces the value at a path, and nothing else in the model changes",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-a2ui",
+        module: "src/model.rs",
+        command: "craftkit-a2ui::model::set",
+        test: "crates/craftkit-a2ui/tests/model.rs",
+        section: "§1265",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

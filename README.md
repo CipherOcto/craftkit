@@ -4786,6 +4786,7 @@ so.
 | **the Alembic container is read into the same neutral mesh model** | **built.** The **Alembic** file in its **Ogawa** container is read into the one neutral mesh model of the tree — the points, the faces, the normals, the texture coordinates and the face sets as materials — and the older HDF5 container is refused by name (§1364) | §1364 |
 | **a document is written down without being asked, and the write is whole or nothing** | **built.** `doc.autosave.write` writes the session's document into a recovery folder as a saved copy named by the caller or by the document, in the oldest format that loses nothing; the copy is replaced atomically through `craftkit-atomic`, so an interrupted write leaves the previous copy whole, and a folder or name that cannot be written is refused by name (§1263) | §1263 |
 | **the recoverable saves are listed, and each one is either kept or discarded** | **built.** `doc.recovery.list` names every saved copy in a folder and nothing else, reading each one back as a document; a copy whose file is gone or unreadable is reported as missing and does not stop the listing; `doc.recovery.discard` takes one copy away and refuses a file that is not a saved copy (§1264) | §1264 |
+| **a data-model update replaces the value at a path, and nothing else in the model changes** | **built.** `craftkit_a2ui::model::set` replaces the value at a path that is already there and leaves the rest of the model alone; a path that does not exist and a path that is not a path are refused by name, a value of null deletes the key at the path, the empty path replaces the whole model, `a2ui.data.set` applies it in the document so a set is undoable, and the door's `updateDataModel` reads the specification's `path` and `value` instead of writing the whole model from `contents` (§1265) | §1265 |
 
 ### The list of things that are honestly not there: empty
 
@@ -83998,3 +83999,82 @@ Arc **B** of the [solidcraft plan](../docs/plans/solidcraft.md): the
   discarding it, and the list has no per-copy state of its own.
 - **Nothing expires an old copy**: the autosave replaces a copy of the
   same name, and copies of other names stay until they are discarded.
+
+## 1265. A data-model update replaces the value at a path, and nothing else in the model changes
+
+Arc **A** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**data-model update**.
+
+### What was built
+
+- **A strict update in the layer**, `craftkit_a2ui::model::set`, in
+  `crates/craftkit-a2ui/src/model.rs`: it replaces the value at a path that
+  is **already there** and leaves the rest of the model alone. A path that
+  does not exist is refused by name (`there is no value at ... to replace`),
+  a path that is not a JSON Pointer is refused by name, and the empty path
+  replaces the whole model. `Model::set` is still the **creating** write a
+  caller uses to build a model from nothing.
+- **A value of `null` deletes** the key or list entry at the path, as the
+  specification's `updateDataModel` says.
+- **`a2ui.data.set` uses the strict update**: a path that is not already in
+  the model is refused by name rather than created, the empty path replaces
+  the whole model, and the write is in the document — so a set is undone
+  with the document and the history holds it.
+- **The door's `updateDataModel` speaks the specification's shape**: it
+  reads the required `value` and the optional `path` (a `path` that is
+  omitted or is `/` replaces the whole model), and it no longer reads
+  `contents` or writes the whole model for every message. The command's
+  refusal of a missing path comes back to the agent as the door's refusal.
+- **Four new tests** in `crates/craftkit-a2ui/tests/model.rs`: a set at a
+  path changes that value and leaves the rest alone; a missing path is
+  refused and the model is as it was; the empty path replaces the whole
+  model and a malformed path is refused; a null value deletes the key.
+- **A new door test** in `apps/craftkit-a2ui-server/tests/door.rs`:
+  `updateDataModel` with a path replaces one value and leaves the others,
+  a missing path is refused with the model unchanged, an omitted path and
+  `/` each replace the whole model.
+- The plugin's own model tests and the a2ui registry snapshot were updated
+  for the strict set and its new help text.
+
+### What the port found
+
+- **The specification's update is a replace, not a create.** The survey
+  found the layer's `set` creating what is missing and the door's
+  `updateDataModel` ignoring `path` and reading the wrong field (`contents`
+  instead of `value`). The two are now the specification's rule: the layer
+  has a strict update, and the door passes the `path` and `value` it is
+  given.
+- **`null` is a deletion, not a value.** The specification says a
+  `updateDataModel` with `value: null` deletes the key at the path; the
+  update removes it from its parent object or list instead of storing a
+  null.
+- **The model is the surface's, in the document.** Because `a2ui.data.set`
+  writes the surface's own data in the document, the strict update is
+  undoable with the document rather than needing an undo of its own; a
+  second surface is untouched by the first surface's set.
+- **A path that is `/` is the whole model at the door.** The layer's own
+  JSON Pointer convention treats `/` as the member with the empty name and
+  the empty path as the root — the door maps the specification's `/` to the
+  root before calling the command, so both spellings of the whole model
+  arrive at the same place.
+
+### What it cost
+
+- **One new function** in `craftkit-a2ui`: `model::set`, with a new test
+  file section in `crates/craftkit-a2ui/tests/model.rs`.
+- **No new command, no new cap and no new dependency.**
+- One command's semantics and help text changed in the a2ui battery, and
+  the registry snapshot was updated with it.
+- **Four new tests** in the layer and **one** in the door, with the existing
+  a2ui tests adjusted where they had been creating a key through a set.
+
+### What it does not settle
+
+- **The other seven rows of the specification plan are still arcs**: the
+  function-call shape, the check rules, the bindings, the door's answer
+  messages, the extensions and the template child lists.
+- **The registry snapshot test covers the a2ui battery only when the
+  studio is built with its a2ui feature**; the snapshot was updated to the
+  new help text.
+- **The door still uses JSON-RPC as its transport**, and carries the
+  protocol's messages inside it; the plan leaves that shape open.

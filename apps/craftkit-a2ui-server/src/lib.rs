@@ -647,7 +647,14 @@ impl Server {
         Ok(json!({ "surfaceId": surface_id }))
     }
 
-    /// **`updateDataModel`**: the crate's tree.
+    /// **`updateDataModel`**: replace the value at a path in the surface's
+    /// data model.
+    ///
+    /// The protocol says the message carries the new `value` for the
+    /// `path`, and that a `path` that is omitted (or is `/`) replaces the
+    /// whole data model. A path that is not already in the model is
+    /// refused by the command, and the door returns the refusal: nothing
+    /// else in the model changes.
     fn update_data_model(&mut self, request: &Request) -> Result<Json, Fault> {
         let surface_id = request
             .params
@@ -655,12 +662,21 @@ impl Server {
             .and_then(Json::as_str)
             .ok_or_else(|| Fault::Params("there is no `surfaceId`".to_string()))?
             .to_string();
-        let contents = request
+        let value = request
             .params
-            .get("contents")
+            .get("value")
             .cloned()
-            .ok_or_else(|| Fault::Params("there are no `contents`".to_string()))?;
-        self.run("a2ui.data.set", &json!({ "surface_id": surface_id, "path": "", "value": contents }))
+            .ok_or_else(|| Fault::Params("there is no `value`".to_string()))?;
+        let path = match request.params.get("path") {
+            None => String::new(),
+            Some(path) => {
+                let path = path.as_str().ok_or_else(|| {
+                    Fault::Params("the `path` of a data model update is a string".to_string())
+                })?;
+                if path == "/" { String::new() } else { path.to_string() }
+            }
+        };
+        self.run("a2ui.data.set", &json!({ "surface_id": surface_id, "path": path, "value": value }))
             .map_err(|error| Fault::Refused(error.to_string()))?;
         Ok(json!({ "surfaceId": surface_id }))
     }

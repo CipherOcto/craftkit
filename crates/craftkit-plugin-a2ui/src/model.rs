@@ -70,14 +70,16 @@ pub fn empty_data() -> Json {
     Json::Object(data)
 }
 
-/// **Write** a value into a surface's model.
+/// **Replace** a value in a surface's model.
 ///
-/// The model is written **in place**, in the surface's own data, and the
-/// document is what holds it — so an undo takes the value back with the
-/// rest of the document.
+/// The value at `path` is replaced, and the rest of the model is left
+/// alone: a path that is not already there is refused by name. The empty
+/// path replaces the whole model. The model is written **in place**, in
+/// the surface's own data, and the document is what holds it — so an undo
+/// takes the value back with the rest of the document.
 pub fn write(surface: &mut Node, path: &str, value: Json) -> Result<(), String> {
     let mut model = model_of_surface(surface);
-    model.set(path, value)?;
+    craftkit_a2ui::model::set(&mut model, path, value)?;
     let mut data = match surface.data.clone() {
         Json::Object(map) => map,
         _ => JsonMap::new(),
@@ -111,13 +113,27 @@ mod tests {
         }
     }
 
-    /// A value is written into the surface's own data.
+    /// A value is replaced in the surface's own data, and the rest of the
+    /// model is left alone.
     #[test]
     fn a_value_is_written_into_the_surfaces_data() {
         let mut node = surface();
-        write(&mut node, "/title", json!("hello")).expect("the value is written");
+        write(&mut node, "", json!({ "title": "old", "other": "keep" })).expect("the model is seeded");
+        write(&mut node, "/title", json!("hello")).expect("the value is replaced");
         let model = model_of_surface(&node);
         assert_eq!(model.get_text("/title"), Some("hello".to_string()));
+        assert_eq!(model.get_text("/other"), Some("keep".to_string()), "the rest of the model is left alone");
+    }
+
+    /// A path that is not already in the model is **refused**.
+    #[test]
+    fn a_path_that_is_not_there_is_refused() {
+        let mut node = surface();
+        write(&mut node, "", json!({ "title": "old" })).expect("the model is seeded");
+        let error = write(&mut node, "/missing", json!("hello")).expect_err("a missing path is refused");
+        assert!(error.contains("/missing"), "{error}");
+        let model = model_of_surface(&node);
+        assert_eq!(model.root(), &json!({ "title": "old" }), "and the model is as it was");
     }
 
     /// A path that is not a path is **refused**.

@@ -322,7 +322,7 @@ fn the_door_answers_create_surface_with_a_surface() {
 #[test]
 fn a_button_runs_its_command() {
     let mut server = server();
-    server.handle(&request("createSurface", json!({ "surfaceId": "s2" })));
+    server.handle(&request("createSurface", json!({ "surfaceId": "s2", "dataModel": { "pressed": false } })));
     let answer = server.handle(&request(
         "updateComponents",
         json!({
@@ -456,4 +456,50 @@ fn a_request_that_names_another_version_is_refused() {
     let answer = server.handle(&request("createSurface", json!({ "version": "1.0", "surfaceId": "s10" })));
     assert!(answer.get("error").is_none(), "{answer}");
     assert_eq!(answer["result"]["surfaceId"], json!("s10"), "{answer}");
+}
+
+/// **`updateDataModel`** replaces the value at its `path` and leaves the
+/// rest of the model alone; a path that is not there is refused; and a
+/// `path` that is omitted (or is `/`) replaces the whole model.
+#[test]
+fn update_data_model_replaces_the_value_at_the_path() {
+    let mut server = server();
+    let answer = server.handle(&request(
+        "createSurface",
+        json!({ "surfaceId": "s20", "dataModel": { "title": "old", "other": "keep" } }),
+    ));
+    assert!(answer.get("error").is_none(), "{answer}");
+    let model_of = |server: &mut Server| {
+        server.with_session(|session| {
+            session
+                .document()
+                .nodes()
+                .find(|node| node.kind == "a2ui.surface" && node.name == "s20")
+                .map(|node| node.data["model"].clone())
+                .unwrap_or(Json::Null)
+        })
+    };
+    let answer = server
+        .handle(&request("updateDataModel", json!({ "surfaceId": "s20", "path": "/title", "value": "new" })));
+    assert!(answer.get("error").is_none(), "{answer}");
+    assert_eq!(
+        model_of(&mut server),
+        json!({ "title": "new", "other": "keep" }),
+        "only the value at the path changed"
+    );
+    let before = model_of(&mut server);
+    let answer = server
+        .handle(&request("updateDataModel", json!({ "surfaceId": "s20", "path": "/missing", "value": "x" })));
+    assert!(answer.get("error").is_some(), "a path that is not there is refused: {answer}");
+    assert_eq!(model_of(&mut server), before, "and the model is as it was");
+    let answer =
+        server.handle(&request("updateDataModel", json!({ "surfaceId": "s20", "value": { "fresh": 1 } })));
+    assert!(answer.get("error").is_none(), "{answer}");
+    assert_eq!(model_of(&mut server), json!({ "fresh": 1 }), "an omitted path replaces the whole model");
+    let answer = server.handle(&request(
+        "updateDataModel",
+        json!({ "surfaceId": "s20", "path": "/", "value": { "whole": 2 } }),
+    ));
+    assert!(answer.get("error").is_none(), "{answer}");
+    assert_eq!(model_of(&mut server), json!({ "whole": 2 }), "and `/` is the whole model too");
 }
