@@ -60,6 +60,7 @@
 #![forbid(unsafe_code)]
 
 mod duplicate;
+mod scene;
 mod split;
 mod track;
 
@@ -68,6 +69,7 @@ use craftkit_sdk::serde_json;
 use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Session, Text};
 
 pub use duplicate::DuplicateElement;
+pub use scene::{BookmarkScene, RemoveScene};
 pub use split::SplitElement;
 pub use track::{MuteTrack, RemoveTrack, VisibilityTrack};
 
@@ -1241,6 +1243,8 @@ craftkit_sdk::plugin_anchor!(
     MuteTrack,
     VisibilityTrack,
     RemoveTrack,
+    RemoveScene,
+    BookmarkScene,
     RippleTrack,
     ReadTimeline,
     TimelineEvaluator,

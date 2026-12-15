@@ -177,6 +177,24 @@ track. The upstream's removal keeps the main track, which is a single
 track in its own list; here a track is a node of a kind, and any track
 may be removed.
 
+**Arc 6 has landed (§1247).** The plan's **crate**, **module**,
+**command** and **test** were all right: a scene can be removed, and its
+tracks go with it.
+
+The **main scene** is not removed. The upstream refuses to delete it for
+the same reason the tree does: the project's length is the length of its
+main scene. The upstream's fallback to another active scene is not here,
+because this battery has no active scene.
+
+**Arc 7 has landed (§1248).** The plan's **crate**, **module**,
+**command** and **test** were all right: a scene carries its bookmarks,
+and a bookmark is toggled at a point in time.
+
+A bookmark is a whole number of ticks inside the scene, checked against
+the **derived** end of the scene, and kept in the scene's payload in
+order of time. The upstream's move, update and removal of one bookmark
+are not here.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

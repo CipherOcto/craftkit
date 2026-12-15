@@ -4739,6 +4739,8 @@ so.
 | **a track can be muted, and muting is a flag on the track** | **built.** A track that has sound — a track of video or of audio — may be muted, and the flag is the node's own `muted` field; a track with no sound to mute is refused by name, and a muted track keeps its elements and its length (§1244) | §1244 |
 | **a track can be hidden, and hiding is a flag on the track** | **built.** Every kind of track but the audio one may be hidden, and the flag is the node's own `hidden` field; a hidden track keeps its elements and its length, and hiding an audio track is refused by name (§1245) | §1245 |
 | **a track can be removed, and removing it takes its elements with it** | **built.** A track that is taken away is gone, and the elements under it are gone with it and counted in the answer; a track that is not there is refused by name (§1246) | §1246 |
+| **a scene can be removed, not only added** | **built.** A scene that is taken away is gone, and the tracks under it are gone with it and counted in the answer; the main scene is not removed, because the project's length is the length of its main scene, and a scene that is not there is refused by name (§1247) | §1247 |
+| **a scene carries its bookmarks, and a bookmark is toggled** | **built.** A bookmark is a point in time on a scene — a whole number of ticks inside the scene — and the same command adds it at a time that has none and takes it away at a time that has one; the bookmarks are kept in order of time, and a bookmark past the end of the scene is refused (§1248) | §1248 |
 | **the legacy binary workbook is read by the grid battery** | **built.** A legacy workbook is a compound file, and the records of it are read for the values of its sheets — the strings, the numbers, the booleans and the errors, and the results the formulas kept — and a file that is not one is refused by name (§1257) | §1257 |
 | **the binary workbook is read by the shared reader, and the battery's own command hands the file to it** | **built.** A binary workbook is a package whose parts are records, and the records that hold the values are read — the numbers, the texts, the booleans and the errors, and the results the formulas kept — while the formulas themselves are not; the file is read by the tree's own shared reader, and the battery's own command hands the file to it (§1339) | §1339 |
 | **the binary workbook is read by one shared library** | **built.** The reader of the binary workbook is the library that reads workbooks, and a file that is not a binary workbook is refused by name; a rich text of the shared table is read in whichever of the two layouts the file wrote it in (§1361) | §1361 |
@@ -83119,3 +83121,84 @@ Arc **5** of the [artcraft plan](../docs/plans/artcraft.md): the
   the overlay and the audio lists, and the main list is a single track it
   does not touch. Here a track is a node of a kind, and any track may be
   removed; the main scene is a flag on the scene and not a kind of track.
+
+## 1247. A scene can be removed, not only added
+
+Arc **6** of the [artcraft plan](../docs/plans/artcraft.md): the
+**removal** of a scene.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.scene.remove`, in
+  the new module `src/scene.rs`.
+- A removed scene is **gone**, and its tracks and elements are gone with
+  it; the answer says how many tracks went with it.
+- The **main scene** is not removed: the project's length is the length
+  of its main scene, and a project with no main scene has no length.
+- **Four new tests** in `crates/craftkit-plugin-art/tests/scene_remove.rs`.
+
+### What the port found
+
+- **The upstream refuses to delete the main scene.** Its check names the
+  main scene and gives a reason. Here the refusal is the same, and the
+  message says why: the main scene is what the project's length is
+  derived from.
+- **A scene's tracks are under the scene.** The tree's containment is the
+  truth about what is in a scene, so removing the scene removes them.
+- **The project's length is derived**, so after the removal it is
+  measured from what is left — and what is left is the main scene.
+
+### What it cost
+
+- **One new module** in `crates/craftkit-plugin-art`: `src/scene.rs`,
+  which also holds the bookmarks of arc 7.
+- **Four new tests** in `crates/craftkit-plugin-art/tests/scene_remove.rs`.
+- **One new command**, and no new cap and no new dependency.
+
+### What it does not settle
+
+- **The upstream's fallback to another scene is not here.** Its scenes
+  have an active one and the deletion chooses the next; this battery has
+  no active scene — the scenes are nodes of the project, and which one is
+  active is a front end's own state.
+
+## 1248. A scene carries its bookmarks, and a bookmark is toggled
+
+Arc **7** of the [artcraft plan](../docs/plans/artcraft.md): the
+**bookmarks** of a scene.
+
+### What was built
+
+- **One new command** in `craftkit-plugin-art`: `art.scene.bookmark`, in
+  `src/scene.rs`.
+- A bookmark is a **point in time** on a scene: a whole number of ticks.
+  The command adds one at a time that has none and takes one away at a
+  time that has one; it may carry a **note** when it is added.
+- The bookmarks of a scene are kept in the scene's payload, **in order
+  of time**, and the answer carries them.
+- A bookmark **past the end of the scene** is refused, and so is a
+  bookmark of something that is not a scene.
+- **Six new tests** in `crates/craftkit-plugin-art/tests/scene_bookmark.rs`.
+
+### What the port found
+
+- **A bookmark is a time, and the upstream's toggle is exact
+  equality.** A time that already has a bookmark takes it away; a time
+  that has none gets one, and the list stays sorted.
+- **The scene's end is derived**, from the end of the longest of its
+  tracks, and it is not stored. That is what the bookmark is checked
+  against.
+- **The upstream stores bookmarks in an array of its own on the scene
+  record**; here the scene is a node, so the array is in the node's
+  payload.
+
+### What it cost
+
+- **One new command** and six tests, and no new module: the command sits
+  in the module the removal of a scene opened.
+
+### What it does not settle
+
+- **The upstream's move, update and remove of one bookmark are not
+  here.** A bookmark is toggled at a time; moving it, giving it a new
+  note or removing it by name is a later arc of this plan.
