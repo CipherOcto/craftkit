@@ -17,7 +17,10 @@
 //!   and its texture coordinates;
 //! - **PLY** — the scan container, with its header and its lists;
 //! - **glTF** — the web container, in its JSON form and in its binary
-//!   **GLB** form.
+//!   **GLB** form;
+//! - **3MF** — the package container: a ZIP archive whose model part is
+//!   XML;
+//! - **COLLADA** — the markup container: the whole file is XML.
 //!
 //! # The model
 //!
@@ -41,10 +44,9 @@
 //!
 //! # What is not here
 //!
-//! - **The other four containers** — 3MF, FBX, COLLADA and Alembic — are
-//!   not read by this crate. Two of them are a package or a markup, and
-//!   the tree's package and markup readers live at a higher layer than
-//!   this one; they are a later arc, and they read into *this* model.
+//! - **The two binary containers** — FBX and Alembic — are not read by
+//!   this crate. They are a binary container of their own, and they are
+//!   a later arc, and they read into *this* model.
 //! - **A writer.** This crate reads. The tree has no mesh container of
 //!   its own to write into, and a writer for a format nobody here
 //!   exports would be a library with no caller.
@@ -61,6 +63,12 @@
 //! - **The web container's binary form is its JSON with a header.** The
 //!   two are read by the same reader, and the binary form is the JSON
 //!   form with one more chunk.
+//! - **The two containers that need a package or a markup say what
+//!   their numbers mean in different words.** The 3MF file names a
+//!   **property group** and three indices into it; the COLLADA file
+//!   names an **input** with an **offset**, and the numbers of a face
+//!   are interleaved. Neither is the other's spelling, and the model
+//!   is the same for both.
 
 #![deny(
     clippy::unwrap_used,
@@ -72,16 +80,20 @@
 )]
 #![forbid(unsafe_code)]
 
+mod dae;
 mod gltf;
 mod obj;
 mod ply;
 mod stl;
+mod threemf;
 mod triangulate;
 
+pub use dae::Dae;
 pub use gltf::Gltf;
 pub use obj::Obj;
 pub use ply::Ply;
 pub use stl::Stl;
+pub use threemf::ThreeMf;
 
 use std::fmt;
 
@@ -278,6 +290,12 @@ impl Mesh {
         }
         if Obj::is_obj(bytes) {
             return Obj::read(bytes);
+        }
+        if Dae::is_dae(bytes) {
+            return Dae::read(bytes);
+        }
+        if ThreeMf::is_3mf(bytes) {
+            return ThreeMf::read(bytes);
         }
         Stl::read(bytes)
     }

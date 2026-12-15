@@ -4759,6 +4759,7 @@ so.
 | **every colour in the tree is a colour in a space, and this arc is what says which space** | **built.** A colour space is its primaries, its white point and its curve, and the crate holds the spaces, the conversions between them and the ICC profiles that say which space a device is in; a colour outside the gamut of a space is reported and not clamped (§1358) | §1358 |
 | **other tools' native design containers are read by one shared library** | **built.** A foreign design file is a set of pages and a tree of nodes under them, and the **Sketch** file and the **Penpot** export are read into that one model by one library; a version the reader does not know is refused and not guessed at, and a container that names a file the archive does not hold is refused too (§1359) | §1359 |
 | **the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere** | **built.** A widget is a **theme** (the colours and the sizes), a **state** and the **marks** it is made of — boxes, paths and text — and the tree's own widgets are those marks, drawn by whichever front end is drawing; the window draws its buttons and its headings with them, and nothing in the crate is read from a disk (§1360) | §1360 |
+| **the mesh containers that need a package or a markup are read into the same neutral mesh model** | **built.** The **3MF** package and the **COLLADA** markup are read into the one neutral mesh model of the tree — the points, the normals, the texture coordinates, the faces and the materials — and what the file says that the model cannot keep is a warning (§1362) | §1362 |
 
 ### The list of things that are honestly not there: empty
 
@@ -82715,3 +82716,60 @@ front end of the tree draws.
 - **The theme is two themes, not a design system.** There is no token
   file and no theme the caller may extend: the colours are the ones the
   crate holds.
+
+## 1362. The mesh containers that need a package or a markup are read into the same model
+
+Arc **S** of the [craft-libs plan](../docs/plans/craft-libs.md): the
+**3MF** package and the **COLLADA** markup, read into the neutral mesh
+model the tree already has.
+
+### What was built
+
+- **Two new readers** in `craftkit-mesh`: `src/threemf.rs` (the
+  **3MF** package) and `src/dae.rs` (the **COLLADA** markup). Both fill
+  the model the crate already had — the points, the normals, the
+  texture coordinates, the faces, the parts and the materials — and
+  `Mesh::read` finds them by the shape of the bytes.
+- The **crate moved a layer**, from **L1** to **L2**: a container of a
+  shape may be a package, and the package reader is one layer down.
+- **Six new tests** in `crates/craftkit-mesh/tests/mesh.rs`, and every
+  file in them is built in the test.
+
+### What the port found
+
+- **The two containers are not the same shape.** The 3MF file says what
+  its numbers mean in a **property group** — a group of materials, or
+  of colours, or of texture coordinates — and the triangle names the
+  group and three indices into it. The COLLADA file says it in an
+  **input** with an **offset**, and the numbers of a face are
+  **interleaved**: as many numbers per corner as there are inputs.
+- **A vertex is a position.** The COLLADA `VERTEX` input points at the
+  `<vertices>` element, and that element says which source the
+  positions are in; the indices of the faces are the indices of that
+  source.
+- **The model of this tree is smaller than the upstream's.** It has no
+  nodes, no transforms and no cameras, so what a file says about *where*
+  an object is — the **unit**, the **axis** and the **transform** of a
+  node — is a **warning**, and not a value.
+- **The textures of a 3MF file are files the scene does not carry.**
+  They are named, and the name goes into the scene's own list of the
+  files it refers to.
+
+### What it cost
+
+- **Two new modules** in `crates/craftkit-mesh`: `src/threemf.rs` and
+  `src/dae.rs`.
+- **Six new tests** in `crates/craftkit-mesh/tests/mesh.rs`.
+- The crate moved a layer, and it depends on the tree's **package
+  reader** and its **XML reader** now.
+
+### What it does not settle
+
+- **The FBX and Alembic containers are not read.** They are binary
+  containers of their own, and they are the plan's **arc T** (§1363).
+- **The assemblies of a 3MF file are not read.** An object that holds
+  other objects rather than a mesh is a warning, and the model has no
+  place for a placement.
+- **The materials of a COLLADA file are their names and their diffuse
+  colour.** The other shading of an effect — the specular, the
+  emissive, the textures of it — is not read.

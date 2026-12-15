@@ -5,10 +5,10 @@
 //! would break that rule.
 
 use craftkit_mesh::{
-    Error, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
+    Dae, Error, Gltf, MAX_MESH_ACCESSORS, MAX_MESH_CORNERS, MAX_MESH_ELEMENTS, MAX_MESH_FACE_CORNERS,
     MAX_MESH_FACES, MAX_MESH_FILE_BYTES, MAX_MESH_HEADER_BYTES, MAX_MESH_JSON_BYTES, MAX_MESH_LINE_BYTES,
     MAX_MESH_MATERIALS, MAX_MESH_PARTS, MAX_MESH_PROPERTIES, MAX_MESH_UV_SETS, MAX_MESH_VERTICES, Mesh,
-    NO_INDEX, Obj, Ply, Stl,
+    NO_INDEX, Obj, Ply, Stl, ThreeMf,
 };
 
 /// The bytes of a **binary** STL of one facet.
@@ -299,6 +299,138 @@ fn a_glb_is_read() {
     assert_eq!(triangles.len(), 1, "and one triangle");
 }
 
+/// A **package**: a ZIP archive, written by hand.
+///
+/// The parts are **stored**, not compressed: a reader of a package is
+/// tested against packages that were written by somebody else.
+fn a_package(parts: &[(&str, &str)]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut directory: Vec<u8> = Vec::new();
+    for (name, data) in parts {
+        let name = name.as_bytes();
+        let body = data.as_bytes();
+        let checksum = craftkit_zip::crc32(body);
+        let offset = out.len() as u32;
+        // The **local header**.
+        out.extend_from_slice(&[0x50, 0x4b, 0x03, 0x04]);
+        out.extend_from_slice(&20u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&checksum.to_le_bytes());
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(name);
+        out.extend_from_slice(body);
+        // The **directory entry**.
+        directory.extend_from_slice(&[0x50, 0x4b, 0x01, 0x02]);
+        directory.extend_from_slice(&20u16.to_le_bytes());
+        directory.extend_from_slice(&20u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&checksum.to_le_bytes());
+        directory.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        directory.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        directory.extend_from_slice(&(name.len() as u16).to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u16.to_le_bytes());
+        directory.extend_from_slice(&0u32.to_le_bytes());
+        directory.extend_from_slice(&offset.to_le_bytes());
+        directory.extend_from_slice(name);
+    }
+    let directory_at = out.len() as u32;
+    out.extend_from_slice(&directory);
+    // The **end of the directory**.
+    out.extend_from_slice(&[0x50, 0x4b, 0x05, 0x06]);
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&(parts.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(parts.len() as u16).to_le_bytes());
+    out.extend_from_slice(&(directory.len() as u32).to_le_bytes());
+    out.extend_from_slice(&directory_at.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out
+}
+
+/// A **3MF** package: a model part, and a material group.
+fn a_threemf() -> Vec<u8> {
+    a_package(&[(
+        "3D/3dmodel.model",
+        r##"<model unit="millimeter">
+          <resources>
+            <object id="1" name="Cube" type="model">
+              <mesh>
+                <vertices>
+                  <vertex x="0" y="0" z="0"/>
+                  <vertex x="1" y="0" z="0"/>
+                  <vertex x="0" y="1" z="0"/>
+                </vertices>
+                <triangles>
+                  <triangle v1="0" v2="1" v3="2" pid="2" p1="0" p2="0" p3="0"/>
+                </triangles>
+              </mesh>
+            </object>
+            <basematerials id="2"><base name="red" displaycolor="#ff0000"/></basematerials>
+          </resources>
+          <build><item objectid="1"/></build>
+        </model>"##,
+    )])
+}
+
+/// A **COLLADA** document: a geometry, a material and a scene.
+fn a_dae() -> Vec<u8> {
+    br##"<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit meter="0.01"/><up_axis>Z_UP</up_axis></asset>
+  <library_geometries>
+    <geometry id="g" name="Triangle">
+      <mesh>
+        <source id="p">
+          <float_array id="f" count="9">0 0 0 1 0 0 0 1 0</float_array>
+          <technique_common><accessor source="#f" count="3" stride="3"/></technique_common>
+        </source>
+        <source id="n">
+          <float_array id="fn" count="9">0 0 1 0 0 1 0 0 1</float_array>
+          <technique_common><accessor source="#fn" count="3" stride="3"/></technique_common>
+        </source>
+        <source id="t">
+          <float_array id="ft" count="6">0 0 1 0 0 1</float_array>
+          <technique_common><accessor source="#ft" count="3" stride="2"/></technique_common>
+        </source>
+        <vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+        <triangles count="1" material="mat">
+          <input semantic="VERTEX" source="#v" offset="0"/>
+          <input semantic="NORMAL" source="#n" offset="1"/>
+          <input semantic="TEXCOORD" source="#t" offset="2"/>
+          <p>0 0 0 1 1 1 2 2 2</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_effects>
+    <effect id="eff"><profile_COMMON><technique sid="common">
+      <phong><diffuse><color>1 0 0 1</color></diffuse></phong>
+    </technique></profile_COMMON></effect>
+  </library_effects>
+  <library_materials>
+    <material id="mat" name="Red"><instance_effect url="#eff"/></material>
+  </library_materials>
+  <library_visual_scenes>
+    <visual_scene id="s"><node id="n1" name="Triangle">
+      <translate>1 2 3</translate>
+    </node></visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#s"/></scene>
+</COLLADA>"##
+        .to_vec()
+}
+
 /// A **file** is read by the shape of its bytes.
 #[test]
 fn a_file_is_read_by_its_shape() {
@@ -331,6 +463,82 @@ fn a_file_with_too_many_faces_is_refused() {
         }
         other => panic!("the file is refused, and it was {other:?}"),
     }
+}
+
+/// A 3MF package is read into the neutral model.
+#[test]
+fn a_threemf_package_is_read() {
+    let scene = ThreeMf::read(&a_threemf()).expect("the package is read");
+    assert_eq!(scene.meshes.len(), 1, "the package holds one mesh");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.name, "Cube");
+    assert_eq!(mesh.positions.len(), 3, "and three points");
+    assert_eq!(mesh.parts.len(), 1, "and one part");
+    let part = &mesh.parts[0];
+    assert_eq!(part.face_count(), 1, "with one face");
+    assert_eq!(part.face(0).map(|face| face.len()), Some(3), "of three corners");
+    assert_eq!(part.corners[0].position, 0);
+    assert_eq!(part.corners[2].position, 2);
+    // The material of the triangle is the base material it names.
+    assert_eq!(part.material, Some(0));
+    assert_eq!(scene.materials.len(), 1, "and one material");
+    assert_eq!(scene.materials[0].name, "red");
+    assert_eq!(scene.materials[0].base_color, Some([1.0, 0.0, 0.0, 1.0]));
+}
+
+/// A 3MF package is read by the reader of any mesh.
+#[test]
+fn a_threemf_package_is_read_by_the_reader_of_any_mesh() {
+    let scene = Mesh::read(&a_threemf()).expect("the package is read");
+    assert_eq!(scene.meshes.len(), 1);
+    assert_eq!(scene.triangle_count().expect("the triangles are counted"), 1);
+}
+
+/// A COLLADA document is read into the neutral model.
+#[test]
+fn a_collada_document_is_read() {
+    let scene = Dae::read(&a_dae()).expect("the document is read");
+    assert_eq!(scene.meshes.len(), 1, "the document holds one mesh");
+    let mesh = &scene.meshes[0];
+    assert_eq!(mesh.name, "Triangle");
+    assert_eq!(mesh.positions.len(), 3, "and three points");
+    assert_eq!(mesh.normals.len(), 3, "and three normals");
+    assert_eq!(mesh.uv_sets.len(), 1, "and one set of texture coordinates");
+    assert_eq!(mesh.parts.len(), 1, "and one part");
+    let part = &mesh.parts[0];
+    assert_eq!(part.face_count(), 1, "with one face");
+    assert_eq!(part.face(0).map(|face| face.len()), Some(3), "of three corners");
+    assert_eq!(part.corners[0].position, 0);
+    assert_eq!(part.corners[0].normal, 0);
+    assert_eq!(part.corners[0].uv, 0);
+    assert_eq!(part.material, Some(0), "and the material it names");
+    assert_eq!(scene.materials.len(), 1, "and one material");
+    assert_eq!(scene.materials[0].name, "Red");
+    assert_eq!(scene.materials[0].base_color, Some([1.0, 0.0, 0.0, 1.0]));
+}
+
+/// What the file does not say in the model is said in a warning.
+#[test]
+fn what_the_model_does_not_keep_is_a_warning() {
+    let scene = Dae::read(&a_dae()).expect("the document is read");
+    assert!(scene.warnings.iter().any(|warning| warning.contains("Z_UP")), "{:?}", scene.warnings);
+    assert!(scene.warnings.iter().any(|warning| warning.contains("transform")), "{:?}", scene.warnings);
+}
+
+/// A COLLADA document is read by the reader of any mesh.
+#[test]
+fn a_collada_document_is_read_by_the_reader_of_any_mesh() {
+    let scene = Mesh::read(&a_dae()).expect("the document is read");
+    assert_eq!(scene.meshes.len(), 1);
+    assert_eq!(scene.triangle_count().expect("the triangles are counted"), 1);
+}
+
+/// A package with no model part is refused.
+#[test]
+fn a_package_with_no_model_part_is_refused() {
+    let bytes = a_package(&[("other.txt", "not a model")]);
+    let error = ThreeMf::read(&bytes).expect_err("the package holds no model");
+    assert!(matches!(error, Error::Malformed(_)), "{error:?}");
 }
 
 /// The **bounds** of the crate are the bounds it says they are.

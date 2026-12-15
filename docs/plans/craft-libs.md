@@ -4,8 +4,8 @@ The upstream is a large collection of format crates; this tree reads and writes 
 small fraction of those formats today. This plan names the capabilities worth
 porting, the arcs that would port them, and the order the arcs would come in.
 
-The plan holds **seventeen arcs** and reserves **§1254 to §1360** of the README:
-nine arcs for the first wave and eight for the second, and the second wave is
+The plan holds **nineteen arcs** and reserves **§1254 to §1363** of the README:
+nine arcs for the first wave and ten for the second, and the second wave is
 the whole upstream.
 
 Nothing here is built. Every arc below is future work, and every capability
@@ -80,6 +80,7 @@ collaboration, and neither is this tree's business.
 | **Q** | the widgets the tree's own front ends draw are drawn once and shared, in code, with no image and no font file anywhere | `docs/plans/craft-libs.md` | `craftkit-ui` | `src/lib.rs` | `craftkit-ui::button` | `crates/craftkit-ui/tests/ui.rs` | §1360 |
 | **R** | the binary workbook is read by one shared library | `docs/plans/craft-libs.md` | `craftkit-xlsx` | `src/xlsb.rs` | `craftkit-xlsx::read_xlsb` | `crates/craftkit-xlsx/tests/xlsb.rs` | §1361 |
 | **S** | the mesh containers that need a package or a markup are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1362 |
+| **T** | the binary mesh containers are read into the same neutral mesh model | `docs/plans/craft-libs.md` | `craftkit-mesh` | `src/lib.rs` | `craftkit-mesh::Mesh::read` | `crates/craftkit-mesh/tests/mesh.rs` | §1363 |
 
 The second wave is the rest of the upstream, and it is **eight arcs**, one for
 each row the survey rated LATER. The survey's "later" verdicts were judgements
@@ -120,7 +121,7 @@ the workspace `Cargo.toml`, the row in the layer table, and the row in
 an arc that added a crate and forgot those edits would not build.
 
 The arcs reserve **§1254–§1262** of the README, one section per arc, in
-order, and the second wave reserves **§1353–§1362**, one section per arc, in
+order, and the second wave reserves **§1353–§1363**, one section per arc, in
 order.
 
 The arcs are in the survey's order, and they are deliberately not one
@@ -186,6 +187,32 @@ key and value, read strictly or recovered kindly, and it says so.
 What it does not settle is said in the section: the file is not written
 atomically and there is no backup of it and no lock over it — that is
 the **atomic** library, and it is the next arc.
+
+**Arc S has landed (§1362).** The plan's **crate**, **module**,
+**command** and **test** were all right: the containers that need a
+package or a markup are read into the same neutral mesh model, and the
+entry point is the **symbol** — `craftkit-mesh::Mesh::read` — because a
+library contributes no command to the registry.
+
+The **3MF** container is a **package**: the model is a part of a ZIP
+archive, and the part is XML. The **COLLADA** container is a
+**markup**: the whole file is XML, with its geometries in a library and
+its materials in another.
+
+The crate **moved a layer**, from L1 to L2: a container of a shape may
+be a package, and the package reader is one layer down.
+
+What the port found is that the two containers are **not the same
+shape**: the 3MF file says what its numbers mean in a **property
+group** — a group of materials, or of colours, or of texture
+coordinates — and the COLLADA file says it in an **input** with an
+**offset**, and the numbers of a face are interleaved. And that the
+**model of this tree is smaller than the upstream's**: it has no
+nodes, no transforms and no cameras, so what the file says about the
+place of an object is a **warning** and not a value.
+
+The **FBX** and **Alembic** containers are a binary container of their
+own, and they are the plan's **arc T** (§1363).
 
 **Arc Q has landed (§1360).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that does
@@ -442,10 +469,11 @@ forms.
 
 The plan's **rule** was amended forward as well: it said *every* mesh
 container, and the arc reads the ones that are plain files. The two
-that are a package or a markup — 3MF and COLLADA — and the two that
-are a binary container of their own — FBX and Alembic — need the
-tree's package and markup readers, which live above this crate, and
-they are the plan's **arc S** (§1362), reading into this same model.
+that are a package or a markup — 3MF and COLLADA — need the tree's
+package and markup readers, which live above this crate, and they are
+the plan's **arc S** (§1362), reading into this same model. The two
+that are a binary container of their own — FBX and Alembic — are the
+plan's **arc T** (§1363), and they read into this same model too.
 
 **Arc B has landed (§1255).** The plan's **crate**, **module** and
 **test** were right, and the plan's **command** named a thing that

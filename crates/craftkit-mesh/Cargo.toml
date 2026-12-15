@@ -12,3 +12,14 @@ license.workspace = true
 # within limits, and this crate does not write a second set of them.
 serde_json = { workspace = true }
 craftkit-payload = { workspace = true }
+# The **package reader**: a 3MF file is a ZIP archive, and the model of
+# it is one of the parts.
+craftkit-zip = { workspace = true }
+# The **XML reader**: the model of a 3MF file, and a whole COLLADA
+# document, are XML.
+craftkit-xml = { workspace = true }
+
+[dev-dependencies]
+# The **package reader**, for the tests only: the tests build the
+# archives they read, and an archive needs a checksum.
+craftkit-zip = { workspace = true }

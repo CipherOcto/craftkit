@@ -153,7 +153,6 @@ pub const TABLE: &[(&str, Class)] = &[
     // The colour spaces, and the ICC profiles that say which space a
     // device is in. It depends on nothing else.
     ("craftkit-cms", Class::Layer(0)),
-    ("craftkit-mesh", Class::Layer(1)),
     ("craftkit-settings", Class::Layer(1)),
     // The layered image format: the stack of layers and the flat picture
     // of a drawing. It reads the tree's own inflate, and it depends on
@@ -187,6 +186,9 @@ pub const TABLE: &[(&str, Class)] = &[
     // into one neutral model. It sits above the package reader, which is
     // one layer down.
     ("craftkit-foreign", Class::Layer(2)),
+    // The mesh model: the neutral model of a shape, and the readers that
+    // fill it. It sits above the package reader, which is one layer down.
+    ("craftkit-mesh", Class::Layer(2)),
     // L3 — the things above the SDK that are not plugins: the control channel,
     // the MCP door, and the libraries that speak the SDK's own types.
     ("craftkit-control", Class::Layer(3)),

@@ -214,10 +214,6 @@ pub const LAYERS: &[(&str, u8)] = &[
     // or the kit — it is arithmetic over the numbers of a colour.
     // §1358.
     ("craftkit-cms", 0),
-    // The **mesh model**: the neutral model of a shape, and the readers
-    // that fill it. It is above the payload reader, whose JSON it
-    // reads, and it knows nothing about a document or a canvas.
-    ("craftkit-mesh", 1),
     // The **settings file**: the facts a program remembers. It is above
     // the atomic replacement, whose work its own save does.
     ("craftkit-settings", 1),
@@ -289,6 +285,11 @@ pub const LAYERS: &[(&str, u8)] = &[
     // same reason: a design container is a **package**, and the package
     // is a reader of its own. §1359.
     ("craftkit-foreign", 2),
+    // The **mesh model**: the neutral model of a shape, and the readers
+    // that fill it. It is here and not at L1 because a container of a
+    // shape may be a **package** — the 3MF file is a ZIP archive — and
+    // the package is a reader of its own. §1362.
+    ("craftkit-mesh", 2),
     // L3 — the things that sit above the SDK and are not plugins: the
     // MCP server, the control channel, and the vector geometry library,
     // which speaks the SDK's own types.
