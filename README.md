@@ -4797,6 +4797,7 @@ so.
 | **a name that does not fit the specification's identifier rules is refused by name** | **built.** `craftkit_a2ui::names::check` refuses a name that is not a UAX #31 name — by name, with the character that broke the rule, and never renamed — `check_component` also refuses the reserved `Surface`, `check_function` accepts the one reserved `@index` and refuses every other `@` name, and `check_key` applies the single-`@` directive rule (`@@…` is the escaped literal); the tree applies the rule to the component type, every id, every property, every `@` key, a template's component id and a call's function and argument names, and the layer's call reader checks a call's function and argument names; `a2ui.name.check` and `a2ui.name.apply` are non-mutating commands of the a2ui battery (§1373) | §1373 |
 | **the door applies the identifier rules to every name an agent supplies** | **built.** `createSurface` and `updateComponents` run `a2ui.name.apply` over the extensions keys and the component list before anything is made or drawn, so a bad name is a surface fault and the surface keeps the tree it had; `callRendererFunction` reads its call through the layer's call reader, where a bad function or argument name is refused by name; `surfaceId`, `catalogId` and `functionCallId` are not UAX #31 names by the specification's own sentence and are left alone (§1373) | §1373 |
 | **the catalogue's `allowedParents` table decides what may hold what, and the tree's own parent rules are replaced by it** | **built.** `craftkit_a2ui::catalog::ALLOWED_PARENTS` is the catalogue's composition table — what each parent type holds (`Row`, `Column`, `List` a list; `Card`, `Button`, `Surface` one) and which child types it may hold (`Button`'s one child is its label, a `Text` or an `Icon`); `holds`, `allowed_parents` and `check_parent` read it and refuse a pair with the specification's `UNALLOWED_PARENT` message; the published catalogue stamps `allowedParents` and `allowedChildren`; the tree's `LISTS`/`SINGLES` are gone, `children_of`/`template_of` ask `holds`, and `check_links` checks each link (the root under `Surface`) with `check_parent`, refusing a Column under a Button by name; `a2ui.catalog.parents` reports the table or checks a pair (§1374) | §1374 |
+| **a track's own facts are facts on the track: the phase, the input trim, the comment and the colour** | **built.** `sound.track.phase` writes the track's phase as a sign — one is ordinary and minus one is inverted, and a phase that is not a sign is refused — `sound.track.trim` writes the input trim and refuses a trim outside minus one hundred and forty-four to twenty-four decibels, `sound.track.comment` writes the comment (an empty comment takes it away, and a track with none carries none), and `sound.track.color` writes the track's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; each is refused when the track is not there or is not a track, and the battery gains four commands (§1273) | §1273 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55604,7 +55605,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **144** commands and the MCP server **1039** —
+  battery now carries **148** commands and the MCP server **1043** —
   three more than §836.
 
 ### What it does not settle
@@ -56384,7 +56385,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 144 |
+| sound | 148 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -56425,7 +56426,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
-| craftkit-plugin-sound | 3 | 13 |
+| craftkit-plugin-sound | 3 | 14 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56445,7 +56446,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 262 | 238 |
+| the tree | 262 | 239 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -84822,3 +84823,84 @@ catalogue's own **composition constraints**, and the last arc of the plan.
 - **The plan is complete**: the first wave (A–H) and the second (I, J)
   have all landed, and no arc of the a2ui specification plan is left to
   take.
+
+## 1273. A track's own facts are facts on the track
+
+Arc **1** of the [soundcraft plan](../docs/plans/soundcraft.md): the
+phase, the input trim, the comment and the colour.
+
+### What was built
+
+- **Four commands of the track, in
+  `crates/craftkit-plugin-sound/src/track.rs`**:
+  `sound.track.phase` writes the phase as a sign — `1` is ordinary and
+  `-1` is inverted — and refuses a number that is not a sign;
+  `sound.track.trim` writes the input trim in decibels and refuses a
+  trim outside minus one hundred and forty-four to twenty-four
+  decibels; `sound.track.comment` writes the comment, and an empty
+  comment takes it away; `sound.track.color` writes the track's colour
+  as `#rrggbb` and refuses a text that is not a colour.
+- **The comment is a new field of the track's payload**
+  (`comment: Option<String>`): a track with no comment carries none and
+  not an empty string, and an old track with no `comment` key reads as
+  one with no comment.
+- **The colour is the kit's appearance.** The track's colour is written
+  into the track node's `appearance` (its fill) through
+  `Colour::from_hex`, the same fact `core.appearance.set` writes and the
+  same colour reader every battery uses; a colour that is not
+  `#rrggbb` is refused by name.
+- **Every one of the four refuses a missing or non-track node** by
+  name, and a refused value leaves the track as it was.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/track.rs`: a
+  track's phase, trim, comment and colour are what was set, a phase that
+  is not a sign is refused (and so are a trim past its range and a text
+  that is not a colour), and a track that is not there is refused by
+  every one of the four commands. The studio's sound snapshot grows by
+  four rows and the battery's header says a hundred and forty-eight
+  commands.
+
+### What the port found
+
+- **The phase is a sign, and a sign has two values.** The tree's mixer
+  keeps a boolean and a toggle-through-omission; here the command takes
+  the sign itself, because the section's rule says the phase is a sign
+  and not a level. Zero has no sign and is refused rather than read as
+  "ordinary".
+- **The tree clamps the trim and this tree refuses it.** The tree's
+  `mix.trim` pulls an out-of-range number into its range; here the trim
+  outside minus one hundred and forty-four to twenty-four decibels is
+  refused and the track keeps the trim it had.
+- **The tree stores a colour and this tree has an appearance.** The
+  tree's track carries an RGB triple; the kit's one colour model is the
+  node's appearance, so `sound.track.color` writes the appearance fill
+  rather than adding a second colour field to the payload. The command
+  exists because the plan names it as the track's own way to set the
+  colour; the fact is still the kit's appearance.
+- **A comment is text or nothing.** The tree's comment string is empty
+  when unset; here an empty comment removes the comment and the track
+  carries `None`, so "no comment" is an option and not an empty string.
+
+### What it cost
+
+- **One new module** (`src/track.rs`), four commands, and one new test
+  file (`tests/track.rs`, three tests).
+- **One new field** on the track's payload (`comment`) and one reader
+  and writer for it; no new public cap and no new dependency.
+- **The studio snapshot grows by four rows**, and the battery's header
+  from a hundred and forty-four to a hundred and forty-eight commands.
+
+### What it does not settle
+
+- **The track's painting does not read the colour yet.** The colour is
+  stored as the node's appearance and read back by any appearance
+  reader, but `TrackKind::paint` still draws the row in black; a
+  front end that tints tracks reads the appearance, and an older
+  snapshot stays as it was.
+- **The tree's palette indices are not ported.** The tree accepts an
+  integer palette index as well as an RGB triple; here a colour is
+  written as `#rrggbb` and an index is not a colour. The palette itself
+  is a front end's convenience rather than a fact of the track.
+- **`sound.track.set` still writes the trim and the phase** as it did
+  before, and it still takes a boolean phase; the four commands of this
+  arc are the track's narrower handles, and `sound.track.set` is left
+  as it was so an existing caller keeps working.

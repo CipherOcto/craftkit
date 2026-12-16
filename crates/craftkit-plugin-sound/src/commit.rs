@@ -165,6 +165,7 @@ commands! {
                 vca: None,
                 record_arm: false,
                 input_monitor: false,
+                comment: None,
                 frozen: false,
             };
             let new_track =

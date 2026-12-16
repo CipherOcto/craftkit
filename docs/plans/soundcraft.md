@@ -194,6 +194,17 @@ are the SDK's, because the camera is the tree's one view type with its own
 caps, and because the mapping from a key to a command is a fact about the
 session and the registry rather than about sound.
 
+**Arc 1 has landed (§1273).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-sound/src/track.rs`
+carries `sound.track.phase`, `sound.track.trim`, `sound.track.comment` and
+`sound.track.color`, and `crates/craftkit-plugin-sound/tests/track.rs` proves
+them. The phase is taken as a sign — `1` ordinary and `-1` inverted — and a
+number that is not a sign is refused; the trim is refused outside its range
+and not clamped; the comment is a new option field of the track's payload, so
+an empty comment removes it; and the colour is written into the track node's
+kit appearance as `#rrggbb`. `sound.track.set` still carries the trim and the
+phase as before.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -16,8 +16,9 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and forty-four commands**, one for each thing a person does to a
-//!   sound document: make a track, set a track, make a clip, mute a
+//! - **a hundred and forty-eight commands**, one for each thing a person does to a
+//!   sound document: make a track, set a track, set its **phase**, its
+//!   **input trim**, its **comment** and its **colour**, make a clip, mute a
 //!   clip, space the clips against each other, snap a clip to its
 //!   neighbour, loop a clip and take the
 //!   loop away, put a clip in front of the others, make a take, choose
@@ -537,6 +538,9 @@ mod surround;
 // The **VCA** of a track: the master whose fader offsets its own.
 mod vca;
 
+// The **track's own facts**: its phase, its input trim, its comment and its colour.
+mod track;
+
 mod time;
 
 use std::collections::HashMap;
@@ -598,6 +602,7 @@ pub use repeat::SoundTrackRepeat;
 pub use split::SoundTrackSplitMono;
 pub use surround::{SoundTrackSurround, SoundTrackSurroundDelete};
 pub use time::{SoundTimeCut, SoundTimeInsert};
+pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
 
 use craftkit_sdk::serde_json;
@@ -1365,6 +1370,7 @@ commands! {
                 vca: None,
                 record_arm: false,
                 input_monitor: false,
+                comment: None,
                 frozen: false,
             };
             let document = session.document_mut()?;
@@ -5427,6 +5433,12 @@ struct TrackPayload {
     /// at another speed and the **pitch falls with it** — which is
     /// what every track does when it has no algorithm at all.
     elastic: Option<String>,
+    /// What a person **says about the track**: its comment.
+    ///
+    /// The tree keeps a comment string on the track; here it is an
+    /// option, because a track with no comment has none and not an
+    /// empty string.
+    comment: Option<String>,
 }
 
 impl TrackPayload {
@@ -5449,6 +5461,7 @@ impl TrackPayload {
             "record_arm": self.record_arm,
             "input_monitor": self.input_monitor,
             "frozen": self.frozen,
+            "comment": self.comment,
         })
     }
 
@@ -5477,6 +5490,11 @@ impl TrackPayload {
             frozen: value.get("frozen").and_then(|frozen| frozen.as_bool()).unwrap_or(false),
             record_arm: value.get("record_arm").and_then(|armed| armed.as_bool()).unwrap_or(false),
             input_monitor: value.get("input_monitor").and_then(|monitor| monitor.as_bool()).unwrap_or(false),
+            comment: value
+                .get("comment")
+                .and_then(|comment| comment.as_str())
+                .filter(|comment| !comment.is_empty())
+                .map(|comment| comment.to_string()),
         })
     }
 }
@@ -7947,6 +7965,7 @@ pub(crate) fn add_track(session: &mut Session, name: &str) -> Result<u64, Engine
         vca: None,
         record_arm: false,
         input_monitor: false,
+        comment: None,
         frozen: false,
     };
     let document = session.document_mut()?;
@@ -8165,7 +8184,11 @@ craftkit_sdk::plugin_anchor!(
     SoundClipConform,
     SoundTrackGroup,
     SoundTrackGroupSet,
-    SoundTrackUngroup
+    SoundTrackUngroup,
+    SoundTrackPhase,
+    SoundTrackTrim,
+    SoundTrackComment,
+    SoundTrackColor
 );
 
 #[cfg(test)]
