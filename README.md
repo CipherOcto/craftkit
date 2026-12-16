@@ -4803,6 +4803,7 @@ so.
 | **a range has its own operations: clearing it, shifting it, nudging it** | **built.** `sound.range.clear` throws away the clips inside a range and trims the clips that cross its edge, `sound.range.shift` moves the clips overlapping a range by whole clips later or earlier and leaves the rest of the track where it was, and `sound.range.nudge` moves them by one step of the session's grid (the grid's step where the range starts) in the direction given; a locked clip does not move, a shift before the start of the timeline is refused whole, a negative distance and a direction other than one or minus one are refused, and a missing track or a range with no length is refused by name (§1276) | §1276 |
 | **silence is a range with no material in it** | **built.** `sound.time.insert.silence` clears a range of every track's material — the clips inside it are thrown away and a clip that crosses one edge keeps the part outside it — and throws away the automation breakpoints that fall inside the range, while the material around the range stays where it was; a range with no length is refused by name, and the outcome reports the range, its length, the clips removed and the lanes touched (§1277) | §1277 |
 | **the material in the clipboard may be moved to another place in special ways** | **built.** `sound.clipboard.paste.merge` lays the clipboard's clips on the track beside the clips that are there and adds its breakpoints to the lane beside the breakpoints already on it, keeping the existing curve where a breakpoint sits at the same place, so a merged paste keeps what was on the timeline and adds what was copied; `sound.playlist.copy.to` copies a range of one playlist's material into another playlist as new clips trimmed to the range, leaving the playlist it came from as it was; an empty clipboard, a missing or non-playlist node and a range with no length are refused by name (§1278) | §1278 |
+| **a clip's own facts are facts on the clip: the colour, the capture, the group** | **built.** `sound.clip.color` writes the clip's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; `sound.clip.capture` makes new clips of a range's material at the place given (the range's head without one) and leaves the range it came from as it was, refusing a range with no material; `sound.clip.regroup` moves the clips into the group named, or into the group most of them already belong to without a name, and prunes a group left with no clips; a missing or non-clip node is refused by name (§1279) | §1279 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55610,7 +55611,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **156** commands and the MCP server **1051** —
+  battery now carries **159** commands and the MCP server **1054** —
   three more than §836.
 
 ### What it does not settle
@@ -56390,7 +56391,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 156 |
+| sound | 159 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85232,3 +85233,74 @@ a range, shifting it and nudging it.
 - **The copy carries the clips only, not the automation.** The lanes of
   the source track stay on the source track; a copy into another
   playlist carries no lane.
+
+## 1279. A clip's own facts are facts on the clip: the colour, the capture, the group
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/clip.rs`, with three
+  commands: `sound.clip.color`, `sound.clip.capture` and
+  `sound.clip.regroup`.
+- **`sound.clip.color`** writes the clip's colour into the clip node's
+  kit appearance as a solid fill, the same way `sound.track.color` writes a
+  track's colour. The colour is written `#rrggbb`, a text that is not one
+  is refused by name, and a missing node or a node that is not a clip is
+  refused.
+- **`sound.clip.capture`** makes new clips of a range of a track's
+  material, laid at the place given (the range's head without one) with
+  their source relations, and leaves the material the range was taken
+  from as it was. A range with no material is refused by name, with the
+  range in the message.
+- **`sound.clip.regroup`** moves the clips into one group: the named
+  group (made when it is not there), or — without a name — the group most
+  of the clips already belong to. A group left with no clips is pruned,
+  and a set of clips that is in no group and names none is refused
+  because there is no group to put them in. A group of one clip or a
+  missing or non-clip node is refused by name, the same as the existing
+  group command.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/clip.rs`: a
+  clip's colour is what was set and a non-colour text is refused; a
+  capture makes a clip of the range's material and leaves the range as it
+  was; a regroup moves clips from one group into another and empties the
+  first, and without a name chooses the group most of them were in. The
+  studio's sound snapshot grows by three rows and the battery's header
+  says a hundred and fifty-nine commands.
+
+### What the port found
+
+- **The colour is the kit's appearance, here too.** The tree keeps a
+  colour array on the clip; this tree already writes a track's colour as
+  the node's appearance, so a clip's colour is the same fact on the clip
+  node and is read back the same way.
+- **A capture is a copy of the material, not a rename of the clips.**
+  The tree's capture command renames the selected clips and leaves the
+  material as it is; here a capture turns the range into new clips of its
+  own — the range's material trimmed to the range — and the clips the
+  material came from are untouched. A range that holds no material has
+  nothing to capture and is refused.
+- **A regroup is the named-group half of the tree's counting.** The
+  tree's group is a number and regroup picks the number most of the clips
+  had; a group here is a named node, so a regroup takes a name or chooses
+  the group most of the clips are already in, and an emptied group is
+  taken away by the same pruning the group command already does.
+
+### What it cost
+
+- **One new module** `src/clip.rs` with three commands, a new test file
+  with three tests, three snapshot rows, three port rows, and the
+  battery's header at a hundred and fifty-nine commands; no new cap, no
+  new field on any payload and no new dependency. The battery now carries
+  **159** commands and the MCP server **1054**.
+
+### What it does not settle
+
+- **A capture does not render the given track's audio into one file.** A
+  clip holds one source, so a range that spans two clips is captured as
+  two clips trimmed to the range, not as one clip of their mixed sound.
+- **A clip's colour is not yet read by the timeline paint.** The colour is
+  written to the clip node's appearance the way a track's colour is, and
+  the painter that would use it is still the track's business.
+- **A regroup does not count group numbers.** The tree picks the group by
+  how many of the clips share its number; here the name given wins, and
+  without one only the clips already in named groups are counted, so a
+  clip in no group adds nothing to the count.

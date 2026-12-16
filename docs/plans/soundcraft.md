@@ -250,6 +250,15 @@ beside the lane's own curve without replacing the breakpoint at the same
 place; the copy to another playlist makes new clips under the destination and
 leaves the source as it was.
 
+**Arc 7 has landed (§1279).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/clip.rs` carries `sound.clip.color`,
+`sound.clip.capture` and `sound.clip.regroup`, and the new
+`crates/craftkit-plugin-sound/tests/clip.rs` proves them. The colour is the
+clip node's kit appearance; the capture makes new clips of the range's
+material and leaves the range as it was; and the regroup moves the clips into
+a named group (or the one most of them are in) and prunes the emptied group.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

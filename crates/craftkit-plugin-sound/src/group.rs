@@ -134,7 +134,7 @@ impl GroupPayload {
         GroupPayload { mix: true, active: true }
     }
 
-    fn to_json(&self) -> Json {
+    pub(crate) fn to_json(&self) -> Json {
         serde_json::json!({ "mix": self.mix, "active": self.active })
     }
 
@@ -543,7 +543,7 @@ commands! {
 /// A group with no members is a node that says nothing: it is left in
 /// the document and the document would carry a thing that means
 /// nothing.
-fn prune_empty_groups(document: &mut Document) {
+pub(crate) fn prune_empty_groups(document: &mut Document) {
     let empty: Vec<u64> = document
         .walk()
         .filter(|node| node.kind == "sound.group")

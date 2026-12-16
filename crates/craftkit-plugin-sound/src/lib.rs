@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and fifty-six commands**, one for each thing a person does to a
+//! - **a hundred and fifty-nine commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -59,7 +59,8 @@
 //!   separate a clip at its **transients**, **strip** the silence out
 //!   of a clip in any of its three **modes**, **copy**, **cut** and
 //!   **paste** the material of a range, **merge-paste** it onto a track and
-//!   **copy** a selection to another playlist, turn a track's **voice** off
+//!   **copy** a selection to another playlist, **colour** a clip, **capture**
+//!   a range as a clip and **regroup** clips, turn a track's **voice** off
 //!   and on again, **commit** a track to a file, **take away** an
 //!   **insert** and **move** it in the chain, **rename** a track and a
 //!   clip, change the **settings** of a send, **duplicate** a track,
@@ -517,6 +518,8 @@ mod midi;
 
 // The **healing** of a track: the clips that were separated are put
 // back together.
+// The **clip's own facts**: its colour, the capture of a range and a regroup.
+mod clip;
 mod clipboard;
 mod commit;
 mod duplicate;
@@ -551,6 +554,7 @@ use std::collections::HashMap;
 
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
+pub use clip::{SoundClipCapture, SoundClipColor, SoundClipRegroup};
 pub use clipboard::{
     SoundClipboardPasteMerge, SoundPlaylistCopyTo, SoundTrackClipboardRead, SoundTrackCopy, SoundTrackCut,
     SoundTrackPaste,
@@ -8144,6 +8148,9 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackPaste,
     SoundClipboardPasteMerge,
     SoundPlaylistCopyTo,
+    SoundClipColor,
+    SoundClipCapture,
+    SoundClipRegroup,
     SoundTrackClipboardRead,
     SoundClipRemove,
     SoundInsertRemove,
