@@ -30,7 +30,7 @@ use craftkit_derive::commands;
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{EngineError, NodeRef, Number, Outcome};
 
-use crate::TrackPayload;
+use crate::{SendPayload, TrackPayload};
 
 /// A **speaker**: where it is, and whether it is the LFE.
 ///
@@ -487,6 +487,96 @@ commands! {
             node.data = data;
             Ok(Outcome::changed(format!("the track `{track}` is in the middle of the room"))
                 .with_data(serde_json::json!({ "id": track })))
+
+        }
+    }
+
+    /// Set a send's **surround pan**.
+    ///
+    /// A send carries a surround pan the same way a track does: the
+    /// position of the copy in the room, and not the balance of the
+    /// track's own sound. The fields that are left out keep what they
+    /// were, and a value outside the room is **refused** and not pulled
+    /// to the edge.
+    sound.send.surround {
+        area: "sound",
+        layer: "sound",
+        icon: "sliders",
+        mutates,
+        undoable,
+        menu: ("Track", "Send Surround"),
+        params: {
+            /// The send to set.
+            send: NodeRef,
+            /// How far to the left or the right: from minus one to one.
+            x: Option<Number>,
+            /// How far back or forward: from minus one at the back to one at
+            /// the front.
+            y: Option<Number>,
+            /// How high: from zero at the ear to one overhead.
+            z: Option<Number>,
+            /// How spread out the sound is: from zero, a point source, to one,
+            /// every speaker.
+            divergence: Option<Number>,
+            /// The share of the centre speaker's sound that stays on it, as a
+            /// percentage: the rest goes to a phantom centre on the left and
+            /// the right.
+            center: Option<Number>,
+        },
+        run: {
+            let id = "sound.send.surround".to_string();
+            let send = self.send.0;
+            let Some(node) = session.document().node(send) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no send `{send}`"),
+                });
+            };
+            if node.kind != "sound.send" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{send}` is a `{}` and not a send", node.kind),
+                });
+            }
+            let mut payload = SendPayload::from_json(&node.data)
+                .map_err(|error| EngineError::Failed { id: id.clone(), message: error.to_string() })?;
+            let mut pan = payload.surround.unwrap_or(SurroundPan::middle());
+            if let Some(x) = &self.x {
+                pan.x = within(x.0, -1.0, 1.0, "a position to the left or the right", &id)?;
+            }
+            if let Some(y) = &self.y {
+                pan.y = within(y.0, -1.0, 1.0, "a position back or forward", &id)?;
+            }
+            if let Some(z) = &self.z {
+                pan.z = within(z.0, 0.0, 1.0, "a height", &id)?;
+            }
+            if let Some(divergence) = &self.divergence {
+                pan.divergence =
+                    within(divergence.0, 0.0, 1.0, "a spread from a point source to every speaker", &id)?;
+            }
+            if let Some(center) = &self.center {
+                pan.center = within(center.0, 0.0, 100.0, "a share of the centre speaker's sound", &id)?;
+            }
+            payload.surround = Some(pan);
+            let data = payload.to_json();
+            let Some(node) = session.document_mut()?.node_mut(send) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no send `{send}`"),
+                });
+            };
+            node.data = data;
+            // The **gains**: what the pan says about each speaker of the
+            // session's layout. They are derived, and they are not stored.
+            let layout = crate::session_of(session.document()).layout.clone();
+            let speakers = layout_speakers(&layout);
+            let gains = surround_gains(speakers, &pan);
+            Ok(Outcome::changed(format!("the send `{send}` is in the room")).with_data(serde_json::json!({
+                "id": send,
+                "surround": pan.to_json(),
+                "layout": layout,
+                "gains": gains,
+            })))
 
         }
     }

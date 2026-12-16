@@ -331,6 +331,13 @@ pub struct SendPayload {
     pub mute: bool,
     /// Whether it is before the fader.
     pub pre_fader: bool,
+    /// The **surround pan** of the send: where its copy is in the room.
+    ///
+    /// A send carries a surround pan the same way a track does: the
+    /// position of the copy in the room, and not the balance of the
+    /// track's own sound. A send with no surround pan is balanced by its
+    /// own pan.
+    pub surround: Option<crate::surround::SurroundPan>,
 }
 
 impl SendPayload {
@@ -341,6 +348,7 @@ impl SendPayload {
             "pan": self.pan,
             "mute": self.mute,
             "pre_fader": self.pre_fader,
+            "surround": self.surround.map(|surround| surround.to_json()),
         })
     }
 
@@ -351,6 +359,7 @@ impl SendPayload {
             pan: value.get("pan").and_then(|pan| pan.as_f64()).unwrap_or(0.0),
             mute: value.get("mute").and_then(|mute| mute.as_bool()).unwrap_or(false),
             pre_fader: value.get("pre_fader").and_then(|pre| pre.as_bool()).unwrap_or(false),
+            surround: value.get("surround").and_then(crate::surround::SurroundPan::from_json),
         })
     }
 }
@@ -984,7 +993,7 @@ commands! {
                     message: format!("the track `{track}` reads a bus, and it has no sends"),
                 });
             }
-            let payload = SendPayload { level_db, pan, mute, pre_fader };
+            let payload = SendPayload { level_db, pan, mute, pre_fader, surround: None };
             let id = session.document_mut()?.add_node_with_under(
                 Some(track),
                 format!("send to {bus}"),

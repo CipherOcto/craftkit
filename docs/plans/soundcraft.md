@@ -213,6 +213,14 @@ chain or losing its parameters, and `crates/craftkit-plugin-sound/tests/insert.r
 proves it. The renderer already skipped a bypassed insert; the arc adds the
 command of its own.
 
+**Arc 3 has landed (§1275).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right:
+`crates/craftkit-plugin-sound/src/surround.rs` carries `sound.send.surround`,
+with the same fields, bounds and derived gains as the track's command, and
+the send payload gains an optional surround pan that commit and duplicate
+carry with the send's other settings. The new cases live in
+`crates/craftkit-plugin-sound/tests/surround.rs`.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

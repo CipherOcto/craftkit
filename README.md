@@ -4799,6 +4799,7 @@ so.
 | **the catalogue's `allowedParents` table decides what may hold what, and the tree's own parent rules are replaced by it** | **built.** `craftkit_a2ui::catalog::ALLOWED_PARENTS` is the catalogue's composition table — what each parent type holds (`Row`, `Column`, `List` a list; `Card`, `Button`, `Surface` one) and which child types it may hold (`Button`'s one child is its label, a `Text` or an `Icon`); `holds`, `allowed_parents` and `check_parent` read it and refuse a pair with the specification's `UNALLOWED_PARENT` message; the published catalogue stamps `allowedParents` and `allowedChildren`; the tree's `LISTS`/`SINGLES` are gone, `children_of`/`template_of` ask `holds`, and `check_links` checks each link (the root under `Surface`) with `check_parent`, refusing a Column under a Button by name; `a2ui.catalog.parents` reports the table or checks a pair (§1374) | §1374 |
 | **a track's own facts are facts on the track: the phase, the input trim, the comment and the colour** | **built.** `sound.track.phase` writes the track's phase as a sign — one is ordinary and minus one is inverted, and a phase that is not a sign is refused — `sound.track.trim` writes the input trim and refuses a trim outside minus one hundred and forty-four to twenty-four decibels, `sound.track.comment` writes the comment (an empty comment takes it away, and a track with none carries none), and `sound.track.color` writes the track's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; each is refused when the track is not there or is not a track, and the battery gains four commands (§1273) | §1273 |
 | **bypassing is a flag on the insert, and not a removal of it** | **built.** `sound.insert.bypass` sets the insert's `bypass` flag and leaves the insert on its chain with its parameters kept; without a `bypass` given it toggles the flag the way the tree's own command does, a missing insert and a node that is not an insert are refused by name, and a bypassed insert is skipped when the chain runs (§1274) | §1274 |
+| **a send carries a surround pan the same way a track does** | **built.** `sound.send.surround` writes a send's surround pan — the same position fields, room bounds and derived gains as `sound.track.surround` — into the send's payload, with the fields left out keeping what they were; a missing send and a node that is not a send are refused by name, and a send's surround pan is kept by the track's commit and duplicate together with its other settings (§1275) | §1275 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55606,7 +55607,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **149** commands and the MCP server **1044** —
+  battery now carries **150** commands and the MCP server **1045** —
   three more than §836.
 
 ### What it does not settle
@@ -56386,7 +56387,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 149 |
+| sound | 150 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -84955,3 +84956,64 @@ insert's bypass flag.
 - **`sound.insert.set` still carries `bypass` too**, as it did before;
   the new command is the insert's narrower handle and the older one is
   left so an existing caller keeps working.
+
+## 1275. A send carries a surround pan the same way a track does
+
+Arc **3** of the [soundcraft plan](../docs/plans/soundcraft.md): the
+send's surround pan.
+
+### What was built
+
+- **`sound.send.surround`** in `crates/craftkit-plugin-sound/src/surround.rs`:
+  it writes a send's surround pan with the same position fields as
+  `sound.track.surround` — `x`, `y`, `z`, `divergence` and `center` — and
+  the same room bounds, refusing a value outside the room instead of
+  pulling it to the edge.
+- **The fields left out keep what they were**, and the **gains** are
+  derived from the pan and the session's layout the same way a track's
+  are.
+- **The send's payload carries the pan** (`SendPayload.surround`, an
+  option): a send with no surround pan is balanced by its own pan, and
+  the `sound.send.set` answer and the `sound.send` evaluator read the
+  same payload with the pan in it.
+- **A track's commit and duplicate keep the pan**: the send a commit
+  makes and the send a duplicate makes carry the surround pan the old
+  send had, together with its level, pan, mute and pre-fader.
+- **A new pair of tests** in `crates/craftkit-plugin-sound/tests/surround.rs`:
+  a send's surround pan is what was set and the fields left out keep
+  theirs, and a send that is not there (or a node that is not a send) is
+  refused.
+
+### What the port found
+
+- **A send has a pan and a surround pan, as a track does.** The send's
+  `pan` is still the balance of the copy, and the surround pan is the
+  position of the copy in the room; they are two facts and the send
+  carries both.
+- **The tree starts the send's pan from the track's when the send
+  follows the main pan.** The tree's `mix.send_surround_pan` starts from
+  the track's pan when the send follows it and from the send's own pan
+  otherwise; here a send with no surround pan starts from the middle of
+  the room, the way a track does, and `follow_main_pan` is not a field
+  the battery carries yet.
+- **The tree can clear a send's surround pan in the same command.** The
+  tree's `clear: true` takes the pan away; here `sound.send.surround`
+  sets a pan and the battery has no send-side delete yet. A send with no
+  pan before the first set is none, which is the same state.
+
+### What it cost
+
+- **One new command**, one new option field on the send payload, and
+  the commit and duplicate paths taught to carry it.
+- **Two new tests** in `tests/surround.rs`, one snapshot row, one port
+  row, and the battery's header at a hundred and fifty commands; no new
+  cap and no new dependency.
+
+### What it does not settle
+
+- **The mix still balances the send by its pan.** The gains are derived
+  and reported, but the renderer does not place the send's copy by its
+  surround pan yet — the same gap the track's surround pan has (§ the
+  surround section).
+- **The send's surround pan is not taken away by a command of its own**
+  at this arc; a send that is removed takes its pan with it.

@@ -201,6 +201,7 @@ commands! {
                     pan: send.pan,
                     mute: send.mute,
                     pre_fader: send.pre_fader,
+                    surround: send.surround,
                 };
                 let send_id = session.document_mut()?.add_node_with_under(
                     Some(new_track),

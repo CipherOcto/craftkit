@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and forty-nine commands**, one for each thing a person does to a
+//! - **a hundred and fifty commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, make a clip, mute a
@@ -32,8 +32,9 @@
 //!   **gain** and bypass it, **conform** a clip to the tempo, group
 //!   **tracks** so that they are mixed together, make a track
 //!   **elastic** so that its clips are stretched and the pitch stays,
-//!   set a track's **fader** and its **pan**, put a track's sound
-//!   **in the room** with a **surround pan** and take it away, **arm**
+//!   set a track's **fader** and its **pan**, put a track's sound and a
+//!   send's sound **in the room** with a **surround pan** and take a
+//!   track's away, **arm**
 //!   a track for **recording** and let it hear its input, **freeze**
 //!   a track, put a track under a **VCA master** and take it out,
 //!   move a
@@ -601,7 +602,7 @@ pub use render::SoundClipRender;
 pub use repeat::MAX_SOUND_REPEATS;
 pub use repeat::SoundTrackRepeat;
 pub use split::SoundTrackSplitMono;
-pub use surround::{SoundTrackSurround, SoundTrackSurroundDelete};
+pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
 pub use time::{SoundTimeCut, SoundTimeInsert};
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
@@ -7237,6 +7238,8 @@ struct Send {
     mute: bool,
     /// Whether it is taken before the track's fader.
     pre_fader: bool,
+    /// Its surround pan, if it has one.
+    surround: Option<crate::surround::SurroundPan>,
 }
 
 /// The sends of the document: the tracks that feed the buses.
@@ -7255,6 +7258,7 @@ fn sends_of(document: &Document) -> Vec<Send> {
             pan: payload.pan,
             mute: payload.mute,
             pre_fader: payload.pre_fader,
+            surround: payload.surround,
         });
     }
     sends
@@ -8187,6 +8191,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackGroupSet,
     SoundTrackUngroup,
     SoundInsertBypass,
+    SoundSendSurround,
     SoundTrackPhase,
     SoundTrackTrim,
     SoundTrackComment,

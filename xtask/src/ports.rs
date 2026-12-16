@@ -3374,6 +3374,15 @@ pub const PORTS: &[Port] = &[
         section: "§1274",
     },
     Port {
+        rule: "a send carries a surround pan the same way a track does",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/surround.rs",
+        command: "sound.send.surround",
+        test: "crates/craftkit-plugin-sound/tests/surround.rs",
+        section: "§1275",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

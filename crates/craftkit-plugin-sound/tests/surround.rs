@@ -204,3 +204,50 @@ fn a_track_that_is_not_there_is_refused() {
     let refused = session.execute("sound.track.surround", &json!({ "track": 999, "x": 0.5 }));
     assert!(refused.is_err(), "there is no such track");
 }
+
+/// A **send** on a track, with a bus for it to go to.
+fn a_send(session: &mut Session, track: u64) -> u64 {
+    session.execute("sound.bus.add", &json!({ "name": "reverb" })).expect("the bus is added");
+    let bus = session.document().node_by_name("reverb").expect("the bus is there").id;
+    session.execute("sound.send.add", &json!({ "track": track, "bus": bus })).expect("the send is added").data
+        ["id"]
+        .as_u64()
+        .expect("the send has an id")
+}
+
+/// The **surround pan** of a send, as the document holds it.
+fn send_surround_of(session: &Session, send: u64) -> Option<craftkit_sdk::serde_json::Value> {
+    let node = session.document().node(send).expect("the send is there");
+    node.data.get("surround").filter(|surround| !surround.is_null()).cloned()
+}
+
+/// A send's **surround pan** is what was set, and the fields left out
+/// keep what they were.
+#[test]
+fn a_sends_surround_pan_is_what_was_set() {
+    let mut session = session();
+    let track = a_track(&mut session);
+    let send = a_send(&mut session, track);
+    session
+        .execute("sound.send.surround", &json!({ "send": send, "x": -0.5, "y": 0.2 }))
+        .expect("the send is in the room");
+    let surround = send_surround_of(&session, send).expect("the send has a surround pan");
+    assert_eq!(surround["x"].as_f64(), Some(-0.5), "the copy is to the left: {surround:?}");
+    assert_eq!(surround["y"].as_f64(), Some(0.2), "and a little back: {surround:?}");
+    session.execute("sound.send.surround", &json!({ "send": send, "z": 0.5 })).expect("the send is higher");
+    let surround = send_surround_of(&session, send).expect("the send has a surround pan");
+    assert_eq!(surround["x"].as_f64(), Some(-0.5), "the x is still there: {surround:?}");
+    assert_eq!(surround["z"].as_f64(), Some(0.5), "and the z is too: {surround:?}");
+}
+
+/// A **send that is not there** is refused, and so is a node that is not
+/// a send.
+#[test]
+fn a_send_that_is_not_there_is_refused() {
+    let mut session = session();
+    let refused = session.execute("sound.send.surround", &json!({ "send": 999_999, "x": 0.5 }));
+    assert!(refused.is_err(), "there is no such send");
+    let track = a_track(&mut session);
+    let refused = session.execute("sound.send.surround", &json!({ "send": track, "x": 0.5 }));
+    assert!(refused.is_err(), "a track is not a send");
+}
