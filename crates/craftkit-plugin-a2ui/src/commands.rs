@@ -62,6 +62,8 @@ craftkit_derive::commands! {
         params: {
             /// The surface's name.
             surface_id: Text,
+            /// The surface's `metadata.extensions`, if it carries any.
+            extensions: Option<Json>,
         },
         run: {
             // A surface's id is **unique for the renderer's lifetime**,
@@ -73,12 +75,21 @@ craftkit_derive::commands! {
                     self.surface_id.0
                 )));
             }
+            let mut data = crate::model::empty_data();
+            if let Some(extensions) = &self.extensions {
+                if !extensions.is_object() {
+                    return Err(failed("the surface's `metadata.extensions` is not an object".to_string()));
+                }
+                if let Json::Object(map) = &mut data {
+                    map.insert("metadata".to_string(), json!({ "extensions": extensions }));
+                }
+            }
             let id = session.document_mut()?.add_node_with_under(
                 None,
                 self.surface_id.0.clone(),
                 SURFACE_KIND,
                 Some(Rect::new(0.0, 0.0, DEFAULT_WIDTH, DEFAULT_HEIGHT)),
-                crate::model::empty_data(),
+                data,
             );
             Ok(Outcome::changed(format!("the surface {} is {}", self.surface_id.0, id)))
         }

@@ -232,13 +232,13 @@ fn a_surface_that_omits_the_catalogue_gets_the_doors_own() {
     assert_eq!(answer["result"]["surfaceId"], json!("s2"));
 }
 
-/// A surface that carries **extensions** is refused.
+/// A surface whose **extensions** are not a tree is refused by name.
 #[test]
-fn a_surface_that_carries_extensions_is_refused() {
+fn a_surface_whose_extensions_are_not_a_tree_is_refused() {
     let mut server = server();
     let answer = server.handle(&request(
         "createSurface",
-        json!({ "surfaceId": "s3", "metadata": { "extensions": { "anything": 1 } } }),
+        json!({ "surfaceId": "s3", "metadata": { "extensions": "anything" } }),
     ));
     assert!(answer.get("error").is_some(), "{answer}");
     let message = answer["error"]["message"].as_str().unwrap_or_default();
@@ -558,4 +558,50 @@ fn update_data_model_replaces_the_value_at_the_path() {
     ));
     assert!(answer.get("error").is_none(), "{answer}");
     assert_eq!(model_of(&mut server), json!({ "whole": 2 }), "and `/` is the whole model too");
+}
+
+/// A surface whose metadata carries **extensions** is accepted, and the
+/// extensions reach the surface; an absent `extensions` is still accepted.
+#[test]
+fn a_surface_that_carries_extensions_keeps_them() {
+    let mut server = server();
+    let extensions = json!({
+        "com_example_access": { "roles": ["admin"] },
+        "a2ui_telemetry": { "id": 7 },
+    });
+    let answer = server.handle(&request(
+        "createSurface",
+        json!({ "surfaceId": "s-ext", "metadata": { "extensions": extensions } }),
+    ));
+    assert!(answer.get("error").is_none(), "the extensions are accepted: {answer}");
+    let kept = server.with_session(|session| {
+        session
+            .document()
+            .nodes()
+            .find(|node| node.kind == "a2ui.surface" && node.name == "s-ext")
+            .and_then(|node| node.data.get("metadata").and_then(|metadata| metadata.get("extensions")))
+            .cloned()
+            .unwrap_or(Json::Null)
+    });
+    assert_eq!(kept, extensions, "and they reach the surface's own data");
+    // Without extensions the surface is still accepted, and carries none.
+    let answer = server.handle(&request("createSurface", json!({ "surfaceId": "s-plain" })));
+    assert!(answer.get("error").is_none(), "{answer}");
+    let metadata = server.with_session(|session| {
+        session
+            .document()
+            .nodes()
+            .find(|node| node.kind == "a2ui.surface" && node.name == "s-plain")
+            .and_then(|node| node.data.get("metadata").cloned())
+            .unwrap_or(Json::Null)
+    });
+    assert_eq!(metadata, Json::Null, "no extensions, no metadata");
+    // A `metadata.extensions` that is not a tree is refused by name.
+    let answer = server.handle(&request(
+        "createSurface",
+        json!({ "surfaceId": "s-bad", "metadata": { "extensions": "no" } }),
+    ));
+    assert!(answer.get("error").is_some(), "{answer}");
+    let message = answer["error"]["message"].as_str().unwrap_or_default();
+    assert!(message.contains("extensions"), "{message}");
 }

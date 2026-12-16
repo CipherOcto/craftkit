@@ -4791,6 +4791,7 @@ so.
 | **the check rules are evaluated, and a failing check disables its control** | **built.** `craftkit_a2ui::checks::evaluate` evaluates one `@checks` rule against the data model and returns a `ValidationResult` with its coercion table — the five validation functions (`required`, `regex`, `length`, `numeric`, `email`) and the three combinators (`and`, `or`, `not`); a missing binding is nothing and coerces to false, a malformed rule or an unknown/reserved function or a call nested past the cap is refused by name, and `regex` is a bounded subset whose unsupported syntax is refused; `enabled_of`/`failure_of` decide a component's control, the tree accepts `@checks` on the three checkable components and refuses a malformed rule at apply, `Checkable`/`CheckRule` are published again, and `a2ui.component.invoke` refuses a component whose checks fail, so a failing rule disables its button (§1267) | §1267 |
 | **typing writes the user's input into the local model, at the bound path** | **built.** `craftkit_a2ui::bindings::write` writes a user's input into the data model at the path a two-way `DataBinding` names — a literal, a call, a binding with another member or a malformed path is refused by name — creates the path when it is not there yet, and leaves the model as it was when the write fails; `a2ui.component.type` takes a TextField's text or a CheckBox's boolean into the surface's own model in the document, so the write is undoable and rolls back when it fails (§1268) | §1268 |
 | **every renderer-side call is answered with a `rendererFunctionResponse`** | **built.** a `callRendererFunction` the door answers is followed by a `rendererFunctionResponse` message carrying the same `functionCallId` verbatim and the function's value on the door's outbound queue, with the surface metadata when one asked for its data model; a call the door refuses — a reserved or unknown function, a malformed call or a refused command — gets a JSON-RPC error and no response message (§1269) | §1269 |
+| **extensions are carried through the door instead of refused** | **built.** `createSurface` accepts `metadata.extensions` and `a2ui.surface.create` takes an optional `extensions` tree stored on the surface's own data as `metadata.extensions` beside its model, so the extensions reach the surface; an absent `extensions` is still accepted and a non-object is refused by name (§1270) | §1270 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84409,3 +84410,60 @@ Arc **E** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
 - **The remaining arcs are still arcs**: the extensions, the fault
   message, the template child lists, and the second wave's names and
   parents.
+
+## 1270. Extensions are carried through the door instead of refused
+
+Arc **F** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**surface's metadata**.
+
+### What was built
+
+- **The door accepts `metadata.extensions`** in `createSurface`, in
+  `apps/craftkit-a2ui-server/src/lib.rs`: an extensions object is read and
+  passed to `a2ui.surface.create`, which stores it on the surface's own
+  data under `metadata.extensions`; an absent `extensions` is still
+  accepted, and a non-object `extensions` is refused by name.
+- **The command carries them**: `a2ui.surface.create` gained an optional
+  `extensions` parameter (`Option<Json>`), written into the surface node's
+  data as `{ "metadata": { "extensions": … } }` beside the model, so the
+  extensions are in the document and undone with it.
+- **A new door test** in `apps/craftkit-a2ui-server/tests/door.rs`: a
+  surface with extensions is accepted and the extensions reach the
+  surface's own data; a surface without extensions is accepted with none;
+  a non-object `extensions` is refused by name. The old refusal tests were
+  turned into the non-object refusal, and the studio's a2ui registry
+  snapshot records the new optional parameter.
+
+### What the port found
+
+- **Refusing the payload was the opposite of the specification's rule.**
+  a2ui says a conformant renderer MUST NOT reject payloads containing
+  extension keys within an extensions object and MUST ignore unrecognized
+  keys without error; the door's only honest job is to carry them to the
+  surface.
+- **The surface is a node, so its extensions live in the document.** The
+  door never writes the document; the command takes the extensions as a
+  parameter and stores them with the surface, which is why they are
+  undoable and per-surface.
+- **A tree is not an extensions map.** `Extensions` is an object whose
+  values are the extension keys' data; a string or a list is refused
+  before anything is made.
+
+### What it cost
+
+- **One optional parameter** on `a2ui.surface.create`, and the door's
+  refusal replaced by a carry.
+- **One new door test**, the old refusal tests adjusted, and the studio
+  snapshot updated.
+- **No new command, no new cap and no new dependency.**
+
+### What it does not settle
+
+- **The extension keys are not yet checked against UAX #31.** The
+  specification's rule that extension names are identifiers is Arc I's
+  identifier rules; today the door carries any object through and checks
+  only that it is one.
+- **Component `@metadata.extensions` and action egress metadata** are not
+  read by the layer or the tree; this arc is the surface scope only.
+- **The remaining arcs are still arcs**: the fault message, the template
+  child lists, and the second wave's names and parents.

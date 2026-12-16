@@ -198,6 +198,15 @@ response on the outbound queue. The new test file
 is followed by its response with the same id and a value, and a refused
 call is not.
 
+**Arc F has landed (§1270).** The plan's **crate**, **module**, **command**
+and **test** were right. The door's `create_surface` accepts
+`metadata.extensions`: an extensions object is passed to
+`a2ui.surface.create` through a new optional `extensions` parameter and
+stored on the surface node's own data as `metadata.extensions` beside the
+model, so it reaches the surface and is undone with the document. An absent
+`extensions` is still accepted, and a non-object is refused by name. The
+door test in `apps/craftkit-a2ui-server/tests/door.rs` pins all three.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

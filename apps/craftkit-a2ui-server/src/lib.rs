@@ -91,8 +91,9 @@
 //! # What the door **refuses**, on purpose
 //!
 //! - a **surface** that names a catalogue the door does not serve;
-//! - **`metadata.extensions`** — a2ui's map for data craftkit does not
-//!   know — because a payload the tree cannot interpret has nowhere to go;
+//! - a **non-object `metadata.extensions`** — a2ui's map for data craftkit
+//!   does not know is carried through to the surface, and a payload that
+//!   is not a map is not one;
 //! - a **component** the layer does not know; and
 //! - a **function** name that is in neither table.
 
@@ -566,17 +567,21 @@ impl Server {
                 craftkit_a2ui::catalog::CATALOG_ID
             )));
         }
-        // **The extensions** are data craftkit does not know, and a
-        // payload the tree cannot interpret has nowhere to go.
-        if let Some(extensions) = request.params.get("metadata").and_then(|m| m.get("extensions"))
-            && !extensions.is_null()
+        // **The extensions** are carried, not refused: a2ui says a renderer
+        // must not reject payloads carrying `metadata.extensions`, and the
+        // surface keeps them in its own data so they reach the surface.
+        let extensions = match request.params.get("metadata").and_then(|metadata| metadata.get("extensions"))
         {
-            return Err(Fault::Params(
-                "the surface carries `metadata.extensions`, and the door has nowhere to put \
-                     them"
-                    .to_string(),
-            ));
-        }
+            None | Some(Json::Null) => None,
+            Some(extensions) => {
+                if !extensions.is_object() {
+                    return Err(Fault::Params(
+                        "the surface's `metadata.extensions` is not a tree".to_string(),
+                    ));
+                }
+                Some(extensions.clone())
+            }
+        };
         // The **sendDataModel** flag asks the door to put the whole data
         // model in the metadata of every message it sends for this
         // surface — and the door holds the model, so it can. The flag
@@ -585,9 +590,12 @@ impl Server {
         if send_data_model {
             self.surfaces.ask(&surface_id);
         }
-        let outcome = self
-            .run("a2ui.surface.create", &json!({ "surface_id": surface_id }))
-            .map_err(|error| Fault::Refused(error.to_string()))?;
+        let mut create = json!({ "surface_id": surface_id });
+        if let Some(extensions) = extensions {
+            create["extensions"] = extensions;
+        }
+        let outcome =
+            self.run("a2ui.surface.create", &create).map_err(|error| Fault::Refused(error.to_string()))?;
         // The **initial data model** may come with the surface, and the
         // protocol says it is applied **first**: a component binds
         // against it on its first resolution.
@@ -1070,16 +1078,17 @@ mod tests {
         assert!(answer.get("error").is_some(), "{answer}");
     }
 
-    /// A surface that carries **extensions** is refused.
+    /// A surface's **extensions** must be a tree: a non-object is refused
+    /// by name before anything is made.
     #[test]
-    fn a_surface_that_carries_extensions_is_refused() {
+    fn a_surface_whose_extensions_are_not_a_tree_is_refused() {
         let mut server = server();
         let request = Request {
             id: Some(json!(1)),
             method: "createSurface".to_string(),
             params: json!({
                 "surfaceId": "s1",
-                "metadata": { "extensions": { "anything": 1 } },
+                "metadata": { "extensions": "anything" },
             }),
         };
         let answer = server.handle(&request);
