@@ -289,6 +289,14 @@ asked for, and refuses a missing source or track, a master or bus-reading
 track, a source with no frames and a place before the timeline or past its
 end.
 
+**Arc 11 has landed (§1283).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/view.rs` carries `sound.ruler.set` and
+`sound.counter.set`, and the new `crates/craftkit-plugin-sound/tests/view.rs`
+proves them. The ruler's scale and the counter's format are two fields of the
+session's settings in the document; a scale or a format the battery does not
+know is refused by name and the session keeps what it had.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4807,6 +4807,7 @@ so.
 | **the notes of a clip are rules over the notes** | **built.** `sound.clip.midi.note.split` splits a note at a tick inside it into two notes that meet at the split point with the same pitch, velocity and channel, refusing an index that names no note and a split place that is not inside the note; `sound.clip.midi.chords` groups the notes of a clip by the tick they start on and reports each group of two notes or more as a chord with its pitches in ascending order; both refuse a clip that holds no notes by name (§1280) | §1280 |
 | **the session is read from outside: a file is imported, the session is written out, the media is checked, the document is inspected** | **built.** `sound.source.import` reads an audio file within the battery's limits and registers a source with the file's own channels, frames and sample rate, adding the file as an asset, and refuses a file that cannot be read; `sound.session.text` writes the session's facts as text and to a file when a path is given (refusing an existing file unless `replace`); `sound.health.read` reports every source whose file is not on the disk and changes nothing; `sound.session.inspect` answers with the counts (or the full lists with `detail: full`), refuses an unknown detail by name and writes nothing (§1281) | §1281 |
 | **placing is a source, a track and a place, and the three parts are already commands** | **built.** `sound.clip.place` makes a clip on the track asked for at the place asked for (the beginning without one), taking the source's own frames as its length and its own name as the clip's name; a missing source or track, a node that is not one, a master and a track that reads a bus, a source with no frames and a place before the beginning of the timeline or past the end of time are refused by name (§1282) | §1282 |
+| **what the ruler and the counter show is a fact of the session, and the session says it** | **built.** `sound.ruler.set` writes the session's ruler scale (`bars` or `seconds`) and `sound.counter.set` writes its counter format (`bars_beats`, `min_secs`, `timecode`, `feet_frames` or `samples`) into the session's own settings in the document; a scale or a format the battery does not know is refused by name and the session keeps what it had, and the session's settings report both through `sound.session.set` (§1283) | §1283 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55614,7 +55615,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **166** commands and the MCP server **1061** —
+  battery now carries **168** commands and the MCP server **1063** —
   three more than §836.
 
 ### What it does not settle
@@ -56394,7 +56395,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 166 |
+| sound | 168 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85502,3 +85503,69 @@ a range, shifting it and nudging it.
 - **The placement only places audio sources.** A MIDI source or a video
   source is not placed by this command; the battery's sources are audio
   files.
+
+## 1283. What the ruler and the counter show is a fact of the session, and the session says it
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/view.rs`, with two
+  commands: `sound.ruler.set` and `sound.counter.set`.
+- **The session's settings gain two facts**: `ruler` — the scale the
+  ruler counts by, `bars` or `seconds` — and `counter` — the format a
+  place is written in, `bars_beats`, `min_secs`, `timecode`,
+  `feet_frames` or `samples`. They live in the session's own payload
+  beside the sample rate and the grid, so a file says how it was looked
+  at, and `sound.session.set` reports both with the other settings.
+- **`sound.ruler.set`** writes the ruler's scale and `sound.counter.set`
+  writes the counter's format. A scale or a format the battery does not
+  know is **refused by name**, with the unknown name in the message, and
+  the session keeps what it had.
+- **The document's reader falls back to the defaults** when a document
+  from outside names a scale or a format this battery does not know —
+  `bars` and `bars_beats` — because a document from outside is read
+  within limits; the commands themselves refuse, because a caller who
+  names a format the battery does not have asked for something that does
+  not exist.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/view.rs`:
+  the ruler is the scale that was set and an unknown scale is refused by
+  name; the counter is the format that was set and an unknown format is
+  refused by name; the session keeps what it had after a refusal. The
+  studio's sound snapshot grows by two rows and the battery's header says
+  a hundred and sixty-eight commands.
+
+### What the port found
+
+- **The ruler's scale and the counter's format are the session's.** The
+  tree keeps them in its edit state; the plan's rule is that the fact is
+  the session's, so they are two fields of the session's payload beside
+  the sample rate, and the session says them back.
+- **Five counter formats, two ruler scales.** The tree's counter has
+  five time formats — bars and beats, minutes and seconds, a timecode,
+  feet and frames, and samples — and its ruler counts in the same
+  families; here the ruler has the two scales the battery's own ruler
+  node already draws, and the counter has the five names a place can be
+  written in.
+- **A refusal keeps the old value.** Nothing is written before the name
+  is checked, so a refused command leaves the session exactly as it was.
+
+### What it cost
+
+- **One new module** `src/view.rs` with two commands, two new fields on
+  the session's settings (read back through `sound.session.set`), a new
+  test file with two tests, two snapshot rows, two port rows, and the
+  battery's header at a hundred and sixty-eight commands; no new cap, no
+  new field on any other payload and no new dependency. The battery now
+  carries **168** commands and the MCP server **1063**.
+
+### What it does not settle
+
+- **The counter does not yet format a place.** The format is stored and
+  reported; a command that formats a sample position with it is not part
+  of this arc.
+- **The ruler node's own scale is not rewritten.** A ruler drawn in the
+  document keeps the scale it was added with; the session's ruler scale
+  is the fact this arc writes, and the painter that reads it is a front
+  end's business.
+- **The formats are not validated on read as errors.** A document that
+  names an unknown scale or format falls back to the default rather than
+  refusing to open.

@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and sixty-six commands**, one for each thing a person does to a
+//! - **a hundred and sixty-eight commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -28,7 +28,7 @@
 //!   take that is played, set the tempo,
 //!   set the meter, make a marker, import a source, set the session, write the
 //!   session as **text**, **check** its media and **inspect** it, **place** a
-//!   source on a track, set
+//!   source on a track, set what the **ruler** and the **counter** show, set
 //!   the **beat** of a clip and take it away, lock a clip's **content**
 //!   and its **place**, rate a clip, group clips and take them out of
 //!   the group, set the **grid** and put a clip on it, set a clip's
@@ -539,6 +539,7 @@ mod render;
 mod repeat;
 mod session;
 mod split;
+mod view;
 
 // The **recording** of a track: the arm and the monitor.
 mod recording;
@@ -620,6 +621,7 @@ pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDele
 pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
+pub use view::{SoundCounterSet, SoundRulerSet};
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::serde_json::Value as Json;
@@ -681,6 +683,11 @@ pub struct SoundSession {
     /// written over the part of the track that is armed and nowhere
     /// else.
     pub track_punch: bool,
+    /// The **scale** the ruler counts by: `bars` or `seconds`.
+    pub ruler: String,
+    /// The **format** the counter writes a place in: `bars_beats`,
+    /// `min_secs`, `timecode`, `feet_frames` or `samples`.
+    pub counter: String,
 }
 
 impl Default for SoundSession {
@@ -696,6 +703,8 @@ impl Default for SoundSession {
             layout: "stereo".to_string(),
             destructive_record: false,
             track_punch: false,
+            ruler: "bars".to_string(),
+            counter: "bars_beats".to_string(),
         }
     }
 }
@@ -767,6 +776,22 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         .and_then(|settings| settings.get("track_punch"))
         .and_then(|punch| punch.as_bool())
         .unwrap_or(SoundSession::default().track_punch);
+    // The **ruler** and the **counter**: how a number is written. A scale
+    // or a format that this battery does not know is the default one, the
+    // way a layout this tree does not have is the default one.
+    let ruler = match settings.and_then(|settings| settings.get("ruler")).and_then(|ruler| ruler.as_str()) {
+        Some(ruler) if ruler == "bars" || ruler == "seconds" => ruler.to_string(),
+        _ => SoundSession::default().ruler,
+    };
+    let counter =
+        match settings.and_then(|settings| settings.get("counter")).and_then(|counter| counter.as_str()) {
+            Some(counter)
+                if matches!(counter, "bars_beats" | "min_secs" | "timecode" | "feet_frames" | "samples") =>
+            {
+                counter.to_string()
+            }
+            _ => SoundSession::default().counter,
+        };
     SoundSession {
         sample_rate,
         timecode_start,
@@ -778,6 +803,8 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         layout,
         destructive_record,
         track_punch,
+        ruler,
+        counter,
     }
 }
 
@@ -837,6 +864,8 @@ pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
             "layout": session.layout,
             "destructive_record": session.destructive_record,
             "track_punch": session.track_punch,
+            "ruler": session.ruler,
+            "counter": session.counter,
         }),
     );
     document.data = Json::Object(data);
@@ -5298,6 +5327,8 @@ commands! {
                     "layout": settings.layout,
                     "destructive_record": settings.destructive_record,
                     "track_punch": settings.track_punch,
+                    "ruler": settings.ruler,
+                    "counter": settings.counter,
                 })))
 
         }
@@ -8163,6 +8194,8 @@ craftkit_sdk::plugin_anchor!(
     SoundSessionText,
     SoundHealthRead,
     SoundSessionInspect,
+    SoundRulerSet,
+    SoundCounterSet,
     SoundTrackClipboardRead,
     SoundClipRemove,
     SoundInsertRemove,
