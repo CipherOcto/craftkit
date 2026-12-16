@@ -4805,6 +4805,7 @@ so.
 | **the material in the clipboard may be moved to another place in special ways** | **built.** `sound.clipboard.paste.merge` lays the clipboard's clips on the track beside the clips that are there and adds its breakpoints to the lane beside the breakpoints already on it, keeping the existing curve where a breakpoint sits at the same place, so a merged paste keeps what was on the timeline and adds what was copied; `sound.playlist.copy.to` copies a range of one playlist's material into another playlist as new clips trimmed to the range, leaving the playlist it came from as it was; an empty clipboard, a missing or non-playlist node and a range with no length are refused by name (§1278) | §1278 |
 | **a clip's own facts are facts on the clip: the colour, the capture, the group** | **built.** `sound.clip.color` writes the clip's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; `sound.clip.capture` makes new clips of a range's material at the place given (the range's head without one) and leaves the range it came from as it was, refusing a range with no material; `sound.clip.regroup` moves the clips into the group named, or into the group most of them already belong to without a name, and prunes a group left with no clips; a missing or non-clip node is refused by name (§1279) | §1279 |
 | **the notes of a clip are rules over the notes** | **built.** `sound.clip.midi.note.split` splits a note at a tick inside it into two notes that meet at the split point with the same pitch, velocity and channel, refusing an index that names no note and a split place that is not inside the note; `sound.clip.midi.chords` groups the notes of a clip by the tick they start on and reports each group of two notes or more as a chord with its pitches in ascending order; both refuse a clip that holds no notes by name (§1280) | §1280 |
+| **the session is read from outside: a file is imported, the session is written out, the media is checked, the document is inspected** | **built.** `sound.source.import` reads an audio file within the battery's limits and registers a source with the file's own channels, frames and sample rate, adding the file as an asset, and refuses a file that cannot be read; `sound.session.text` writes the session's facts as text and to a file when a path is given (refusing an existing file unless `replace`); `sound.health.read` reports every source whose file is not on the disk and changes nothing; `sound.session.inspect` answers with the counts (or the full lists with `detail: full`), refuses an unknown detail by name and writes nothing (§1281) | §1281 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55612,7 +55613,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **161** commands and the MCP server **1056** —
+  battery now carries **165** commands and the MCP server **1060** —
   three more than §836.
 
 ### What it does not settle
@@ -56392,7 +56393,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 161 |
+| sound | 165 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85367,3 +85368,76 @@ a range, shifting it and nudging it.
   name, no root and no quality.
 - **Controllers are not split.** A controller that falls inside the
   split note stays where it was; the split is of the notes only.
+
+## 1281. The session is read from outside: a file is imported, the session is written out, the media is checked, the document is inspected
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/session.rs`, with
+  four commands: `sound.source.import`, `sound.session.text`,
+  `sound.health.read` and `sound.session.inspect`.
+- **`sound.source.import`** reads an audio file within the battery's
+  limits and registers a source with the **file's own** shape — its
+  channels, its frames and its sample rate — beside the `sound.source`
+  node and the asset the document names. A file that is not there or is
+  not a sound the kit reads is refused by name.
+- **`sound.session.text`** writes the session's facts as text: its name,
+  its sample rate, its files, its tracks and the clips on them, and its
+  markers. When a `path` is given the same text is written into that
+  file, and a file that is already there is refused unless `replace`
+  says otherwise.
+- **`sound.health.read`** checks every source's file on the disk and
+  reports the ones that are not there, with the source and the path in
+  each issue; the answer says whether the media is healthy and how many
+  issues there are, and the document is left exactly as it was.
+- **`sound.session.inspect`** answers with what the document holds: the
+  counts of tracks, clips, sources, markers and nodes with the session's
+  sample rate; `detail: full` adds the lists of tracks, clips and
+  sources; a detail that is neither `summary` nor `full` is refused by
+  name.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/session.rs`:
+  an imported file becomes a source with the file's shape and a missing
+  file is refused; the text holds the session's facts and is written to
+  a file (refusing to overwrite without `replace`); a health check
+  reports a missing file and changes nothing; an inspect answers with
+  what the document holds, refuses an unknown detail and writes nothing.
+  The studio's sound snapshot grows by four rows and the battery's header
+  says a hundred and sixty-five commands.
+
+### What the port found
+
+- **An imported file is a source, not a placed clip.** The tree's
+  `file.import_audio` places the audio on a track while it imports; the
+  battery's source commands already separate the source from the place,
+  so the import registers the source and the placing is the separate
+  `sound.clip.place` arc.
+- **The text is the document's facts, written plainly.** The tree's
+  `file.export_session_text` writes its own report; here the text is
+  built from the document's nodes — its sources, tracks, clips and
+  markers — and holds the same facts a reader would check.
+- **The health check looks at the disk.** The tree checks its loaded
+  pool; here a source names a path, so the check is whether the path is
+  still there, and the check is read-only: nothing in the document is
+  touched.
+- **The inspect is one command with two depths.** The tree has separate
+  session, track and clip inspect queries; the plan asks for one inspect
+  of the document, so the summary is the counts and the full detail adds
+  the lists.
+
+### What it cost
+
+- **One new module** `src/session.rs` with four commands, a new test
+  file with four tests, four snapshot rows, four port rows, and the
+  battery's header at a hundred and sixty-five commands; no new cap, no
+  new field on any payload and no new dependency. The battery now carries
+  **165** commands and the MCP server **1060**.
+
+### What it does not settle
+
+- **The import does not place the source on a track.** It reads and
+  registers the source only; placing it is the next arc.
+- **The health check looks only at the file's presence.** A file that is
+  there but unreadable or the wrong shape is not checked, and the clip's
+  bounds against the source are not verified.
+- **The session text is not a round-trippable format.** It is a report
+  for a person; it is not read back into a document.

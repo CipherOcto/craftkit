@@ -268,6 +268,17 @@ that place; the chords are the notes of the clip grouped by the tick they
 start on, each group of two or more reported with its pitches in ascending
 order.
 
+**Arc 9 has landed (§1281).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/session.rs` carries `sound.source.import`,
+`sound.session.text`, `sound.health.read` and `sound.session.inspect`, and the
+new `crates/craftkit-plugin-sound/tests/session.rs` proves them. The import
+reads the file and registers its shape as a source; the text writes the
+session's facts as text and to a file when a path is given; the health check
+reports every source whose file is not on the disk without changing the
+document; and the inspect answers with the counts (or the full lists) without
+writing anything.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
