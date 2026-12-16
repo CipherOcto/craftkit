@@ -306,6 +306,15 @@ views and the clip display options — are settings of the session beside the
 ruler and the counter, and a saved view is those facts kept under a name in the
 session's settings.
 
+**Arc 13 has landed (§1375).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/automation.rs` carries
+`sound.send.automation.copy`, and the new
+`crates/craftkit-plugin-sound/tests/automation.rs` proves it. The copy is a
+`sound.lane` node under the send with the same parameter and breakpoints; the
+track's lane is unchanged, and a track with no lane of the parameter is
+refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

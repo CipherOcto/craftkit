@@ -4809,6 +4809,7 @@ so.
 | **placing is a source, a track and a place, and the three parts are already commands** | **built.** `sound.clip.place` makes a clip on the track asked for at the place asked for (the beginning without one), taking the source's own frames as its length and its own name as the clip's name; a missing source or track, a node that is not one, a master and a track that reads a bus, a source with no frames and a place before the beginning of the timeline or past the end of time are refused by name (§1282) | §1282 |
 | **what the ruler and the counter show is a fact of the session, and the session says it** | **built.** `sound.ruler.set` writes the session's ruler scale (`bars` or `seconds`) and `sound.counter.set` writes its counter format (`bars_beats`, `min_secs`, `timecode`, `feet_frames` or `samples`) into the session's own settings in the document; a scale or a format the battery does not know is refused by name and the session keeps what it had, and the session's settings report both through `sound.session.set` (§1283) | §1283 |
 | **the saved views and the window's own state are facts of the session: the column views, the clip display options, the scrolling mode, the solo mode and the keyboard focus** | **built.** `sound.session.options.set` writes the session's scrolling mode, solo mode, keyboard focus, column views and clip display options; `sound.view.save` keeps the window's five facts under a name and `sound.view.list` reads them back — all in name order, or one by name; an unknown mode or option, a list that is not a list, a name given twice, an empty name and a name that was never saved are refused by name (§1284) | §1284 |
+| **a lane of automation may be copied from one owner to another, and the copy is a lane of its own on the second owner** | **built.** `sound.send.automation.copy` copies a track's lane of a parameter (the volume lane without a name) onto a send as an automation lane node under the send, holding the same parameter and the same breakpoints; the lane it came from is unchanged; the send's existing lane of the parameter takes the copied points instead of a second lane; a track with no lane of the parameter, a send that is not on the track, and a node that is not a track or a send are refused by name (§1375) | §1375 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56396,7 +56397,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 171 |
+| sound | 172 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85642,3 +85643,64 @@ a range, shifting it and nudging it.
 - **No front end paints from these facts yet.** The columns, the clip
   display options and the scrolling mode are stored and reported; the
   painter that reads them is a front end's business.
+
+## 1375. A lane of automation may be copied from one owner to another, and the copy is a lane of its own on the second owner
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/automation.rs`,
+  with one command: `sound.send.automation.copy`.
+- **`sound.send.automation.copy`** takes the **track** whose lane is
+  copied, the **send** the lane is copied onto, and the **parameter**
+  (the volume lane without a name). The track's lane of that parameter is
+  read, and a `sound.lane` node of the same parameter and the same
+  breakpoints is put under the send. A send that already has a lane of
+  the parameter takes the copied points instead of a second lane, and the
+  outcome says whether the lane was created.
+- **The lane it came from is unchanged**: the copy is a node of its own
+  under the send, and the track's lane keeps the parameter and the
+  breakpoints it had.
+- **A copy of nothing is refused**: a track that has no lane of the
+  parameter asked for, a send that is not on the track, a node that is
+  not a track or a send, and a node that is not there are refused by
+  name.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/automation.rs`,
+  with two tests: the copied lane is on the send and reads as the lane it
+  came from while that lane is unchanged; a track with no lane to copy, a
+  parameter the track has no lane of, and a send that is not on the track
+  are refused, and copying again writes the send's one lane. The studio's
+  sound snapshot grows by one row and the battery's header says a hundred
+  and seventy-two commands.
+
+### What the port found
+
+- **The tree copies the volume lane onto a send's level lane.** Its
+  `automation.copy_to_send` takes the selected tracks and a send slot;
+  here a lane is a node under its owner and a send is a node of its own,
+  so the command names the track and the send, and the lane it copies is
+  named — the volume lane without a name.
+- **A copy is a second owner's lane.** The tree writes into the send's
+  lane in place; here the copy is a `sound.lane` node under the send, so
+  that the send has a lane of its own and the track's is untouched.
+- **A copy of nothing is refused.** The tree seeds an empty volume lane
+  with the track's fader; here a track with no lane of the parameter has
+  nothing to copy, and a lane is refused rather than seeded.
+
+### What it cost
+
+- **One new module** `src/automation.rs` with one command, a new test
+  file with two tests, one snapshot row, one port row, and the battery's
+  header at a hundred and seventy-two commands; no new cap, no new field
+  on any payload and no new dependency. The sound battery now carries
+  **172** commands and the MCP server **1067**.
+
+### What it does not settle
+
+- **A lane of any parameter may be copied, not only volume.** The
+  tree copies the volume lane onto a send's level; here the parameter is
+  a name, and the command leaves both lanes as they are.
+- **The send's automation is not heard.** The send's payload holds a
+  level and the lane is drawn beside it; a mixer that reads a send's lane
+  is a front end's or an evaluator's business.
+- **No range is selected.** The tree copies the whole lane, and this
+  one does too: copying a part of a lane is not part of this arc.
