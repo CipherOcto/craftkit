@@ -16,10 +16,11 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and fifty-three commands**, one for each thing a person does to a
+//! - **a hundred and fifty-four commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
-//!   insert, **clear**, **shift** and **nudge** a range, make a clip, mute a
+//!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
+//!   make a clip, mute a
 //!   clip, space the clips against each other, snap a clip to its
 //!   neighbour, loop a clip and take the
 //!   loop away, put a clip in front of the others, make a take, choose
@@ -603,7 +604,7 @@ pub use repeat::MAX_SOUND_REPEATS;
 pub use repeat::SoundTrackRepeat;
 pub use split::SoundTrackSplitMono;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
-pub use time::{SoundTimeCut, SoundTimeInsert};
+pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
 
@@ -8196,6 +8197,7 @@ craftkit_sdk::plugin_anchor!(
     SoundRangeClear,
     SoundRangeShift,
     SoundRangeNudge,
+    SoundTimeInsertSilence,
     SoundTrackPhase,
     SoundTrackTrim,
     SoundTrackComment,

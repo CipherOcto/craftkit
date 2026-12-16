@@ -4801,6 +4801,7 @@ so.
 | **bypassing is a flag on the insert, and not a removal of it** | **built.** `sound.insert.bypass` sets the insert's `bypass` flag and leaves the insert on its chain with its parameters kept; without a `bypass` given it toggles the flag the way the tree's own command does, a missing insert and a node that is not an insert are refused by name, and a bypassed insert is skipped when the chain runs (§1274) | §1274 |
 | **a send carries a surround pan the same way a track does** | **built.** `sound.send.surround` writes a send's surround pan — the same position fields, room bounds and derived gains as `sound.track.surround` — into the send's payload, with the fields left out keeping what they were; a missing send and a node that is not a send are refused by name, and a send's surround pan is kept by the track's commit and duplicate together with its other settings (§1275) | §1275 |
 | **a range has its own operations: clearing it, shifting it, nudging it** | **built.** `sound.range.clear` throws away the clips inside a range and trims the clips that cross its edge, `sound.range.shift` moves the clips overlapping a range by whole clips later or earlier and leaves the rest of the track where it was, and `sound.range.nudge` moves them by one step of the session's grid (the grid's step where the range starts) in the direction given; a locked clip does not move, a shift before the start of the timeline is refused whole, a negative distance and a direction other than one or minus one are refused, and a missing track or a range with no length is refused by name (§1276) | §1276 |
+| **silence is a range with no material in it** | **built.** `sound.time.insert.silence` clears a range of every track's material — the clips inside it are thrown away and a clip that crosses one edge keeps the part outside it — and throws away the automation breakpoints that fall inside the range, while the material around the range stays where it was; a range with no length is refused by name, and the outcome reports the range, its length, the clips removed and the lanes touched (§1277) | §1277 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55608,7 +55609,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **153** commands and the MCP server **1048** —
+  battery now carries **154** commands and the MCP server **1049** —
   three more than §836.
 
 ### What it does not settle
@@ -56388,7 +56389,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 153 |
+| sound | 154 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85089,3 +85090,70 @@ a range, shifting it and nudging it.
 - **A nudge has one step, not a count.** The tree's nudge takes a `count`
   and a `next` for the next larger unit; here a nudge is one step and the
   direction, and a multiple is a repeated command.
+
+## 1277. Silence is a range with no material in it
+
+### What was built
+
+- **One new command**, `sound.time.insert.silence`, in
+  `crates/craftkit-plugin-sound/src/time.rs`: it takes a `start` and an
+  `end` in samples and clears the range of every track's material.
+- **The clips inside the range are thrown away** and the clips that cross
+  its edge are trimmed to the part outside it — the same `clear_range_of`
+  helper the range's clear uses, applied to every track — while the
+  material around the range **stays where it was**: the timeline does not
+  move.
+- **The automation inside the range goes with the material**: each lane's
+  breakpoints that fall inside the range are thrown away, and the rest of
+  each lane stays where it was.
+- **A range with no length is refused by name** — an `end` at or before
+  `start` is an error, and the start and end are read through
+  `crate::samples`, so a negative or fractional place is refused too.
+- **The outcome reports the range**: `start`, `end`, `length` (the number
+  of samples of silence), `removed` (the clips thrown away or trimmed) and
+  `lanes` (the lanes whose breakpoints changed).
+- **A new test file**, `crates/craftkit-plugin-sound/tests/silence.rs`:
+  the silence is the length asked for and holds no material while the clips
+  before and after it stay, a clip that crosses the edge keeps the part
+  outside it, and a silence with no length is refused. The studio's sound
+  snapshot grows by one row and the battery's header says a hundred and
+  fifty-four commands.
+
+### What the port found
+
+- **Silence is a range, and not a move of the timeline.** The tree's insert
+  silence places silence where a range is and keeps the material around it
+  where it was; this battery already had `sound.time.insert`, which inserts
+  time and moves everything after it later. The arc adds the other one: the
+  range is cleared and nothing moves.
+- **The clearing is the range's clear, over every track.** The battery's
+  `sound.range.clear` clears one track's range; silence is a fact about the
+  session's timeline, so the silence applies the same helper to every track
+  and then throws away the automation inside the range too — something the
+  range's clear does not do.
+- **Automation outside the range is untouched**, so a lane's breakpoints
+  before and after the silence stay where they were and the lane holds a
+  gap rather than a move.
+
+### What it cost
+
+- **One new command** in `time.rs`, one new test file (two tests), one
+  snapshot row, one port row, and the battery's header at a hundred and
+  fifty-four commands; no new cap, no new field on any payload and no new
+  dependency. The battery now carries **154** commands and the MCP server
+  **1049**.
+
+### What it does not settle
+
+- **A clip that spans the whole range keeps only its part before it.** The
+  clearing trims a clip that crosses the left edge and moves a clip that
+  crosses the right edge to its part after, but a clip that crosses **both**
+  edges is trimmed to the part before the range — the matter after it is
+  not kept, the same as `sound.range.clear`. A spanning clip that should
+  leave two pieces is a second operation the range helper does not do.
+- **The silence does not clear a send's automation or a clip's own
+  parameters.** Only the clips and the lanes' breakpoints inside the range
+  are cleared.
+- **The range is reported in samples only**, the same as the battery's
+  other time commands; the name of the lane and the track's names are not
+  in the outcome.

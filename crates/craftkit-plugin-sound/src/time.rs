@@ -164,6 +164,86 @@ commands! {
         }
     }
 
+    /// **Insert silence** into the session: a range with no material in
+    /// it.
+    ///
+    /// The silence is a **range**, and the range is cleared of every
+    /// track's material: the clips inside it are thrown away, the clips
+    /// that cross its edge keep the part outside it, and the material
+    /// around the range **stays where it was** — the timeline does not
+    /// move, unlike the insertion of time that makes room for it.
+    ///
+    /// The automation inside the range goes with the material: the
+    /// breakpoints that fall inside it are thrown away, and the rest of
+    /// each lane stays where it was.
+    sound.time.insert.silence {
+        area: "sound",
+        layer: "sound",
+        icon: "move",
+        mutates,
+        undoable,
+        menu: ("Event", "Time"),
+        params: {
+            /// Where the silence starts, in samples.
+            start: Number,
+            /// Where the silence ends, in samples.
+            end: Number,
+        },
+        run: {
+            let id = "sound.time.insert.silence".to_string();
+            let start = crate::samples(self.start.0, "where the silence starts")?;
+            let end = crate::samples(self.end.0, "where the silence ends")?;
+            if end <= start {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the range from {start} to {end} is empty"),
+                });
+            }
+            let length = end - start;
+            // The **clips** of every track: the ones inside the range are
+            // thrown away and the ones that cross its edge keep the part
+            // outside it.
+            let tracks: Vec<u64> = session
+                .document()
+                .walk()
+                .filter(|node| node.kind == "sound.track")
+                .map(|node| node.id)
+                .collect();
+            let mut removed = 0;
+            for track in tracks {
+                removed += crate::clear_range_of(session, track, start, end);
+            }
+            // The **lanes**: the breakpoints inside the range go, and the
+            // ones outside it stay.
+            let mut lanes = 0;
+            for lane in lanes_of(session) {
+                let node = session.document().node(lane).ok_or_else(|| EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no lane `{lane}`"),
+                })?;
+                let mut payload = LanePayload::from_json(&node.data)
+                    .map_err(|error| EngineError::Failed { id: id.clone(), message: error })?;
+                let before = payload.points.len();
+                payload.points.retain(|(when, _)| *when < start || *when >= end);
+                if payload.points.len() != before {
+                    if let Some(node) = session.document_mut()?.node_mut(lane) {
+                        node.data = payload.to_json();
+                    }
+                    lanes += 1;
+                }
+            }
+            Ok(Outcome::changed(format!("inserted {length} samples of silence from {start} to {end}"))
+                .with_data(serde_json::json!({
+                    "start": start,
+                    "end": end,
+                    "length": length,
+                    "removed": removed,
+                    "lanes": lanes,
+                })))
+
+        }
+    }
+
     /// **Cut time** out of the session: a range of the timeline is thrown
     /// away and everything after it moves earlier.
     ///

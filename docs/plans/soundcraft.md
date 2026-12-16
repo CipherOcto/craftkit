@@ -230,6 +230,16 @@ unit is the session's grid step at the range's head, and a shift moves the
 clips that overlap the range as whole clips, refusing a locked clip's move
 and any shift before the start of the timeline.
 
+**Arc 5 has landed (§1277).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right:
+`crates/craftkit-plugin-sound/src/time.rs` carries
+`sound.time.insert.silence`, and `crates/craftkit-plugin-sound/tests/silence.rs`
+is new. The silence is a range with no material in it: every track's clips
+inside the range are thrown away, the clips that cross its edge keep the part
+outside it, the lanes' breakpoints inside the range go, and the material
+around the range stays where it was — the timeline does not move, unlike
+`sound.time.insert`.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

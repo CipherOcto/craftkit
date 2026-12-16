@@ -3410,6 +3410,15 @@ pub const PORTS: &[Port] = &[
         section: "§1276",
     },
     Port {
+        rule: "silence is a range with no material in it and the material around it stays where it was",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/time.rs",
+        command: "sound.time.insert.silence",
+        test: "crates/craftkit-plugin-sound/tests/silence.rs",
+        section: "§1277",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
