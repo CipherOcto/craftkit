@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and fifty-four commands**, one for each thing a person does to a
+//! - **a hundred and fifty-six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -58,7 +58,8 @@
 //!   end of its material,
 //!   separate a clip at its **transients**, **strip** the silence out
 //!   of a clip in any of its three **modes**, **copy**, **cut** and
-//!   **paste** the material of a range, turn a track's **voice** off
+//!   **paste** the material of a range, **merge-paste** it onto a track and
+//!   **copy** a selection to another playlist, turn a track's **voice** off
 //!   and on again, **commit** a track to a file, **take away** an
 //!   **insert** and **move** it in the chain, **rename** a track and a
 //!   clip, change the **settings** of a send, **duplicate** a track,
@@ -550,7 +551,10 @@ use std::collections::HashMap;
 
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
-pub use clipboard::{SoundTrackClipboardRead, SoundTrackCopy, SoundTrackCut, SoundTrackPaste};
+pub use clipboard::{
+    SoundClipboardPasteMerge, SoundPlaylistCopyTo, SoundTrackClipboardRead, SoundTrackCopy, SoundTrackCut,
+    SoundTrackPaste,
+};
 pub use commit::SoundTrackCommit;
 pub use conform::SoundClipConform;
 use craftkit_sdk::document::{Path, Rect, Segment, SubPath};
@@ -8138,6 +8142,8 @@ craftkit_sdk::plugin_anchor!(
     SoundInsertMove,
     SoundTrackCut,
     SoundTrackPaste,
+    SoundClipboardPasteMerge,
+    SoundPlaylistCopyTo,
     SoundTrackClipboardRead,
     SoundClipRemove,
     SoundInsertRemove,

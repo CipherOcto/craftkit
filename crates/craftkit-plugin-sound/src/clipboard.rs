@@ -208,6 +208,157 @@ fn paste_automation(
     Ok(written)
 }
 
+/// Write the **automation** of a range on a track, **merging** it into
+/// the curve that is already there.
+///
+/// The breakpoints of the timeline stay where they are, and the
+/// breakpoints of the clipboard are added at the place the material
+/// was put; a breakpoint that falls where one already sits is left
+/// alone, so that the curve that was there is kept exactly.
+fn merge_automation(
+    session: &mut Session,
+    track: u64,
+    at: i64,
+    clipboard: &Clipboard,
+) -> Result<usize, EngineError> {
+    let mut written = 0_usize;
+    for lane in &clipboard.automation {
+        if lane.points.is_empty() {
+            continue;
+        }
+        let node = match lane_node(session, track, &lane.param) {
+            Some(node) => node,
+            None => {
+                let payload = crate::mixer::LanePayload { param: lane.param.clone(), points: Vec::new() };
+                session.document_mut()?.add_node_with_under(
+                    Some(track),
+                    lane.param.clone(),
+                    "sound.lane",
+                    None,
+                    payload.to_json(),
+                )
+            }
+        };
+        let Some(node) = session.document_mut()?.node_mut(node) else { continue };
+        let Ok(mut payload) = crate::mixer::LanePayload::from_json(&node.data) else { continue };
+        for (point, value) in &lane.points {
+            let when = at + *point;
+            if payload.points.iter().any(|(existing, _)| *existing == when) {
+                continue;
+            }
+            payload.points.push((when, *value));
+        }
+        payload.points.sort_by_key(|(at, _)| *at);
+        node.data = payload.to_json();
+        written += 1;
+    }
+    Ok(written)
+}
+
+/// The **track** a command addresses, refused by name when it is not one.
+fn check_track(session: &Session, track: u64, id: &str) -> Result<(), EngineError> {
+    let node = session.document().node(track).ok_or_else(|| EngineError::Failed {
+        id: id.to_string(),
+        message: format!("there is no node `{track}`"),
+    })?;
+    if node.kind != "sound.track" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{track}` is a `{}` and not a track", node.kind),
+        });
+    }
+    Ok(())
+}
+
+/// The **playlist** a command addresses, refused by name when it is not one.
+fn check_playlist(session: &Session, playlist: u64, id: &str) -> Result<(), EngineError> {
+    let node = session.document().node(playlist).ok_or_else(|| EngineError::Failed {
+        id: id.to_string(),
+        message: format!("there is no node `{playlist}`"),
+    })?;
+    if node.kind != "sound.playlist" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{playlist}` is a `{}` and not a playlist", node.kind),
+        });
+    }
+    Ok(())
+}
+
+/// The **clips** of the clipboard, laid on a playlist at a place.
+///
+/// Each clip of the clipboard becomes a new clip under the playlist,
+/// moved to the place asked for, with its own name and its source
+/// relation; the ids of the new clips are given back.
+fn paste_clips(
+    session: &mut Session,
+    playlist: u64,
+    at: i64,
+    clipboard: &Clipboard,
+) -> Result<Vec<u64>, EngineError> {
+    let mut made = Vec::with_capacity(clipboard.clips.len());
+    for clip in &clipboard.clips {
+        let mut payload = clip.payload.clone();
+        payload.start += at;
+        let placed = session.document_mut()?.add_node_with_under(
+            Some(playlist),
+            clip.name.clone(),
+            "sound.clip",
+            None,
+            payload.to_json(),
+        );
+        // The **source** relation goes with the clip: a clip that
+        // plays nothing is a clip of nothing.
+        if let Some(source) = payload.source {
+            session.document_mut()?.add_relation(craftkit_sdk::Relation::new(placed, source, "source"));
+        }
+        made.push(placed);
+    }
+    Ok(made)
+}
+
+/// The **clips** of one playlist, with their payloads.
+fn clips_of_playlist(session: &Session, playlist: u64) -> Vec<(u64, ClipPayload)> {
+    let document = session.document();
+    let mut clips = Vec::new();
+    for clip in document.walk().filter(|node| node.kind == "sound.clip") {
+        if crate::timeline::parent_of(document, clip.id).map(|parent| parent.id) != Some(playlist) {
+            continue;
+        }
+        let Ok(payload) = ClipPayload::from_json(&clip.data) else { continue };
+        clips.push((clip.id, payload));
+    }
+    clips
+}
+
+/// A **copy** of one clip, trimmed to a range and moved to its head.
+///
+/// A copy that is trimmed at its head loses its fade in and a copy
+/// trimmed at its tail loses its fade out, and the beat follows the
+/// audio: the same rule the range's copies keep.
+fn copy_of_clip(payload: &ClipPayload, start: i64, end: i64) -> Option<ClipPayload> {
+    let clip_start = payload.start.max(0);
+    let clip_end = clip_start + payload.length.max(0);
+    if clip_end <= start || clip_start >= end {
+        return None;
+    }
+    let mut copy = payload.clone();
+    if clip_start < start {
+        let cut = start - clip_start;
+        copy.length = (copy.length - cut).max(0);
+        copy.offset += cut;
+        copy.fade_in = crate::FadePayload::none();
+        copy.sync = copy.sync.map(|beat| beat - cut);
+    }
+    if clip_end > end {
+        let cut = clip_end - end;
+        copy.length = (copy.length - cut).max(0);
+        copy.fade_out = crate::FadePayload::none();
+    }
+    copy.start = clip_start.max(start) - start;
+    Some(copy)
+}
+
 commands! {
     /// **Copy** the material of a range of a track.
     ///
@@ -328,16 +479,7 @@ commands! {
         run: {
             let id = "sound.track.paste".to_string();
             let track = self.track.0;
-            let node = session.document().node(track).ok_or_else(|| EngineError::Failed {
-                id: id.clone(),
-                message: format!("there is no node `{track}`"),
-            })?;
-            if node.kind != "sound.track" {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("the node `{track}` is a `{}` and not a track", node.kind),
-                });
-            }
+            check_track(session, track, &id)?;
             let Some(clipboard) = clipboard_of(session.document()) else {
                 return Err(EngineError::Failed {
                     id,
@@ -357,30 +499,155 @@ commands! {
             let playlist = crate::playlist_of(session, track, None)?;
             // The **clips**: each one of the clipboard is a new clip, with
             // its own name and its own place.
-            let mut made = Vec::with_capacity(clipboard.clips.len());
-            for clip in &clipboard.clips {
-                let mut payload = clip.payload.clone();
-                payload.start += at;
-                let placed = session.document_mut()?.add_node_with_under(
-                    Some(playlist),
-                    clip.name.clone(),
-                    "sound.clip",
-                    None,
-                    payload.to_json(),
-                );
-                // The **source** relation goes with the clip: a clip that
-                // plays nothing is a clip of nothing.
-                if let Some(source) = payload.source {
-                    session.document_mut()?.add_relation(craftkit_sdk::Relation::new(placed, source, "source"));
-                }
-                made.push(placed);
-            }
+            let made = paste_clips(session, playlist, at, &clipboard)?;
             // The **automation** of the range is written on the track: the
             // lanes of the clipboard, at the place the material was put.
             let lanes = paste_automation(session, track, at, &clipboard)?;
             Ok(Outcome::changed(format!("pasted {} clip(s) onto the track `{track}`", made.len())).with_data(
                 serde_json::json!({ "clips": made, "at": at, "length": clipboard.length, "lanes": lanes }),
             ))
+
+        }
+    }
+
+    /// **Merge-paste** the clipboard onto a track.
+    ///
+    /// The merged paste keeps what was on the timeline and **adds**
+    /// what was copied: the clips of the clipboard become new clips at
+    /// the place given and the clips that were there stay, and the
+    /// automation of the clipboard is added to the lane beside the
+    /// breakpoints already on it instead of replacing the range.
+    ///
+    /// A clipboard that is **empty** is refused: there is nothing to paste.
+    sound.clipboard.paste.merge {
+        area: "sound",
+        layer: "sound",
+        icon: "paste",
+        mutates,
+        undoable,
+        menu: ("Edit", "Paste Special"),
+        params: {
+            /// The track the material is merged onto.
+            track: NodeRef,
+            /// Where the material is placed, in samples.
+            at: Option<Number>,
+        },
+        run: {
+            let id = "sound.clipboard.paste.merge".to_string();
+            let track = self.track.0;
+            check_track(session, track, &id)?;
+            let Some(clipboard) = clipboard_of(session.document()) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the clipboard is empty: there is nothing to paste".to_string(),
+                });
+            };
+            if clipboard.clips.is_empty() && clipboard.automation.is_empty() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the clipboard is empty: there is nothing to paste".to_string(),
+                });
+            }
+            let at = match &self.at {
+                Some(at) => crate::samples(at.0, "where the material is pasted")?,
+                None => 0,
+            };
+            let playlist = crate::playlist_of(session, track, None)?;
+            let made = paste_clips(session, playlist, at, &clipboard)?;
+            let lanes = merge_automation(session, track, at, &clipboard)?;
+            Ok(Outcome::changed(format!(
+                "merged {} clip(s) onto the track `{track}`",
+                made.len()
+            ))
+            .with_data(
+                serde_json::json!({ "clips": made, "at": at, "length": clipboard.length, "lanes": lanes }),
+            ))
+
+        }
+    }
+
+    /// **Copy** the material of a range of a playlist into another
+    /// playlist.
+    ///
+    /// The copies are new clips under the other playlist, and the
+    /// playlist the material came from is left as it was. The range is
+    /// the playlist's own material when no start and end are given, and
+    /// a range with **no length** is refused: there is nothing to copy.
+    sound.playlist.copy.to {
+        area: "sound",
+        layer: "sound",
+        icon: "copy",
+        mutates,
+        undoable,
+        menu: ("Edit", "Copy To"),
+        params: {
+            /// The playlist the material comes from.
+            playlist: NodeRef,
+            /// The playlist the material goes to.
+            to: NodeRef,
+            /// Where the range starts, in samples.
+            start: Option<Number>,
+            /// Where the range ends, in samples.
+            end: Option<Number>,
+            /// Where the material is laid in the other playlist, in samples.
+            at: Option<Number>,
+        },
+        run: {
+            let id = "sound.playlist.copy.to".to_string();
+            let from = self.playlist.0;
+            let to = self.to.0;
+            check_playlist(session, from, &id)?;
+            check_playlist(session, to, &id)?;
+            let clips = clips_of_playlist(session, from);
+            let mut last = 0_i64;
+            for (_, payload) in &clips {
+                last = last.max(payload.start.max(0) + payload.length.max(0));
+            }
+            let start = match self.start {
+                Some(start) => crate::samples(start.0, "where the range starts")?,
+                None => 0,
+            };
+            let end = match self.end {
+                Some(end) => crate::samples(end.0, "where the range ends")?,
+                None => last,
+            };
+            if end <= start {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the range ends at {end} and starts at {start}"),
+                });
+            }
+            let at = match self.at {
+                Some(at) => crate::samples(at.0, "where the material is placed")?,
+                None => 0,
+            };
+            let mut made = Vec::new();
+            for (clip_id, payload) in &clips {
+                let Some(mut copy) = copy_of_clip(payload, start, end) else { continue };
+                let name = session
+                    .document()
+                    .node(*clip_id)
+                    .map(|node| node.name.clone())
+                    .unwrap_or_else(|| format!("clip {clip_id}"));
+                copy.start += at;
+                let placed = session.document_mut()?.add_node_with_under(
+                    Some(to),
+                    name,
+                    "sound.clip",
+                    None,
+                    copy.to_json(),
+                );
+                if let Some(source) = copy.source {
+                    session.document_mut()?.add_relation(craftkit_sdk::Relation::new(placed, source, "source"));
+                }
+                made.push(placed);
+            }
+            let length = end - start;
+            Ok(Outcome::changed(format!(
+                "copied {} clip(s) into the playlist `{to}`",
+                made.len()
+            ))
+            .with_data(serde_json::json!({ "clips": made, "length": length, "at": at })))
 
         }
     }

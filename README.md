@@ -4802,6 +4802,7 @@ so.
 | **a send carries a surround pan the same way a track does** | **built.** `sound.send.surround` writes a send's surround pan — the same position fields, room bounds and derived gains as `sound.track.surround` — into the send's payload, with the fields left out keeping what they were; a missing send and a node that is not a send are refused by name, and a send's surround pan is kept by the track's commit and duplicate together with its other settings (§1275) | §1275 |
 | **a range has its own operations: clearing it, shifting it, nudging it** | **built.** `sound.range.clear` throws away the clips inside a range and trims the clips that cross its edge, `sound.range.shift` moves the clips overlapping a range by whole clips later or earlier and leaves the rest of the track where it was, and `sound.range.nudge` moves them by one step of the session's grid (the grid's step where the range starts) in the direction given; a locked clip does not move, a shift before the start of the timeline is refused whole, a negative distance and a direction other than one or minus one are refused, and a missing track or a range with no length is refused by name (§1276) | §1276 |
 | **silence is a range with no material in it** | **built.** `sound.time.insert.silence` clears a range of every track's material — the clips inside it are thrown away and a clip that crosses one edge keeps the part outside it — and throws away the automation breakpoints that fall inside the range, while the material around the range stays where it was; a range with no length is refused by name, and the outcome reports the range, its length, the clips removed and the lanes touched (§1277) | §1277 |
+| **the material in the clipboard may be moved to another place in special ways** | **built.** `sound.clipboard.paste.merge` lays the clipboard's clips on the track beside the clips that are there and adds its breakpoints to the lane beside the breakpoints already on it, keeping the existing curve where a breakpoint sits at the same place, so a merged paste keeps what was on the timeline and adds what was copied; `sound.playlist.copy.to` copies a range of one playlist's material into another playlist as new clips trimmed to the range, leaving the playlist it came from as it was; an empty clipboard, a missing or non-playlist node and a range with no length are refused by name (§1278) | §1278 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55609,7 +55610,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **154** commands and the MCP server **1049** —
+  battery now carries **156** commands and the MCP server **1051** —
   three more than §836.
 
 ### What it does not settle
@@ -56389,7 +56390,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 154 |
+| sound | 156 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85140,8 +85141,8 @@ a range, shifting it and nudging it.
 - **One new command** in `time.rs`, one new test file (two tests), one
   snapshot row, one port row, and the battery's header at a hundred and
   fifty-four commands; no new cap, no new field on any payload and no new
-  dependency. The battery now carries **154** commands and the MCP server
-  **1049**.
+  dependency. The battery now carries **156** commands and the MCP server
+  **1051**.
 
 ### What it does not settle
 
@@ -85157,3 +85158,77 @@ a range, shifting it and nudging it.
 - **The range is reported in samples only**, the same as the battery's
   other time commands; the name of the lane and the track's names are not
   in the outcome.
+
+## 1278. The material in the clipboard may be moved to another place in special ways
+
+### What was built
+
+- **Two new commands** in `crates/craftkit-plugin-sound/src/clipboard.rs`:
+  `sound.clipboard.paste.merge` and `sound.playlist.copy.to`.
+- **`sound.clipboard.paste.merge`** is the merged paste. The clips of the
+  clipboard become new clips at the place given and the clips that were
+  there stay — a merged paste **adds** the copied clips to the timeline
+  rather than replacing anything — and the automation of the clipboard is
+  added to the lane beside the breakpoints already on it instead of
+  replacing the curve over the range the paste covers. A breakpoint that
+  falls where one already sits is left alone, so the timeline's own curve
+  is kept exactly. An empty clipboard and a track that is not there are
+  refused by name, the same as `sound.track.paste`.
+- **`sound.playlist.copy.to`** copies the material of a range of one
+  playlist into another playlist. The copies are new clips under the
+  other playlist, trimmed to the range and laid at the place given, with
+  their source relations; the playlist the material came from is left as
+  it was. The range is the source playlist's own material when no start
+  and end are given, and a range with no length is refused. A missing
+  node and a node that is not a playlist — source or destination — are
+  refused by name.
+- **The paste's clip laying is one helper**: `paste_clips` is shared by
+  `sound.track.paste` and the merged paste so a clip is laid the same way
+  by both.
+- **Two new tests** appended to `crates/craftkit-plugin-sound/tests/clipboard.rs`:
+  a merged paste keeps the clip and the breakpoints that were there and
+  adds the copied clip and breakpoint beside them without replacing the
+  breakpoint at the merge place, and a copy into another playlist puts
+  the copy under the other playlist while the original stays where it
+  was. The studio's sound snapshot grows by two rows and the battery's
+  header says a hundred and fifty-six commands.
+
+### What the port found
+
+- **A merged paste is the automation's rule, and the clips are the
+  same.** `sound.track.paste` already adds new clips and leaves the
+  existing ones alone; what it replaces is the automation in the range
+  it covers. The merged paste keeps that rule for the clips and changes
+  it for the lane: the breakpoints are added beside the ones that are
+  there, never replacing them.
+- **A copy to another playlist is a copy, not a move.** The new clips
+  are under the destination playlist and the source keeps its own
+  material; the copy is trimmed to the range the way every copy of a
+  range is trimmed, losing the fades and moving the beat with the
+  audio.
+- **The destination playlist need not be on the same track.** A
+  playlist is a node, and the copy only checks that both ends are
+  playlists; the clips under the destination belong to its own track
+  from then on.
+
+### What it cost
+
+- **Two new commands** in `clipboard.rs`, two helpers (`merge_automation`
+  and the playlist copy helpers) and one shared clip-laying helper, two
+  new tests in an existing test file, two snapshot rows, two port rows,
+  and the battery's header at a hundred and fifty-six commands; no new
+  cap, no new field on any payload and no new dependency. The battery
+  now carries **156** commands and the MCP server **1051**.
+
+### What it does not settle
+
+- **A merged paste does not merge two overlapping clips into one.** The
+  clips are added as they were copied; a clip that lands on top of
+  another is a second clip in the same place, and the tree's own rule
+  for overlapping clips (whatever plays the top one) is not applied.
+- **A breakpoint at the merge place keeps the timeline's value.** The
+  merged paste does not add the two values or average them; the curve
+  that was there wins at a collision.
+- **The copy carries the clips only, not the automation.** The lanes of
+  the source track stay on the source track; a copy into another
+  playlist carries no lane.

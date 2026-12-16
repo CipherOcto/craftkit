@@ -240,6 +240,16 @@ outside it, the lanes' breakpoints inside the range go, and the material
 around the range stays where it was — the timeline does not move, unlike
 `sound.time.insert`.
 
+**Arc 6 has landed (§1278).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right:
+`crates/craftkit-plugin-sound/src/clipboard.rs` carries
+`sound.clipboard.paste.merge` and `sound.playlist.copy.to`, proved in
+`crates/craftkit-plugin-sound/tests/clipboard.rs`. The merged paste lays the
+clipboard's clips beside the clips that are there and adds its breakpoints
+beside the lane's own curve without replacing the breakpoint at the same
+place; the copy to another playlist makes new clips under the destination and
+leaves the source as it was.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -253,3 +253,90 @@ fn lane_points(session: &Session, _track: u64, param: &str) -> Vec<(i64, f64)> {
     }
     Vec::new()
 }
+
+/// The **parent** of a node, if it has one.
+fn parent_of(session: &Session, id: u64) -> Option<u64> {
+    session
+        .document()
+        .walk()
+        .find(|node| node.children.iter().any(|child| child.id == id))
+        .map(|node| node.id)
+}
+
+/// A **merged paste** keeps what was on the timeline and adds what was
+/// copied: the clips and the automation that were there stay, and the
+/// clipboard's are laid beside them.
+#[test]
+fn a_merged_paste_keeps_what_was_there_and_adds_what_was_copied() {
+    let mut session = session();
+    let (track, clip) = a_track(&mut session, "merged");
+    session
+        .execute(
+            "sound.lane.add",
+            &json!({ "track": track, "param": "volume", "points": [[0, 0.0], [12_000, 1.0], [96_000, 0.5]] }),
+        )
+        .expect("the lane is added");
+    session
+        .execute("sound.track.copy", &json!({ "track": track, "start": 0, "end": 24_000 }))
+        .expect("the range is copied");
+    let outcome = session
+        .execute("sound.clipboard.paste.merge", &json!({ "track": track, "at": 96_000 }))
+        .expect("the clipboard is merge-pasted");
+    assert_eq!(outcome.data["clips"].as_array().expect("the clips are there").len(), 1);
+    let clips = clips_of(&session);
+    assert_eq!(clips.len(), 2, "the clip that was there and the merged one: {clips:?}");
+    assert_eq!(clips[0], (0, 48_000), "the clip that was there stays");
+    assert_eq!(clips[1], (96_000, 24_000), "and the merged one is where it was placed");
+    assert!(session.document().node(clip).is_some(), "the original clip is still there");
+    let points = lane_points(&session, track, "volume");
+    assert!(points.contains(&(0, 0.0)), "the breakpoints that were there stay: {points:?}");
+    assert!(points.contains(&(12_000, 1.0)), "and the other one: {points:?}");
+    assert!(points.contains(&(96_000, 0.5)), "the one where the merge landed is kept: {points:?}");
+    assert!(!points.contains(&(96_000, 0.0)), "the merged one does not replace it: {points:?}");
+    assert!(points.contains(&(108_000, 1.0)), "the merged breakpoint is added: {points:?}");
+}
+
+/// A **copy into another playlist** puts the material in that playlist
+/// and not in the one it came from: the new clips are under the other
+/// playlist and the playlist it came from is left as it was.
+#[test]
+fn a_copy_into_another_playlist_puts_the_material_in_that_playlist() {
+    let mut session = session();
+    let (track, clip) = a_track(&mut session, "copiedto");
+    session
+        .execute("sound.playlist.add", &json!({ "track": track, "name": "B" }))
+        .expect("the second playlist is added");
+    let playlists: Vec<(String, u64)> = session
+        .document()
+        .walk()
+        .filter(|node| node.kind == "sound.playlist")
+        .map(|node| (node.name.clone(), node.id))
+        .collect();
+    let from = playlists.iter().find(|(name, _)| name == "A").expect("the first playlist").1;
+    let to = playlists.iter().find(|(name, _)| name == "B").expect("the second playlist").1;
+    let outcome = session
+        .execute(
+            "sound.playlist.copy.to",
+            &json!({ "playlist": from, "to": to, "start": 0, "end": 24_000, "at": 48_000 }),
+        )
+        .expect("the selection is copied to the other playlist");
+    let made = outcome.data["clips"].as_array().expect("the clips are there");
+    assert_eq!(made.len(), 1, "one clip is copied");
+    let copy = made[0].as_u64().expect("the clip has an id");
+    assert_eq!(parent_of(&session, copy), Some(to), "the copy is in the playlist it went to");
+    assert_eq!(parent_of(&session, clip), Some(from), "the original is still in the one it came from");
+    let node = session.document().node(copy).expect("the copied clip is there");
+    assert_eq!(
+        node.data.get("start").and_then(|start| start.as_i64()),
+        Some(48_000),
+        "it is where it was put"
+    );
+    assert_eq!(
+        node.data.get("length").and_then(|length| length.as_i64()),
+        Some(24_000),
+        "trimmed to the range"
+    );
+    let original = session.document().node(clip).expect("the clip is still there");
+    assert_eq!(original.data.get("start").and_then(|start| start.as_i64()), Some(0), "and it did not move");
+    assert_eq!(original.data.get("length").and_then(|length| length.as_i64()), Some(48_000), "nor shrink");
+}
