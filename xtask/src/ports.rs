@@ -3293,6 +3293,15 @@ pub const PORTS: &[Port] = &[
         section: "§1268",
     },
     Port {
+        rule: "every renderer-side call is answered with a `rendererFunctionResponse`",
+        from: "docs/plans/a2ui-spec.md",
+        to: "apps/craftkit-a2ui-server",
+        module: "src/lib.rs",
+        command: "a2ui.component.invoke",
+        test: "apps/craftkit-a2ui-server/tests/protocol.rs",
+        section: "§1269",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

@@ -4790,6 +4790,7 @@ so.
 | **a renderer function call carries its nested `callFunction`, its `catalogId` and its `functionCallId`** | **built.** `craftkit_a2ui::functions::call` reads the specification's nested call shape — the required `functionCallId`, the optional `surfaceId`, and the nested `callFunction` with its `@call`, its required `catalogId` and its optional `args`; a call that leaves one out, names another catalogue, a reserved or unknown function, or a non-object `args` is refused by name; `Call::json` writes the same shape back; `declaration` requires `@call` alone at the envelope, matching the shape the door reads; the door's `callRendererFunction` reads the nested shape and returns the `functionCallId` (§1266) | §1266 |
 | **the check rules are evaluated, and a failing check disables its control** | **built.** `craftkit_a2ui::checks::evaluate` evaluates one `@checks` rule against the data model and returns a `ValidationResult` with its coercion table — the five validation functions (`required`, `regex`, `length`, `numeric`, `email`) and the three combinators (`and`, `or`, `not`); a missing binding is nothing and coerces to false, a malformed rule or an unknown/reserved function or a call nested past the cap is refused by name, and `regex` is a bounded subset whose unsupported syntax is refused; `enabled_of`/`failure_of` decide a component's control, the tree accepts `@checks` on the three checkable components and refuses a malformed rule at apply, `Checkable`/`CheckRule` are published again, and `a2ui.component.invoke` refuses a component whose checks fail, so a failing rule disables its button (§1267) | §1267 |
 | **typing writes the user's input into the local model, at the bound path** | **built.** `craftkit_a2ui::bindings::write` writes a user's input into the data model at the path a two-way `DataBinding` names — a literal, a call, a binding with another member or a malformed path is refused by name — creates the path when it is not there yet, and leaves the model as it was when the write fails; `a2ui.component.type` takes a TextField's text or a CheckBox's boolean into the surface's own model in the document, so the write is undoable and rolls back when it fails (§1268) | §1268 |
+| **every renderer-side call is answered with a `rendererFunctionResponse`** | **built.** a `callRendererFunction` the door answers is followed by a `rendererFunctionResponse` message carrying the same `functionCallId` verbatim and the function's value on the door's outbound queue, with the surface metadata when one asked for its data model; a call the door refuses — a reserved or unknown function, a malformed call or a refused command — gets a JSON-RPC error and no response message (§1269) | §1269 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84352,3 +84353,59 @@ Arc **D** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
 - **The remaining arcs are still arcs**: the response message, the
   extensions, the fault message, the template child lists, and the second
   wave's names and parents.
+
+## 1269. Every renderer-side call is answered with a renderer function response
+
+Arc **E** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**answer to a call**.
+
+### What was built
+
+- **The door sends a `rendererFunctionResponse` message** after a
+  `callRendererFunction` it answers, in
+  `apps/craftkit-a2ui-server/src/lib.rs`: a JSON-RPC notification whose
+  `params` carry the protocol's own message — `version: "1.0"` and
+  `rendererFunctionResponse` with the call's `functionCallId` copied
+  **verbatim** and the function's `value` (the local function's answer
+  string). The transport's JSON-RPC reply still carries the name and the
+  `functionCallId`; the protocol message rides on the door's outbound
+  queue beside the action and `callAgentFunction` messages, with the
+  surface metadata when a surface asked for its data model.
+- **A refused call is not answered with one**: a reserved function, an
+  unknown function, a malformed call and a command the door refuses all
+  return a JSON-RPC error and put no response on the wire.
+- **A new protocol test file**, `apps/craftkit-a2ui-server/tests/protocol.rs`,
+  with two tests: an answered call is followed by the response carrying
+  the same id and a value, and a refused call has no response.
+
+### What the port found
+
+- **A transport reply is not the protocol's message.** The door's JSON-RPC
+  reply says the call ran; the specification asks the renderer to send a
+  `rendererFunctionResponse` message back, so the reply stays the
+  transport's and the response is a second, protocol-shaped message.
+- **The local functions declare a string return**, so the response's value
+  is the command's own outcome message — the layer's function table says
+  what each call returns, and the door does not invent a second shape.
+- **Refusal and failure are the same from the call's side**: every path
+  that returns a `Fault` leaves the outbound queue untouched, so a call
+  the door refuses has no response message and the agent reads the
+  JSON-RPC error.
+
+### What it cost
+
+- **One message shape** in the door's call handler, and a new test file
+  with two tests.
+- **No new command, no new cap and no new dependency.**
+
+### What it does not settle
+
+- **An error answer is not sent as a `rendererFunctionResponse.error`.**
+  The plan's test says a call the door refuses is not followed by a
+  response; a call that is answered with a failure of the function itself
+  is refused today rather than answered with an error payload. The plan's
+  open question about whether the door keeps JSON-RPC as its transport is
+  still open.
+- **The remaining arcs are still arcs**: the extensions, the fault
+  message, the template child lists, and the second wave's names and
+  parents.

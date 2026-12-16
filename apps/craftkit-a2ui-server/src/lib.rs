@@ -705,6 +705,11 @@ impl Server {
     /// `Session::execute`, and a name that is in neither table is
     /// **refused** — the protocol's own default is a fallback to the
     /// agent, and craftkit's rule is that an unknown name is refused.
+    ///
+    /// A call the door **answers** is followed by a
+    /// `rendererFunctionResponse` message carrying the same
+    /// `functionCallId` and the function's value; a call the door refuses
+    /// is not.
     fn call_renderer_function(&mut self, request: &Request) -> Result<Json, Fault> {
         let call = craftkit_a2ui::functions::call(&request.params).map_err(Fault::Params)?;
         let name = call.name;
@@ -718,7 +723,29 @@ impl Server {
         // is which — so the names are translated and not guessed, and an
         // argument the table does not name is refused.
         let args = translate(&name, &call.args).map_err(Fault::Params)?;
-        self.run(command, &args).map_err(|error| Fault::Refused(error.to_string()))?;
+        let outcome = self.run(command, &args).map_err(|error| Fault::Refused(error.to_string()))?;
+        // The answer to a call is a **`rendererFunctionResponse` message**,
+        // and not only the transport's reply: the protocol says the renderer
+        // must send one back with the `functionCallId` copied verbatim and
+        // the function's value. A call the door refused never reaches this
+        // line, and so has no response.
+        let surfaces = self.surfaces.clone();
+        let metadata = self.with_session(|session| metadata_of(&surfaces, session));
+        let mut message = json!({
+            "jsonrpc": "2.0",
+            "method": "rendererFunctionResponse",
+            "params": {
+                "version": "1.0",
+                "rendererFunctionResponse": {
+                    "functionCallId": call.function_call_id.clone(),
+                    "value": outcome.message,
+                },
+            },
+        });
+        if let Some(metadata) = metadata {
+            message["metadata"] = metadata;
+        }
+        let _ = self.outbound.send(Some(message));
         Ok(json!({ "name": name, "functionCallId": call.function_call_id }))
     }
 }

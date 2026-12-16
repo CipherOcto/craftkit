@@ -183,6 +183,21 @@ and the component's own `value` must be a two-way binding. The write goes
 into the surface's model in the surface's own data, so it is undoable with
 the document and rolls back when it fails.
 
+**Arc E has landed (§1269).** The plan's **crate**, **module** and
+**test** were right: the door's `call_renderer_function` in
+`apps/craftkit-a2ui-server/src/lib.rs` now queues a
+`rendererFunctionResponse` message carrying the same `functionCallId`
+verbatim and the function's value (the local command's outcome string) after
+a call it answers, beside the action and `callAgentFunction` messages, with
+the surface metadata when a surface asked for its data model.
+
+A call the door refuses — a reserved or unknown function, a malformed call
+or a command the door refuses — returns a JSON-RPC error and puts no
+response on the outbound queue. The new test file
+`apps/craftkit-a2ui-server/tests/protocol.rs` pins both: an answered call
+is followed by its response with the same id and a value, and a refused
+call is not.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
