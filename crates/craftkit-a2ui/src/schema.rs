@@ -54,7 +54,7 @@
 //! `Image`'s `description` and `TextField`'s `placeholder`, and the layer
 //! knows all three.
 //!
-//! # The five narrowings
+//! # The four narrowings
 //!
 //! They are all one rule: *a branch the layer cannot execute is a branch
 //! it must not publish.*
@@ -66,8 +66,7 @@
 //!    with the reserved `@index`, and the layer refuses every reserved
 //!    function.
 //! 3. **`FunctionCall`'s `@index` branch** — the same refusal.
-//! 4. **`Checkable`'s `@checks`** — the layer evaluates no check rule.
-//! 5. **`TextField`'s `value`** — only its binding branch survives: a
+//! 4. **`TextField`'s `value`** — only its binding branch survives: a
 //!    literal has nowhere to live, and a call's answer has nowhere to
 //!    live either. The narrowing is on the *property*, not on
 //!    `DynamicString`, which other components still use in full.
@@ -96,6 +95,7 @@ pub const DEFINITIONS: &[&str] = &[
     "ChildList",
     "ComponentId",
     "Checkable",
+    "CheckRule",
     "Action",
     "DynamicValue",
     "Weight",
@@ -119,6 +119,7 @@ pub fn definition(name: &str) -> Option<Json> {
         "DynamicValue" => Some(dynamic_value()),
         "Weight" => Some(weight()),
         "Checkable" => Some(checkable()),
+        "CheckRule" => Some(check_rule()),
         "Action" => Some(action()),
         _ => None,
     }
@@ -254,9 +255,9 @@ pub fn inline(component: &str, prop: &str) -> Option<Json> {
 /// definition that nothing reaches is a definition that could be dropped
 /// without anybody noticing.
 ///
-/// The narrowing is in the **definition**: `Checkable` is published with
-/// **no properties**, because the layer evaluates no check rule and a
-/// rule it cannot run must not be published. The `allOf` itself stays.
+/// `Checkable` publishes `@checks`, the layer's `checks` module evaluates
+/// the rules, and the plugin applies them to the control: a failing rule
+/// disables it.
 pub fn published(name: &str, names: &[&str], definitions: &[Option<&str>]) -> Json {
     published_with(name, names, definitions, &[], &[])
 }
@@ -524,18 +525,44 @@ fn weight() -> Json {
     })
 }
 
-/// What the components that could carry checks would carry.
+/// The **checks** a checkable component may carry.
 ///
-/// The published component schema is **flat** — the discriminator, the
-/// properties and the `required` list — so this definition is not
-/// referenced from it. It is published anyway, because the catalogue's
-/// `$defs` carries it: the shape of a checkable component's checks, with
-/// the checks themselves taken out.
+/// The specification's `Checkable`: the list of check rules the control
+/// runs, and a rule that fails disables it.
 fn checkable() -> Json {
     json!({
         "type": "object",
-        "description": "The part of a component's schema that could carry checks. The layer runs no check rule, so it publishes no check.",
-        "properties": {}
+        "description": "The check rules a control runs; a failing rule disables it.",
+        "properties": {
+            "@checks": {
+                "type": "array",
+                "description": "The check rules the control runs.",
+                "items": { "$ref": "#/$defs/CheckRule" }
+            }
+        }
+    })
+}
+
+/// One **check rule**: a condition and an optional fallback message.
+fn check_rule() -> Json {
+    json!({
+        "type": "object",
+        "description": "One check rule: a condition that evaluates to a validation result or a boolean, and a fallback message.",
+        "properties": {
+            "condition": {
+                "description": "The path or function call the rule evaluates.",
+                "oneOf": [
+                    { "$ref": "#/$defs/DataBinding" },
+                    { "$ref": "#/$defs/FunctionCall" }
+                ]
+            },
+            "message": {
+                "type": "string",
+                "description": "The fallback message shown when the condition fails without one of its own."
+            }
+        },
+        "required": ["condition"],
+        "additionalProperties": false
     })
 }
 

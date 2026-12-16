@@ -29,6 +29,7 @@
 //! |---|---|
 //! | [`model`] | the **data model** — a tree of values, addressed by path |
 //! | [`bindings`] | the **bindings** — a2ui's dynamic values, resolved |
+//! | [`checks`] | the **check rules** — `@checks`, evaluated against the model |
 //! | [`layout`] | the **box layout** — the arrangement of children |
 //! | [`functions`] | the **function table** — what the layer does, and what it expects |
 //! | [`defs`] | the **property-name table** — the layer's names |
@@ -60,6 +61,7 @@
 
 pub mod bindings;
 pub mod catalog;
+pub mod checks;
 pub mod defs;
 pub mod functions;
 pub mod layout;

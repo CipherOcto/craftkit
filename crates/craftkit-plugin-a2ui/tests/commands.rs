@@ -814,3 +814,111 @@ fn a_property_the_component_does_not_have_is_refused() {
     let error = outcome.expect_err("the property is refused");
     assert!(error.to_string().contains("nope"), "{error}");
 }
+
+/// A **check rule** is evaluated against the surface's model, and a
+/// failing rule **disables** its button: the action does not run until
+/// every rule holds again.
+#[test]
+fn a_failing_check_disables_its_button() {
+    let mut session = session();
+    surface(&mut session, "s16");
+    seed(&mut session, "s16", json!({ "email": "", "pressed": false }));
+    session
+        .execute(
+            "a2ui.surface.apply",
+            &json!({
+                "surface_id": "s16",
+                "components": [
+                    { "component": "Column", "id": "root", "children": ["b1"] },
+                    {
+                        "component": "Button",
+                        "id": "b1",
+                        "child": "t1",
+                        "action": {
+                            "functionCall": {
+                                "@call": "dataSet",
+                                "args": { "surfaceId": "s16", "path": "/pressed", "value": true },
+                            },
+                        },
+                        "@checks": [{
+                            "condition": { "@call": "required", "args": { "value": { "@path": "/email" } } },
+                            "message": "the email is required",
+                        }],
+                    },
+                    { "component": "Text", "id": "t1", "text": "press" },
+                ],
+            }),
+        )
+        .expect("the tree with its checks is drawn");
+    let invoke = json!({
+        "surface_id": "s16",
+        "component_id": "b1",
+        "action": {
+            "functionCall": {
+                "@call": "dataSet",
+                "args": { "surfaceId": "s16", "path": "/pressed", "value": true },
+            },
+        },
+    });
+    let error =
+        session.execute("a2ui.component.invoke", &invoke).expect_err("the disabled button does not run");
+    let message = error.to_string();
+    assert!(message.contains("disabled"), "{message}");
+    assert!(message.contains("the email is required"), "{message}");
+    assert_eq!(model_of(&session, "s16")["pressed"], json!(false), "and nothing changed");
+    // A value the rule holds on lets the button run again.
+    session
+        .execute(
+            "a2ui.data.set",
+            &json!({ "surface_id": "s16", "path": "/email", "value": "ada@example.com" }),
+        )
+        .expect("the value is set");
+    session.execute("a2ui.component.invoke", &invoke).expect("the enabled button runs");
+    assert_eq!(model_of(&session, "s16")["pressed"], json!(true), "and the value is set");
+}
+
+/// A **malformed check rule** is refused when the tree is applied, and
+/// `@checks` on a component that is not checkable is refused too.
+#[test]
+fn a_malformed_check_rule_is_refused_at_apply_time() {
+    let mut session = session();
+    surface(&mut session, "s17");
+    for checks in [
+        json!("not a list"),
+        json!([{ "condition": { "@path": "/ok" } }, "not a rule"]),
+        json!({ "condition": { "@path": "/ok" } }),
+    ] {
+        let outcome = session.execute(
+            "a2ui.surface.apply",
+            &json!({
+                "surface_id": "s17",
+                "components": [
+                    { "component": "Column", "id": "root", "children": ["b1"] },
+                    { "component": "Button", "id": "b1", "child": "t1", "@checks": checks },
+                    { "component": "Text", "id": "t1", "text": "press" },
+                ],
+            }),
+        );
+        let error = outcome.expect_err("the checks are refused");
+        assert!(error.to_string().contains("@checks"), "{error}");
+    }
+    // `@checks` belongs to the three checkable components, and a Text is
+    // not one.
+    let outcome = session.execute(
+        "a2ui.surface.apply",
+        &json!({
+            "surface_id": "s17",
+            "components": [
+                { "component": "Column", "id": "root", "children": ["t1"] },
+                {
+                    "component": "Text",
+                    "id": "t1",
+                    "text": "hello",
+                    "@checks": [{ "condition": { "@path": "/ok" } }],
+                },
+            ],
+        }),
+    );
+    let error = outcome.expect_err("the property is refused");
+    assert!(error.to_string().contains("@checks"), "{error}");
+}

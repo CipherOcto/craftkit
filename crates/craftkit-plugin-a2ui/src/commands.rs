@@ -211,13 +211,27 @@ craftkit_derive::commands! {
             let surface = find_surface(session, &self.surface_id.0)?;
             // And so does the **component**: an action of a component
             // that is not on the surface is an action of nothing.
-            if !has_component(session, &surface, &self.component_id.0) {
-                return Err(failed(format!(
+            let component = find_component(session, &surface, &self.component_id.0).ok_or_else(|| {
+                failed(format!(
                     "there is no component called `{}` on the surface `{}`",
                     self.component_id.0, self.surface_id.0
+                ))
+            })?;
+            let model = crate::model::model_of_surface(&surface);
+            // A component with `@checks` is **enabled** only when every rule
+            // holds: a failing rule disables it, and its action does not run.
+            if let Some(failure) =
+                craftkit_a2ui::checks::failure_of(&model, &component.data).map_err(failed)?
+            {
+                let reason = match failure.message {
+                    Some(message) => format!(": {message}"),
+                    None => String::new(),
+                };
+                return Err(failed(format!(
+                    "the component `{}` is disabled — its checks do not pass{reason}",
+                    self.component_id.0
                 )));
             }
-            let model = crate::model::model_of_surface(&surface);
             match action_of(&self.action)? {
                 Action::Event { name, user_message, context } => {
                     // An **event** is the agent's: the door puts it on
@@ -403,12 +417,17 @@ fn find_surface(session: &mut Session, name: &str) -> Result<Node, craftkit_sdk:
     }
 }
 
-/// Whether the surface holds a **component** with a name.
-fn has_component(session: &mut Session, surface: &Node, id: &str) -> bool {
+/// The **component** of a surface with a name, if the surface holds one.
+fn find_component(session: &mut Session, surface: &Node, id: &str) -> Option<Node> {
     let document = session.document();
-    document.walk().any(|node| {
-        crate::tree::is_component_kind(&node.kind) && node.name == id && under(document, node.id, surface.id)
-    })
+    document
+        .walk()
+        .find(|node| {
+            crate::tree::is_component_kind(&node.kind)
+                && node.name == id
+                && under(document, node.id, surface.id)
+        })
+        .cloned()
 }
 
 /// Whether a node is **under** another one.

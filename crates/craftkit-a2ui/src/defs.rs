@@ -21,8 +21,9 @@
 //!   it is the id a container's children are named by. The layer stamps it
 //!   too, so it is not a property a row declares. It is in [`EXEMPT`].
 //! * `@checks` — a2ui gives it to `Button`, `CheckBox` and `TextField`
-//!   through the `Checkable` definition. The layer evaluates no check rule,
-//!   so it **removes** the property. It is in [`EXEMPT`].
+//!   through the `Checkable` definition. The layer publishes it in that
+//!   definition and the plugin evaluates it, so it is not a row prop. It
+//!   is in [`EXEMPT`].
 //! * the seven components the layer refuses (`Video`, `AudioPlayer`,
 //!   `Tabs`, `Modal`, `ChoicePicker`, `Slider`, `DateTimeInput`) — a
 //!   refused component has no table at all.
@@ -61,26 +62,26 @@ pub const DIVIDER: &[&[u8]] = &[b"axis", b"weight"];
 /// The property names of `Button`.
 ///
 /// `Button` is an `allOf` of a2ui's `Checkable` and its own object. The
-/// own object's properties are the row's; `Checkable` contributes only
-/// `@checks`, which the layer removes — so `@checks` is not here.
+/// own object's properties are the row's; `Checkable` contributes
+/// `@checks`, which the layer's schema publishes and the plugin's tree
+/// evaluates — so `@checks` is not a row prop and is not here.
 pub const BUTTON: &[&[u8]] = &[b"child", b"variant", b"action", b"weight"];
 
 /// The property names of `CheckBox`.
 ///
-/// As [`BUTTON`]: the `Checkable` part contributes only the removed
-/// `@checks`.
+/// As [`BUTTON`]: the `Checkable` part contributes `@checks`.
 pub const CHECK_BOX: &[&[u8]] = &[b"label", b"value", b"weight"];
 
 /// The property names of `TextField`.
 ///
-/// As [`BUTTON`]: the `Checkable` part contributes only the removed
-/// `@checks`.
+/// As [`BUTTON`]: the `Checkable` part contributes `@checks`.
 pub const TEXT_FIELD: &[&[u8]] = &[b"label", b"value", b"placeholder", b"variant", b"weight"];
 
-/// The names the layer does not publish.
+/// The names the layer does not publish as a row prop.
 ///
-/// `component` and `id` are stamped by the compiler, and `@checks` is
-/// removed by the layer — so none of them is a prop a row declares.
+/// `component` and `id` are stamped by the compiler, and `@checks` is the
+/// `Checkable` definition's property — so none of them is a prop a row
+/// declares.
 pub const EXEMPT: &[&[u8]] = &[b"component", b"id", b"@checks"];
 
 /// The components the layer **refuses**, and why.

@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Forty-two crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and fifty-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4788,6 +4788,7 @@ so.
 | **the recoverable saves are listed, and each one is either kept or discarded** | **built.** `doc.recovery.list` names every saved copy in a folder and nothing else, reading each one back as a document; a copy whose file is gone or unreadable is reported as missing and does not stop the listing; `doc.recovery.discard` takes one copy away and refuses a file that is not a saved copy (§1264) | §1264 |
 | **a data-model update replaces the value at a path, and nothing else in the model changes** | **built.** `craftkit_a2ui::model::set` replaces the value at a path that is already there and leaves the rest of the model alone; a path that does not exist and a path that is not a path are refused by name, a value of null deletes the key at the path, the empty path replaces the whole model, `a2ui.data.set` applies it in the document so a set is undoable, and the door's `updateDataModel` reads the specification's `path` and `value` instead of writing the whole model from `contents` (§1265) | §1265 |
 | **a renderer function call carries its nested `callFunction`, its `catalogId` and its `functionCallId`** | **built.** `craftkit_a2ui::functions::call` reads the specification's nested call shape — the required `functionCallId`, the optional `surfaceId`, and the nested `callFunction` with its `@call`, its required `catalogId` and its optional `args`; a call that leaves one out, names another catalogue, a reserved or unknown function, or a non-object `args` is refused by name; `Call::json` writes the same shape back; `declaration` requires `@call` alone at the envelope, matching the shape the door reads; the door's `callRendererFunction` reads the nested shape and returns the `functionCallId` (§1266) | §1266 |
+| **the check rules are evaluated, and a failing check disables its control** | **built.** `craftkit_a2ui::checks::evaluate` evaluates one `@checks` rule against the data model and returns a `ValidationResult` with its coercion table — the five validation functions (`required`, `regex`, `length`, `numeric`, `email`) and the three combinators (`and`, `or`, `not`); a missing binding is nothing and coerces to false, a malformed rule or an unknown/reserved function or a call nested past the cap is refused by name, and `regex` is a bounded subset whose unsupported syntax is refused; `enabled_of`/`failure_of` decide a component's control, the tree accepts `@checks` on the three checkable components and refuses a malformed rule at apply, `Checkable`/`CheckRule` are published again, and `a2ui.component.invoke` refuses a component whose checks fail, so a failing rule disables its button (§1267) | §1267 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56386,6 +56387,7 @@ are checked now by asking the tree what it has.
 | craftkit-repl | 0 | 1 |
 | craftkit-studio | 0 | 2 |
 | craftkit-wasm | 0 | 1 |
+| craftkit-a2ui | 6 | 0 |
 | craftkit-atomic | 2 | 0 |
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
@@ -56435,7 +56437,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 255 | 238 |
+| the tree | 261 | 238 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -84164,3 +84166,115 @@ Arc **B** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
 - **The other six rows of the first wave are still arcs**: the check rules,
   the bindings, the response message, the extensions and the template child
   lists.
+
+## 1267. The check rules are evaluated, and a failing check disables its control
+
+Arc **C** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**check rules**.
+
+### What was built
+
+- **The check-rule module**, `crates/craftkit-a2ui/src/checks.rs`:
+  - `ValidationResult` — `valid`, optional `code`, optional `message`, and
+    `severity` (`error`, `warning`, `info`, defaulting to `error`), with
+    `passing`, `failing`, `holds`, `json` and `of_json`.
+  - `Rule::parse` and `rules` — the rule has a `condition` (a binding
+    `{"@path": …}` or a call `{"@call": …}`) and an optional fallback
+    `message`; an unknown key, a condition of the other shape and a list
+    longer than `MAX_CHECK_RULES` (64) are refused.
+  - `evaluate(model, rule)` — evaluates one rule and returns a
+    `ValidationResult`, applying the specification's three coercions: a
+    result in a boolean position is its `valid`, a boolean in a condition is
+    a passing or failing result with the rule's fallback message, and any
+    value in a boolean position follows the specification's table.
+  - `failure_of` and `enabled_of` — the first failing rule of a component's
+    `@checks`, and whether every rule holds.
+- **The evaluator**: the five functions the table declares with
+  `returnType: "validationResult"` (`required`, `regex`, `length`,
+  `numeric`, `email`) and the three boolean combinators (`and`, `or`,
+  `not`) are evaluated against the model; a nested call inside an argument
+  is evaluated too, including inside a list or a tree; a call to a
+  function returning neither a result nor a boolean, a reserved or unknown
+  function, an unknown argument, a missing required argument and a call
+  nested deeper than `MAX_CHECK_DEPTH` (16) are refused by name.
+- **A missing binding inside a check is nothing**, not an error: the
+  specification's coercion table reads nothing as false, so `required` can
+  ask about a value that has not been written yet. A binding to a path
+  that is not a JSON Pointer is still refused.
+- **A bounded pattern matcher** for `regex`: literals, `.`, `^`, `$`,
+  character classes (`[a-z]`, `[^…]`, `\d`, `\w`, `\s` and their
+  negations), groups, alternation and the quantifiers `*`, `+`, `?`,
+  `{m}`, `{m,}` and `{m,n}`. Unsupported group syntax (`(?…`) is refused
+  by name, and every match is bounded — `MAX_PATTERN_CHARS` 256 characters,
+  `MAX_PATTERN_INPUT` 4096 characters, `MAX_PATTERN_REPEAT` 1024 repetitions
+  and `MAX_PATTERN_WORK` 100 000 steps — with a pattern past a bound refused
+  rather than looped over.
+- **The catalogue publishes the checks again**: `Checkable` carries
+  `@checks` and `CheckRule` is a definition (`$defs` holds fourteen
+  definitions plus the catalogue's own two; the schema has four narrowings,
+  not five).
+- **The plugin applies them**: `tree.rs` accepts `@checks` on `Button`,
+  `CheckBox` and `TextField`, refuses it on any other component and
+  refuses a malformed rule when the tree is applied; `a2ui.component.invoke`
+  evaluates the component's `@checks` against the surface's model and
+  refuses a failing component by name, with the failing rule's message —
+  so a failing rule disables its button without storing a derived flag.
+- **Seven new layer tests** in `crates/craftkit-a2ui/tests/checks.rs`: a
+  passing rule and every validation function; a failing rule and the
+  fallback message; a model-held result keeping its own fields; a failing
+  check disabling its button; a malformed rule refused; a malformed check
+  list refused; the coercion table; a missing binding as nothing; and the
+  bounded pattern language with an over-deep call refused.
+- **Two new plugin tests** in `crates/craftkit-plugin-a2ui/tests/commands.rs`:
+  a failing check disables the button's action until the model lets it
+  pass again, and a malformed `@checks` is refused when the tree is applied
+  (and refused on a component that is not checkable).
+
+### What the port found
+
+- **The validation functions are declared agent-side, and a check rule is
+  the one place the specification requires the renderer to run them.** The
+  table keeps them where the compat-layer plan put them; the checks module
+  is the renderer's evaluation of them, and a call there does not round
+  trip to the agent.
+- **The layer had removed `@checks` from the catalogue and the plugin had
+  refused it.** A rule the layer cannot run must not be published; now it
+  runs the rule, so the schema publishes `Checkable`'s `@checks` and
+  `CheckRule` again, and the tree keeps what the schema publishes.
+- **Nothing is stored on the node for "disabled".** The checks are derived
+  from the surface model at the moment the action is invoked, so a data
+  set or an undo re-enables a button without a second write — and a
+  disabled state cannot go stale.
+- **The tree has no regex engine and no external dependency.** The
+  pattern language is a bounded common subset, and a syntax it does not
+  support is refused by name rather than matched as something else.
+- **A validation result in a boolean position is its `valid`**, both
+  when it comes from a function call and when it is the value a binding
+  resolved to — which is how a validation function composes with `and`,
+  `or` and `not`.
+
+### What it cost
+
+- **One new module** in `craftkit-a2ui`, `src/checks.rs`, with its own
+  in-module tests and a new test file `crates/craftkit-a2ui/tests/checks.rs`.
+- **One new definition** in the layer's schema (`CheckRule`) and `@checks`
+  put back on `Checkable`; the schema, catalogue and definitions tests
+  adjusted for it.
+- **The plugin's tree and invoke command** gained the check reading and
+  the disabled refusal, with two new tests.
+- **No new command, no new cap and no new dependency.**
+
+### What it does not settle
+
+- **A disabled control is refused, not painted disabled.** The button
+  still draws as it did; its action does not run while a check fails. A
+  disabled style is a front end's business and is not here.
+- **Every failing result disables the control**, whatever its severity —
+  `warning` and `info` are carried and reported, not treated as
+  non-failing.
+- **The pattern language is a subset**: lookaround, backreferences,
+  non-greedy quantifiers and inline flags are refused rather than
+  interpreted.
+- **The remaining arcs are still arcs**: the two-way binding, the
+  response message, the extensions, the fault message, the template child
+  lists, and the second wave's names and parents.

@@ -200,8 +200,9 @@ mod tests {
         assert!(defs.contains_key("Weight"));
         assert!(defs.contains_key("anyComponent"), "and the catalogue's own");
         assert!(defs.contains_key("anyFunction"));
-        // The definitions the layer **removed** are not there.
-        assert!(!defs.contains_key("CheckRule"), "the check rule is gone");
+        // The definitions the layer **removed** are not there; the check
+        // rule is there, because the layer runs it.
+        assert!(defs.contains_key("CheckRule"), "the check rule is published");
         assert!(!defs.contains_key("IndexSystemFunction"), "and the reserved function");
         assert!(!defs.contains_key("DynamicStringList"), "and the unused list");
     }

@@ -476,6 +476,19 @@ fn check_props(component: &Component) -> Result<(), String> {
         if OWN.contains(&name.as_str()) {
             continue;
         }
+        // `@checks` is the `Checkable` definition's property, and only the
+        // three checkable components carry it. The rules are read here, so
+        // a malformed rule is refused when the tree is applied rather than
+        // ignored.
+        if name == "@checks" {
+            if !matches!(component.kind.as_str(), "Button" | "CheckBox" | "TextField") {
+                return Err(format!("the component `{}` has no property `{name}`", component.kind));
+            }
+            craftkit_a2ui::checks::rules(value).map_err(|error| {
+                format!("the `@checks` of the component `{}` is malformed: {error}", component.id)
+            })?;
+            continue;
+        }
         let Some((_, prop)) = props.iter().find(|(prop, _)| prop == name) else {
             return Err(format!("the component `{}` has no property `{name}`", component.kind));
         };

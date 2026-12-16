@@ -1,14 +1,14 @@
 //! The **shapes** — the layer's re-derived schemas.
 //!
-//! The five narrowings are visible here: a branch the layer cannot
+//! The four narrowings are visible here: a branch the layer cannot
 //! execute is a branch it must not publish.
 
 use craftkit_a2ui::schema;
 use craftkit_a2ui::serde_json::json;
 
-/// The **five** narrowings are visible in the published schema.
+/// The **four** narrowings are visible in the published schema.
 #[test]
-fn the_five_narrowings_are_visible() {
+fn the_four_narrowings_are_visible() {
     // One: the `Icon` enum of built-in names is gone.
     let icon = schema::published("Icon", &["name", "weight"], &[None, None]);
     let branches = icon["properties"]["name"]["oneOf"].as_array().expect("it is a oneOf");
@@ -25,11 +25,15 @@ fn the_five_narrowings_are_visible() {
     let text = call.to_string();
     assert!(!text.contains("IndexSystemFunction"), "the reserved function is gone: {text}");
 
-    // Four: the `Checkable`'s `@checks` is gone.
+    // And `Checkable` publishes its `@checks`, because the layer evaluates
+    // the check rules now.
     let checkable = schema::definition("Checkable").expect("the definition is there");
-    assert!(!checkable.to_string().contains("@checks"), "the check rule is gone");
+    assert!(
+        checkable["properties"]["@checks"]["items"]["$ref"].as_str().is_some(),
+        "the check rule is published: {checkable}"
+    );
 
-    // Five: the `TextField`'s `value` keeps only the binding branch.
+    // Four: the `TextField`'s `value` keeps only the binding branch.
     let field = schema::published(
         "TextField",
         &["label", "value", "placeholder", "variant", "weight"],
@@ -113,11 +117,11 @@ fn a_prop_with_a_definition_is_a_ref() {
     assert_eq!(published["properties"]["variant"]["enum"], json!(["caption", "body"]));
 }
 
-/// The definitions the layer publishes are **thirteen**, and the
+/// The definitions the layer publishes are **fourteen**, and the
 /// catalogue's own two are not among them.
 #[test]
-fn the_definitions_are_thirteen() {
-    assert_eq!(schema::DEFINITIONS.len(), 13);
+fn the_definitions_are_fourteen() {
+    assert_eq!(schema::DEFINITIONS.len(), 14);
     // `anyFunction` is on the list, but the projection writes it.
     assert!(schema::definition("anyFunction").is_none(), "the projection writes it");
 }

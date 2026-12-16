@@ -137,6 +137,32 @@ the function's required arguments live inside `args`. The door's
 `callRendererFunction` reads the nested shape through the layer and returns
 the `functionCallId` with the name.
 
+**Arc C has landed (§1267).** The plan's **crate**, **module**, **symbol**
+and **test** were right: `craftkit_a2ui::checks::evaluate` in
+`crates/craftkit-a2ui/src/checks.rs` evaluates one check rule against the
+model and returns a `ValidationResult`.
+
+The module also owns `ValidationResult` (with `valid`, `code`, `message`
+and `severity`), the rule reader (`Rule::parse`, `rules`), and
+`failure_of` / `enabled_of` for a component's `@checks` list. The five
+validation functions the table declares with `returnType: "validationResult"`
+(`required`, `regex`, `length`, `numeric`, `email`) and the three boolean
+combinators (`and`, `or`, `not`) are evaluated; the specification's three
+coercions are applied; a binding that is not there is nothing (`null`),
+which coerces to false; and a malformed rule, an unknown or reserved
+function, a missing or unknown argument and a call nested deeper than
+`MAX_CHECK_DEPTH` are refused by name. The `regex` pattern language is a bounded
+subset with a step cap, and unsupported group syntax is refused.
+
+The catalogue publishes `@checks` again: `Checkable` carries the list and
+`CheckRule` is a definition (`$defs` now holds fourteen definitions plus
+the catalogue's own two; the schema has four narrowings, not five). The
+plugin's tree accepts `@checks` on `Button`, `CheckBox` and `TextField`,
+refuses it on any other component and refuses a malformed rule when the
+tree is applied; `a2ui.component.invoke` refuses a component whose checks
+do not pass, by name, with the failing rule's message — so a failing rule
+disables its button.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

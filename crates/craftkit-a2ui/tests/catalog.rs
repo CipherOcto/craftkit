@@ -92,11 +92,12 @@ fn the_defs_hold_fourteen_entries() {
     )];
     let catalogue = catalog::catalogue(&entries).expect("the catalogue is built");
     let defs = catalogue["$defs"].as_object().expect("there are definitions");
-    assert_eq!(defs.len(), 14, "thirteen definitions and the catalogue's own");
+    assert_eq!(defs.len(), 15, "fourteen definitions and the catalogue's own");
     assert!(defs.contains_key("anyComponent"));
     assert!(defs.contains_key("anyFunction"));
-    // And the definitions the layer removed are not there.
-    assert!(!defs.contains_key("CheckRule"), "the check rule is gone");
+    // The check rule is published, because the layer runs it; the
+    // definitions the layer removed are not there.
+    assert!(defs.contains_key("CheckRule"), "the check rule is published");
     assert!(!defs.contains_key("IndexSystemFunction"), "and the reserved function");
     assert!(!defs.contains_key("DynamicStringList"), "and the unused list");
     assert!(!defs.contains_key("DynamicNumber"), "and the unused number");
