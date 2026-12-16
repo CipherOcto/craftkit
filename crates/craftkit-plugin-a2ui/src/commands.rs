@@ -1,13 +1,13 @@
-//! The **five commands** — a surface is a command, and nothing else.
+//! The **six commands** — a surface is a command, and nothing else.
 //!
 //! # What a surface is
 //!
 //! A **surface** is a node in the document that a component tree is
 //! drawn into. Making one, drawing onto it, taking it away, writing a
-//! value into it and running one of its actions are **five commands** —
-//! and the tree's rule is that every change to the document is a
-//! command, so an a2ui agent has the same undo, the same refusals and
-//! the same journal as a person.
+//! value into it, typing a user's input into it and running one of its
+//! actions are **six commands** — and the tree's rule is that every
+//! change to the document is a command, so an a2ui agent has the same
+//! undo, the same refusals and the same journal as a person.
 //!
 //! # The model is **in the document**
 //!
@@ -298,6 +298,99 @@ craftkit_derive::commands! {
                 }
             }
         }
+    }
+
+    /// Type a user's input into an input component.
+    ///
+    /// The component's `value` is a **two-way binding** — `{"@path": …}` —
+    /// and the input is written into the surface's local model at that
+    /// path, creating the path when it is not there yet. The write is
+    /// local: it does not go to the agent until an action carries it.
+    a2ui.component.type {
+        label: "Type into an a2ui input component",
+        area: "a2ui",
+        mutates,
+        undoable,
+        params: {
+            /// The surface the component is on.
+            surface_id: Text,
+            /// The component's name: a TextField or a CheckBox.
+            component_id: Text,
+            /// What the user typed or toggled: text for a TextField, a boolean for a CheckBox.
+            value: craftkit_sdk::serde_json::Value,
+        },
+        run: {
+            let surface = find_surface(session, &self.surface_id.0)?;
+            let component = find_component(session, &surface, &self.component_id.0).ok_or_else(|| {
+                failed(format!(
+                    "there is no component called `{}` on the surface `{}`",
+                    self.component_id.0, self.surface_id.0
+                ))
+            })?;
+            // Only an **input** carries a user's input, and of the layer's
+            // components exactly two are inputs: a text field and a check
+            // box.
+            let kind = component.data.get("component").and_then(Json::as_str).unwrap_or_default();
+            match kind {
+                "TextField" if !self.value.is_string() => {
+                    return Err(failed(format!(
+                        "the TextField `{}` takes text, and the value is {}",
+                        self.component_id.0,
+                        kind_of(&self.value)
+                    )));
+                }
+                "CheckBox" if !self.value.is_boolean() => {
+                    return Err(failed(format!(
+                        "the CheckBox `{}` takes a boolean, and the value is {}",
+                        self.component_id.0,
+                        kind_of(&self.value)
+                    )));
+                }
+                "TextField" | "CheckBox" => {}
+                other => {
+                    return Err(failed(format!(
+                        "the component `{}` is a {other}, and not an input that carries a user's input",
+                        self.component_id.0
+                    )));
+                }
+            }
+            // The **binding** is the component's own `value` prop. A value
+            // that is not bound is not two-way: there is nowhere to write,
+            // and the layer refuses it by name.
+            let Some(binding) = component.data.get("value").cloned() else {
+                return Err(failed(format!(
+                    "the component `{}` has no value binding to type into",
+                    self.component_id.0
+                )));
+            };
+            // The model is the **surface's**, so the write goes into the
+            // surface's own data — where undo takes it back with the rest
+            // of the document.
+            {
+                let node = session
+                    .document_mut()?
+                    .node_mut(surface.id)
+                    .ok_or_else(|| failed(format!("the surface `{}` is not there", self.surface_id.0)))?;
+                crate::model::write_input(node, &binding, self.value.clone()).map_err(failed)?;
+            }
+            let path = binding.get("@path").and_then(Json::as_str).unwrap_or_default().to_string();
+            let mirrored = mirror(session, &surface, &path, &self.value)?;
+            Ok(Outcome::changed(format!(
+                "the user's input at `{path}` is mirrored in {mirrored}"
+            )))
+        }
+    }
+}
+
+/// What a JSON value **is**, for a message.
+fn kind_of(value: &Json) -> &'static str {
+    match value {
+        Json::Null => "nothing",
+        Json::Bool(_) => "a boolean",
+        Json::Number(_) => "a number",
+        Json::String(_) => "a text",
+        Json::Array(_) => "a list",
+        Json::Object(_) => "a tree",
     }
 }
 

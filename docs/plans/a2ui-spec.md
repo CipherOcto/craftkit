@@ -163,6 +163,26 @@ tree is applied; `a2ui.component.invoke` refuses a component whose checks
 do not pass, by name, with the failing rule's message — so a failing rule
 disables its button.
 
+**Arc D has landed (§1268).** The plan's **crate**, **module**, **symbol**
+and **test** were right: `craftkit_a2ui::bindings::write` in
+`crates/craftkit-a2ui/src/bindings.rs` writes a user's input into the model
+at the path a two-way binding names.
+
+A two-way binding is a `DataBinding`: an object whose only member is
+`@path`, a JSON Pointer. A literal, a function call, an object with another
+member, a path that is not a string and a path that is not a pointer are
+refused by name. The path is created when the model does not hold it yet
+(the specification's creating write for an input, distinct from arc A's
+strict update), the rest of the model is left alone, and a write that fails
+leaves the model exactly as it was.
+
+The user's input reaches the document through a sixth command,
+`a2ui.component.type`, in the a2ui battery: `TextField` takes text,
+`CheckBox` takes a boolean, any other component is refused as not an input,
+and the component's own `value` must be a two-way binding. The write goes
+into the surface's model in the surface's own data, so it is undoable with
+the document and rolls back when it fails.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4789,6 +4789,7 @@ so.
 | **a data-model update replaces the value at a path, and nothing else in the model changes** | **built.** `craftkit_a2ui::model::set` replaces the value at a path that is already there and leaves the rest of the model alone; a path that does not exist and a path that is not a path are refused by name, a value of null deletes the key at the path, the empty path replaces the whole model, `a2ui.data.set` applies it in the document so a set is undoable, and the door's `updateDataModel` reads the specification's `path` and `value` instead of writing the whole model from `contents` (§1265) | §1265 |
 | **a renderer function call carries its nested `callFunction`, its `catalogId` and its `functionCallId`** | **built.** `craftkit_a2ui::functions::call` reads the specification's nested call shape — the required `functionCallId`, the optional `surfaceId`, and the nested `callFunction` with its `@call`, its required `catalogId` and its optional `args`; a call that leaves one out, names another catalogue, a reserved or unknown function, or a non-object `args` is refused by name; `Call::json` writes the same shape back; `declaration` requires `@call` alone at the envelope, matching the shape the door reads; the door's `callRendererFunction` reads the nested shape and returns the `functionCallId` (§1266) | §1266 |
 | **the check rules are evaluated, and a failing check disables its control** | **built.** `craftkit_a2ui::checks::evaluate` evaluates one `@checks` rule against the data model and returns a `ValidationResult` with its coercion table — the five validation functions (`required`, `regex`, `length`, `numeric`, `email`) and the three combinators (`and`, `or`, `not`); a missing binding is nothing and coerces to false, a malformed rule or an unknown/reserved function or a call nested past the cap is refused by name, and `regex` is a bounded subset whose unsupported syntax is refused; `enabled_of`/`failure_of` decide a component's control, the tree accepts `@checks` on the three checkable components and refuses a malformed rule at apply, `Checkable`/`CheckRule` are published again, and `a2ui.component.invoke` refuses a component whose checks fail, so a failing rule disables its button (§1267) | §1267 |
+| **typing writes the user's input into the local model, at the bound path** | **built.** `craftkit_a2ui::bindings::write` writes a user's input into the data model at the path a two-way `DataBinding` names — a literal, a call, a binding with another member or a malformed path is refused by name — creates the path when it is not there yet, and leaves the model as it was when the write fails; `a2ui.component.type` takes a TextField's text or a CheckBox's boolean into the surface's own model in the document, so the write is undoable and rolls back when it fails (§1268) | §1268 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84278,3 +84279,76 @@ Arc **C** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
 - **The remaining arcs are still arcs**: the two-way binding, the
   response message, the extensions, the fault message, the template child
   lists, and the second wave's names and parents.
+
+## 1268. Typing writes the user's input into the local model, at the bound path
+
+Arc **D** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**two-way binding**.
+
+### What was built
+
+- **The write in the layer**, `craftkit_a2ui::bindings::write`, in
+  `crates/craftkit-a2ui/src/bindings.rs`: writes a user's input into the
+  model at the path a **two-way binding** names. A two-way binding is a
+  `DataBinding` — an object whose **only** member is `@path`, a JSON
+  Pointer; a literal, a function call, an object with another member, a
+  path that is not a string and a path that is not a JSON Pointer are
+  refused by name.
+- **The path is created when it is not there yet**, as the specification
+  says an input may be bound to a path the agent never initialized; the
+  rest of the model is left alone. The write is **whole or nothing**: a
+  write that fails leaves the model exactly as it was.
+- **A sixth command, `a2ui.component.type`**, in the a2ui battery: the
+  surface, the component and the input value (`TextField` takes text,
+  `CheckBox` takes a boolean; any other component is refused as not an
+  input, and a value of the wrong kind is refused by name). The component's
+  own `value` prop is the binding, and an input with no binding or a
+  literal value is refused as not a two-way binding.
+- **The write is local and undoable**: the model lives in the surface's
+  own data in the document, so the command is `mutates` and `undoable`,
+  undo puts the model back, and a failed command restores the document
+  snapshot. The value is mirrored into craftkit as `a2ui.data.set` does.
+- **Five new tests** in `crates/craftkit-a2ui/tests/bindings.rs` and
+  **two** in `crates/craftkit-plugin-a2ui/tests/commands.rs`, plus the
+  studio's a2ui registry snapshot for the new command.
+
+### What the port found
+
+- **Of the layer's eleven components only two are inputs**: `TextField`
+  and `CheckBox`. The specification's other three interactive components
+  (`Slider`, `ChoicePicker`, `DateTimeInput`) are among the seven the layer
+  already refuses, so they carry no two-way binding here.
+- **Two writes, two rules.** The data-model update of arc A is a strict
+  replace — a path that is not there is refused — and the user's input is
+  the opposite: a path the agent never initialized is created. Both live
+  in the layer, named by what they are: `model::set` for the update and
+  `bindings::write` for the input.
+- **A literal is not two-way.** `CheckBox`'s `value` may be a literal
+  boolean in the schema, and such a component draws and applies; but it
+  has no path to write the user's toggle to, so typing into it is refused
+  by name rather than pretending to succeed.
+- **Typing does not reach the agent.** The write is local to the renderer,
+  as the specification says; the value reaches the agent only when an
+  action's resolved context carries it, which `a2ui.component.invoke`
+  already does.
+
+### What it cost
+
+- **One new function** in `craftkit-a2ui` (`bindings::write`) and **one**
+  in the plugin's model (`write_input`).
+- **One new command** in the a2ui battery (`a2ui.component.type`, the
+  sixth) and its row in the studio's registry snapshot.
+- **Five new layer tests and two new plugin tests**, with no new cap and
+  no new dependency.
+
+### What it does not settle
+
+- **There is no typing gesture in a front end yet**: the headless render
+  has a click and no key. The command is the one door a front end or an
+  agent types through.
+- **The mirror is a node per path**, updated by typing as it is by
+  `a2ui.data.set`; a single node does not take part in drawing a bound
+  `Text` — that reads the surface's model.
+- **The remaining arcs are still arcs**: the response message, the
+  extensions, the fault message, the template child lists, and the second
+  wave's names and parents.

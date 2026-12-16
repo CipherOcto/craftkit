@@ -1,4 +1,4 @@
-//! The **five commands** — a surface is a command, and nothing else.
+//! The **six commands** — a surface is a command, and nothing else.
 //!
 //! The test says what the tree's rule is: every change is a command, a
 //! component the layer does not know is **refused**, and a function name
@@ -61,9 +61,9 @@ fn model_of(session: &Session, id: &str) -> craftkit_sdk::serde_json::Value {
     surface.data.get("model").cloned().unwrap_or(json!({}))
 }
 
-/// The **five** commands are in the registry.
+/// The **six** commands are in the registry.
 #[test]
-fn the_five_commands_are_in_the_registry() {
+fn the_six_commands_are_in_the_registry() {
     let ecosystem = Ecosystem::from_inventory().expect("the ecosystem is built");
     for command in [
         "a2ui.surface.create",
@@ -71,6 +71,7 @@ fn the_five_commands_are_in_the_registry() {
         "a2ui.surface.delete",
         "a2ui.data.set",
         "a2ui.component.invoke",
+        "a2ui.component.type",
     ] {
         assert!(ecosystem.commands.all().iter().any(|entry| entry.id == command), "{command} is a command");
     }
@@ -921,4 +922,99 @@ fn a_malformed_check_rule_is_refused_at_apply_time() {
     );
     let error = outcome.expect_err("the property is refused");
     assert!(error.to_string().contains("@checks"), "{error}");
+}
+
+/// **Typing writes the user's input into the local model**, at the bound
+/// path, creating the path when it is not there yet — and the write is
+/// undoable with the document.
+#[test]
+fn typing_writes_the_input_into_the_model_at_the_bound_path() {
+    let mut session = session();
+    surface(&mut session, "s18");
+    session
+        .execute(
+            "a2ui.surface.apply",
+            &json!({
+                "surface_id": "s18",
+                "components": [
+                    { "component": "Column", "id": "root", "children": ["f1", "c1", "t1"] },
+                    {
+                        "component": "TextField",
+                        "id": "f1",
+                        "label": "Email",
+                        "value": { "@path": "/formData/email" },
+                    },
+                    {
+                        "component": "CheckBox",
+                        "id": "c1",
+                        "label": "Agree",
+                        "value": { "@path": "/formData/agree" },
+                    },
+                    { "component": "Text", "id": "t1", "text": { "@path": "/formData/email" } },
+                ],
+            }),
+        )
+        .expect("the tree with its inputs is drawn");
+    // The path is not in the model yet: typing creates it.
+    assert_eq!(model_of(&session, "s18"), json!({}), "the model starts empty");
+    session
+        .execute(
+            "a2ui.component.type",
+            &json!({ "surface_id": "s18", "component_id": "f1", "value": "jane@example.com" }),
+        )
+        .expect("the text is typed");
+    assert_eq!(
+        model_of(&session, "s18")["formData"]["email"],
+        json!("jane@example.com"),
+        "the typed text is written at the bound path"
+    );
+    // And the write is undoable with the document.
+    session.undo().expect("the typing is undone");
+    assert_eq!(model_of(&session, "s18"), json!({}), "the model is as it was before the typing");
+    session.redo(None).expect("the typing is redone");
+    assert_eq!(model_of(&session, "s18")["formData"]["email"], json!("jane@example.com"));
+    // A toggled check box writes a boolean at its bound path.
+    session
+        .execute("a2ui.component.type", &json!({ "surface_id": "s18", "component_id": "c1", "value": true }))
+        .expect("the check box is toggled");
+    assert_eq!(model_of(&session, "s18")["formData"]["agree"], json!(true));
+}
+
+/// A binding that is **not two-way** is refused, and a failed write rolls
+/// back: the document and the model are as they were.
+#[test]
+fn typing_into_a_binding_that_is_not_two_way_is_refused() {
+    let mut session = session();
+    surface(&mut session, "s19");
+    session
+        .execute(
+            "a2ui.surface.apply",
+            &json!({
+                "surface_id": "s19",
+                "components": [
+                    { "component": "Column", "id": "root", "children": ["c1", "t1"] },
+                    { "component": "CheckBox", "id": "c1", "label": "Agree", "value": true },
+                    { "component": "Text", "id": "t1", "text": "hello" },
+                ],
+            }),
+        )
+        .expect("the tree is drawn");
+    let before = session.document().clone();
+    // A literal value is not a binding, so there is nothing two-way.
+    let error = session
+        .execute("a2ui.component.type", &json!({ "surface_id": "s19", "component_id": "c1", "value": true }))
+        .expect_err("a literal value is not a two-way binding");
+    assert!(error.to_string().contains("two-way binding"), "{error}");
+    assert_eq!(session.document(), &before, "the failed write rolled back the document");
+    // A component that is not an input carries no user's input; and an
+    // input refuses a value of the wrong kind.
+    let error = session
+        .execute("a2ui.component.type", &json!({ "surface_id": "s19", "component_id": "t1", "value": "x" }))
+        .expect_err("a Text is not an input");
+    assert!(error.to_string().contains("not an input"), "{error}");
+    let error = session
+        .execute("a2ui.component.type", &json!({ "surface_id": "s19", "component_id": "c1", "value": "yes" }))
+        .expect_err("a CheckBox takes a boolean");
+    assert!(error.to_string().contains("boolean"), "{error}");
+    assert_eq!(session.document(), &before, "and the document is still as it was");
 }

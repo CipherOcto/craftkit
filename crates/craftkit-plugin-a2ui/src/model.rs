@@ -89,6 +89,25 @@ pub fn write(surface: &mut Node, path: &str, value: Json) -> Result<(), String> 
     Ok(())
 }
 
+/// Write a **user's input** into a surface's model at the path its
+/// two-way binding names.
+///
+/// This is the input component's write: the binding is the component's
+/// own `value` prop, the path is **created** when the model does not hold
+/// it yet, and a binding that is not two-way is refused and the model is
+/// left as it was.
+pub fn write_input(surface: &mut Node, binding: &Json, value: Json) -> Result<(), String> {
+    let mut model = model_of_surface(surface);
+    craftkit_a2ui::bindings::write(&mut model, binding, value)?;
+    let mut data = match surface.data.clone() {
+        Json::Object(map) => map,
+        _ => JsonMap::new(),
+    };
+    data.insert(MODEL_KEY.to_string(), model.root().clone());
+    surface.data = Json::Object(data);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

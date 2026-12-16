@@ -3284,6 +3284,15 @@ pub const PORTS: &[Port] = &[
         section: "§1267",
     },
     Port {
+        rule: "typing writes the user's input into the local model, at the bound path",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-a2ui",
+        module: "src/bindings.rs",
+        command: "craftkit-a2ui::bindings::write",
+        test: "crates/craftkit-a2ui/tests/bindings.rs",
+        section: "§1268",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

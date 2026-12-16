@@ -21,6 +21,16 @@
 //! trip, and the round trip is the door's business. What this module
 //! does is **tell the three forms apart**, so that the caller knows
 //! which one it has.
+//!
+//! # Two-way binding: the user's input written back
+//!
+//! a2ui's input components establish a **two-way binding** with the data
+//! model: when the user types or toggles, the renderer immediately
+//! writes the input at the bound path, creating the path when it is not
+//! there yet (`specification/v1_0/docs/a2ui_protocol.md`, *Two-way
+//! binding & input components*). [`write`] is that write. Only a
+//! **binding** is two-way — a literal or a call has no path to write to,
+//! and is refused by name.
 
 use craftkit_sdk::serde_json::Value as Json;
 
@@ -144,6 +154,53 @@ pub fn resolve_number(model: &Model, value: &Json) -> Result<f64, String> {
         }
         Resolved::Value(other) => Err(format!("the value is a {}, and it is not a number", kind_of(&other))),
     }
+}
+
+/// Write a user's input into the model at the path a **two-way binding**
+/// names.
+///
+/// A two-way binding is a `DataBinding`: an object whose **only** member
+/// is `@path`, a JSON Pointer. A literal, a function call, an object
+/// with another member, a path that is not a string and a path that is
+/// not a JSON Pointer are refused by name.
+///
+/// The path is **created** when the model does not hold it yet — the
+/// specification says an input may be bound to a path the agent never
+/// initialized. The rest of the model is left alone.
+///
+/// The write is **whole or nothing**: a write that fails leaves the
+/// model exactly as it was.
+pub fn write(model: &mut Model, binding: &Json, value: Json) -> Result<(), String> {
+    let path = two_way_path(binding)?;
+    // The clone is the rollback: a write that fails leaves the model as
+    // it was, and not half-written.
+    let mut next = model.clone();
+    next.set(&path, value)?;
+    *model = next;
+    Ok(())
+}
+
+/// The path of a **two-way binding**, or the reason the value is not one.
+fn two_way_path(binding: &Json) -> Result<String, String> {
+    let Json::Object(map) = binding else {
+        return Err(format!(
+            "the value is {}, and a two-way binding is an object with a path",
+            kind_of(binding)
+        ));
+    };
+    let Some(path) = map.get("@path") else {
+        return Err("the value is not a two-way binding: it has no path".to_string());
+    };
+    if map.len() != 1 {
+        return Err("the binding is not a two-way binding: it has members other than its path".to_string());
+    }
+    let Some(path) = path.as_str() else {
+        return Err("the binding's path is not a string".to_string());
+    };
+    if !crate::model::is_path(path) {
+        return Err(format!("the binding's path `{path}` is not a path"));
+    }
+    Ok(path.to_string())
 }
 
 /// What a value **is**, for a message.
