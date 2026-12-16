@@ -29,11 +29,15 @@
 //! - a **template** child list that is not shaped `{ path, componentId }`
 //!   or names a template component that is not in the tree; and
 //! - a **reserved** `@` call that is not `@index`, or `@index` outside a
-//!   template; and
+//!   template;
 //! - a **name** that does not fit the specification's identifier rules
 //!   (UAX #31) — a component id, a component type, a property, a
 //!   function, an argument, a template's component id — refused by name,
-//!   and never renamed ([`craftkit_a2ui::names`]).
+//!   and never renamed ([`craftkit_a2ui::names`]); and
+//! - a component placed under a **parent** the catalogue's `allowedParents`
+//!   table does not allow: the tree keeps no parent list of its own, and
+//!   reads what a parent holds and who may be its child from
+//!   [`craftkit_a2ui::catalog`].
 //!
 //! A template child list (`{ "path": "/items", "componentId": "row" }`)
 //! is the one branch that generates children: when the surface is
@@ -54,12 +58,6 @@ use craftkit_sdk::serde_json::Value as Json;
 /// MUST have an 'id' of 'root' to serve as the root of the component
 /// tree."*
 pub const ROOT_ID: &str = "root";
-
-/// The components that hold a **list** of children.
-const LISTS: &[&str] = &["Row", "Column", "List"];
-
-/// The components that hold **one** child.
-const SINGLES: &[&str] = &["Card", "Button"];
 
 /// One component of a tree.
 #[derive(Debug, Clone)]
@@ -161,7 +159,7 @@ impl Tree {
     /// A component that holds no children has none, and that is not an
     /// error: a `Text` holds nothing.
     pub fn children_of(&self, component: &Component) -> Result<Vec<&Component>, String> {
-        if LISTS.contains(&component.kind.as_str()) {
+        if craftkit_a2ui::catalog::holds(&component.kind) == Some(craftkit_a2ui::catalog::Holds::List) {
             let children = component
                 .json
                 .get("children")
@@ -202,7 +200,7 @@ impl Tree {
             }
             return Ok(out);
         }
-        if SINGLES.contains(&component.kind.as_str()) {
+        if craftkit_a2ui::catalog::holds(&component.kind) == Some(craftkit_a2ui::catalog::Holds::One) {
             let id = component
                 .json
                 .get("child")
@@ -221,7 +219,7 @@ impl Tree {
     /// JSON Pointer to a list in the data model and the component that is
     /// instantiated once per item.
     pub fn template_of(&self, component: &Component) -> Result<Option<Template>, String> {
-        if !LISTS.contains(&component.kind.as_str()) {
+        if craftkit_a2ui::catalog::holds(&component.kind) != Some(craftkit_a2ui::catalog::Holds::List) {
             return Ok(None);
         }
         match component.json.get("children") {
@@ -297,10 +295,18 @@ impl Tree {
         if !self.components.iter().any(|component| component.id == ROOT_ID) {
             return Err(format!("the tree has no component with the id `{ROOT_ID}`"));
         }
+        // The **composition** is the catalogue's table, not the tree's own:
+        // the root is the child of the reserved `Surface` container, and
+        // every other link is one parent type holding one child type.
+        let root = self.root();
+        craftkit_a2ui::catalog::check_parent(craftkit_a2ui::catalog::SURFACE, &root.kind)
+            .map_err(|why| format!("the component `{}` is refused: {why}", root.id))?;
         // Every component that is not the root is somebody's child.
         let mut held: Vec<&str> = Vec::new();
         for component in &self.components {
             for child in self.children_of(component)? {
+                craftkit_a2ui::catalog::check_parent(&component.kind, &child.kind)
+                    .map_err(|why| format!("the component `{}` is refused: {why}", child.id))?;
                 if held.contains(&child.id.as_str()) {
                     return Err(format!("the component `{}` is held by two parents", child.id));
                 }
@@ -320,7 +326,6 @@ impl Tree {
         // **reserved** `@` calls, and knows whether it is inside a
         // template: `@index` is available there and nowhere else.
         let mut seen: Vec<String> = Vec::new();
-        let root = self.root();
         self.walk(root, false, &mut seen)?;
         Ok(())
     }

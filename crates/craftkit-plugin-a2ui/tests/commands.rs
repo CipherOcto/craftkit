@@ -1,4 +1,4 @@
-//! The **eight commands** — a surface is a command, and nothing else.
+//! The **nine commands** — a surface is a command, and nothing else.
 //!
 //! The test says what the tree's rule is: every change is a command, a
 //! component the layer does not know is **refused**, and a function name
@@ -61,9 +61,9 @@ fn model_of(session: &Session, id: &str) -> craftkit_sdk::serde_json::Value {
     surface.data.get("model").cloned().unwrap_or(json!({}))
 }
 
-/// The **eight** commands are in the registry.
+/// The **nine** commands are in the registry.
 #[test]
-fn the_eight_commands_are_in_the_registry() {
+fn the_nine_commands_are_in_the_registry() {
     let ecosystem = Ecosystem::from_inventory().expect("the ecosystem is built");
     for command in [
         "a2ui.surface.create",
@@ -74,9 +74,37 @@ fn the_eight_commands_are_in_the_registry() {
         "a2ui.component.type",
         "a2ui.name.check",
         "a2ui.name.apply",
+        "a2ui.catalog.parents",
     ] {
         assert!(ecosystem.commands.all().iter().any(|entry| entry.id == command), "{command} is a command");
     }
+}
+
+/// The catalogue's parent table is a command too: it reports the table
+/// and refuses a component under a parent the table does not allow.
+#[test]
+fn the_parent_table_is_reported_and_a_bad_parent_is_refused() {
+    let mut session = session();
+    let table = session.execute("a2ui.catalog.parents", &json!({})).expect("the table is reported");
+    let parents = &table.data["parents"];
+    assert_eq!(parents["Button"]["holds"], json!("one"), "{parents}");
+    assert_eq!(parents["Button"]["children"], json!(["Text", "Icon"]), "{parents}");
+    assert_eq!(parents["Row"]["holds"], json!("list"), "{parents}");
+    assert_eq!(parents["Row"]["children"], json!("*"), "{parents}");
+    assert_eq!(parents["Surface"]["holds"], json!("one"), "{parents}");
+
+    session
+        .execute("a2ui.catalog.parents", &json!({ "parent": "Button", "child": "Text" }))
+        .expect("a Text is the Button's child");
+    let error = session
+        .execute("a2ui.catalog.parents", &json!({ "parent": "Button", "child": "Column" }))
+        .expect_err("a Column is not the Button's child");
+    assert!(error.to_string().contains("Column"), "{error}");
+    assert!(error.to_string().contains("Button"), "{error}");
+    let error = session
+        .execute("a2ui.catalog.parents", &json!({ "parent": "Row" }))
+        .expect_err("a parent without its child is refused");
+    assert!(error.to_string().contains("child"), "{error}");
 }
 
 /// The identifier rules are commands too: a name that fits is accepted,

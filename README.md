@@ -4796,6 +4796,7 @@ so.
 | **a template child list is generated from a data-model path, and `@index` names the item** | **built.** the tree reads a template `{ path, componentId }` child list and `a2ui.surface.apply` expands it once per item of the model list with unique instance names, relative bindings joined to the item's path and the reserved `@index` replaced by the item's index plus offset; a path that is not a list is refused before the old tree is cleared, any other reserved `@` call and `@index` outside a template are refused, the layout arranges the generated children, and the catalogue publishes the `ChildList` template branch and `IndexSystemFunction` again (§1272) | §1272 |
 | **a name that does not fit the specification's identifier rules is refused by name** | **built.** `craftkit_a2ui::names::check` refuses a name that is not a UAX #31 name — by name, with the character that broke the rule, and never renamed — `check_component` also refuses the reserved `Surface`, `check_function` accepts the one reserved `@index` and refuses every other `@` name, and `check_key` applies the single-`@` directive rule (`@@…` is the escaped literal); the tree applies the rule to the component type, every id, every property, every `@` key, a template's component id and a call's function and argument names, and the layer's call reader checks a call's function and argument names; `a2ui.name.check` and `a2ui.name.apply` are non-mutating commands of the a2ui battery (§1373) | §1373 |
 | **the door applies the identifier rules to every name an agent supplies** | **built.** `createSurface` and `updateComponents` run `a2ui.name.apply` over the extensions keys and the component list before anything is made or drawn, so a bad name is a surface fault and the surface keeps the tree it had; `callRendererFunction` reads its call through the layer's call reader, where a bad function or argument name is refused by name; `surfaceId`, `catalogId` and `functionCallId` are not UAX #31 names by the specification's own sentence and are left alone (§1373) | §1373 |
+| **the catalogue's `allowedParents` table decides what may hold what, and the tree's own parent rules are replaced by it** | **built.** `craftkit_a2ui::catalog::ALLOWED_PARENTS` is the catalogue's composition table — what each parent type holds (`Row`, `Column`, `List` a list; `Card`, `Button`, `Surface` one) and which child types it may hold (`Button`'s one child is its label, a `Text` or an `Icon`); `holds`, `allowed_parents` and `check_parent` read it and refuse a pair with the specification's `UNALLOWED_PARENT` message; the published catalogue stamps `allowedParents` and `allowedChildren`; the tree's `LISTS`/`SINGLES` are gone, `children_of`/`template_of` ask `holds`, and `check_links` checks each link (the root under `Surface`) with `check_parent`, refusing a Column under a Button by name; `a2ui.catalog.parents` reports the table or checks a pair (§1374) | §1374 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84727,3 +84728,97 @@ Arc **I** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
   entity identifiers.
 - **The catalogue's `allowedParents` table is still ahead**: the first
   wave and the identifier rules have landed, and arc J is the next one.
+
+## 1374. The catalogue's allowedParents table decides what may hold what
+
+Arc **J** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+catalogue's own **composition constraints**, and the last arc of the plan.
+
+### What was built
+
+- **The table**, in `crates/craftkit-a2ui/src/catalog.rs`: `ALLOWED_PARENTS`
+  is the catalogue's own composition table — each **parent** component
+  type, what it holds (`Holds::List` for `Row`, `Column` and `List`;
+  `Holds::One` for `Card`, `Button` and the reserved `Surface` container)
+  and which child component types it may hold (`None` for every component
+  the layer draws; `Button`'s one child is its label, a `Text` or an
+  `Icon`, as the protocol's own note on `Button`'s `child` says). `holds`
+  reads a type's row, `allowed_parents` is the table's inverse — the
+  `allowedParents` of a component — and `check_parent` refuses a pair the
+  table does not allow with the specification's `UNALLOWED_PARENT`
+  message (`Component '<child>' is not allowed as a child of '<parent>'`).
+- **The catalogue publishes the table**: `catalog::catalogue` stamps
+  `allowedParents` onto every component's published schema, and a parent
+  that constrains its children its `allowedChildren` (`Button` carries
+  `["Text", "Icon"]`).
+- **The tree keeps no parent list of its own**: `LISTS` and `SINGLES` are
+  gone from `crates/craftkit-plugin-a2ui/src/tree.rs`; `children_of` and
+  `template_of` ask `catalog::holds` what the component's type holds, and
+  `check_links` checks every link — the root under `Surface` and each
+  child under its parent — with `catalog::check_parent`, refusing a
+  component placed under a parent its type does not allow, by name.
+- **The table is a command like any other**: `a2ui.catalog.parents` in the
+  a2ui battery takes no parameters to report the whole table (the rows in
+  the outcome's data) and `parent` + `child` to check one pair, refusing
+  a pair the table does not allow. The studio snapshot grows from eight
+  a2ui commands to nine.
+- **A new test file**, `crates/craftkit-a2ui/tests/parents.rs`: the table
+  and what each type holds, the inverse (`allowedParents`) including a
+  `Column` being refused under a `Button`, the `check_parent` refusal in
+  the specification's message, and the published catalogue carrying
+  `allowedParents` and `allowedChildren`. The plugin's tree test gains a
+  case for the refused nesting and its command test a case for the
+  command.
+
+### What the port found
+
+- **The tree's own parent rules were two constants** (`LISTS` and
+  `SINGLES`). Moving them into the catalogue's table means the tree no
+  longer knows which component types are containers: it asks
+  `catalog::holds` what a type holds, and `check_parent` who may be its
+  child. One table of parents, in one place.
+- **The protocol states `allowedParents` on the child, the tree's rule
+  on the parent.** The table keeps both directions: a row per parent type
+  with what it holds and the child types it allows, and the inverse
+  `allowedParents` stamped onto each published component.
+- **`Button`'s child is its label.** The protocol's own description of
+  `Button`'s `child` says a labeled button's child is a `Text` and an
+  icon-only button's is an `Icon`; the table states that, so a `Column`
+  under a `Button` is refused while every component stays allowed under
+  the layouts and `Card`. A `Surface` holds the root — any component the
+  layer draws — and a component type that is not a row (`Text`,
+  `TextField`, an unknown type) holds nothing.
+- **The surface container is a parent with no component entry.** It is a
+  row of the table and not one of the eleven components, so the tree
+  names it as the root's parent and the catalogue publishes it only in
+  each component's `allowedParents`.
+
+### What it cost
+
+- **A table and three functions** in the layer (`holds`, `allowed_parents`,
+  `check_parent`), the inverse stamped into the published catalogue, and
+  one new test file (`crates/craftkit-a2ui/tests/parents.rs`).
+- **Two constants removed from the tree** (`LISTS`, `SINGLES`), three
+  lookups and one link check in their place, and two added test cases
+  (the tree test and the command test).
+- **One new non-mutating command** (`a2ui.catalog.parents`), the studio
+  snapshot row, and the battery's header and description at nine commands.
+- **No new cap and no new dependency.**
+
+### What it does not settle
+
+- **The table is written in the layer rather than read from a published
+  catalogue at run time.** A custom catalogue cannot yet change it; the
+  published catalogue carries the table, and the layer is its source.
+- **What the tree does with a parent rule the catalogue does not
+  mention**: an unknown parent type holds nothing (`holds` is `None`), and
+  a child under a type not in the table is refused — the tree does not
+  fall back to "all parents allowed" for an unlisted parent type.
+- **A surface fault for a refused parent is still `VALIDATION_FAILED`**
+  in the door's `error` message (with the pointer `/components`), and not
+  the specification's own `UNALLOWED_PARENT` or `UNALLOWED_CHILD` code: the
+  message shape carries a code the fault chooses, and the door has not yet
+  been taught this one.
+- **The plan is complete**: the first wave (A–H) and the second (I, J)
+  have all landed, and no arc of the a2ui specification plan is left to
+  take.

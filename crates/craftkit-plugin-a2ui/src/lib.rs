@@ -2,7 +2,7 @@
 //!
 //! # What this is
 //!
-//! **Eleven components** and **eight commands**: the a2ui surface, in
+//! **Eleven components** and **nine commands**: the a2ui surface, in
 //! craftkit's own terms.
 //!
 //! - a **component** is a craftkit **kind** (`a2ui.text` and the rest)

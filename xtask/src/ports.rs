@@ -4021,6 +4021,15 @@ pub const PORTS: &[Port] = &[
         test: "apps/craftkit-a2ui-server/tests/names.rs",
         section: "§1373",
     },
+    Port {
+        rule: "the catalogue says what may hold what, and the tree's own parent rules are replaced by the catalogue's table rather than kept beside it",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-a2ui",
+        module: "src/catalog.rs",
+        command: "a2ui.catalog.parents",
+        test: "crates/craftkit-a2ui/tests/parents.rs",
+        section: "§1374",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

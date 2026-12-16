@@ -205,3 +205,33 @@ fn the_identifier_rules_are_applied_to_the_trees_names() {
         assert!(message.contains(expected), "the refusal names `{expected}`: {message}");
     }
 }
+
+/// The composition is the **catalogue's** table: a component placed under
+/// a parent the `allowedParents` table does not allow is refused, by name.
+#[test]
+fn a_component_under_an_unallowed_parent_is_refused() {
+    let mut session = session();
+    surface(&mut session, "s5");
+    // A `Button`'s one child is its label — a Text or an Icon — and a
+    // Column is not one.
+    let bad = json!([
+        { "component": "Button", "id": "root", "child": "c1" },
+        { "component": "Column", "id": "c1", "children": [] },
+    ]);
+    let error = session
+        .execute("a2ui.surface.apply", &json!({ "surface_id": "s5", "components": bad }))
+        .expect_err("a Column is not allowed under a Button");
+    let message = error.to_string();
+    assert!(message.contains("c1"), "the refusal names the component: {message}");
+    assert!(message.contains("Column"), "{message}");
+    assert!(message.contains("Button"), "{message}");
+    // The label is allowed, and the old rules still hold: a Text under a
+    // Button is drawn.
+    let good = json!([
+        { "component": "Button", "id": "root", "child": "t1" },
+        { "component": "Text", "id": "t1", "text": "press" },
+    ]);
+    session
+        .execute("a2ui.surface.apply", &json!({ "surface_id": "s5", "components": good }))
+        .expect("a Text is the Button's child");
+}

@@ -250,6 +250,21 @@ test files are `crates/craftkit-a2ui/tests/names.rs` and
 `functionCallId` are left alone, as the specification's naming sentence does
 not name them.
 
+**Arc J has landed (§1374).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-a2ui/src/catalog.rs`
+keeps the catalogue's own `ALLOWED_PARENTS` composition table — each parent
+type, what it holds (`List` or `One`) and which child types it allows —
+with `holds`, `allowed_parents` and `check_parent` reading it, and the
+published catalogue stamping `allowedParents` and `allowedChildren`. The
+tree's `LISTS` and `SINGLES` are gone: `children_of` and `template_of` ask
+`holds`, and `check_links` checks every link (the root under `Surface`) with
+`check_parent`, refusing a component under a parent the table does not allow
+by name. `a2ui.catalog.parents` reports the table or checks one pair. The new
+test file is `crates/craftkit-a2ui/tests/parents.rs`. The table is written in
+the layer rather than read from a published catalogue at run time, and a
+refused parent still reaches the agent as `VALIDATION_FAILED` rather than
+`UNALLOWED_PARENT`.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

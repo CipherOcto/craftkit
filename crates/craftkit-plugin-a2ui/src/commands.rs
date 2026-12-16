@@ -1,4 +1,4 @@
-//! The **eight commands** — a surface is a command, and nothing else.
+//! The **nine commands** — a surface is a command, and nothing else.
 //!
 //! # What a surface is
 //!
@@ -18,6 +18,11 @@
 //! component list or extensions map supplies. They change nothing in the
 //! document; they refuse a name that does not fit, and refuse it **by
 //! name** and never by renaming it.
+//!
+//! And the catalogue's composition table is a command too:
+//! `a2ui.catalog.parents` reports the `allowedParents` table or checks
+//! one parent-child pair, so what may hold what is reachable from every
+//! door through the same registry.
 //!
 //! # The model is **in the document**
 //!
@@ -473,6 +478,54 @@ craftkit_derive::commands! {
                 craftkit_a2ui::names::check_extensions(extensions).map_err(failed)?;
             }
             Ok(Outcome::new("the names fit the a2ui identifier rules"))
+        }
+    }
+
+    /// Report the catalogue's composition table, or check one pair.
+    ///
+    /// The table is the catalogue's own `allowedParents` table
+    /// (`craftkit_a2ui::catalog::ALLOWED_PARENTS`): what each parent
+    /// component type may hold. With no parameters the command reports
+    /// the whole table; with `parent` and `child` it checks that pair and
+    /// refuses a child its parent does not allow.
+    a2ui.catalog.parents {
+        label: "Report the a2ui parent table",
+        area: "a2ui",
+        params: {
+            /// The parent component type to check; pairs with `child`.
+            parent: Option<Text>,
+            /// The child component type to check; pairs with `parent`.
+            child: Option<Text>,
+        },
+        run: {
+            match (&self.parent, &self.child) {
+                (Some(parent), Some(child)) => {
+                    craftkit_a2ui::catalog::check_parent(&parent.0, &child.0).map_err(failed)?;
+                    Ok(Outcome::new(format!(
+                        "the `{}` may hold the `{}`",
+                        parent.0, child.0
+                    )))
+                }
+                (None, None) => {
+                    let mut rows = JsonMap::new();
+                    for (parent, holds, children) in craftkit_a2ui::catalog::ALLOWED_PARENTS {
+                        let holds = match holds {
+                            craftkit_a2ui::catalog::Holds::List => "list",
+                            craftkit_a2ui::catalog::Holds::One => "one",
+                        };
+                        let children = match children {
+                            None => json!("*"),
+                            Some(children) => json!(children),
+                        };
+                        rows.insert(parent.to_string(), json!({ "holds": holds, "children": children }));
+                    }
+                    Ok(Outcome::new("the catalogue's allowedParents table")
+                        .with_data(json!({ "parents": Json::Object(rows) })))
+                }
+                _ => Err(failed(
+                    "give both `parent` and `child`, or neither".to_string(),
+                )),
+            }
         }
     }
 }

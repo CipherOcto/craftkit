@@ -55,6 +55,91 @@ pub const CATALOG_ID: &str = "https://craftkit.tools/a2ui/catalogs/basic/v1/cata
 /// adapter chain.
 pub const PROTOCOL_VERSION: &str = "1.0";
 
+/// The reserved **surface container**: the canonical parent of the root
+/// component (`a2ui_protocol.md:821`).
+pub const SURFACE: &str = "Surface";
+
+/// What a **parent** holds beneath it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Holds {
+    /// A list of children — the `children` prop — or a template over a
+    /// data-model list.
+    List,
+    /// One child — the `child` prop.
+    One,
+}
+
+/// The **allowedParents table**: what the catalogue allows to hold what.
+///
+/// Each row is a parent component type, what it holds ([`Holds`]), and
+/// the child component types it may hold — `None` for every component the
+/// layer draws. The reserved [`SURFACE`] container holds the root; the
+/// list containers (`Row`, `Column`, `List`) hold any component in their
+/// `children`; `Card` holds any component as its one child; and `Button`'s
+/// one child is its label, a `Text` or an `Icon` (the protocol's own note
+/// on `Button`'s `child`). A component type that is not a row holds
+/// nothing.
+///
+/// The table is the **one place** the catalogue's parents are stated: the
+/// tree keeps no list of its own and reads [`holds`] and [`check_parent`]
+/// from here, and each published component carries the table's inverse as
+/// its `allowedParents` (and a parent that constrains its children its
+/// `allowedChildren`).
+pub const ALLOWED_PARENTS: &[(&str, Holds, Option<&[&str]>)] = &[
+    (SURFACE, Holds::One, None),
+    ("Row", Holds::List, None),
+    ("Column", Holds::List, None),
+    ("List", Holds::List, None),
+    ("Card", Holds::One, None),
+    ("Button", Holds::One, Some(&["Text", "Icon"])),
+];
+
+/// What a component **holds** beneath it, or `None` when it holds
+/// nothing.
+pub fn holds(component: &str) -> Option<Holds> {
+    ALLOWED_PARENTS.iter().find(|(parent, ..)| *parent == component).map(|(_, holds, _)| *holds)
+}
+
+/// The **allowed parents** of a component type: the parent rows whose
+/// child list allows it. A component type the layer does not draw has no
+/// allowed parents.
+pub fn allowed_parents(component: &str) -> Vec<&'static str> {
+    if !crate::defs::is_supported(component) {
+        return Vec::new();
+    }
+    ALLOWED_PARENTS
+        .iter()
+        .filter(|(_, _, children)| match children {
+            None => true,
+            Some(children) => children.contains(&component),
+        })
+        .map(|(parent, ..)| *parent)
+        .collect()
+}
+
+/// Whether the catalogue allows `parent` to hold `child`.
+///
+/// A refusal is the specification's `UNALLOWED_PARENT` message:
+/// `Component '<child>' is not allowed as a child of '<parent>'`. A child
+/// the layer does not draw is refused by name too — the catalogue's table
+/// has no row for it.
+pub fn check_parent(parent: &str, child: &str) -> Result<(), String> {
+    if !crate::defs::is_supported(child) {
+        return Err(format!(
+            "the component `{child}` is not one the layer draws, so the allowedParents table has no place for it"
+        ));
+    }
+    let allowed = ALLOWED_PARENTS
+        .iter()
+        .find(|(name, ..)| *name == parent)
+        .map(|(_, _, children)| match children {
+            None => true,
+            Some(children) => children.contains(&child),
+        })
+        .unwrap_or(false);
+    if allowed { Ok(()) } else { Err(format!("Component '{child}' is not allowed as a child of '{parent}'")) }
+}
+
 /// The **a2ui catalogue**, from the catalogue entries.
 ///
 /// The `entries` are the generic view of the `CatalogEntry` registry —
@@ -82,7 +167,20 @@ pub fn catalogue(entries: &[Json]) -> Result<Json, String> {
         if components.contains_key(name) {
             return Err(format!("the catalogue lists `{name}` twice"));
         }
-        components.insert(name.to_string(), schema.clone());
+        // The **composition table** is stamped onto the component: the
+        // parent types its `allowedParents` allows, and, where a parent
+        // constrains what it holds, its `allowedChildren`.
+        let mut schema = schema.clone();
+        if crate::defs::is_supported(name)
+            && let Some(object) = schema.as_object_mut()
+        {
+            object.insert("allowedParents".to_string(), json!(allowed_parents(name)));
+            if let Some((_, _, Some(children))) = ALLOWED_PARENTS.iter().find(|(parent, ..)| *parent == name)
+            {
+                object.insert("allowedChildren".to_string(), json!(children));
+            }
+        }
+        components.insert(name.to_string(), schema);
     }
 
     let mut declared = JsonMap::<String, Json>::new();
