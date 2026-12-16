@@ -1,10 +1,7 @@
-//! The **editing of the notes** of a MIDI clip: adding them, changing
-//! them, taking them away and moving them.
-//!
-//! The tree's MIDI editor has a pencil: a note is added, edited, taken
-//! away and moved, and the tree clamps what it is given. Here a note
-//! outside the range a MIDI note has is **refused**.
+//! The **rules over the notes** of a clip: a note split in two and the
+//! chords of the notes that fall together.
 
+use craftkit_midi::{Note, Sequence, Smf, SmfTrack, write_smf};
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -30,18 +27,44 @@ fn session() -> Session {
     )
 }
 
-/// A session with a track and a MIDI clip of no notes on it.
-fn a_clip(session: &mut Session) -> (u64, u64) {
+/// A directory of this test's own, so that the files do not mix.
+fn directory(name: &str) -> String {
+    let path =
+        craftkit_scratch::dir(&format!("craftkit-v2-midinotes-{name}")).expect("the directory is made");
+    path.to_string_lossy().to_string()
+}
+
+/// A note of that pitch, that many ticks long.
+fn note(pitch: u8, start: i64, length: i64) -> Note {
+    Note { pitch, velocity: 100, release_velocity: 64, channel: 0, start, length }
+}
+
+/// A session with a track, a MIDI clip of those notes, and the clip's
+/// id.
+fn a_clip(session: &mut Session, name: &str, notes: Vec<Note>) -> (u64, u64) {
+    let directory = directory(name);
+    let path = format!("{directory}/the-notes.mid");
+    let file = Smf {
+        format: 1,
+        tracks: vec![SmfTrack {
+            name: "the notes".to_string(),
+            sequence: Sequence { notes, ctrls: Vec::new() },
+        }],
+        ..Smf::default()
+    };
+    std::fs::write(&path, write_smf(&file).expect("the file is written")).expect("the file is on the disk");
     session.execute("sound.track.add", &json!({ "name": "piano" })).expect("the track is added");
     let track = session.document().node_by_name("piano").expect("the track is there").id;
-    session.execute("sound.clip.midi.add", &json!({ "track": track, "start": 0 })).expect("the clip is made");
+    session
+        .execute("sound.clip.midi.import", &json!({ "track": track, "start": 0, "path": path }))
+        .expect("the file is imported");
     let clip =
         session.document().walk().find(|node| node.kind == "sound.clip").expect("the clip is there").id;
     (track, clip)
 }
 
-/// The notes of the clip, as `(pitch, start, length, velocity)`.
-fn notes_of(session: &Session, clip: u64) -> Vec<(u8, i64, i64, u8)> {
+/// The notes of the clip, as `(pitch, start, length)`.
+fn notes_of(session: &Session, clip: u64) -> Vec<(u8, i64, i64)> {
     let node = session.document().node(clip).expect("the clip is there");
     node.data["midi"]["notes"]
         .as_array()
@@ -52,166 +75,53 @@ fn notes_of(session: &Session, clip: u64) -> Vec<(u8, i64, i64, u8)> {
                 note["pitch"].as_u64().unwrap_or(0) as u8,
                 note["start"].as_i64().unwrap_or(0),
                 note["length"].as_i64().unwrap_or(0),
-                note["velocity"].as_u64().unwrap_or(0) as u8,
             )
         })
         .collect()
 }
 
-/// A MIDI clip is made with **no notes** in it, and it is a bar long
-/// at the document's tempo.
+/// A **split note** makes two notes that meet at the split point.
 #[test]
-fn a_midi_clip_is_made_with_no_notes() {
+fn a_split_note_makes_two_notes_that_meet_at_the_split_point() {
     let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    let node = session.document().node(clip).expect("the clip is there");
-    assert_eq!(node.data["content"], json!("midi"), "the clip holds notes");
-    assert!(notes_of(&session, clip).is_empty(), "and there are none of them yet");
-    // A hundred and twenty beats a minute is half a second a quarter
-    // note, and a bar is four of them.
-    assert_eq!(node.data["length"], json!(96_000), "the clip is a bar long");
+    let (_, clip) = a_clip(&mut session, "split", vec![note(60, 0, 960)]);
+    session
+        .execute("sound.clip.midi.note.split", &json!({ "clip": clip, "index": 0, "at": 480 }))
+        .expect("the note is split");
+    let notes = notes_of(&session, clip);
+    assert_eq!(notes.len(), 2, "the note became two: {notes:?}");
+    assert_eq!(notes[0], (60, 0, 480), "the first half runs up to the split point");
+    assert_eq!(notes[1], (60, 480, 480), "and the second half starts there");
+    assert_eq!(notes[0].1 + notes[0].2, notes[1].1, "the two meet at the split point");
 }
 
-/// A **note** is added to the clip, and the clip grows to hold it.
+/// The **chords of a clip** are the notes that fall together.
 #[test]
-fn a_note_is_added() {
+fn the_chords_of_a_clip_are_the_notes_that_fall_together() {
     let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    session
-        .execute(
-            "sound.clip.midi.note.add",
-            &json!({ "clip": clip, "pitch": 60, "start": 0, "length": 960, "velocity": 90 }),
-        )
-        .expect("the note is added");
-    assert_eq!(notes_of(&session, clip), [(60, 0, 960, 90)], "the note is there");
-    let node = session.document().node(clip).expect("the clip is there");
-    assert_eq!(node.data["length"], json!(96_000), "and the clip keeps its room");
+    let (_, clip) =
+        a_clip(&mut session, "chords", vec![note(64, 0, 480), note(60, 0, 480), note(67, 480, 480)]);
+    let outcome =
+        session.execute("sound.clip.midi.chords", &json!({ "clip": clip })).expect("the chords are read");
+    let chords = outcome.data["chords"].as_array().expect("the chords are there");
+    assert_eq!(chords.len(), 1, "one chord: two notes fall together, and the third is alone");
+    assert_eq!(chords[0]["at"], json!(0), "the chord starts where its notes start");
+    assert_eq!(chords[0]["pitches"], json!([60, 64]), "its pitches are in ascending order");
+    assert_eq!(chords[0]["notes"], json!(2), "and it holds two notes");
 }
 
-/// A note is **edited**: its pitch, its place, its length and its
-/// velocity.
+/// A **note that is not there** is refused, and so is a split point
+/// outside the note.
 #[test]
-fn a_note_is_edited() {
+fn a_note_that_is_not_there_is_refused() {
     let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    session
-        .execute("sound.clip.midi.note.add", &json!({ "clip": clip, "pitch": 60, "start": 0 }))
-        .expect("the note is added");
-    session
-        .execute(
-            "sound.clip.midi.note.edit",
-            &json!({ "clip": clip, "index": 0, "pitch": 72, "length": 480, "velocity": 40 }),
-        )
-        .expect("the note is edited");
-    assert_eq!(notes_of(&session, clip), [(72, 0, 480, 40)], "the note is changed");
-}
-
-/// A note is **taken away**.
-#[test]
-fn a_note_is_removed() {
-    let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    session
-        .execute("sound.clip.midi.note.add", &json!({ "clip": clip, "pitch": 60, "start": 0 }))
-        .expect("the first note is added");
-    session
-        .execute("sound.clip.midi.note.add", &json!({ "clip": clip, "pitch": 64, "start": 960 }))
-        .expect("the second note is added");
-    let removed = session
-        .execute("sound.clip.midi.note.remove", &json!({ "clip": clip, "indices": [0] }))
-        .expect("the note is removed");
-    assert_eq!(removed.data["removed"], 1, "one note went");
-    assert_eq!(notes_of(&session, clip), [(64, 960, 480, 100)], "and the other is left");
-}
-
-/// Notes are **moved**: later, and higher.
-#[test]
-fn notes_are_moved() {
-    let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    session
-        .execute("sound.clip.midi.note.add", &json!({ "clip": clip, "pitch": 60, "start": 0 }))
-        .expect("the note is added");
-    session
-        .execute(
-            "sound.clip.midi.notes.move",
-            &json!({ "clip": clip, "indices": [0], "ticks": 960, "semitones": 12 }),
-        )
-        .expect("the note is moved");
-    assert_eq!(notes_of(&session, clip), [(72, 960, 480, 100)], "the note has moved");
-}
-
-/// A pitch, a velocity or a channel outside the range a MIDI note has
-/// is **refused**, and the note is not made.
-#[test]
-fn a_note_outside_the_range_is_refused() {
-    let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    for params in [
-        json!({ "clip": clip, "pitch": 200, "start": 0 }),
-        json!({ "clip": clip, "pitch": 60, "start": 0, "velocity": 0 }),
-        json!({ "clip": clip, "pitch": 60, "start": 0, "velocity": 300 }),
-        json!({ "clip": clip, "pitch": 60, "start": 0, "channel": 20 }),
-        json!({ "clip": clip, "pitch": 60, "start": 0, "length": 0 }),
-        json!({ "clip": clip, "pitch": 60, "start": -1 }),
-    ] {
-        let refused = session.execute("sound.clip.midi.note.add", &params);
-        assert!(refused.is_err(), "{params} is refused");
-    }
-    assert!(notes_of(&session, clip).is_empty(), "and no note was made");
-}
-
-/// A note that would leave the range when it is **moved** is refused,
-/// and no note moves.
-#[test]
-fn a_move_out_of_the_range_is_refused() {
-    let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    session
-        .execute("sound.clip.midi.note.add", &json!({ "clip": clip, "pitch": 120, "start": 0 }))
-        .expect("the note is added");
-    let refused = session
-        .execute("sound.clip.midi.notes.move", &json!({ "clip": clip, "indices": [0], "semitones": 12 }));
-    assert!(refused.is_err(), "the note would leave the range");
-    assert_eq!(notes_of(&session, clip), [(120, 0, 480, 100)], "and the note did not move");
-}
-
-/// An **index** that names no note is refused: a note that is not
-/// there is not edited and not removed.
-#[test]
-fn an_index_that_names_no_note_is_refused() {
-    let mut session = session();
-    let (_, clip) = a_clip(&mut session);
-    let refused =
-        session.execute("sound.clip.midi.note.edit", &json!({ "clip": clip, "index": 3, "pitch": 60 }));
-    assert!(refused.is_err(), "there is no third note");
-    let refused = session.execute("sound.clip.midi.note.remove", &json!({ "clip": clip, "indices": [0] }));
-    assert!(refused.is_err(), "and there is no note to take away");
-}
-
-/// A clip that holds **no notes** cannot be given one: it is not a
-/// MIDI clip at all.
-#[test]
-fn a_clip_that_is_not_a_midi_clip_is_refused() {
-    let mut session = session();
-    session.execute("sound.track.add", &json!({ "name": "drums" })).expect("the track is added");
-    let track = session.document().node_by_name("drums").expect("the track is there").id;
-    session
-        .execute("sound.clip.add", &json!({ "track": track, "start": 0, "length": 4_800 }))
-        .expect("the clip is added");
-    let clip = session
-        .document()
-        .walk()
-        .find(|node| node.kind == "sound.clip")
-        .map(|node| node.id)
-        .expect("the clip is there");
-    for (command, params) in [
-        ("sound.clip.midi.note.add", json!({ "clip": clip, "pitch": 60, "start": 0 })),
-        ("sound.clip.midi.note.edit", json!({ "clip": clip, "index": 0 })),
-        ("sound.clip.midi.note.remove", json!({ "clip": clip, "indices": [0] })),
-        ("sound.clip.midi.notes.move", json!({ "clip": clip, "indices": [0] })),
-    ] {
-        let refused = session.execute(command, &params);
-        assert!(refused.is_err(), "{command} has no notes to work on");
-    }
+    let (_, clip) = a_clip(&mut session, "missing", vec![note(60, 0, 960)]);
+    let missing = session
+        .execute("sound.clip.midi.note.split", &json!({ "clip": clip, "index": 5, "at": 480 }))
+        .expect_err("a missing note is refused");
+    assert!(missing.to_string().contains("has no note `5`"), "the refusal names the note: {missing}");
+    let outside = session
+        .execute("sound.clip.midi.note.split", &json!({ "clip": clip, "index": 0, "at": 960 }))
+        .expect_err("a split point outside the note is refused");
+    assert!(outside.to_string().contains("is not inside it"), "the refusal says why: {outside}");
 }

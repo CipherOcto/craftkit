@@ -1817,6 +1817,121 @@ commands! {
 
         }
     }
+
+    /// **Split a note** into two notes that meet at a place.
+    ///
+    /// The note is named by its **index** in the clip's notes. The split
+    /// place is a tick inside the note — it must be after the note starts
+    /// and before it ends — and the two notes that come out of it meet at
+    /// that place with the same pitch, velocity and channel. An index
+    /// that names no note, and a split place that is not inside the note,
+    /// are **refused**.
+    sound.clip.midi.note.split {
+        area: "sound",
+        layer: "sound",
+        icon: "music",
+        mutates,
+        undoable,
+        menu: ("Clip", "Split Note"),
+        params: {
+            /// The clip the note is in.
+            clip: NodeRef,
+            /// Which note: its index in the clip's notes.
+            index: Number,
+            /// Where the note splits, in ticks from the start of the clip.
+            at: Number,
+        },
+        run: {
+            let id = "sound.clip.midi.note.split".to_string();
+            let clip_id = self.clip.0;
+            let mut payload = clip_of(session, &id, clip_id)?;
+            let mut midi = payload.midi.clone().ok_or_else(|| EngineError::Failed {
+                id: id.clone(),
+                message: format!("the clip `{clip_id}` holds no notes"),
+            })?;
+            let index = whole_of(&id, self.index, "which note", 0.0, i64::MAX as f64)? as usize;
+            let Some(note) = midi.notes.get(index).cloned() else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip_id}` has no note `{index}`"),
+                });
+            };
+            let at = whole_of(&id, self.at, "where the note splits", 0.0, i64::MAX as f64)?;
+            let end = note.start.saturating_add(note.length);
+            if at <= note.start || at >= end {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "the note `{index}` runs from {} to {end}, and {at} is not inside it",
+                        note.start
+                    ),
+                });
+            }
+            let left = NotePayload { length: at - note.start, ..note.clone() };
+            let right = NotePayload { start: at, length: end - at, ..note };
+            midi.notes[index] = left;
+            midi.notes.push(right);
+            midi.sort();
+            payload.midi = Some(midi);
+            let length = crate::midi_length(
+                payload.length,
+                payload.midi.as_ref().unwrap_or(&MidiPayload::default()),
+                payload.start,
+                &tempo_map(session.document()),
+                session_of(session.document()).sample_rate,
+            );
+            payload.length = length;
+            write_clip(session, clip_id, &payload)?;
+            Ok(Outcome::changed(format!("split the note `{index}` of the clip `{clip_id}` at {at}"))
+                .with_data(serde_json::json!({ "clip": clip_id, "at": at })))
+
+        }
+    }
+
+    /// The **chords** of a clip: the notes that fall together.
+    ///
+    /// The notes of a clip are grouped by the tick they start on, and a
+    /// group of two notes or more is a chord: its pitches are reported in
+    /// ascending order. A note that starts alone is not a chord.
+    sound.clip.midi.chords {
+        area: "sound",
+        layer: "sound",
+        icon: "list",
+        params: {
+            /// The clip whose notes are read.
+            clip: NodeRef,
+        },
+        run: {
+            let id = "sound.clip.midi.chords".to_string();
+            let clip_id = self.clip.0;
+            let payload = clip_of(session, &id, clip_id)?;
+            let Some(midi) = payload.midi.clone() else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip_id}` holds no notes"),
+                });
+            };
+            let mut groups: std::collections::BTreeMap<i64, Vec<u8>> = std::collections::BTreeMap::new();
+            for note in &midi.notes {
+                groups.entry(note.start).or_default().push(note.pitch);
+            }
+            let mut chords = Vec::new();
+            for (at, mut pitches) in groups {
+                if pitches.len() < 2 {
+                    continue;
+                }
+                pitches.sort_unstable();
+                chords.push(serde_json::json!({
+                    "at": at,
+                    "pitches": pitches,
+                    "notes": pitches.len(),
+                }));
+            }
+            Ok(Outcome::new(format!("the clip `{clip_id}` holds {} chord(s)", chords.len()))
+                .with_data(serde_json::json!({ "clip": clip_id, "chords": chords })))
+
+        }
+    }
 }
 
 /// The **name** of a track of a file: the name the file gives it, or

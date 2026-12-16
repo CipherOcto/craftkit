@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and fifty-nine commands**, one for each thing a person does to a
+//! - **a hundred and sixty-one commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -49,7 +49,8 @@
 //!   a clip, **quantise**, **transpose** and change the **velocity** and
 //!   the **length** of the notes of a clip, **make** a MIDI clip and
 //!   **add**, **edit**,
-//!   **remove** and **move** the notes of one, **add**, **edit** and
+//!   **remove** and **move** the notes of one, **split** a note and read its
+//!   **chords**, **add**, **edit** and
 //!   **remove** the controllers of one and take the duplicate notes
 //!   out of it, **heal** the clips that
 //!   were separated, **take away** a route, a reading, a send or a
@@ -582,9 +583,9 @@ pub use loudness::SoundClipLoudnessRead;
 pub use markers::{SoundMarkerNext, SoundMarkerPrevious, SoundMarkerRecall};
 pub use marks::SoundClipRating;
 pub use midi::{
-    SoundClipMidiDuration, SoundClipMidiExport, SoundClipMidiImport, SoundClipMidiNames,
-    SoundClipMidiQuantize, SoundClipMidiRead, SoundClipMidiTranspose, SoundClipMidiVelocity,
-    SoundTrackMidiImport,
+    SoundClipMidiChords, SoundClipMidiDuration, SoundClipMidiExport, SoundClipMidiImport, SoundClipMidiNames,
+    SoundClipMidiNoteSplit, SoundClipMidiQuantize, SoundClipMidiRead, SoundClipMidiTranspose,
+    SoundClipMidiVelocity, SoundTrackMidiImport,
 };
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -8151,6 +8152,8 @@ craftkit_sdk::plugin_anchor!(
     SoundClipColor,
     SoundClipCapture,
     SoundClipRegroup,
+    SoundClipMidiNoteSplit,
+    SoundClipMidiChords,
     SoundTrackClipboardRead,
     SoundClipRemove,
     SoundInsertRemove,

@@ -4804,6 +4804,7 @@ so.
 | **silence is a range with no material in it** | **built.** `sound.time.insert.silence` clears a range of every track's material — the clips inside it are thrown away and a clip that crosses one edge keeps the part outside it — and throws away the automation breakpoints that fall inside the range, while the material around the range stays where it was; a range with no length is refused by name, and the outcome reports the range, its length, the clips removed and the lanes touched (§1277) | §1277 |
 | **the material in the clipboard may be moved to another place in special ways** | **built.** `sound.clipboard.paste.merge` lays the clipboard's clips on the track beside the clips that are there and adds its breakpoints to the lane beside the breakpoints already on it, keeping the existing curve where a breakpoint sits at the same place, so a merged paste keeps what was on the timeline and adds what was copied; `sound.playlist.copy.to` copies a range of one playlist's material into another playlist as new clips trimmed to the range, leaving the playlist it came from as it was; an empty clipboard, a missing or non-playlist node and a range with no length are refused by name (§1278) | §1278 |
 | **a clip's own facts are facts on the clip: the colour, the capture, the group** | **built.** `sound.clip.color` writes the clip's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; `sound.clip.capture` makes new clips of a range's material at the place given (the range's head without one) and leaves the range it came from as it was, refusing a range with no material; `sound.clip.regroup` moves the clips into the group named, or into the group most of them already belong to without a name, and prunes a group left with no clips; a missing or non-clip node is refused by name (§1279) | §1279 |
+| **the notes of a clip are rules over the notes** | **built.** `sound.clip.midi.note.split` splits a note at a tick inside it into two notes that meet at the split point with the same pitch, velocity and channel, refusing an index that names no note and a split place that is not inside the note; `sound.clip.midi.chords` groups the notes of a clip by the tick they start on and reports each group of two notes or more as a chord with its pitches in ascending order; both refuse a clip that holds no notes by name (§1280) | §1280 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55611,7 +55612,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **159** commands and the MCP server **1054** —
+  battery now carries **161** commands and the MCP server **1056** —
   three more than §836.
 
 ### What it does not settle
@@ -56391,7 +56392,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 159 |
+| sound | 161 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85304,3 +85305,65 @@ a range, shifting it and nudging it.
   how many of the clips share its number; here the name given wins, and
   without one only the clips already in named groups are counted, so a
   clip in no group adds nothing to the count.
+
+## 1280. The notes of a clip are rules over the notes
+
+### What was built
+
+- **Two new commands**, appended to the `commands!` block of
+  `crates/craftkit-plugin-sound/src/midi.rs`:
+  `sound.clip.midi.note.split` and `sound.clip.midi.chords`.
+- **`sound.clip.midi.note.split`** splits one note of a MIDI clip in
+  two. The note is named by its index in the clip's notes, and the split
+  place is a tick inside the note: a place at or before the note's start
+  or at or after its end is refused by name, with the note's own span in
+  the message. The two notes that come out of it meet at the split point
+  and keep the pitch, velocity and channel of the one they came from; the
+  clip's length is worked out again from the notes.
+- **`sound.clip.midi.chords`** reads the chords of a clip: the notes are
+  grouped by the tick they start on, and each group of two notes or more
+  is reported with its place, its pitches in ascending order and how
+  many notes it holds. A note that starts alone is not a chord.
+- **Refusals by name**: a clip that holds no notes, an index that names
+  no note and a split place that is not inside the note are all refused.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/midinotes.rs`:
+  a split note makes two notes that meet at the split point, the chords
+  of a clip are the notes that fall together, and a note that is not
+  there and a split point outside the note are refused. The studio's
+  sound snapshot grows by two rows and the battery's header says a
+  hundred and sixty-one commands.
+
+### What the port found
+
+- **The split is of one note at one place, not of a selection by pitch
+  range.** The tree's note split command takes a pitch range and moves
+  the matching notes to a new MIDI track; the plan's rule is a note
+  divided in two, so the command takes a note's index and a tick inside
+  it, and the two halves stay in the same clip beside the note they were.
+- **A chord is a group of notes that start together.** The tree names
+  chords per bar with pitch-class weights and writes them as markers;
+  here the chord is the simpler fact the plan asks for — the notes that
+  fall together — read out of the clip's own notes with no naming and no
+  marker.
+- **The ticks are the clip's ticks.** The split place and the chord's
+  place are ticks from the start of the clip, the same unit as the
+  notes' own `start` and `length`.
+
+### What it cost
+
+- **Two new commands** in `midi.rs`, a new test file with three tests,
+  two snapshot rows, two port rows, and the battery's header at a
+  hundred and sixty-one commands; no new cap, no new field on any payload
+  and no new dependency. The battery now carries **161** commands and the
+  MCP server **1056**.
+
+### What it does not settle
+
+- **The split takes no feedback on the second half.** The two halves keep
+  the same velocity and channel; a split that should shorten the release
+  or fade the second half is not modelled.
+- **A chord is by start tick, not by sound.** Two notes that overlap in
+  time with different starts are not one chord, and the chord carries no
+  name, no root and no quality.
+- **Controllers are not split.** A controller that falls inside the
+  split note stays where it was; the split is of the notes only.

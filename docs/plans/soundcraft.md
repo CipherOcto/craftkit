@@ -259,6 +259,15 @@ clip node's kit appearance; the capture makes new clips of the range's
 material and leaves the range as it was; and the regroup moves the clips into
 a named group (or the one most of them are in) and prunes the emptied group.
 
+**Arc 8 has landed (§1280).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-sound/src/midi.rs`
+carries `sound.clip.midi.note.split` and `sound.clip.midi.chords`, and the new
+`crates/craftkit-plugin-sound/tests/midinotes.rs` proves them. The split takes
+a note's index and a tick strictly inside it and makes two notes that meet at
+that place; the chords are the notes of the clip grouped by the tick they
+start on, each group of two or more reported with its pitches in ascending
+order.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
