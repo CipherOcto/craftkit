@@ -4798,6 +4798,7 @@ so.
 | **the door applies the identifier rules to every name an agent supplies** | **built.** `createSurface` and `updateComponents` run `a2ui.name.apply` over the extensions keys and the component list before anything is made or drawn, so a bad name is a surface fault and the surface keeps the tree it had; `callRendererFunction` reads its call through the layer's call reader, where a bad function or argument name is refused by name; `surfaceId`, `catalogId` and `functionCallId` are not UAX #31 names by the specification's own sentence and are left alone (§1373) | §1373 |
 | **the catalogue's `allowedParents` table decides what may hold what, and the tree's own parent rules are replaced by it** | **built.** `craftkit_a2ui::catalog::ALLOWED_PARENTS` is the catalogue's composition table — what each parent type holds (`Row`, `Column`, `List` a list; `Card`, `Button`, `Surface` one) and which child types it may hold (`Button`'s one child is its label, a `Text` or an `Icon`); `holds`, `allowed_parents` and `check_parent` read it and refuse a pair with the specification's `UNALLOWED_PARENT` message; the published catalogue stamps `allowedParents` and `allowedChildren`; the tree's `LISTS`/`SINGLES` are gone, `children_of`/`template_of` ask `holds`, and `check_links` checks each link (the root under `Surface`) with `check_parent`, refusing a Column under a Button by name; `a2ui.catalog.parents` reports the table or checks a pair (§1374) | §1374 |
 | **a track's own facts are facts on the track: the phase, the input trim, the comment and the colour** | **built.** `sound.track.phase` writes the track's phase as a sign — one is ordinary and minus one is inverted, and a phase that is not a sign is refused — `sound.track.trim` writes the input trim and refuses a trim outside minus one hundred and forty-four to twenty-four decibels, `sound.track.comment` writes the comment (an empty comment takes it away, and a track with none carries none), and `sound.track.color` writes the track's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; each is refused when the track is not there or is not a track, and the battery gains four commands (§1273) | §1273 |
+| **bypassing is a flag on the insert, and not a removal of it** | **built.** `sound.insert.bypass` sets the insert's `bypass` flag and leaves the insert on its chain with its parameters kept; without a `bypass` given it toggles the flag the way the tree's own command does, a missing insert and a node that is not an insert are refused by name, and a bypassed insert is skipped when the chain runs (§1274) | §1274 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55605,7 +55606,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **148** commands and the MCP server **1043** —
+  battery now carries **149** commands and the MCP server **1044** —
   three more than §836.
 
 ### What it does not settle
@@ -56385,7 +56386,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 148 |
+| sound | 149 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -84904,3 +84905,53 @@ phase, the input trim, the comment and the colour.
   before, and it still takes a boolean phase; the four commands of this
   arc are the track's narrower handles, and `sound.track.set` is left
   as it was so an existing caller keeps working.
+
+## 1274. Bypassing is a flag on the insert, and not a removal of it
+
+Arc **2** of the [soundcraft plan](../docs/plans/soundcraft.md): the
+insert's bypass flag.
+
+### What was built
+
+- **`sound.insert.bypass`** in `crates/craftkit-plugin-sound/src/mixer.rs`:
+  it sets the insert's `bypass` flag in its payload, and without a
+  `bypass` given it **toggles** the flag, the way the tree's own
+  `mix.insert_bypass` toggles it.
+- **The insert stays on the chain.** Bypassing does not remove the
+  insert, and the parameters it carries are kept: taking the bypass off
+  brings the plugin back with the same parameters.
+- **A missing insert is refused**, and so is a node that is not an
+  insert, by name; a refusal leaves the insert as it was.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/insert.rs`: a
+  bypassed insert says so and stays on the chain (and the rendered
+  sound is the unprocessed sound), un-bypassing it says so otherwise
+  and the gain is heard again, and bypassing an insert that is not
+  there is refused. The studio's sound snapshot grows by one row and
+  the battery's header says a hundred and forty-nine commands.
+
+### What the port found
+
+- **The renderer already honoured the flag.** The chain's reader has
+  skipped a bypassed insert since the mixer was ported; what was missing
+  was a command of its own to set the flag, because the flag existed only
+  as a field of `sound.insert.add` and `sound.insert.set`. This arc adds
+  the narrow handle the plan asked for, and the renderer needed no change.
+- **Toggle through omission is the tree's own spelling.** The tree's
+  `mix.insert_bypass` takes `value?`, and omitting it flips the flag;
+  here the same shape is kept as the battery's clip-gain bypass already
+  spells it, so the two bypass commands of the battery agree.
+
+### What it cost
+
+- **One new command**, one new test file (three tests), one snapshot row
+  and one port row; no new cap, no new field and no new dependency.
+
+### What it does not settle
+
+- **The bypass is still one insert at a time.** The tree has a
+  `track.bypass_inserts` command that bypasses every insert of a set of
+  tracks at once; that row is not an arc of this plan, and the battery
+  still writes one insert's flag at a time.
+- **`sound.insert.set` still carries `bypass` too**, as it did before;
+  the new command is the insert's narrower handle and the older one is
+  left so an existing caller keeps working.

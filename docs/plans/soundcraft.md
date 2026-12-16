@@ -205,6 +205,14 @@ an empty comment removes it; and the colour is written into the track node's
 kit appearance as `#rrggbb`. `sound.track.set` still carries the trim and the
 phase as before.
 
+**Arc 2 has landed (§1274).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right:
+`crates/craftkit-plugin-sound/src/mixer.rs` carries `sound.insert.bypass`,
+which sets or toggles the insert's flag without removing the insert from the
+chain or losing its parameters, and `crates/craftkit-plugin-sound/tests/insert.rs`
+proves it. The renderer already skipped a bypassed insert; the arc adds the
+command of its own.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -3365,6 +3365,15 @@ pub const PORTS: &[Port] = &[
         section: "§1273",
     },
     Port {
+        rule: "bypassing is a flag on the insert, and not a removal of it",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/mixer.rs",
+        command: "sound.insert.bypass",
+        test: "crates/craftkit-plugin-sound/tests/insert.rs",
+        section: "§1274",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

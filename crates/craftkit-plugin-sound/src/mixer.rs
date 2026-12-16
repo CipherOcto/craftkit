@@ -664,6 +664,63 @@ commands! {
         }
     }
 
+    /// **Bypass** an insert, or take the bypass off.
+    ///
+    /// Bypassing is a **flag on the insert**, and not a removal of it: a
+    /// bypassed insert stays in the chain, keeps its parameters, and is
+    /// skipped when the chain is run. Taking the bypass off brings the
+    /// plugin back with the parameters it kept.
+    ///
+    /// Without a bypass given, the bypass is **toggled**, the way the
+    /// tree's own command toggles it.
+    sound.insert.bypass {
+        area: "sound",
+        layer: "sound",
+        icon: "sound",
+        mutates,
+        undoable,
+        menu: ("Track", "Inserts"),
+        params: {
+            /// The insert to bypass.
+            insert: NodeRef,
+            /// Whether it is bypassed. Without it, the bypass is toggled.
+            bypass: Option<Bool>,
+        },
+        run: {
+            let id = "sound.insert.bypass".to_string();
+            let insert = self.insert.0;
+            let Some(node) = session.document().node(insert) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{insert}` in the document"),
+                });
+            };
+            if node.kind != "sound.insert" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{insert}` is a `{}` and not an insert", node.kind),
+                });
+            }
+            let mut payload = InsertPayload::from_json(&node.data)
+                .map_err(|error| EngineError::Failed { id: id.clone(), message: error })?;
+            let bypass = self.bypass.map(|bypass| bypass.0).unwrap_or(!payload.bypass);
+            payload.bypass = bypass;
+            let data = payload.to_json();
+            let plugin = payload.plugin.clone();
+            let Some(node) = session.document_mut()?.node_mut(insert) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{insert}` in the document"),
+                });
+            };
+            node.data = data;
+            Ok(Outcome::changed(format!("the insert `{insert}` is bypassed: {bypass}")).with_data(
+                serde_json::json!({ "id": insert, "plugin": plugin, "bypass": bypass }),
+            ))
+
+        }
+    }
+
     /// Change an **insert**: its parameters, or whether it is bypassed.
     ///
     /// An insert's parameters are how a plugin is told what to do, and a

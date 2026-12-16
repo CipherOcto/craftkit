@@ -16,9 +16,10 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and forty-eight commands**, one for each thing a person does to a
+//! - **a hundred and forty-nine commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
-//!   **input trim**, its **comment** and its **colour**, make a clip, mute a
+//!   **input trim**, its **comment** and its **colour**, **bypass** an
+//!   insert, make a clip, mute a
 //!   clip, space the clips against each other, snap a clip to its
 //!   neighbour, loop a clip and take the
 //!   loop away, put a clip in front of the others, make a take, choose
@@ -588,8 +589,8 @@ pub use midi::{
 pub use midi::MAX_MIDI_NAME_CHARS;
 pub use mixer::{
     BusKind, BusPayload, InsertKind, InsertPayload, LaneKind, LanePayload, SendKind, SendPayload,
-    SoundBusAdd, SoundInsertAdd, SoundInsertMove, SoundInsertRemove, SoundLaneAdd, SoundRouteAdd,
-    SoundSendAdd, SoundSendSet, SoundTrackMuteClear, SoundTrackSendsMute, SoundTrackSoloClear,
+    SoundBusAdd, SoundInsertAdd, SoundInsertBypass, SoundInsertMove, SoundInsertRemove, SoundLaneAdd,
+    SoundRouteAdd, SoundSendAdd, SoundSendSet, SoundTrackMuteClear, SoundTrackSendsMute, SoundTrackSoloClear,
 };
 pub use pitch::SoundClipPitchRead;
 pub use recording::{SoundTrackMonitor, SoundTrackRecord};
@@ -8185,6 +8186,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackGroup,
     SoundTrackGroupSet,
     SoundTrackUngroup,
+    SoundInsertBypass,
     SoundTrackPhase,
     SoundTrackTrim,
     SoundTrackComment,
