@@ -7,7 +7,10 @@
 //! **cut** takes it away. They share this module so that a range means
 //! one thing and not three.
 
-use craftkit_sdk::{EngineError, Number, Session};
+use craftkit_derive::commands;
+
+use craftkit_sdk::serde_json::json;
+use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Session};
 
 use crate::ClipPayload;
 
@@ -174,4 +177,193 @@ pub(crate) fn clear_range_of(session: &mut Session, track: u64, start: i64, end:
         }
     }
     removed
+}
+
+commands! {
+    /// **Clear** the material of a range.
+    ///
+    /// The clips inside the range are thrown away, and the clips that
+    /// cross its edge keep the part outside it. A range that is not
+    /// there — a track that is not there, or a range that ends where
+    /// it starts — is **refused**.
+    sound.range.clear {
+        area: "sound",
+        layer: "sound",
+        icon: "minus",
+        mutates,
+        undoable,
+        menu: ("Edit", "Clear"),
+        params: {
+            /// The track the range is on.
+            track: NodeRef,
+            /// Where the range starts, in samples.
+            start: Option<Number>,
+            /// Where the range ends, in samples.
+            end: Option<Number>,
+        },
+        run: {
+            let id = "sound.range.clear".to_string();
+            let track = self.track.0;
+            track_node(session, track, &id)?;
+            let (start, end) = crate::range_of(session, track, &id, self.start, self.end)?;
+            let removed = crate::clear_range_of(session, track, start, end);
+            Ok(Outcome::changed(format!("cleared the range from {start} to {end}"))
+                .with_data(json!({ "track": track, "start": start, "end": end, "removed": removed })))
+
+        }
+    }
+
+    /// **Shift** the material of a range later or earlier.
+    ///
+    /// The clips that overlap the range move by whole clips, and the
+    /// clips outside the range stay where they were. A locked clip does
+    /// not move, and a shift that would put a clip before the beginning
+    /// of the timeline is **refused** as a whole.
+    sound.range.shift {
+        area: "sound",
+        layer: "sound",
+        icon: "move",
+        mutates,
+        undoable,
+        menu: ("Edit", "Shift"),
+        params: {
+            /// The track the range is on.
+            track: NodeRef,
+            /// Where the range starts, in samples.
+            start: Option<Number>,
+            /// Where the range ends, in samples.
+            end: Option<Number>,
+            /// How far the range's material is shifted, in samples.
+            by: Number,
+            /// Whether the material moves later. Without it, it moves later.
+            later: Option<Bool>,
+        },
+        run: {
+            let id = "sound.range.shift".to_string();
+            let track = self.track.0;
+            track_node(session, track, &id)?;
+            let (start, end) = crate::range_of(session, track, &id, self.start, self.end)?;
+            let by = crate::samples(self.by.0, "how far the range is shifted")?;
+            if by < 0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("a shift is a distance, and {by} is not one"),
+                });
+            }
+            let later = self.later.map(|later| later.0).unwrap_or(true);
+            let delta = if later { by } else { -by };
+            let moved = move_range(session, track, start, end, delta, &id)?;
+            Ok(Outcome::changed(format!("shifted the range from {start} to {end} by {delta} samples"))
+                .with_data(json!({ "track": track, "start": start, "end": end, "by": delta, "moved": moved })))
+
+        }
+    }
+
+    /// **Nudge** the material of a range by one step of the session's
+    /// grid.
+    ///
+    /// The step is the grid's own step where the range starts: the grid
+    /// is the session's current unit, and a nudge by one step moves the
+    /// range's material by that many samples. A direction other than one
+    /// or minus one is **refused**.
+    sound.range.nudge {
+        area: "sound",
+        layer: "sound",
+        icon: "move",
+        mutates,
+        undoable,
+        menu: ("Edit", "Nudge"),
+        params: {
+            /// The track the range is on.
+            track: NodeRef,
+            /// Where the range starts, in samples.
+            start: Option<Number>,
+            /// Where the range ends, in samples.
+            end: Option<Number>,
+            /// Which way: one is later and minus one is earlier. Without it,
+            /// later.
+            direction: Option<Number>,
+        },
+        run: {
+            let id = "sound.range.nudge".to_string();
+            let track = self.track.0;
+            track_node(session, track, &id)?;
+            let (start, end) = crate::range_of(session, track, &id, self.start, self.end)?;
+            let direction = match self.direction {
+                Some(direction) => direction.0,
+                None => 1.0,
+            };
+            if !direction.is_finite() || !(direction == 1.0 || direction == -1.0) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("a direction is one or minus one, and {direction} is not"),
+                });
+            }
+            let settings = crate::session_of(session.document());
+            let map = crate::tempo_map(session.document());
+            let step = settings.grid.step_samples(start, &map, settings.sample_rate);
+            let delta = step * direction as i64;
+            let moved = move_range(session, track, start, end, delta, &id)?;
+            Ok(Outcome::changed(format!("nudged the range from {start} to {end} by {delta} samples"))
+                .with_data(json!({ "track": track, "start": start, "end": end, "by": delta, "step": step, "moved": moved })))
+
+        }
+    }
+}
+
+/// The **track** a range command works on, or the reason it cannot.
+fn track_node(session: &Session, track: u64, id: &str) -> Result<(), EngineError> {
+    let node = session.document().node(track).ok_or_else(|| EngineError::Failed {
+        id: id.to_string(),
+        message: format!("there is no track `{track}`"),
+    })?;
+    if node.kind != "sound.track" {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the node `{track}` is a `{}` and not a track", node.kind),
+        });
+    }
+    Ok(())
+}
+
+/// Move the **clips** that overlap a range by a whole number of samples.
+///
+/// A locked clip does not move, and a shift that would put a clip
+/// before the beginning is refused before anything is written.
+fn move_range(
+    session: &mut Session,
+    track: u64,
+    start: i64,
+    end: i64,
+    delta: i64,
+    id: &str,
+) -> Result<usize, EngineError> {
+    let clips = clips_of_track(session, track);
+    let mut moving: Vec<(u64, ClipPayload)> = Vec::new();
+    for (clip_id, payload) in clips {
+        let clip_start = payload.start.max(0);
+        let clip_end = clip_start + payload.length.max(0);
+        if clip_end <= start || clip_start >= end {
+            continue;
+        }
+        if crate::locks::time_is_locked(&payload) {
+            continue;
+        }
+        if payload.start + delta < 0 {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("the clip `{clip_id}` would move before the beginning of the timeline"),
+            });
+        }
+        moving.push((clip_id, payload));
+    }
+    let mut moved = 0;
+    for (clip_id, mut payload) in moving {
+        payload.start += delta;
+        if let Some(node) = session.document_mut()?.node_mut(clip_id) {
+            node.data = payload.to_json();
+        }
+        moved += 1;
+    }
+    Ok(moved)
 }

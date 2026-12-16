@@ -16,10 +16,10 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and fifty commands**, one for each thing a person does to a
+//! - **a hundred and fifty-three commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
-//!   insert, make a clip, mute a
+//!   insert, **clear**, **shift** and **nudge** a range, make a clip, mute a
 //!   clip, space the clips against each other, snap a clip to its
 //!   neighbour, loop a clip and take the
 //!   loop away, put a clip in front of the others, make a take, choose
@@ -798,6 +798,7 @@ pub(crate) use ranges::clear_range_of;
 pub(crate) use ranges::copies_of_range;
 /// The **range** of a track: where it starts and where it ends.
 pub(crate) use ranges::range_of;
+pub use ranges::{SoundRangeClear, SoundRangeNudge, SoundRangeShift};
 
 /// Put the session's settings back into the document.
 pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
@@ -8192,6 +8193,9 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackUngroup,
     SoundInsertBypass,
     SoundSendSurround,
+    SoundRangeClear,
+    SoundRangeShift,
+    SoundRangeNudge,
     SoundTrackPhase,
     SoundTrackTrim,
     SoundTrackComment,

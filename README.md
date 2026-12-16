@@ -4800,6 +4800,7 @@ so.
 | **a track's own facts are facts on the track: the phase, the input trim, the comment and the colour** | **built.** `sound.track.phase` writes the track's phase as a sign — one is ordinary and minus one is inverted, and a phase that is not a sign is refused — `sound.track.trim` writes the input trim and refuses a trim outside minus one hundred and forty-four to twenty-four decibels, `sound.track.comment` writes the comment (an empty comment takes it away, and a track with none carries none), and `sound.track.color` writes the track's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; each is refused when the track is not there or is not a track, and the battery gains four commands (§1273) | §1273 |
 | **bypassing is a flag on the insert, and not a removal of it** | **built.** `sound.insert.bypass` sets the insert's `bypass` flag and leaves the insert on its chain with its parameters kept; without a `bypass` given it toggles the flag the way the tree's own command does, a missing insert and a node that is not an insert are refused by name, and a bypassed insert is skipped when the chain runs (§1274) | §1274 |
 | **a send carries a surround pan the same way a track does** | **built.** `sound.send.surround` writes a send's surround pan — the same position fields, room bounds and derived gains as `sound.track.surround` — into the send's payload, with the fields left out keeping what they were; a missing send and a node that is not a send are refused by name, and a send's surround pan is kept by the track's commit and duplicate together with its other settings (§1275) | §1275 |
+| **a range has its own operations: clearing it, shifting it, nudging it** | **built.** `sound.range.clear` throws away the clips inside a range and trims the clips that cross its edge, `sound.range.shift` moves the clips overlapping a range by whole clips later or earlier and leaves the rest of the track where it was, and `sound.range.nudge` moves them by one step of the session's grid (the grid's step where the range starts) in the direction given; a locked clip does not move, a shift before the start of the timeline is refused whole, a negative distance and a direction other than one or minus one are refused, and a missing track or a range with no length is refused by name (§1276) | §1276 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55607,7 +55608,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **150** commands and the MCP server **1045** —
+  battery now carries **153** commands and the MCP server **1048** —
   three more than §836.
 
 ### What it does not settle
@@ -56387,7 +56388,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 150 |
+| sound | 153 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85017,3 +85018,74 @@ send's surround pan.
   surround section).
 - **The send's surround pan is not taken away by a command of its own**
   at this arc; a send that is removed takes its pan with it.
+
+## 1276. A range has its own operations
+
+Arc **4** of the [soundcraft plan](../docs/plans/soundcraft.md): clearing
+a range, shifting it and nudging it.
+
+### What was built
+
+- **Three commands in `crates/craftkit-plugin-sound/src/ranges.rs`**, the
+  module the range's own reading already lives in:
+  - `sound.range.clear` throws away the clips inside the range and trims
+    the clips that cross its edge to the part outside it;
+  - `sound.range.shift` moves the clips that overlap the range by whole
+    clips, later or earlier, and leaves the rest of the track where it
+    was; a locked clip does not move, and a shift that would put a clip
+    before the beginning of the timeline is refused as a whole;
+  - `sound.range.nudge` moves them by one step of the session's **grid** —
+    the grid's step where the range starts, in samples — in the direction
+    given (`1` later, `-1` earlier).
+- **The range is resolved the same way everywhere**: the track is checked
+  first (a missing track or a node that is not a track is refused by
+  name), and then `range_of` reads `start` and `end` and refuses a range
+  with no length.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/ranges.rs`: a
+  cleared range holds no material and the clips outside it stay, a
+  shifted range moves its material and the rest does not move, a nudged
+  range moves by one step of the current unit (the grid's own
+  `step_samples`), and a range that is not there is refused. The studio's
+  sound snapshot grows by three rows and the battery's header says a
+  hundred and fifty-three commands.
+
+### What the port found
+
+- **A range's operations belong to the range, not to the clipboard.** The
+  battery already had `clear_range_of` and `copies_of_range` as helpers
+  for cut and repeat; this arc gives the range commands of its own on top
+  of the same helpers, so a range means one thing and not three.
+- **The tree's nudge steps the selection by its nudge unit; here the unit
+  is the grid.** The tree keeps a separate nudge unit in its edit state;
+  this tree has one grid and nothing else to step by, so a nudge is one
+  grid step at the range's head — the same step `sound.grid.read`
+  reports.
+- **The tree's shift takes a signed distance and a direction flag; here
+  the distance is a distance and the flag is the way.** A negative `by` is
+  refused and `later` chooses the direction, so the command has one way
+  to say earlier.
+- **A shift moves whole clips.** The tree's shift moves the selected
+  clips as clips, and so does this one: a clip that overlaps the range
+  moves whole, and a clip that does not overlap it is untouched.
+
+### What it cost
+
+- **Three new commands** in `ranges.rs`, one new test file (four tests),
+  three snapshot rows, three port rows, and the battery's header at a
+  hundred and fifty-three commands; no new cap, no new field on any
+  payload and no new dependency.
+
+### What it does not settle
+
+- **Clearing a range does not clear its automation.** The clips are
+  cleared; the breakpoints of the track's lanes inside the range are left
+  as they were, while the battery's cut takes the range's automation with
+  it. The range's automation is a second operation the plan does not ask
+  for here.
+- **The time-locked and edit-locked clips are both held.** A locked clip
+  does not move under shift or nudge, the same rule the clip move already
+  applies; a clip's time lock and edit lock are not distinguished for a
+  range's operation.
+- **A nudge has one step, not a count.** The tree's nudge takes a `count`
+  and a `next` for the next larger unit; here a nudge is one step and the
+  direction, and a multiple is a repeated command.

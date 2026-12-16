@@ -221,6 +221,15 @@ the send payload gains an optional surround pan that commit and duplicate
 carry with the send's other settings. The new cases live in
 `crates/craftkit-plugin-sound/tests/surround.rs`.
 
+**Arc 4 has landed (§1276).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right:
+`crates/craftkit-plugin-sound/src/ranges.rs` carries `sound.range.clear`,
+`sound.range.shift` and `sound.range.nudge` on the range helpers it already
+had, and `crates/craftkit-plugin-sound/tests/ranges.rs` is new. The nudge's
+unit is the session's grid step at the range's head, and a shift moves the
+clips that overlap the range as whole clips, refusing a locked clip's move
+and any shift before the start of the timeline.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
