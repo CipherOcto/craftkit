@@ -25,9 +25,17 @@
 //! - a tree with no root, or with two;
 //! - a child id that names no component;
 //! - a component that no container holds — a tree with a part that is
-//!   not in it; and
-//! - a **template** child list — a2ui's own second branch, which the
-//!   layer refuses (see the layer's `schema`).
+//!   not in it;
+//! - a **template** child list that is not shaped `{ path, componentId }`
+//!   or names a template component that is not in the tree; and
+//! - a **reserved** `@` call that is not `@index`, or `@index` outside a
+//!   template.
+//!
+//! A template child list (`{ "path": "/items", "componentId": "row" }`)
+//! is the one branch that generates children: when the surface is
+//! applied, the tree is expanded once per item of the model list at the
+//! path, with relative bindings resolved in the item's scope and
+//! `@index` replaced by the item's index.
 //!
 //! Nothing here is dropped silently: a component the tree does not use
 //! is a mistake, and a mistake is refused.
@@ -58,6 +66,16 @@ pub struct Component {
     pub kind: String,
     /// The component **as it was sent**: the props live in here.
     pub json: Json,
+}
+
+/// A **template** child list: the children are generated once per item of
+/// the data model list at `path`, from the component `component_id`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Template {
+    /// The path to the list in the data model.
+    pub path: String,
+    /// The component used as the template for one item.
+    pub component_id: String,
 }
 
 /// A **tree** of components: the flat list, checked.
@@ -143,10 +161,19 @@ impl Tree {
                 .get("children")
                 .ok_or_else(|| format!("the {} `{}` names no children", component.kind, component.id))?;
             if children.is_object() {
-                return Err(format!(
-                    "the children of the {} `{}` are a template, and the layer refuses a template",
-                    component.kind, component.id
-                ));
+                let template = template_of_value(children, &component.id)?.ok_or_else(|| {
+                    format!(
+                        "the children of the {} `{}` are a template, and not a list",
+                        component.kind, component.id
+                    )
+                })?;
+                let child = self.by_id(&template.component_id).ok_or_else(|| {
+                    format!(
+                        "the template component `{}` of the {} `{}` is not a component of this tree",
+                        template.component_id, component.kind, component.id
+                    )
+                })?;
+                return Ok(vec![child]);
             }
             let Some(ids) = children.as_array() else {
                 return Err(format!(
@@ -180,6 +207,21 @@ impl Tree {
             return Ok(vec![child]);
         }
         Ok(Vec::new())
+    }
+
+    /// The **template** of a container's children, if they are one.
+    ///
+    /// A template is `{ "path": "/items", "componentId": "row" }`: a
+    /// JSON Pointer to a list in the data model and the component that is
+    /// instantiated once per item.
+    pub fn template_of(&self, component: &Component) -> Result<Option<Template>, String> {
+        if !LISTS.contains(&component.kind.as_str()) {
+            return Ok(None);
+        }
+        match component.json.get("children") {
+            Some(children) if children.is_object() => template_of_value(children, &component.id),
+            _ => Ok(None),
+        }
     }
 
     /// The **weight** of a component: how much of the row it takes.
@@ -268,10 +310,12 @@ impl Tree {
             }
         }
         // And the tree is a **tree**: the walk from the root reaches
-        // every component once and once only.
+        // every component once and once only. The walk also checks the
+        // **reserved** `@` calls, and knows whether it is inside a
+        // template: `@index` is available there and nowhere else.
         let mut seen: Vec<String> = Vec::new();
         let root = self.root();
-        self.walk(root, &mut seen)?;
+        self.walk(root, false, &mut seen)?;
         Ok(())
     }
 
@@ -280,7 +324,11 @@ impl Tree {
     /// The components seen are carried along, and a component that is
     /// seen twice is a cycle — and a cycle is refused, because a tree
     /// that is not a tree cannot be drawn and must not be walked.
-    fn walk(&self, component: &Component, seen: &mut Vec<String>) -> Result<(), String> {
+    ///
+    /// `in_template` is whether this component is inside a template's
+    /// scope: the template component and everything under it are, and
+    /// the rest of the tree is not.
+    fn walk(&self, component: &Component, in_template: bool, seen: &mut Vec<String>) -> Result<(), String> {
         if seen.iter().any(|id| id == &component.id) {
             return Err(format!(
                 "the component `{}` is in a cycle: a tree is a tree and not a loop",
@@ -288,10 +336,96 @@ impl Tree {
             ));
         }
         seen.push(component.id.clone());
+        scan_reserved(&component.json, in_template, &component.id)?;
+        let template_here = self.template_of(component)?.is_some();
         for child in self.children_of(component)? {
-            self.walk(child, seen)?;
+            self.walk(child, in_template || template_here, seen)?;
         }
         Ok(())
+    }
+}
+
+/// Whether a path is a **relative** path: a non-empty path with no
+/// leading `/` whose steps are a valid JSON Pointer once an item's path
+/// is put in front of it. A relative path is only valid inside a
+/// template's scope.
+fn is_relative_path(path: &str) -> bool {
+    !path.is_empty() && !path.starts_with('/') && craftkit_a2ui::model::is_path(&format!("/{path}"))
+}
+
+/// Read one **template** child list, or nothing if the value is not an
+/// object.
+///
+/// A template is `{ "path": …, "componentId": … }` and nothing else: an
+/// unknown member, a missing or non-string member and a path that is not
+/// a JSON Pointer are all refused by name.
+fn template_of_value(value: &Json, id: &str) -> Result<Option<Template>, String> {
+    let Some(object) = value.as_object() else {
+        return Ok(None);
+    };
+    for key in object.keys() {
+        if key != "path" && key != "componentId" {
+            return Err(format!(
+                "the template children of the component `{id}` have a member `{key}` that is not one of theirs"
+            ));
+        }
+    }
+    let path = object
+        .get("path")
+        .and_then(Json::as_str)
+        .ok_or_else(|| format!("the template children of the component `{id}` name no path"))?;
+    let component_id =
+        object.get("componentId").and_then(Json::as_str).filter(|name| !name.is_empty()).ok_or_else(
+            || format!("the template children of the component `{id}` name no template component"),
+        )?;
+    if !craftkit_a2ui::model::is_path(path) {
+        return Err(format!("the template path `{path}` of the component `{id}` is not a path"));
+    }
+    Ok(Some(Template { path: path.to_string(), component_id: component_id.to_string() }))
+}
+
+/// Scan a component's json for a **reserved** `@` call.
+///
+/// The `@` namespace is the protocol's: `@index` is its one function
+/// here, and it is only available inside a template. Any other `@` call
+/// is refused, and so is `@index` outside a template.
+fn scan_reserved(value: &Json, in_template: bool, component: &str) -> Result<(), String> {
+    match value {
+        Json::Object(map) => {
+            if let Some(Json::String(path)) = map.get("@path") {
+                let valid = craftkit_a2ui::model::is_path(path) || (in_template && is_relative_path(path));
+                if !valid {
+                    return Err(format!(
+                        "the component `{component}` is a binding to a path that is not a path: `{path}`"
+                    ));
+                }
+            }
+            if let Some(Json::String(name)) = map.get("@call")
+                && name.starts_with('@')
+            {
+                if name != "@index" {
+                    return Err(format!(
+                        "the component `{component}` calls the reserved function `{name}`, and the layer implements no such function"
+                    ));
+                }
+                if !in_template {
+                    return Err(format!(
+                        "the component `{component}` calls the reserved function `@index` outside a template"
+                    ));
+                }
+            }
+            for value in map.values() {
+                scan_reserved(value, in_template, component)?;
+            }
+            Ok(())
+        }
+        Json::Array(items) => {
+            for value in items {
+                scan_reserved(value, in_template, component)?;
+            }
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 
@@ -533,14 +667,21 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
             match (has_path, has_call) {
                 (true, false) => {
                     let path = object.get("@path").and_then(Json::as_str).unwrap_or_default();
-                    if !craftkit_a2ui::model::is_path(path) {
+                    // A **relative** path is allowed inside a template and
+                    // refused outside it; `scan_reserved` does the
+                    // scope-aware check, so here it only has to be a path
+                    // of one of the two shapes.
+                    if !craftkit_a2ui::model::is_path(path) && !is_relative_path(path) {
                         return Err(refused("a binding to a path that is not a path"));
                     }
                     Ok(())
                 }
                 (false, true) => {
                     let call = object.get("@call").and_then(Json::as_str).unwrap_or_default();
-                    if craftkit_a2ui::functions::by_name(call).is_none() {
+                    // A **reserved** `@` call is checked by `scan_reserved`,
+                    // which knows whether the component is inside a
+                    // template; a catalog call must be in the table.
+                    if !call.starts_with('@') && craftkit_a2ui::functions::by_name(call).is_none() {
                         return Err(refused("a call to a function that is not in the table"));
                     }
                     Ok(())
@@ -553,7 +694,7 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
             let Some(path) = object.get("@path").and_then(Json::as_str) else {
                 return Err(refused("not a binding"));
             };
-            if !craftkit_a2ui::model::is_path(path) {
+            if !craftkit_a2ui::model::is_path(path) && !is_relative_path(path) {
                 return Err(refused("a binding to a path that is not a path"));
             }
             Ok(())
@@ -581,7 +722,8 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
         },
         Prop::Children => {
             if value.is_object() {
-                return Err(refused("a template, and the layer refuses a template"));
+                template_of_value(value, &component.id)?;
+                return Ok(());
             }
             let Some(items) = value.as_array() else { return Err(refused("not a list of ids")) };
             for item in items {
@@ -619,7 +761,7 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
                         .and_then(Json::as_str)
                         .filter(|name| !name.is_empty())
                         .ok_or_else(|| refused("a call that names no function"))?;
-                    if craftkit_a2ui::functions::by_name(name).is_none() {
+                    if !name.starts_with('@') && craftkit_a2ui::functions::by_name(name).is_none() {
                         return Err(refused("a call to a function that is in neither table"));
                     }
                     Ok(())
@@ -708,6 +850,25 @@ pub fn places(
     box_: Rect,
     children: &[&Component],
 ) -> Result<Vec<Rect>, String> {
+    let mut laid: Vec<(f64, String)> = Vec::with_capacity(children.len());
+    for child in children {
+        laid.push((tree.weight_of(child)?, child.kind.clone()));
+    }
+    places_for(tree, container, box_, &laid)
+}
+
+/// The **places** of a set of children, each given by its weight and its
+/// a2ui kind.
+///
+/// This is the expansion's own layout: a template generates instances of
+/// the same template component, and the layout needs their weights and
+/// kinds, not the tree's single definition.
+pub fn places_for(
+    tree: &Tree,
+    container: &Component,
+    box_: Rect,
+    children: &[(f64, String)],
+) -> Result<Vec<Rect>, String> {
     let direction = tree.direction_of(container)?;
     let justify = tree.justify_of(container)?;
     let align = tree.align_of(container)?;
@@ -716,9 +877,8 @@ pub fn places(
         Direction::Vertical => (box_.h, box_.w),
     };
     let mut laid: Vec<Child> = Vec::with_capacity(children.len());
-    for child in children {
-        let weight = tree.weight_of(child)?;
-        laid.push(Child { weight: Some(weight), size: 0.0, cross: cross_of(direction, &child.kind, cross) });
+    for (weight, kind) in children {
+        laid.push(Child { weight: Some(*weight), size: 0.0, cross: cross_of(direction, kind, cross) });
     }
     let arrangement = arrange(direction, justify, align, size, cross, &laid)?;
     // The arrangement is in the box's **own** coordinates, and the box
@@ -815,15 +975,18 @@ mod tests {
         assert!(error.contains("media"), "{error}");
     }
 
-    /// A **template** child list is **refused**.
+    /// A **template** child list is **read**: its path and its template
+    /// component are kept.
     #[test]
-    fn a_template_child_list_is_refused() {
+    fn a_template_child_list_is_read() {
         let payload = json!([
             { "component": "Column", "id": "root", "children": { "componentId": "t1", "path": "/x" } },
             { "component": "Text", "id": "t1", "text": "a" },
         ]);
-        let error = Tree::parse(&payload).expect_err("it is refused");
-        assert!(error.contains("template"), "{error}");
+        let tree = Tree::parse(&payload).expect("the template is read");
+        let template = tree.template_of(tree.root()).expect("it is read").expect("it is a template");
+        assert_eq!(template.path, "/x");
+        assert_eq!(template.component_id, "t1");
     }
 
     /// A **malformed weight** is **refused**.

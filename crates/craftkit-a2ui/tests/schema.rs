@@ -1,29 +1,36 @@
 //! The **shapes** — the layer's re-derived schemas.
 //!
-//! The four narrowings are visible here: a branch the layer cannot
+//! The two narrowings are visible here: a branch the layer cannot
 //! execute is a branch it must not publish.
 
 use craftkit_a2ui::schema;
 use craftkit_a2ui::serde_json::json;
 
-/// The **four** narrowings are visible in the published schema.
+/// The **two** narrowings are visible in the published schema, and the
+/// branches the layer now executes are published.
 #[test]
-fn the_four_narrowings_are_visible() {
+fn the_two_narrowings_are_visible() {
     // One: the `Icon` enum of built-in names is gone.
     let icon = schema::published("Icon", &["name", "weight"], &[None, None]);
     let branches = icon["properties"]["name"]["oneOf"].as_array().expect("it is a oneOf");
     assert_eq!(branches.len(), 2, "the 59-name branch is gone: {branches:?}");
 
-    // Two: the `ChildList` template branch is gone.
+    // The `ChildList` template branch is published: the plugin expands a
+    // template once per item of the bound list.
     let child_list = schema::definition("ChildList").expect("the definition is there");
     let branches = child_list["oneOf"].as_array().expect("it is a oneOf");
-    assert_eq!(branches.len(), 1, "only the static branch is left: {branches:?}");
+    assert_eq!(branches.len(), 2, "the static and the template branch: {branches:?}");
     assert_eq!(branches[0]["type"], json!("array"));
+    assert_eq!(branches[1]["type"], json!("object"));
+    assert!(branches[1]["properties"].get("componentId").is_some(), "{branches:?}");
+    assert!(branches[1]["properties"].get("path").is_some(), "{branches:?}");
 
-    // Three: the `FunctionCall`'s reserved-function branch is gone.
+    // The reserved `@index` branch is published too.
     let call = schema::definition("FunctionCall").expect("the definition is there");
     let text = call.to_string();
-    assert!(!text.contains("IndexSystemFunction"), "the reserved function is gone: {text}");
+    assert!(text.contains("IndexSystemFunction"), "the reserved function is published: {text}");
+    let index = schema::definition("IndexSystemFunction").expect("the definition is there");
+    assert_eq!(index["properties"]["@call"]["const"], json!("@index"));
 
     // And `Checkable` publishes its `@checks`, because the layer evaluates
     // the check rules now.
@@ -33,7 +40,7 @@ fn the_four_narrowings_are_visible() {
         "the check rule is published: {checkable}"
     );
 
-    // Four: the `TextField`'s `value` keeps only the binding branch.
+    // Two: the `TextField`'s `value` keeps only the binding branch.
     let field = schema::published(
         "TextField",
         &["label", "value", "placeholder", "variant", "weight"],
@@ -117,11 +124,11 @@ fn a_prop_with_a_definition_is_a_ref() {
     assert_eq!(published["properties"]["variant"]["enum"], json!(["caption", "body"]));
 }
 
-/// The definitions the layer publishes are **fourteen**, and the
+/// The definitions the layer publishes are **fifteen**, and the
 /// catalogue's own two are not among them.
 #[test]
-fn the_definitions_are_fourteen() {
-    assert_eq!(schema::DEFINITIONS.len(), 14);
+fn the_definitions_are_fifteen() {
+    assert_eq!(schema::DEFINITIONS.len(), 15);
     // `anyFunction` is on the list, but the projection writes it.
     assert!(schema::definition("anyFunction").is_none(), "the projection writes it");
 }

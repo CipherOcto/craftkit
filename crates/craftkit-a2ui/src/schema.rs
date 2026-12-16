@@ -54,7 +54,7 @@
 //! `Image`'s `description` and `TextField`'s `placeholder`, and the layer
 //! knows all three.
 //!
-//! # The four narrowings
+//! # The two narrowings
 //!
 //! They are all one rule: *a branch the layer cannot execute is a branch
 //! it must not publish.*
@@ -62,14 +62,14 @@
 //! 1. **`Icon`'s built-in name enum** — craftkit has no icon vocabulary,
 //!    so the branch is gone and `Icon.name` is the `svgPath` object or a
 //!    binding.
-//! 2. **`ChildList`'s template branch** — a template is rendered per item
-//!    with the reserved `@index`, and the layer refuses every reserved
-//!    function.
-//! 3. **`FunctionCall`'s `@index` branch** — the same refusal.
-//! 4. **`TextField`'s `value`** — only its binding branch survives: a
+//! 2. **`TextField`'s `value`** — only its binding branch survives: a
 //!    literal has nowhere to live, and a call's answer has nowhere to
 //!    live either. The narrowing is on the *property*, not on
 //!    `DynamicString`, which other components still use in full.
+//!
+//! The `ChildList` template branch and the reserved `@index` branch are
+//! published: the plugin expands a template once per item of the bound
+//! list and resolves `@index` inside it.
 //!
 //! # `anyFunction`
 //!
@@ -96,6 +96,7 @@ pub const DEFINITIONS: &[&str] = &[
     "ComponentId",
     "Checkable",
     "CheckRule",
+    "IndexSystemFunction",
     "Action",
     "DynamicValue",
     "Weight",
@@ -120,6 +121,7 @@ pub fn definition(name: &str) -> Option<Json> {
         "Weight" => Some(weight()),
         "Checkable" => Some(checkable()),
         "CheckRule" => Some(check_rule()),
+        "IndexSystemFunction" => Some(index_system_function()),
         "Action" => Some(action()),
         _ => None,
     }
@@ -420,7 +422,7 @@ fn child() -> Json {
     })
 }
 
-/// The names of a container's children.
+/// The names of a container's children, or a template that generates them.
 fn child_list() -> Json {
     json!({
         "oneOf": [
@@ -428,6 +430,22 @@ fn child_list() -> Json {
                 "type": "array",
                 "description": "The children, named.",
                 "items": { "$ref": "#/$defs/ComponentId" }
+            },
+            {
+                "type": "object",
+                "description": "The children, generated once per item of a data-model list.",
+                "properties": {
+                    "componentId": {
+                        "$ref": "#/$defs/ComponentId",
+                        "description": "The component used as the template for one item."
+                    },
+                    "path": {
+                        "type": "string",
+                        "description": "The path to the list in the data model."
+                    }
+                },
+                "required": ["componentId", "path"],
+                "additionalProperties": false
             }
         ]
     })
@@ -452,16 +470,46 @@ fn function_common() -> Json {
     })
 }
 
-/// A call to one of the catalogue's functions.
+/// A call to one of the catalogue's functions or to the reserved `@index`.
 fn function_call() -> Json {
     json!({
         "type": "object",
-        "description": "A call to a function the catalogue declares.",
+        "description": "A call to a function the catalogue declares, or to the reserved index function.",
         "allOf": [
             { "$ref": "#/$defs/FunctionCommon" },
-            { "$ref": "#/$defs/anyFunction" }
+            {
+                "oneOf": [
+                    { "$ref": "#/$defs/anyFunction" },
+                    { "$ref": "#/$defs/IndexSystemFunction" }
+                ]
+            }
         ],
         "unevaluatedProperties": false
+    })
+}
+
+/// The reserved **`@index`** function: the 0-based index of the current
+/// item while a template is expanded.
+fn index_system_function() -> Json {
+    json!({
+        "type": "object",
+        "description": "Returns the 0-based index of the current item while a template list is expanded.",
+        "properties": {
+            "@call": { "const": "@index" },
+            "args": {
+                "type": "object",
+                "properties": {
+                    "offset": {
+                        "type": "number",
+                        "description": "Added to the 0-based index.",
+                        "default": 0
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "required": ["@call"],
+        "additionalProperties": false
     })
 }
 

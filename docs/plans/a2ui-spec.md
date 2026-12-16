@@ -218,6 +218,22 @@ naming the `surfaceId`. A refusal that is not a surface fault — a request
 with no `surfaceId`, an unknown method or a refused call — stays a plain
 JSON-RPC refusal with no error message.
 
+**Arc H has landed (§1272).** The plan's **crate**, **module**, **command**
+and **test** were right: `crates/craftkit-plugin-a2ui/src/tree.rs` reads a
+template child list and `a2ui.surface.apply` expands it against the surface's
+model in `commands.rs`, once per item of the list at the template's path.
+
+A generated instance's name carries the item's path, relative bindings are
+joined to the item's path, absolute paths are left alone, and the reserved
+`{"@call": "@index", "args": {"offset": n}}` is replaced by the item's index
+plus its offset. A path that is not in the model or is not a list is refused
+before the old tree is cleared; another reserved `@` call, and `@index`
+outside a template, are refused by the tree's check. The layout arranges the
+generated children through `tree::places_for`, and the catalogue publishes
+`ChildList`'s template branch and the `IndexSystemFunction` definition again
+(sixteen `$defs`, two narrowings). The new test file
+`crates/craftkit-plugin-a2ui/tests/tree.rs` pins the three bullets.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4793,6 +4793,7 @@ so.
 | **every renderer-side call is answered with a `rendererFunctionResponse`** | **built.** a `callRendererFunction` the door answers is followed by a `rendererFunctionResponse` message carrying the same `functionCallId` verbatim and the function's value on the door's outbound queue, with the surface metadata when one asked for its data model; a call the door refuses — a reserved or unknown function, a malformed call or a refused command — gets a JSON-RPC error and no response message (§1269) | §1269 |
 | **extensions are carried through the door instead of refused** | **built.** `createSurface` accepts `metadata.extensions` and `a2ui.surface.create` takes an optional `extensions` tree stored on the surface's own data as `metadata.extensions` beside its model, so the extensions reach the surface; an absent `extensions` is still accepted and a non-object is refused by name (§1270) | §1270 |
 | **a fault in a surface is sent to the agent as an `error` message** | **built.** a surface-scoped request refused by its command queues a2ui's `error` message naming the `surfaceId` beside the transport refusal — `VALIDATION_FAILED` with the field pointer for a component tree or data-model path, `INTEGRITY_ERROR` for a surface already there or not there — while a refusal that is not a surface fault (no `surfaceId`, unknown method, refused call) stays a plain refusal (§1271) | §1271 |
+| **a template child list is generated from a data-model path, and `@index` names the item** | **built.** the tree reads a template `{ path, componentId }` child list and `a2ui.surface.apply` expands it once per item of the model list with unique instance names, relative bindings joined to the item's path and the reserved `@index` replaced by the item's index plus offset; a path that is not a list is refused before the old tree is cleared, any other reserved `@` call and `@index` outside a template are refused, the layout arranges the generated children, and the catalogue publishes the `ChildList` template branch and `IndexSystemFunction` again (§1272) | §1272 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84528,3 +84529,96 @@ Arc **G** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
   not read.
 - **The remaining arcs are still arcs**: the template child lists, and the
   second wave's names and parents.
+
+## 1272. A template child list is generated from a data-model path, and `@index` names the item
+
+Arc **H** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**template child list**.
+
+### What was built
+
+- **The tree reads a template**, in `crates/craftkit-plugin-a2ui/src/tree.rs`:
+  a container's `children` is either a static list of ids or a template
+  `{ "path": "/items", "componentId": "row" }` with the two members only, a
+  path that is a JSON Pointer and the id of a component in the tree. A
+  malformed template, an unknown member, a path that is not a pointer and
+  a template component that is not in the tree are refused by name.
+- **The tree is expanded against the surface's model** when
+  `a2ui.surface.apply` runs, in `crates/craftkit-plugin-a2ui/src/commands.rs`:
+  a template generates its template component once per item of the list at
+  the path, recursively, with generated node names carrying the item's
+  path so two items never collide. A path that is not in the model or
+  holds something that is not a list is refused before the old tree is
+  cleared, so a refused apply keeps the surface's tree.
+- **Relative bindings and `@index` resolve in the item's scope**: inside a
+  template, a binding whose path has no leading `/` is joined to the
+  item's path (`name` in item 0 of `/employees` becomes
+  `/employees/0/name`); an absolute path is left alone; and the reserved
+  `{"@call": "@index", "args": { "offset": n }}` is replaced by the item's
+  index plus its offset (an integer when it is whole). The tree's own
+  check refuses any other reserved `@` call and refuses `@index` outside
+  a template.
+- **The layout lays out the generated children**: the expansion carries
+  each instance's weight and kind, and `tree::places_for` arranges them
+  exactly as static children are arranged, recursively.
+- **The published schema follows the tree**: `ChildList` publishes its
+  template branch again and `FunctionCall` publishes the reserved
+  `IndexSystemFunction` (with its optional `offset`), so the catalogue
+  no longer announces a narrowing the plugin executes. The schema's two
+  remaining narrowings are `Icon`'s built-in name enum and `TextField`'s
+  literal value.
+- **A new test file**, `crates/craftkit-plugin-a2ui/tests/tree.rs`, with
+  three tests: two items generate two instances with their bindings
+  resolved, `@index` offset naming the item, and the generated values
+  resolving against the surface's model; a path that does not resolve to
+  a list (or a malformed template) is refused; and the reserved `@` names
+  are refused outside a template and when they are not `@index`.
+
+### What the port found
+
+- **A template is one component in the tree and many in the document.** The
+  tree check must see the template component once — for the "every
+  component is held" rule and the cycle walk — while the apply must build
+  one node per item with a unique name and its own resolved data. The
+  tree keeps the link; the apply expands it.
+- **Relative bindings only make sense inside a template.** The tree check
+  used to refuse a path without a leading `/` everywhere; it now allows
+  one inside a template's scope and still refuses it outside, where it
+  names nothing.
+- **`@index` is resolved at apply time, not at draw time.** A generated
+  component's data carries the already-resolved absolute path or the
+  number for its index, so the painter and the typed views need no scope
+  notion — the item's scope is baked into the instance.
+- **The catalogue published a narrowing the plugin now executes.**
+  `ChildList`'s template branch and `FunctionCall`'s `@index` branch were
+  removed when the layer refused both; with the tree expanding templates
+  and resolving `@index`, both branches are published again.
+
+### What it cost
+
+- **One new type in the tree** (`Template`), a scope-aware reserved and
+  binding check, and `template_of` / `places_for` helpers.
+- **An expansion step in the apply command**: `Instance`, `Built`,
+  `expand`, `resolve_dynamic`, and the layout walking built instances
+  instead of the tree's single definition.
+- **Two schema branches restored** (`ChildList`'s template object and the
+  `IndexSystemFunction` definition) and the schema and catalogue tests
+  adjusted for sixteen `$defs` and two narrowings.
+- **Three new tests** in the new `tests/tree.rs`.
+- **No new command, no new cap and no new dependency.**
+
+### What it does not settle
+
+- **A generated instance's node name is `<id>#<item path>`**, and the
+  invoke command still finds a component by its plain id: an action on a
+  button inside a template item is not yet addressable by the agent. A
+  scoped component id is the next design question this arc leaves open.
+- **Nested templates work only with an absolute template path**: a
+  relative template path is refused when the tree is read, and a nested
+  template whose list path depends on the outer item's index is not yet
+  expressible.
+- **`formatString` and `${...}` interpolation are not evaluated** by the
+  layer, so `@index` works as a dynamic value and not inside a format
+  string.
+- **The second wave is still ahead**: the identifier rules and the
+  catalogue's `allowedParents` table (arcs I and J).

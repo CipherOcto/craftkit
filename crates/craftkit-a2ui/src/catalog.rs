@@ -203,7 +203,7 @@ mod tests {
         // The definitions the layer **removed** are not there; the check
         // rule is there, because the layer runs it.
         assert!(defs.contains_key("CheckRule"), "the check rule is published");
-        assert!(!defs.contains_key("IndexSystemFunction"), "and the reserved function");
+        assert!(defs.contains_key("IndexSystemFunction"), "the reserved index is published");
         assert!(!defs.contains_key("DynamicStringList"), "and the unused list");
     }
 

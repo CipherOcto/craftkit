@@ -3320,6 +3320,15 @@ pub const PORTS: &[Port] = &[
         section: "§1271",
     },
     Port {
+        rule: "a template child list is generated from a data-model path, and `@index` names the item",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-plugin-a2ui",
+        module: "src/tree.rs",
+        command: "a2ui.surface.apply",
+        test: "crates/craftkit-plugin-a2ui/tests/tree.rs",
+        section: "§1272",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

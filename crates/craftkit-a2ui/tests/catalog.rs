@@ -81,10 +81,11 @@ fn the_schema_texts_property_set_is_the_tables() {
     }
 }
 
-/// The catalogue's `$defs` holds **fourteen** entries: the thirteen
-/// re-derived definitions and the catalogue's own `anyComponent`.
+/// The catalogue's `$defs` holds **sixteen** entries: the fourteen
+/// re-derived definitions plus `anyFunction` and the catalogue's own
+/// `anyComponent`.
 #[test]
-fn the_defs_hold_fourteen_entries() {
+fn the_defs_hold_sixteen_entries() {
     let entries = vec![entry(
         "Text",
         "a2ui.text",
@@ -92,13 +93,13 @@ fn the_defs_hold_fourteen_entries() {
     )];
     let catalogue = catalog::catalogue(&entries).expect("the catalogue is built");
     let defs = catalogue["$defs"].as_object().expect("there are definitions");
-    assert_eq!(defs.len(), 15, "fourteen definitions and the catalogue's own");
+    assert_eq!(defs.len(), 16, "fifteen definitions and the catalogue's own");
     assert!(defs.contains_key("anyComponent"));
     assert!(defs.contains_key("anyFunction"));
     // The check rule is published, because the layer runs it; the
     // definitions the layer removed are not there.
     assert!(defs.contains_key("CheckRule"), "the check rule is published");
-    assert!(!defs.contains_key("IndexSystemFunction"), "and the reserved function");
+    assert!(defs.contains_key("IndexSystemFunction"), "the reserved index is published");
     assert!(!defs.contains_key("DynamicStringList"), "and the unused list");
     assert!(!defs.contains_key("DynamicNumber"), "and the unused number");
 }
