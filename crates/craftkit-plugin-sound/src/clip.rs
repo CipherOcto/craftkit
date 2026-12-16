@@ -34,6 +34,7 @@ use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Appearance, Colour, EngineError, Fill, FormatValue, NodeRef, Number, Outcome, Text};
 
 use crate::group::{GROUPED, GroupPayload, group_of};
+use crate::{ClipPayload, SourcePayload, is_master};
 
 commands! {
     /// Set a clip's **colour**.
@@ -267,6 +268,123 @@ commands! {
             crate::group::prune_empty_groups(session.document_mut()?);
             Ok(Outcome::changed(format!("the clips are back in the group `{name}`"))
                 .with_data(json!({ "group": group, "name": name, "clips": clips.len() })))
+
+        }
+    }
+
+    /// **Place** a source on a track at a place.
+    ///
+    /// A placement is **three facts**: the source it plays, the track it
+    /// sits on and the place it starts at. The clip takes the source's
+    /// own length in frames, plays it from its head, and is named by the
+    /// source or by the name given. A source that is not there or is not
+    /// a source, a track that is not one (a master or a track that reads
+    /// a bus holds no clips), a source with no frames and a place before
+    /// the beginning of the timeline are all **refused**.
+    sound.clip.place {
+        area: "sound",
+        layer: "sound",
+        icon: "plus",
+        mutates,
+        undoable,
+        menu: ("Clip", "Place Audio File"),
+        params: {
+            /// The source to place.
+            source: NodeRef,
+            /// The track it is placed on.
+            track: NodeRef,
+            /// Where it is placed, in samples.
+            at: Option<Number>,
+            /// What to call the placed clip; the source's name without it.
+            name: Option<Text>,
+        },
+        run: {
+            let id = "sound.clip.place".to_string();
+            let source = self.source.0;
+            let Some(node) = session.document().node(source) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no source `{source}`"),
+                });
+            };
+            if node.kind != "sound.source" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{source}` is a `{}` and not a source", node.kind),
+                });
+            }
+            let source_name = node.name.clone();
+            let payload = SourcePayload::from_json(&node.data)
+                .map_err(|error| EngineError::Failed { id: id.clone(), message: error })?;
+            if payload.frames <= 0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the source `{source}` has no frames to place"),
+                });
+            }
+            let track = self.track.0;
+            let Some(node) = session.document().node(track) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no track `{track}`"),
+                });
+            };
+            if node.kind != "sound.track" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{track}` is a `{}` and not a track", node.kind),
+                });
+            }
+            if is_master(node) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a master holds no clips: it has a fader and not a playlist".to_string(),
+                });
+            }
+            if crate::mixer::reads_bus(session.document(), track) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a track that reads a bus holds no clips: it has a bus and not a playlist"
+                        .to_string(),
+                });
+            }
+            let at = match self.at {
+                Some(at) => crate::samples(at.0, "where the source is placed")?,
+                None => 0,
+            };
+            if at < 0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the place {at} is before the beginning of the timeline"),
+                });
+            }
+            let playlist = crate::playlist_of(session, track, None)?;
+            let mut clip = ClipPayload::new();
+            clip.start = at;
+            clip.length = payload.frames;
+            clip.source = Some(source);
+            let name = match &self.name {
+                Some(name) => name.0.clone(),
+                None => source_name,
+            };
+            let placed = session.document_mut()?.add_node_with_under(
+                Some(playlist),
+                name.clone(),
+                "sound.clip",
+                None,
+                clip.to_json(),
+            );
+            session.document_mut()?.add_relation(craftkit_sdk::Relation::new(placed, source, "source"));
+            Ok(Outcome::changed(format!("placed the source `{source}` on the track `{track}` at {at}")).with_data(
+                json!({
+                    "id": placed,
+                    "playlist": playlist,
+                    "start": at,
+                    "length": payload.frames,
+                    "source": source,
+                    "name": name,
+                }),
+            ))
 
         }
     }

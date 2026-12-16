@@ -279,6 +279,16 @@ reports every source whose file is not on the disk without changing the
 document; and the inspect answers with the counts (or the full lists) without
 writing anything.
 
+**Arc 10 has landed (§1282).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-sound/src/clip.rs`
+carries `sound.clip.place`, and the new
+`crates/craftkit-plugin-sound/tests/place.rs` proves it. The placement
+composes the source, the track and the place through the battery's own clip
+path: the clip takes the source's frames as its length, starts at the place
+asked for, and refuses a missing source or track, a master or bus-reading
+track, a source with no frames and a place before the timeline or past its
+end.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4806,6 +4806,7 @@ so.
 | **a clip's own facts are facts on the clip: the colour, the capture, the group** | **built.** `sound.clip.color` writes the clip's colour into the node's appearance as `#rrggbb`, refusing a colour that is not one; `sound.clip.capture` makes new clips of a range's material at the place given (the range's head without one) and leaves the range it came from as it was, refusing a range with no material; `sound.clip.regroup` moves the clips into the group named, or into the group most of them already belong to without a name, and prunes a group left with no clips; a missing or non-clip node is refused by name (§1279) | §1279 |
 | **the notes of a clip are rules over the notes** | **built.** `sound.clip.midi.note.split` splits a note at a tick inside it into two notes that meet at the split point with the same pitch, velocity and channel, refusing an index that names no note and a split place that is not inside the note; `sound.clip.midi.chords` groups the notes of a clip by the tick they start on and reports each group of two notes or more as a chord with its pitches in ascending order; both refuse a clip that holds no notes by name (§1280) | §1280 |
 | **the session is read from outside: a file is imported, the session is written out, the media is checked, the document is inspected** | **built.** `sound.source.import` reads an audio file within the battery's limits and registers a source with the file's own channels, frames and sample rate, adding the file as an asset, and refuses a file that cannot be read; `sound.session.text` writes the session's facts as text and to a file when a path is given (refusing an existing file unless `replace`); `sound.health.read` reports every source whose file is not on the disk and changes nothing; `sound.session.inspect` answers with the counts (or the full lists with `detail: full`), refuses an unknown detail by name and writes nothing (§1281) | §1281 |
+| **placing is a source, a track and a place, and the three parts are already commands** | **built.** `sound.clip.place` makes a clip on the track asked for at the place asked for (the beginning without one), taking the source's own frames as its length and its own name as the clip's name; a missing source or track, a node that is not one, a master and a track that reads a bus, a source with no frames and a place before the beginning of the timeline or past the end of time are refused by name (§1282) | §1282 |
 
 ### The list of things that are honestly not there: empty
 
@@ -55613,7 +55614,7 @@ the playhead goes to them.
 - **One new module**: `markers` — and it is not the module `marks`: a
   **mark** is what a person has said about a clip, and a **marker** is a
   named place on the timeline. **Three new commands**: the sound
-  battery now carries **165** commands and the MCP server **1060** —
+  battery now carries **166** commands and the MCP server **1061** —
   three more than §836.
 
 ### What it does not settle
@@ -56393,7 +56394,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 165 |
+| sound | 166 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85441,3 +85442,63 @@ a range, shifting it and nudging it.
   bounds against the source are not verified.
 - **The session text is not a round-trippable format.** It is a report
   for a person; it is not read back into a document.
+
+## 1282. Placing is a source, a track and a place, and the three parts are already commands
+
+### What was built
+
+- **One new command**, `sound.clip.place`, appended to
+  `crates/craftkit-plugin-sound/src/clip.rs`: it takes a `source`, a
+  `track` and an optional `at` and `name`.
+- **The placed clip is a clip of the source**: its length is the
+  source's own frames, it plays the source from its head (the source
+  relation as well as the payload field), it starts at the place asked
+  for (the beginning of the timeline when `at` is left out), and its
+  name is the name given or the source's own name.
+- **The refusals are the battery's own**: a missing source or track, a
+  node that is not a source or not a track, a master and a track that
+  reads a bus (which hold no clips), a source with no frames, and a
+  place before the beginning of the timeline or past the end of time
+  are refused by name, and a refused place makes no clip.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/place.rs`:
+  a placed source sits at the place asked for on the track asked for,
+  with the source's length and relation, and a negative place, a place
+  past the end of time and a missing source are refused. The studio's
+  sound snapshot grows by one row and the battery's header says a hundred
+  and sixty-six commands.
+
+### What the port found
+
+- **The placement is the three facts composed, through the battery's own
+  clip path.** The tree's `clip.place_source` both creates a track when
+  none is named and places audio on it in one go; the plan's sentence is
+  that the three parts are already commands, so this command names the
+  source and the track and composes them: it builds the same clip the
+  clip command builds — the same payload, the same playlist lookup, the
+  same source relation — and refuses the same non-playlist tracks.
+- **The track is named and not created.** A track that is not there is
+  refused; creating it belongs to the track's own commands.
+- **The place is the timeline's beginning or later.** The battery's
+  `samples` rounds a number and allows a negative one; a place before the
+  beginning is not a place, so the command refuses it and a place past
+  the end of time is refused by the number's own bound.
+
+### What it cost
+
+- **One new command** in `clip.rs`, one new test file with two tests,
+  one snapshot row, one port row, and the battery's header at a hundred
+  and sixty-six commands; no new cap, no new field on any payload and no
+  new dependency. The battery now carries **166** commands and the MCP
+  server **1061**.
+
+### What it does not settle
+
+- **The placed source is not checked against the disk.** The source's
+  frames come from the source's payload; a file that has gone missing is
+  the health check's business, not the placement's.
+- **The placement does not make room on a shuffle track.** The tree's
+  edit modes live in a later arc; here the clip goes at the place asked
+  for, beside whatever is already there.
+- **The placement only places audio sources.** A MIDI source or a video
+  source is not placed by this command; the battery's sources are audio
+  files.

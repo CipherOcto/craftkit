@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and sixty-five commands**, one for each thing a person does to a
+//! - **a hundred and sixty-six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -27,7 +27,8 @@
 //!   the
 //!   take that is played, set the tempo,
 //!   set the meter, make a marker, import a source, set the session, write the
-//!   session as **text**, **check** its media and **inspect** it, set
+//!   session as **text**, **check** its media and **inspect** it, **place** a
+//!   source on a track, set
 //!   the **beat** of a clip and take it away, lock a clip's **content**
 //!   and its **place**, rate a clip, group clips and take them out of
 //!   the group, set the **grid** and put a clip on it, set a clip's
@@ -557,7 +558,7 @@ use std::collections::HashMap;
 
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
-pub use clip::{SoundClipCapture, SoundClipColor, SoundClipRegroup};
+pub use clip::{SoundClipCapture, SoundClipColor, SoundClipPlace, SoundClipRegroup};
 pub use clipboard::{
     SoundClipboardPasteMerge, SoundPlaylistCopyTo, SoundTrackClipboardRead, SoundTrackCopy, SoundTrackCut,
     SoundTrackPaste,
@@ -8155,6 +8156,7 @@ craftkit_sdk::plugin_anchor!(
     SoundClipColor,
     SoundClipCapture,
     SoundClipRegroup,
+    SoundClipPlace,
     SoundClipMidiNoteSplit,
     SoundClipMidiChords,
     SoundSourceImport,

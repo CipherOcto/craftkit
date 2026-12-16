@@ -3518,6 +3518,15 @@ pub const PORTS: &[Port] = &[
         section: "§1281",
     },
     Port {
+        rule: "a placed source sits at the place asked for, on the track asked for",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/clip.rs",
+        command: "sound.clip.place",
+        test: "crates/craftkit-plugin-sound/tests/place.rs",
+        section: "§1282",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
