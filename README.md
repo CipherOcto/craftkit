@@ -4808,6 +4808,7 @@ so.
 | **the session is read from outside: a file is imported, the session is written out, the media is checked, the document is inspected** | **built.** `sound.source.import` reads an audio file within the battery's limits and registers a source with the file's own channels, frames and sample rate, adding the file as an asset, and refuses a file that cannot be read; `sound.session.text` writes the session's facts as text and to a file when a path is given (refusing an existing file unless `replace`); `sound.health.read` reports every source whose file is not on the disk and changes nothing; `sound.session.inspect` answers with the counts (or the full lists with `detail: full`), refuses an unknown detail by name and writes nothing (§1281) | §1281 |
 | **placing is a source, a track and a place, and the three parts are already commands** | **built.** `sound.clip.place` makes a clip on the track asked for at the place asked for (the beginning without one), taking the source's own frames as its length and its own name as the clip's name; a missing source or track, a node that is not one, a master and a track that reads a bus, a source with no frames and a place before the beginning of the timeline or past the end of time are refused by name (§1282) | §1282 |
 | **what the ruler and the counter show is a fact of the session, and the session says it** | **built.** `sound.ruler.set` writes the session's ruler scale (`bars` or `seconds`) and `sound.counter.set` writes its counter format (`bars_beats`, `min_secs`, `timecode`, `feet_frames` or `samples`) into the session's own settings in the document; a scale or a format the battery does not know is refused by name and the session keeps what it had, and the session's settings report both through `sound.session.set` (§1283) | §1283 |
+| **the saved views and the window's own state are facts of the session: the column views, the clip display options, the scrolling mode, the solo mode and the keyboard focus** | **built.** `sound.session.options.set` writes the session's scrolling mode, solo mode, keyboard focus, column views and clip display options; `sound.view.save` keeps the window's five facts under a name and `sound.view.list` reads them back — all in name order, or one by name; an unknown mode or option, a list that is not a list, a name given twice, an empty name and a name that was never saved are refused by name (§1284) | §1284 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56395,7 +56396,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 168 |
+| sound | 171 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85569,3 +85570,75 @@ a range, shifting it and nudging it.
 - **The formats are not validated on read as errors.** A document that
   names an unknown scale or format falls back to the default rather than
   refusing to open.
+
+## 1284. The saved views and the window's own state are facts of the session
+
+### What was built
+
+- **The session's settings gain five facts** of the edit window's state:
+  `scrolling` — `none`, `after_playback`, `page`, `continuous` or
+  `center`; `solo_mode` — `sip`, `afl` or `pfl`; `keyboard_focus` —
+  `commands`, `clips`, `groups` or `none`; `columns` — the column views
+  the edit window shows, by name, from the battery's fourteen names; and
+  `clip_display` — the clip display options a clip shows, by name, from
+  the battery's fifteen names. They live in the session's own payload
+  beside the ruler and the counter, so a file says how it was looked at.
+- **`sound.session.options.set`** in `src/session.rs` writes them. Every
+  option is optional and only the ones given are written; a mode or a
+  name the battery does not know is **refused by name**, a list that is
+  not a list is refused, and a name given twice is refused, and nothing
+  is written before the check, so a refused command leaves the session as
+  it was.
+- **`sound.view.save`** keeps the window's five facts as they are now
+  under a name, in the session's own settings as a map of views; a name
+  that is empty is refused, and saving under a name that is there writes
+  it over.
+- **`sound.view.list`** answers with every saved view in name order, or
+  with one view read back by its name; a name that was never saved is
+  refused. A view that was saved is read back the same — the facts and
+  the order of the two lists included.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/views.rs`:
+  the options set are the session's and a refused set leaves it as it
+  was; a saved view is read back the same, and a view that was never
+  saved and an empty name are refused. The studio's sound snapshot grows
+  by three rows and the battery's header says a hundred and seventy-one
+  commands.
+
+### What the port found
+
+- **The window's state is the session's.** The tree keeps its view state
+  as flat flags in its edit state; the plan's rule from the owner's word
+  is that the fact lives in the document and the battery owns it, so the
+  five facts are settings of the session beside the ruler and the
+  counter, and the front end only reads them.
+- **A saved view is those facts under a name.** The tree has no saved
+  view of its own; here a view is the same five facts kept in the
+  session's settings under the name the caller gave, so that a saved view
+  is a value the session holds and not a second kind of node.
+- **The reader falls back and the commands refuse.** A document from
+  outside that names an unknown mode or option falls back to that fact's
+  default; the commands refuse an unknown name, because a caller who
+  names an option the battery does not have asked for something that does
+  not exist.
+
+### What it cost
+
+- **No new module**: three commands appended to `src/session.rs` and
+  five fields and one map on the session's settings, a new test file
+  with two tests, three snapshot rows, three port rows, and the battery's
+  header at a hundred and seventy-one commands; no new cap, no new field
+  on any other payload and no new dependency. The sound battery now carries
+  **171** commands and the MCP server **1066**.
+
+### What it does not settle
+
+- **A saved view is not applied by a command.** `sound.view.list` reads a
+  view back; writing its facts into the session's current state is the
+  same `sound.session.options.set` a caller makes by hand, and a recall
+  command is not part of this arc.
+- **The clip display options omit the time-stamp radio group.** The
+  tree's four clip time choices are one exclusive group; here the list
+  holds the fifteen switchable options and the time stamp is not one.
+- **No front end paints from these facts yet.** The columns, the clip
+  display options and the scrolling mode are stored and reported; the
+  painter that reads them is a front end's business.

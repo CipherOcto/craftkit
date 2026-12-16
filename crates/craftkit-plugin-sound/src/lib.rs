@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
 //!   `sound.autoname`;
-//! - **a hundred and sixty-eight commands**, one for each thing a person does to a
+//! - **a hundred and seventy-one commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -28,7 +28,8 @@
 //!   take that is played, set the tempo,
 //!   set the meter, make a marker, import a source, set the session, write the
 //!   session as **text**, **check** its media and **inspect** it, **place** a
-//!   source on a track, set what the **ruler** and the **counter** show, set
+//!   source on a track, set what the **ruler** and the **counter** show, **save**
+//!   a window **view** and set the window's **options**, set
 //!   the **beat** of a clip and take it away, lock a clip's **content**
 //!   and its **place**, rate a clip, group clips and take them out of
 //!   the group, set the **grid** and put a clip on it, set a clip's
@@ -555,7 +556,7 @@ mod track;
 
 mod time;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
@@ -615,7 +616,10 @@ pub use rename::{SoundClipRename, SoundTrackRename};
 pub use render::SoundClipRender;
 pub use repeat::MAX_SOUND_REPEATS;
 pub use repeat::SoundTrackRepeat;
-pub use session::{SoundHealthRead, SoundSessionInspect, SoundSessionText, SoundSourceImport};
+pub use session::{
+    SoundHealthRead, SoundSessionInspect, SoundSessionOptionsSet, SoundSessionText, SoundSourceImport,
+    SoundViewList, SoundViewSave,
+};
 pub use split::SoundTrackSplitMono;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
 pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
@@ -688,7 +692,84 @@ pub struct SoundSession {
     /// The **format** the counter writes a place in: `bars_beats`,
     /// `min_secs`, `timecode`, `feet_frames` or `samples`.
     pub counter: String,
+    /// The **scrolling** mode of the edit window: `none`,
+    /// `after_playback`, `page`, `continuous` or `center`.
+    pub scrolling: String,
+    /// The **solo** mode: how a soloed track is heard — `sip`, `afl` or
+    /// `pfl`.
+    pub solo_mode: String,
+    /// The **keyboard focus**: where typing goes — `commands`, `clips`,
+    /// `groups` or `none`.
+    pub keyboard_focus: String,
+    /// The **column views** the edit window shows, by name.
+    pub columns: Vec<String>,
+    /// The **clip display** options shown on a clip, by name.
+    pub clip_display: Vec<String>,
+    /// The **saved views**: the window's own state, kept under a name.
+    pub views: BTreeMap<String, SoundView>,
 }
+
+/// A **saved view**: the window's own state, kept under a name.
+///
+/// A saved view holds the same five facts the session holds for the
+/// window — the scrolling mode, the solo mode, the keyboard focus, the
+/// column views and the clip display options — so that a view that was
+/// saved is read back the same.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SoundView {
+    /// The scrolling mode of the edit window.
+    pub scrolling: String,
+    /// The solo mode.
+    pub solo_mode: String,
+    /// The keyboard focus.
+    pub keyboard_focus: String,
+    /// The column views the edit window shows.
+    pub columns: Vec<String>,
+    /// The clip display options.
+    pub clip_display: Vec<String>,
+}
+
+/// The **scrolling modes** an edit window follows the playhead by.
+pub(crate) const SCROLLING_MODES: [&str; 5] = ["none", "after_playback", "page", "continuous", "center"];
+/// The **solo modes**: how a soloed track is heard.
+pub(crate) const SOLO_MODES: [&str; 3] = ["sip", "afl", "pfl"];
+/// The **keyboard focuses**: where typing goes.
+pub(crate) const KEYBOARD_FOCUSES: [&str; 4] = ["commands", "clips", "groups", "none"];
+/// The **column views** an edit window can show, by name.
+pub(crate) const COLUMN_VIEWS: [&str; 14] = [
+    "comments",
+    "mic_preamps",
+    "instruments",
+    "inserts_ae",
+    "inserts_fj",
+    "sends_ae",
+    "sends_fj",
+    "io",
+    "object",
+    "realtime_properties",
+    "track_color",
+    "marker_controls",
+    "pinned_tracks",
+    "track_number",
+];
+/// The **clip display options** a clip can show, by name.
+pub(crate) const CLIP_DISPLAYS: [&str; 15] = [
+    "sync_point",
+    "processing_state",
+    "name",
+    "channel_name",
+    "scene_take",
+    "rating",
+    "overlap_shadows",
+    "transparency",
+    "overwrite_indicator",
+    "copy_move_indicators",
+    "gain_line",
+    "gain_info",
+    "effects_status",
+    "ara_note_overlay",
+    "all_channels",
+];
 
 impl Default for SoundSession {
     fn default() -> Self {
@@ -705,8 +786,66 @@ impl Default for SoundSession {
             track_punch: false,
             ruler: "bars".to_string(),
             counter: "bars_beats".to_string(),
+            scrolling: "none".to_string(),
+            solo_mode: "sip".to_string(),
+            keyboard_focus: "none".to_string(),
+            columns: Vec::new(),
+            clip_display: Vec::new(),
+            views: BTreeMap::new(),
         }
     }
+}
+
+/// The **names** of a list that the battery knows, in the order the
+/// battery lists them.
+///
+/// The reader drops a name this battery does not know, the way it falls
+/// back on a layout it does not have: a document from outside is read
+/// within limits. The commands refuse such a name instead.
+fn names_of(value: Option<&Json>, allowed: &[&str]) -> Vec<String> {
+    let Some(items) = value.and_then(|value| value.as_array()) else { return Vec::new() };
+    let mut names: Vec<String> = Vec::new();
+    // A list that is one holds no more names than the battery has, so
+    // the walk stops after that many: a document from outside cannot
+    // make the reader do more work than the vocabulary is long.
+    for item in items.iter().take(allowed.len()) {
+        let Some(name) = item.as_str() else { continue };
+        if allowed.contains(&name) && !names.iter().any(|kept| kept == name) {
+            names.push(name.to_string());
+        }
+    }
+    names
+}
+
+/// One setting of the window, read from a value, within limits.
+fn name_of(value: Option<&Json>, allowed: &[&str], default: &str) -> String {
+    match value.and_then(|value| value.as_str()) {
+        Some(name) if allowed.contains(&name) => name.to_string(),
+        _ => default.to_string(),
+    }
+}
+
+/// A **saved view**, read from its value, within limits.
+fn view_of(value: &Json) -> SoundView {
+    let defaults = SoundSession::default();
+    SoundView {
+        scrolling: name_of(value.get("scrolling"), &SCROLLING_MODES, &defaults.scrolling),
+        solo_mode: name_of(value.get("solo_mode"), &SOLO_MODES, &defaults.solo_mode),
+        keyboard_focus: name_of(value.get("keyboard_focus"), &KEYBOARD_FOCUSES, &defaults.keyboard_focus),
+        columns: names_of(value.get("columns"), &COLUMN_VIEWS),
+        clip_display: names_of(value.get("clip_display"), &CLIP_DISPLAYS),
+    }
+}
+
+/// A **saved view**, as the document holds it.
+pub(crate) fn view_json(view: &SoundView) -> Json {
+    serde_json::json!({
+        "scrolling": view.scrolling,
+        "solo_mode": view.solo_mode,
+        "keyboard_focus": view.keyboard_focus,
+        "columns": view.columns,
+        "clip_display": view.clip_display,
+    })
 }
 
 /// The name the sound battery keeps its session settings under.
@@ -792,6 +931,36 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
             }
             _ => SoundSession::default().counter,
         };
+    // The **window's own state**: the scrolling, the solo mode, the
+    // keyboard focus, the column views and the clip display options. A
+    // name this battery does not know is the default one, the way a
+    // layout this tree does not have is the default one.
+    let defaults = SoundSession::default();
+    let scrolling = name_of(
+        settings.and_then(|settings| settings.get("scrolling")),
+        &SCROLLING_MODES,
+        &defaults.scrolling,
+    );
+    let solo_mode =
+        name_of(settings.and_then(|settings| settings.get("solo_mode")), &SOLO_MODES, &defaults.solo_mode);
+    let keyboard_focus = name_of(
+        settings.and_then(|settings| settings.get("keyboard_focus")),
+        &KEYBOARD_FOCUSES,
+        &defaults.keyboard_focus,
+    );
+    let columns = names_of(settings.and_then(|settings| settings.get("columns")), &COLUMN_VIEWS);
+    let clip_display = names_of(settings.and_then(|settings| settings.get("clip_display")), &CLIP_DISPLAYS);
+    // The **saved views**: each name holds the same five facts. A view
+    // whose facts are not the battery's falls back on the defaults, one
+    // fact at a time.
+    let mut views = BTreeMap::new();
+    if let Some(table) =
+        settings.and_then(|settings| settings.get("views")).and_then(|views| views.as_object())
+    {
+        for (name, view) in table {
+            views.insert(name.clone(), view_of(view));
+        }
+    }
     SoundSession {
         sample_rate,
         timecode_start,
@@ -805,6 +974,12 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         track_punch,
         ruler,
         counter,
+        scrolling,
+        solo_mode,
+        keyboard_focus,
+        columns,
+        clip_display,
+        views,
     }
 }
 
@@ -866,6 +1041,18 @@ pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
             "track_punch": session.track_punch,
             "ruler": session.ruler,
             "counter": session.counter,
+            "scrolling": session.scrolling,
+            "solo_mode": session.solo_mode,
+            "keyboard_focus": session.keyboard_focus,
+            "columns": session.columns,
+            "clip_display": session.clip_display,
+            "views": serde_json::Value::Object(
+                session
+                    .views
+                    .iter()
+                    .map(|(name, view)| (name.clone(), view_json(view)))
+                    .collect(),
+            ),
         }),
     );
     document.data = Json::Object(data);
@@ -8194,6 +8381,9 @@ craftkit_sdk::plugin_anchor!(
     SoundSessionText,
     SoundHealthRead,
     SoundSessionInspect,
+    SoundSessionOptionsSet,
+    SoundViewSave,
+    SoundViewList,
     SoundRulerSet,
     SoundCounterSet,
     SoundTrackClipboardRead,

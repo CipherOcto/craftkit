@@ -1,12 +1,14 @@
 //! The **session read from outside**: importing an audio file as a
 //! source, writing the session out as text, checking that the media is
-//! still there and inspecting what the document holds.
+//! still there, inspecting what the document holds, and the window's own
+//! state — its options and the views that are saved.
 //!
-//! Four commands of one module, because all four read or register the
-//! session rather than edit it: the import registers a file the battery
-//! read, the text and the inspect answer with what the document holds,
-//! and the health check looks at the files the document names. Only the
-//! import changes the document; the other three leave it as it was.
+//! Four commands read or register the session rather than edit it: the
+//! import registers a file the battery read, the text and the inspect
+//! answer with what the document holds, and the health check looks at the
+//! files the document names. Three more set and read the window's own
+//! state: the options are the session's fields, and a saved view is the
+//! same facts under a name.
 //!
 //! # What the port found
 //!
@@ -25,13 +27,27 @@
 //!   its loaded audio pool for missing sources; here a source names a
 //!   path, so the check is whether that path is still there, and it
 //!   reports the ones that are not without touching the document.
+//! - **The window's state is the session's.** The tree keeps the
+//!   scrolling mode, the solo mode, the keyboard focus, the column views
+//!   and the clip display options in its edit state beside the ruler and
+//!   the counter. Here they are settings of the session beside those, so
+//!   that a file says how it was looked at, and the battery owns them
+//!   while the front end only reads them and applies them.
+//! - **A saved view is those facts under a name.** The tree keeps its
+//!   view state as flat flags and has no saved view of its own; here a
+//!   view is the five facts the window has, kept in the session's own
+//!   settings under the name the caller gave it, so a view that was saved
+//!   is read back the same and a name that was never saved is refused.
 
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::{Bool, EngineError, Outcome, Session, Text};
 
-use crate::{SourcePayload, session_of};
+use crate::{
+    CLIP_DISPLAYS, COLUMN_VIEWS, KEYBOARD_FOCUSES, SCROLLING_MODES, SOLO_MODES, SoundView, SourcePayload,
+    session_of, set_session, view_json,
+};
 
 commands! {
     /// **Import** an audio file as a source.
@@ -256,6 +272,233 @@ commands! {
 
         }
     }
+
+    /// **Set the window's own options**: the scrolling mode, the solo
+    /// mode, the keyboard focus, the column views and the clip display
+    /// options.
+    ///
+    /// Every option is a setting of the session, so that a file says how
+    /// it was looked at. A mode or a name the battery does not know is
+    /// **refused** by name, and a list that holds a name twice or a name
+    /// that is not one is refused too: the session keeps what it had.
+    sound.session.options.set {
+        area: "sound",
+        layer: "sound",
+        icon: "list",
+        mutates,
+        undoable,
+        menu: ("Options", "Session"),
+        params: {
+            /// The scrolling mode: `none`, `after_playback`, `page`,
+            /// `continuous` or `center`.
+            scrolling: Option<Text>,
+            /// The solo mode: `sip`, `afl` or `pfl`.
+            solo_mode: Option<Text>,
+            /// The keyboard focus: `commands`, `clips`, `groups` or `none`.
+            keyboard_focus: Option<Text>,
+            /// The column views the edit window shows: a list of their names.
+            columns: Option<serde_json::Value>,
+            /// The clip display options a clip shows: a list of their names.
+            clip_display: Option<serde_json::Value>,
+        },
+        run: {
+            let id = "sound.session.options.set".to_string();
+            let mut settings = session_of(session.document());
+            if let Some(scrolling) = &self.scrolling {
+                let scrolling = scrolling.0.trim().to_string();
+                if !SCROLLING_MODES.contains(&scrolling.as_str()) {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!(
+                            "the scrolling mode `{scrolling}` is not one: the modes are {}",
+                            SCROLLING_MODES.join(", ")
+                        ),
+                    });
+                }
+                settings.scrolling = scrolling;
+            }
+            if let Some(solo_mode) = &self.solo_mode {
+                let solo_mode = solo_mode.0.trim().to_string();
+                if !SOLO_MODES.contains(&solo_mode.as_str()) {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!(
+                            "the solo mode `{solo_mode}` is not one: the modes are {}",
+                            SOLO_MODES.join(", ")
+                        ),
+                    });
+                }
+                settings.solo_mode = solo_mode;
+            }
+            if let Some(keyboard_focus) = &self.keyboard_focus {
+                let keyboard_focus = keyboard_focus.0.trim().to_string();
+                if !KEYBOARD_FOCUSES.contains(&keyboard_focus.as_str()) {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!(
+                            "the keyboard focus `{keyboard_focus}` is not one: the focuses are {}",
+                            KEYBOARD_FOCUSES.join(", ")
+                        ),
+                    });
+                }
+                settings.keyboard_focus = keyboard_focus;
+            }
+            if let Some(columns) = &self.columns {
+                settings.columns = chosen_names(&id, columns, &COLUMN_VIEWS, "column")?;
+            }
+            if let Some(clip_display) = &self.clip_display {
+                settings.clip_display =
+                    chosen_names(&id, clip_display, &CLIP_DISPLAYS, "clip display option")?;
+            }
+            set_session(session.document_mut()?, &settings);
+            Ok(Outcome::changed("the window's options are set".to_string()).with_data(
+                serde_json::json!({
+                    "scrolling": settings.scrolling,
+                    "solo_mode": settings.solo_mode,
+                    "keyboard_focus": settings.keyboard_focus,
+                    "columns": settings.columns,
+                    "clip_display": settings.clip_display,
+                }),
+            ))
+
+        }
+    }
+
+    /// **Save** the window's own state as a view under a name.
+    ///
+    /// The five facts the window has now — the scrolling mode, the solo
+    /// mode, the keyboard focus, the column views and the clip display
+    /// options — are kept in the session under the name given. A view
+    /// that was saved under the name is written over, and a name that is
+    /// empty is **refused**.
+    sound.view.save {
+        area: "sound",
+        layer: "sound",
+        icon: "plus",
+        mutates,
+        undoable,
+        menu: ("View", "Save View"),
+        params: {
+            /// The name the view is kept under.
+            name: Text,
+        },
+        run: {
+            let id = "sound.view.save".to_string();
+            let name = self.name.0.trim().to_string();
+            if name.is_empty() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a saved view needs a name".to_string(),
+                });
+            }
+            let mut settings = session_of(session.document());
+            let view = SoundView {
+                scrolling: settings.scrolling.clone(),
+                solo_mode: settings.solo_mode.clone(),
+                keyboard_focus: settings.keyboard_focus.clone(),
+                columns: settings.columns.clone(),
+                clip_display: settings.clip_display.clone(),
+            };
+            settings.views.insert(name.clone(), view.clone());
+            set_session(session.document_mut()?, &settings);
+            Ok(Outcome::changed(format!("the view `{name}` is saved"))
+                .with_data(serde_json::json!({ "name": name, "view": view_json(&view) })))
+
+        }
+    }
+
+    /// **List** the saved views, or read one back by its name.
+    ///
+    /// Without a name the answer is every saved view, in name order; with
+    /// a name it is that view alone. A name that was never saved is
+    /// **refused**, and the document is left as it was.
+    sound.view.list {
+        area: "sound",
+        layer: "sound",
+        icon: "list",
+        params: {
+            /// The name of one saved view to read back.
+            view: Option<Text>,
+        },
+        run: {
+            let id = "sound.view.list".to_string();
+            let settings = session_of(session.document());
+            if let Some(view) = &self.view {
+                let name = view.0.trim();
+                if name.is_empty() {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: "a saved view needs a name".to_string(),
+                    });
+                }
+                let Some(saved) = settings.views.get(name) else {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!("there is no saved view `{name}`"),
+                    });
+                };
+                return Ok(Outcome::new(format!("the saved view `{name}`"))
+                    .with_data(serde_json::json!({ "name": name, "view": view_json(saved) })));
+            }
+            let views: Vec<serde_json::Value> = settings
+                .views
+                .iter()
+                .map(|(name, view)| {
+                    let mut entry = view_json(view);
+                    entry["name"] = serde_json::json!(name);
+                    entry
+                })
+                .collect();
+            Ok(Outcome::new(format!("{} saved view(s)", views.len())).with_data(
+                serde_json::json!({ "count": views.len(), "views": views }),
+            ))
+
+        }
+    }
+}
+
+/// The **names** a caller asked for, in the order they were given.
+///
+/// A list that is not a list, a name that is not a string, a name the
+/// battery does not know and a name given twice are all **refused** by
+/// name. The loop cannot run longer than the names there are: every turn
+/// either adds a name that is one, or refuses.
+fn chosen_names(
+    id: &str,
+    value: &serde_json::Value,
+    allowed: &[&str],
+    what: &str,
+) -> Result<Vec<String>, EngineError> {
+    let Some(list) = value.as_array() else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the {what} names are a list of names"),
+        });
+    };
+    let mut names: Vec<String> = Vec::new();
+    for item in list {
+        let Some(name) = item.as_str() else {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("a {what} is named by a string"),
+            });
+        };
+        let name = name.trim();
+        if !allowed.contains(&name) {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("the {what} `{name}` is not one: the {what}s are {}", allowed.join(", ")),
+            });
+        }
+        if names.iter().any(|kept| kept == name) {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: format!("the {what} `{name}` is named twice"),
+            });
+        }
+        names.push(name.to_string());
+    }
+    Ok(names)
 }
 
 /// The **session as text**: its facts, written out for a person to read.

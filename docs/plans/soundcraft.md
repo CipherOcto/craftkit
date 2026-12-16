@@ -297,6 +297,15 @@ proves them. The ruler's scale and the counter's format are two fields of the
 session's settings in the document; a scale or a format the battery does not
 know is refused by name and the session keeps what it had.
 
+**Arc 12 has landed (§1284).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-sound/src/session.rs`
+gains `sound.session.options.set`, `sound.view.save` and `sound.view.list`, and
+the new `crates/craftkit-plugin-sound/tests/views.rs` proves them. The window's
+five facts — the scrolling mode, the solo mode, the keyboard focus, the column
+views and the clip display options — are settings of the session beside the
+ruler and the counter, and a saved view is those facts kept under a name in the
+session's settings.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
