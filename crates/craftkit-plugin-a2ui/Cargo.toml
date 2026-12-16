@@ -1,6 +1,6 @@
 [package]
 name = "craftkit-plugin-a2ui"
-description = "The a2ui plugin: eleven components, and the six commands a surface is made of."
+description = "The a2ui plugin: eleven components, and the eight commands a surface is made of."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

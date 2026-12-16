@@ -30,6 +30,7 @@
 //! | [`model`] | the **data model** — a tree of values, addressed by path |
 //! | [`bindings`] | the **bindings** — a2ui's dynamic values, resolved |
 //! | [`checks`] | the **check rules** — `@checks`, evaluated against the model |
+//! | [`names`] | the **identifier rules** — UAX #31, and the reserved `@` namespace |
 //! | [`layout`] | the **box layout** — the arrangement of children |
 //! | [`functions`] | the **function table** — what the layer does, and what it expects |
 //! | [`defs`] | the **property-name table** — the layer's names |
@@ -66,6 +67,7 @@ pub mod defs;
 pub mod functions;
 pub mod layout;
 pub mod model;
+pub mod names;
 pub mod schema;
 
 /// The crate's **own** JSON, so that a caller need not depend on

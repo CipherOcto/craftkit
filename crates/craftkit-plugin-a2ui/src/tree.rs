@@ -29,7 +29,11 @@
 //! - a **template** child list that is not shaped `{ path, componentId }`
 //!   or names a template component that is not in the tree; and
 //! - a **reserved** `@` call that is not `@index`, or `@index` outside a
-//!   template.
+//!   template; and
+//! - a **name** that does not fit the specification's identifier rules
+//!   (UAX #31) — a component id, a component type, a property, a
+//!   function, an argument, a template's component id — refused by name,
+//!   and never renamed ([`craftkit_a2ui::names`]).
 //!
 //! A template child list (`{ "path": "/items", "componentId": "row" }`)
 //! is the one branch that generates children: when the surface is
@@ -106,6 +110,7 @@ impl Tree {
                 .and_then(Json::as_str)
                 .ok_or_else(|| "a component names no kind".to_string())?
                 .to_string();
+            craftkit_a2ui::names::check_component(&kind)?;
             if !craftkit_a2ui::defs::is_supported(&kind) {
                 return Err(match craftkit_a2ui::defs::refusal_of(&kind) {
                     Some(reason) => format!("the component `{kind}` is refused: {reason}"),
@@ -118,6 +123,7 @@ impl Tree {
                 .filter(|id| !id.is_empty())
                 .ok_or_else(|| format!("the component `{kind}` has no id"))?
                 .to_string();
+            craftkit_a2ui::names::check(&id)?;
             if components.iter().any(|component| component.id == id) {
                 return Err(format!("the id `{id}` is used by two components"));
             }
@@ -381,6 +387,7 @@ fn template_of_value(value: &Json, id: &str) -> Result<Option<Template>, String>
     if !craftkit_a2ui::model::is_path(path) {
         return Err(format!("the template path `{path}` of the component `{id}` is not a path"));
     }
+    craftkit_a2ui::names::check(component_id)?;
     Ok(Some(Template { path: path.to_string(), component_id: component_id.to_string() }))
 }
 
@@ -610,6 +617,13 @@ fn check_props(component: &Component) -> Result<(), String> {
         if OWN.contains(&name.as_str()) {
             continue;
         }
+        // Every property name an agent supplies is a name, and a key in
+        // the reserved `@` namespace is one the protocol recognizes.
+        if name.starts_with('@') {
+            craftkit_a2ui::names::check_key(name)?;
+        } else {
+            craftkit_a2ui::names::check(name)?;
+        }
         // `@checks` is the `Checkable` definition's property, and only the
         // three checkable components carry it. The rules are read here, so
         // a malformed rule is refused when the tree is applied rather than
@@ -678,6 +692,14 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
                 }
                 (false, true) => {
                     let call = object.get("@call").and_then(Json::as_str).unwrap_or_default();
+                    // A call's function name is a name, and the one
+                    // reserved function is `@index`.
+                    craftkit_a2ui::names::check_function(call)?;
+                    if let Some(args) = object.get("args").and_then(Json::as_object) {
+                        for argument in args.keys() {
+                            craftkit_a2ui::names::check(argument)?;
+                        }
+                    }
                     // A **reserved** `@` call is checked by `scan_reserved`,
                     // which knows whether the component is inside a
                     // template; a catalog call must be in the table.
@@ -761,6 +783,12 @@ fn check_prop(component: &Component, name: &str, prop: Prop, value: &Json) -> Re
                         .and_then(Json::as_str)
                         .filter(|name| !name.is_empty())
                         .ok_or_else(|| refused("a call that names no function"))?;
+                    craftkit_a2ui::names::check_function(name)?;
+                    if let Some(args) = call.get("args").and_then(Json::as_object) {
+                        for argument in args.keys() {
+                            craftkit_a2ui::names::check(argument)?;
+                        }
+                    }
                     if !name.starts_with('@') && craftkit_a2ui::functions::by_name(name).is_none() {
                         return Err(refused("a call to a function that is in neither table"));
                     }

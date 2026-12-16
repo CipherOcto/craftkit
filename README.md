@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-one caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern and of a cut (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4794,6 +4794,8 @@ so.
 | **extensions are carried through the door instead of refused** | **built.** `createSurface` accepts `metadata.extensions` and `a2ui.surface.create` takes an optional `extensions` tree stored on the surface's own data as `metadata.extensions` beside its model, so the extensions reach the surface; an absent `extensions` is still accepted and a non-object is refused by name (§1270) | §1270 |
 | **a fault in a surface is sent to the agent as an `error` message** | **built.** a surface-scoped request refused by its command queues a2ui's `error` message naming the `surfaceId` beside the transport refusal — `VALIDATION_FAILED` with the field pointer for a component tree or data-model path, `INTEGRITY_ERROR` for a surface already there or not there — while a refusal that is not a surface fault (no `surfaceId`, unknown method, refused call) stays a plain refusal (§1271) | §1271 |
 | **a template child list is generated from a data-model path, and `@index` names the item** | **built.** the tree reads a template `{ path, componentId }` child list and `a2ui.surface.apply` expands it once per item of the model list with unique instance names, relative bindings joined to the item's path and the reserved `@index` replaced by the item's index plus offset; a path that is not a list is refused before the old tree is cleared, any other reserved `@` call and `@index` outside a template are refused, the layout arranges the generated children, and the catalogue publishes the `ChildList` template branch and `IndexSystemFunction` again (§1272) | §1272 |
+| **a name that does not fit the specification's identifier rules is refused by name** | **built.** `craftkit_a2ui::names::check` refuses a name that is not a UAX #31 name — by name, with the character that broke the rule, and never renamed — `check_component` also refuses the reserved `Surface`, `check_function` accepts the one reserved `@index` and refuses every other `@` name, and `check_key` applies the single-`@` directive rule (`@@…` is the escaped literal); the tree applies the rule to the component type, every id, every property, every `@` key, a template's component id and a call's function and argument names, and the layer's call reader checks a call's function and argument names; `a2ui.name.check` and `a2ui.name.apply` are non-mutating commands of the a2ui battery (§1373) | §1373 |
+| **the door applies the identifier rules to every name an agent supplies** | **built.** `createSurface` and `updateComponents` run `a2ui.name.apply` over the extensions keys and the component list before anything is made or drawn, so a bad name is a surface fault and the surface keeps the tree it had; `callRendererFunction` reads its call through the layer's call reader, where a bad function or argument name is refused by name; `surfaceId`, `catalogId` and `functionCallId` are not UAX #31 names by the specification's own sentence and are left alone (§1373) | §1373 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56392,7 +56394,7 @@ are checked now by asking the tree what it has.
 | craftkit-repl | 0 | 1 |
 | craftkit-studio | 0 | 2 |
 | craftkit-wasm | 0 | 1 |
-| craftkit-a2ui | 6 | 0 |
+| craftkit-a2ui | 7 | 0 |
 | craftkit-atomic | 2 | 0 |
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
@@ -56442,7 +56444,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 261 | 238 |
+| the tree | 262 | 238 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -84622,3 +84624,106 @@ Arc **H** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
   string.
 - **The second wave is still ahead**: the identifier rules and the
   catalogue's `allowedParents` table (arcs I and J).
+
+## 1373. A name that does not fit the identifier rules is refused by name
+
+Arc **I** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**identifier rules** and the reserved `@` namespace.
+
+### What was built
+
+- **The rule**, in `crates/craftkit-a2ui/src/names.rs`: a name begins with
+  an `XID_Start` character or `_` and continues with `XID_Continue`
+  characters, no decimal digit begins one, no whitespace or symbol is in
+  one, and a name is at most `MAX_IDENTIFIER_CHARS` (256) characters. `check`
+  refuses a bad name **by name** — the refusal carries the name and the
+  character that broke the rule — and never renames it. `check_component`
+  also refuses the reserved component type `Surface`, `check_function`
+  accepts the one reserved function `@index` and refuses every other
+  `@` name, and `check_key` applies the single-`@` directive rule
+  (`@path`, `@call`, `@catalogId`, `@accessibility`, `@metadata` and
+  `@checks` are the protocol's keys, and `@@…` is the escaped literal of a
+  key that begins with `@`). `check_components` walks an agent's component
+  list for every name in it, and `check_extensions` checks an extensions
+  map's keys.
+- **The tree applies the rule to every name it reads**, in
+  `crates/craftkit-plugin-a2ui/src/tree.rs`: the component type and every
+  component id at parse, every property name and every `@` key in
+  `check_props`, a template's component id in `template_of_value`, and a
+  call's function name and argument names in the call branches. The
+  layer's call reader (`craftkit_a2ui::functions::call`) checks the
+  function name and the argument names too.
+- **The door applies the rule to every name an agent supplies**:
+  `createSurface` and `updateComponents` run `a2ui.name.apply` over the
+  extensions keys and the component list before anything is made or
+  drawn, so a bad name is a surface fault; `callRendererFunction` reads
+  its call through the layer's call reader, where a bad function or
+  argument name is refused by name.
+- **The rule is commands like any other**: the a2ui battery gains
+  `a2ui.name.check` (one name, with a kind: name, component, function or
+  key) and `a2ui.name.apply` (a component list and an extensions map),
+  both non-mutating, registered and reachable from every door; the studio
+  snapshot grows from six a2ui commands to eight.
+- **Two new test files**: `crates/craftkit-a2ui/tests/names.rs` (a name
+  that fits is accepted, a name that does not is refused by name and not
+  renamed, the reserved `Surface`, the reserved `@` namespace, the
+  component-list walk and the extension keys) and
+  `apps/craftkit-a2ui-server/tests/names.rs` (the door: an accepted name,
+  a refused name that leaves the surface's tree as it was, and the
+  reserved `@` namespace for an agent's own names). The plugin's tree
+  test and command test gain a case each.
+
+### What the port found
+
+- **The property classes are the standard library's closest predicates.**
+  The crate carries no Unicode tables, so `XID_Start` is `_` or an
+  alphabetic character and `XID_Continue` is `_` or an alphanumeric one.
+  That covers every ASCII name the specification's own examples use and
+  refuses every whitespace and symbol by construction; the exact Unicode
+  boundary is left open rather than faked with a table nobody vendored.
+- **A name that does not fit is refused, not repaired.** The refusal is
+  an error carrying the offending name and the character that broke the
+  rule; no caller gets a renamed name back, and the surface's old tree
+  stays where it was when a bad name arrives.
+- **The reserved `@` namespace has two places, and both are checked.**
+  The tree's own check still refuses unknown `@` calls (arc H), and the
+  identifier rule now refuses an agent's own `@` key, `@` function and
+  `@`-prefixed name as well — one rule in `names.rs`, used by the tree
+  and by the door.
+- **The commands are commands like any other.** "A rule about a name is a
+  command" turned `check` and `apply` into registry commands rather than
+  private functions of a front end; the door runs `a2ui.name.apply`
+  through the registry, so the same rule is reachable from the terminal,
+  the agent door and the studio.
+
+### What it cost
+
+- **One new module** (`src/names.rs`) and one new public cap
+  (`MAX_IDENTIFIER_CHARS`, 256): the tree and the call reader check names, and
+  two new non-mutating commands join the a2ui battery.
+- **The studio snapshot grows by two rows** (`a2ui.name.check` and
+  `a2ui.name.apply`) and the plugin's header and description say eight
+  commands.
+- **Two new test files and two added cases**; the counts block moves from
+  261 to 262 published caps with the same 43 crates.
+- **No new dependency**, and no change to what the surface commands write.
+
+### What it does not settle
+
+- **The exact Unicode `XID_Start` / `XID_Continue` boundary is not
+  tabled.** Without a dependency the rule uses the standard library's
+  alphabetic and alphanumeric predicates, which are close to but not the
+  same as the Unicode properties; names outside ASCII may be accepted or
+  refused differently from a full table.
+- **`surfaceId`, `catalogId` and `functionCallId` are not UAX #31 names
+  by the specification's own sentence**: the naming rules name component
+  names, function names, argument and property names and component
+  instance ids, while `surfaceId` is a unique string identifier,
+  `catalogId` a URI-like string and `functionCallId` copied verbatim. The
+  door leaves them alone, which is why a surface called `s-ext` is still
+  a surface.
+- **An action's event name is not checked** as a name: the event is the
+  agent's own and the specification does not list it among the catalog
+  entity identifiers.
+- **The catalogue's `allowedParents` table is still ahead**: the first
+  wave and the identifier rules have landed, and arc J is the next one.

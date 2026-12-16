@@ -1,4 +1,4 @@
-//! The **six commands** — a surface is a command, and nothing else.
+//! The **eight commands** — a surface is a command, and nothing else.
 //!
 //! # What a surface is
 //!
@@ -8,6 +8,16 @@
 //! actions are **six commands** — and the tree's rule is that every
 //! change to the document is a command, so an a2ui agent has the same
 //! undo, the same refusals and the same journal as a person.
+//!
+//! # The identifier rules are commands too
+//!
+//! The specification's identifier rules (UAX #31) and its reserved `@`
+//! namespace are a rule about a name, and the house rule is that a rule
+//! about a name is **a command like any other**: `a2ui.name.check`
+//! checks one name and `a2ui.name.apply` checks every name an agent's
+//! component list or extensions map supplies. They change nothing in the
+//! document; they refuse a name that does not fit, and refuse it **by
+//! name** and never by renaming it.
 //!
 //! # The model is **in the document**
 //!
@@ -392,6 +402,77 @@ craftkit_derive::commands! {
             Ok(Outcome::changed(format!(
                 "the user's input at `{path}` is mirrored in {mirrored}"
             )))
+        }
+    }
+
+    /// Check one name against the a2ui identifier rules.
+    ///
+    /// A name that fits UAX #31 is accepted; a name that does not is
+    /// refused **by name**, and the refusal is an error and not a renamed
+    /// thing. The `kind` says what sort of name it is: `name` (the
+    /// default), `component` (which also refuses the reserved `Surface`),
+    /// `function` (which accepts the one reserved function `@index`) or
+    /// `key` (the single-`@` directive rule).
+    a2ui.name.check {
+        label: "Check an a2ui name",
+        area: "a2ui",
+        params: {
+            /// The name to check.
+            name: Text,
+            /// What kind of name it is: name, component, function or key.
+            kind: Option<Text>,
+        },
+        run: {
+            let kind = self.kind.as_ref().map_or("name", |kind| kind.0.as_str());
+            let checked = match kind {
+                "name" => craftkit_a2ui::names::check(&self.name.0),
+                "component" => craftkit_a2ui::names::check_component(&self.name.0),
+                "function" => craftkit_a2ui::names::check_function(&self.name.0),
+                "key" => craftkit_a2ui::names::check_key(&self.name.0),
+                other => {
+                    return Err(failed(format!(
+                        "the kind `{other}` is not one of name, component, function or key"
+                    )));
+                }
+            };
+            checked.map_err(failed)?;
+            Ok(Outcome::new(format!(
+                "the {kind} `{}` fits the a2ui identifier rules",
+                self.name.0
+            )))
+        }
+    }
+
+    /// Apply the a2ui identifier rules to the names an agent supplies.
+    ///
+    /// The agent's **component list** and its **extensions map** are
+    /// walked and every name in them is checked: a component's id and
+    /// type, its properties, the functions and arguments its calls name,
+    /// a template's component id, and every key in the reserved `@`
+    /// namespace. The first name that does not fit is refused **by
+    /// name**, and nothing is renamed.
+    a2ui.name.apply {
+        label: "Apply the a2ui identifier rules",
+        area: "a2ui",
+        params: {
+            /// The agent's component list, if it supplies one.
+            components: Option<craftkit_sdk::serde_json::Value>,
+            /// The agent's extensions map, if it supplies one.
+            extensions: Option<craftkit_sdk::serde_json::Value>,
+        },
+        run: {
+            if self.components.is_none() && self.extensions.is_none() {
+                return Err(failed(
+                    "there is nothing to check: give `components`, `extensions` or both".to_string(),
+                ));
+            }
+            if let Some(components) = &self.components {
+                craftkit_a2ui::names::check_components(components).map_err(failed)?;
+            }
+            if let Some(extensions) = &self.extensions {
+                craftkit_a2ui::names::check_extensions(extensions).map_err(failed)?;
+            }
+            Ok(Outcome::new("the names fit the a2ui identifier rules"))
         }
     }
 }

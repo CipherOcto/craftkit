@@ -179,3 +179,29 @@ fn the_reserved_at_names_are_still_refused() {
     assert!(message.contains("reserved"), "{message}");
     assert!(message.contains("@other"), "{message}");
 }
+
+/// The tree applies the identifier rules to the names it reads: an id, a
+/// component type, a property, a function call and a reserved `@` key are
+/// refused **by name**, and never renamed.
+#[test]
+fn the_identifier_rules_are_applied_to_the_trees_names() {
+    let mut session = session();
+    surface(&mut session, "s4");
+    for (expected, tree) in [
+        ("user-card", json!([{ "component": "Text", "id": "user-card", "text": "x" }])),
+        ("Text-Card", json!([{ "component": "Text-Card", "id": "root", "text": "x" }])),
+        ("Surface", json!([{ "component": "Surface", "id": "root" }])),
+        ("user-card", json!([{ "component": "Text", "id": "root", "user-card": "x", "text": "x" }])),
+        ("@foo", json!([{ "component": "Text", "id": "root", "@foo": 1, "text": "x" }])),
+        (
+            "format-string",
+            json!([{ "component": "Text", "id": "root", "text": { "@call": "format-string", "args": {} } }]),
+        ),
+    ] {
+        let error = session
+            .execute("a2ui.surface.apply", &json!({ "surface_id": "s4", "components": tree }))
+            .expect_err("a name that does not fit is refused");
+        let message = error.to_string();
+        assert!(message.contains(expected), "the refusal names `{expected}`: {message}");
+    }
+}

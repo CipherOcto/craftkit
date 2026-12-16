@@ -402,6 +402,7 @@ pub fn call(payload: &Json) -> Result<Call, String> {
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "there is no `@call` in the call's `callFunction`".to_string())?
         .to_string();
+    crate::names::check_function(&name)?;
     let catalog_id = call_function
         .get("catalogId")
         .and_then(Json::as_str)
@@ -429,7 +430,16 @@ pub fn call(payload: &Json) -> Result<Call, String> {
     }
     let args = match call_function.get("args") {
         None | Some(Json::Null) => Json::Object(JsonMap::new()),
-        Some(args) if args.is_object() => args.clone(),
+        Some(args) if args.is_object() => {
+            // An argument's name is a catalog entity name, and a name
+            // that does not fit the identifier rules is refused by name.
+            if let Some(map) = args.as_object() {
+                for argument in map.keys() {
+                    crate::names::check(argument)?;
+                }
+            }
+            args.clone()
+        }
         Some(_) => return Err(format!("the arguments of `{name}` are not an object")),
     };
     let surface_id = match object.get("surfaceId") {

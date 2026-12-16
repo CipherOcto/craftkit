@@ -98,8 +98,12 @@
 //! - a **non-object `metadata.extensions`** — a2ui's map for data craftkit
 //!   does not know is carried through to the surface, and a payload that
 //!   is not a map is not one;
-//! - a **component** the layer does not know; and
-//! - a **function** name that is in neither table.
+//! - a **component** the layer does not know;
+//! - a **function** name that is in neither table; and
+//! - a **name** that does not fit the specification's identifier rules
+//!   (UAX #31), or a key in the reserved `@` namespace — the door runs
+//!   `a2ui.name.apply` over the names an agent supplies, so a name that
+//!   does not fit is refused **by name** and never renamed.
 
 #![deny(
     clippy::unwrap_used,
@@ -653,6 +657,20 @@ impl Server {
         if send_data_model {
             self.surfaces.ask(&surface_id);
         }
+        // The **names** an agent supplies — the extensions' keys and the
+        // names in the component list — are checked by the identifier
+        // command before anything is made, and a name that does not fit
+        // is refused by name.
+        let mut names = json!({});
+        if let Some(extensions) = &extensions {
+            names["extensions"] = extensions.clone();
+        }
+        if let Some(components) = request.params.get("components") {
+            names["components"] = components.clone();
+        }
+        if names.as_object().is_some_and(|map| !map.is_empty()) {
+            self.run("a2ui.name.apply", &names).map_err(|error| Fault::Refused(error.to_string()))?;
+        }
         let mut create = json!({ "surface_id": surface_id });
         if let Some(extensions) = extensions {
             create["extensions"] = extensions;
@@ -713,6 +731,10 @@ impl Server {
             .get("components")
             .cloned()
             .ok_or_else(|| Fault::Params("there are no `components`".to_string()))?;
+        // The identifier rules are applied **first**: a name that does not
+        // fit is refused by name, and nothing is renamed.
+        self.run("a2ui.name.apply", &json!({ "components": components }))
+            .map_err(|error| Fault::Refused(error.to_string()))?;
         self.run("a2ui.surface.apply", &json!({ "surface_id": surface_id, "components": components }))
             .map_err(|error| Fault::Refused(error.to_string()))?;
         Ok(json!({ "surfaceId": surface_id }))

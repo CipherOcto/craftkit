@@ -4003,6 +4003,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-mesh/tests/mesh.rs",
         section: "§1364",
     },
+    Port {
+        rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
+        from: "docs/plans/a2ui-spec.md",
+        to: "craftkit-a2ui",
+        module: "src/names.rs",
+        command: "a2ui.name.check",
+        test: "crates/craftkit-a2ui/tests/names.rs",
+        section: "§1373",
+    },
+    Port {
+        rule: "the door applies the identifier rules to every name an agent supplies",
+        from: "docs/plans/a2ui-spec.md",
+        to: "apps/craftkit-a2ui-server",
+        module: "src/lib.rs",
+        command: "a2ui.name.apply",
+        test: "apps/craftkit-a2ui-server/tests/names.rs",
+        section: "§1373",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

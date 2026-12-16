@@ -234,6 +234,22 @@ generated children through `tree::places_for`, and the catalogue publishes
 (sixteen `$defs`, two narrowings). The new test file
 `crates/craftkit-plugin-a2ui/tests/tree.rs` pins the three bullets.
 
+**Arc I has landed (§1373).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right for both rows: the rule lives in
+`crates/craftkit-a2ui/src/names.rs`, with `MAX_IDENTIFIER_CHARS` (256), the UAX #31
+character rules (the standard library's alphabetic and alphanumeric
+predicates stand in for the Unicode tables), the reserved component type
+`Surface`, the one reserved function `@index` and the single-`@` key rule;
+the door applies `a2ui.name.apply` to the extensions keys and the component
+list before anything is made or drawn, and the plugin's tree and the layer's
+call reader apply the same functions to the names they read. Both commands —
+`a2ui.name.check` and `a2ui.name.apply` — are non-mutating commands of the
+a2ui battery, so a rule about a name is a command like any other. The new
+test files are `crates/craftkit-a2ui/tests/names.rs` and
+`apps/craftkit-a2ui-server/tests/names.rs`. `surfaceId`, `catalogId` and
+`functionCallId` are left alone, as the specification's naming sentence does
+not name them.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

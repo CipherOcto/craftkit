@@ -1,4 +1,4 @@
-//! The **six commands** — a surface is a command, and nothing else.
+//! The **eight commands** — a surface is a command, and nothing else.
 //!
 //! The test says what the tree's rule is: every change is a command, a
 //! component the layer does not know is **refused**, and a function name
@@ -61,9 +61,9 @@ fn model_of(session: &Session, id: &str) -> craftkit_sdk::serde_json::Value {
     surface.data.get("model").cloned().unwrap_or(json!({}))
 }
 
-/// The **six** commands are in the registry.
+/// The **eight** commands are in the registry.
 #[test]
-fn the_six_commands_are_in_the_registry() {
+fn the_eight_commands_are_in_the_registry() {
     let ecosystem = Ecosystem::from_inventory().expect("the ecosystem is built");
     for command in [
         "a2ui.surface.create",
@@ -72,9 +72,61 @@ fn the_six_commands_are_in_the_registry() {
         "a2ui.data.set",
         "a2ui.component.invoke",
         "a2ui.component.type",
+        "a2ui.name.check",
+        "a2ui.name.apply",
     ] {
         assert!(ecosystem.commands.all().iter().any(|entry| entry.id == command), "{command} is a command");
     }
+}
+
+/// The identifier rules are commands too: a name that fits is accepted,
+/// and a name that does not is refused **by name**, never renamed.
+#[test]
+fn a_name_is_checked_and_refused_by_name() {
+    let mut session = session();
+    session.execute("a2ui.name.check", &json!({ "name": "user_card" })).expect("a UAX #31 name fits");
+    let error = session
+        .execute("a2ui.name.check", &json!({ "name": "user-card" }))
+        .expect_err("a bad name is refused");
+    let message = error.to_string();
+    assert!(message.contains("user-card"), "the refusal names it: {message}");
+    let error = session
+        .execute("a2ui.name.check", &json!({ "name": "Surface", "kind": "component" }))
+        .expect_err("the reserved component is refused");
+    assert!(error.to_string().contains("Surface"), "{}", error);
+    session
+        .execute("a2ui.name.check", &json!({ "name": "@index", "kind": "function" }))
+        .expect("the one reserved function is a name");
+    let error = session
+        .execute("a2ui.name.check", &json!({ "name": "@foo", "kind": "key" }))
+        .expect_err("an unknown reserved key is refused");
+    assert!(error.to_string().contains("@foo"), "{}", error);
+    let error = session
+        .execute("a2ui.name.check", &json!({ "name": "x", "kind": "nonsense" }))
+        .expect_err("an unknown kind is refused");
+    assert!(error.to_string().contains("nonsense"), "{}", error);
+}
+
+/// The rules are applied to every name an agent's component list and
+/// extensions map supply.
+#[test]
+fn the_identifier_rules_are_applied_to_a_component_list() {
+    let mut session = session();
+    let good = json!([
+        { "component": "Column", "id": "root", "children": ["title"] },
+        { "component": "Text", "id": "title", "text": "hello" },
+    ]);
+    session.execute("a2ui.name.apply", &json!({ "components": good })).expect("the good list is accepted");
+    let bad = json!([{ "component": "Text", "id": "user-card", "text": "no" }]);
+    let error =
+        session.execute("a2ui.name.apply", &json!({ "components": bad })).expect_err("a bad id is refused");
+    assert!(error.to_string().contains("user-card"), "{error}");
+    let error = session
+        .execute("a2ui.name.apply", &json!({ "extensions": { "user-card": 1 } }))
+        .expect_err("a bad extension key is refused");
+    assert!(error.to_string().contains("user-card"), "{error}");
+    let error = session.execute("a2ui.name.apply", &json!({})).expect_err("nothing to check is refused");
+    assert!(error.to_string().contains("components"), "{error}");
 }
 
 /// A surface is made, and it is a **node**.
