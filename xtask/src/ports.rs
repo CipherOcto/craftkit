@@ -3311,6 +3311,15 @@ pub const PORTS: &[Port] = &[
         section: "§1270",
     },
     Port {
+        rule: "a fault in a surface is sent to the agent as an `error` message",
+        from: "docs/plans/a2ui-spec.md",
+        to: "apps/craftkit-a2ui-server",
+        module: "src/lib.rs",
+        command: "a2ui.surface.apply",
+        test: "apps/craftkit-a2ui-server/tests/stream.rs",
+        section: "§1271",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

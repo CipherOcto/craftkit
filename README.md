@@ -4792,6 +4792,7 @@ so.
 | **typing writes the user's input into the local model, at the bound path** | **built.** `craftkit_a2ui::bindings::write` writes a user's input into the data model at the path a two-way `DataBinding` names — a literal, a call, a binding with another member or a malformed path is refused by name — creates the path when it is not there yet, and leaves the model as it was when the write fails; `a2ui.component.type` takes a TextField's text or a CheckBox's boolean into the surface's own model in the document, so the write is undoable and rolls back when it fails (§1268) | §1268 |
 | **every renderer-side call is answered with a `rendererFunctionResponse`** | **built.** a `callRendererFunction` the door answers is followed by a `rendererFunctionResponse` message carrying the same `functionCallId` verbatim and the function's value on the door's outbound queue, with the surface metadata when one asked for its data model; a call the door refuses — a reserved or unknown function, a malformed call or a refused command — gets a JSON-RPC error and no response message (§1269) | §1269 |
 | **extensions are carried through the door instead of refused** | **built.** `createSurface` accepts `metadata.extensions` and `a2ui.surface.create` takes an optional `extensions` tree stored on the surface's own data as `metadata.extensions` beside its model, so the extensions reach the surface; an absent `extensions` is still accepted and a non-object is refused by name (§1270) | §1270 |
+| **a fault in a surface is sent to the agent as an `error` message** | **built.** a surface-scoped request refused by its command queues a2ui's `error` message naming the `surfaceId` beside the transport refusal — `VALIDATION_FAILED` with the field pointer for a component tree or data-model path, `INTEGRITY_ERROR` for a surface already there or not there — while a refusal that is not a surface fault (no `surfaceId`, unknown method, refused call) stays a plain refusal (§1271) | §1271 |
 
 ### The list of things that are honestly not there: empty
 
@@ -84467,3 +84468,63 @@ Arc **F** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
   read by the layer or the tree; this arc is the surface scope only.
 - **The remaining arcs are still arcs**: the fault message, the template
   child lists, and the second wave's names and parents.
+
+## 1271. A fault in a surface is sent to the agent as an error message
+
+Arc **G** of the [a2ui specification plan](../docs/plans/a2ui-spec.md): the
+**fault message**.
+
+### What was built
+
+- **A surface fault becomes an `error` message** in
+  `apps/craftkit-a2ui-server/src/lib.rs`: when a surface-scoped request is
+  refused by its command — a component tree that does not validate, a
+  data-model path that is not there, a surface already there or not there
+  — the door queues a2ui's `error` message on its outbound stream beside
+  the transport's refusal. The message is a JSON-RPC notification whose
+  params carry `version: "1.0"` and `error` naming the `surfaceId`.
+- **The codes say what kind of fault it is**: `updateComponents` is
+  `VALIDATION_FAILED` with the JSON pointer `/components`; `updateDataModel`
+  is `VALIDATION_FAILED` with the path that was refused; `createSurface`
+  and `deleteSurface` are `INTEGRITY_ERROR`. The surface metadata rides
+  with the message when a surface asked for its data model.
+- **A refusal that is not a surface fault stays a refusal**: a malformed
+  request with no `surfaceId`, an unknown method, a refused call and a
+  refused function keep their JSON-RPC error and put no `error` message on
+  the wire.
+- **A new stream test** in `apps/craftkit-a2ui-server/tests/stream.rs`
+  pins both: an invalid component tree reaches the agent as an `error`
+  message naming the surface, and a request without a surface stays a
+  plain refusal.
+
+### What the port found
+
+- **The fault path already existed in the command layer.** A command that
+  is refused returns a `Fault::Refused`; the door had nowhere to send it
+  but the JSON-RPC error. The arc hooks that one path instead of inventing
+  a second set of checks in the door.
+- **The validation error's `path` is the pointer the message carries.** The
+  door knows which field of the request it refused (`/components` for a
+  tree, the given `path` for a data-model update), so the message fits the
+  specification's standard validation-error shape rather than omitting the
+  required `path`.
+- **An integrity fault is not a validation fault.** A surface that already
+  exists or is not there is `INTEGRITY_ERROR`, which is the generic error
+  shape and names the surface without a field path.
+
+### What it cost
+
+- **One helper** in the door (`surface_fault`) on the existing refused
+  path, and one new stream test.
+- **No new command, no new cap and no new dependency.**
+
+### What it does not settle
+
+- **The `path` of a tree refusal is the list, and not the exact
+  component.** The state tree checks a list and refuses the first bad
+  component without reporting its index; the message points at
+  `/components` and names the component in its text.
+- **Component `@metadata.extensions` and action egress metadata** are still
+  not read.
+- **The remaining arcs are still arcs**: the template child lists, and the
+  second wave's names and parents.

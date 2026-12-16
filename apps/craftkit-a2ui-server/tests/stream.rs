@@ -232,3 +232,29 @@ fn the_channel_serves_the_doors_own_session() {
 fn the_reads_are_bounded() {
     assert_eq!(craftkit_a2ui_server::MAX_A2UI_LINE, 1024 * 1024, "the limit is written down");
 }
+
+/// A **surface fault** reaches the agent as an `error` message naming the
+/// surface; a refusal that is not a fault stays a refusal.
+#[test]
+fn a_surface_fault_reaches_the_agent_as_an_error_message() {
+    let answers = ask_the_stream(
+        "{\"id\": 1, \"method\": \"createSurface\", \"params\": { \"surfaceId\": \"s1\" }}\n\
+         {\"id\": 2, \"method\": \"updateComponents\", \"params\": { \"surfaceId\": \"s1\", \"components\": [{ \"component\": \"Video\", \"id\": \"root\", \"url\": \"https://example.com/v\" }] }}\n",
+    );
+    assert_eq!(answers.len(), 3, "two answers and one error message: {answers:?}");
+    let refusal = answers.iter().find(|line| line["id"] == json!(2)).expect("the update is refused");
+    assert!(refusal.get("error").is_some(), "the transport refusal stays: {refusal}");
+    let fault = answers.iter().find(|line| line["method"] == json!("error")).expect("an error message");
+    assert_eq!(fault["params"]["version"], json!("1.0"), "{fault}");
+    let error = &fault["params"]["error"];
+    assert_eq!(error["surfaceId"], json!("s1"), "naming the surface: {error}");
+    assert_eq!(error["code"], json!("VALIDATION_FAILED"), "{error}");
+    assert_eq!(error["path"], json!("/components"), "{error}");
+    assert!(error["message"].as_str().unwrap_or_default().contains("Video"), "{error}");
+    // A refusal that is not a surface fault — a malformed request with no
+    // surfaceId — stays a refusal and puts no error message on the wire.
+    let answers =
+        ask_the_stream("{\"id\": 3, \"method\": \"updateComponents\", \"params\": { \"components\": [] }}\n");
+    assert_eq!(answers.len(), 1, "only the refusal: {answers:?}");
+    assert!(answers[0].get("error").is_some(), "{answers:?}");
+}

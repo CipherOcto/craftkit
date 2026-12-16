@@ -68,6 +68,10 @@
 //! replies to a call, and the action travels in the command's outcome,
 //! so the door puts it on the wire.
 //!
+//! A **surface fault** — a refusal of a surface's own command, like a
+//! component tree that does not validate — is an **`error`** message
+//! naming the surface, beside the transport's refusal.
+//!
 //! # The **data model** rides in the metadata
 //!
 //! a2ui says a surface that asked for its data model gets it in the
@@ -422,6 +426,16 @@ impl Server {
             ))),
             None => self.dispatch(request),
         };
+        // A **surface fault** is a refusal of a surface's own command, and
+        // a2ui says the renderer reports it to the agent with an `error`
+        // message naming the surface. The transport's refusal stays as it
+        // is; the message rides beside it on the outbound queue.
+        if let Err(Fault::Refused(message)) = &result {
+            let message = message.clone();
+            if let Some(fault) = self.surface_fault(request, &message) {
+                let _ = self.outbound.send(Some(fault));
+            }
+        }
         match result {
             Ok(result) => json!({
                 "jsonrpc": "2.0",
@@ -434,6 +448,55 @@ impl Server {
                 "error": { "code": fault.code(), "message": fault.message() },
             }),
         }
+    }
+
+    /// The **error message** a surface fault raises, if the request is
+    /// one.
+    ///
+    /// a2ui says a surface-level validation or integrity error is sent to
+    /// the agent as an `error` message naming the surface. A refusal of a
+    /// surface's command is that fault: a component tree that does not
+    /// validate, a data-model path that is not there, a surface that is
+    /// already there or not there. A refusal that is **not** a surface
+    /// fault — a missing parameter, an unknown method, a refused call —
+    /// stays the transport's refusal and nothing else.
+    fn surface_fault(&mut self, request: &Request, message: &str) -> Option<Json> {
+        let surface_id = request.params.get("surfaceId").and_then(Json::as_str)?;
+        let error = match request.method.as_str() {
+            "updateComponents" => json!({
+                "code": "VALIDATION_FAILED",
+                "surfaceId": surface_id,
+                "path": "/components",
+                "message": message,
+            }),
+            "updateDataModel" => {
+                let path = request.params.get("path").and_then(Json::as_str).unwrap_or("/");
+                let path = if path.is_empty() { "/" } else { path };
+                json!({
+                    "code": "VALIDATION_FAILED",
+                    "surfaceId": surface_id,
+                    "path": path,
+                    "message": message,
+                })
+            }
+            "createSurface" | "deleteSurface" => json!({
+                "code": "INTEGRITY_ERROR",
+                "surfaceId": surface_id,
+                "message": message,
+            }),
+            _ => return None,
+        };
+        let surfaces = self.surfaces.clone();
+        let metadata = self.with_session(|session| metadata_of(&surfaces, session));
+        let mut out = json!({
+            "jsonrpc": "2.0",
+            "method": "error",
+            "params": { "version": "1.0", "error": error },
+        });
+        if let Some(metadata) = metadata {
+            out["metadata"] = metadata;
+        }
+        Some(out)
     }
 
     /// The **version** the request names, if it names one that is not

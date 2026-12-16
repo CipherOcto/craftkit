@@ -207,6 +207,17 @@ model, so it reaches the surface and is undone with the document. An absent
 `extensions` is still accepted, and a non-object is refused by name. The
 door test in `apps/craftkit-a2ui-server/tests/door.rs` pins all three.
 
+**Arc G has landed (§1271).** The plan's **crate**, **module** and
+**command** were right, and its **test** is the stream test
+`apps/craftkit-a2ui-server/tests/stream.rs`. A surface-scoped request that
+the door refuses (`Fault::Refused`) queues a2ui's `error` message on the
+outbound stream beside the transport refusal: `VALIDATION_FAILED` with the
+pointer `/components` for `updateComponents` and the refused path for
+`updateDataModel`, `INTEGRITY_ERROR` for `createSurface` and `deleteSurface`,
+naming the `surfaceId`. A refusal that is not a surface fault — a request
+with no `surfaceId`, an unknown method or a refused call — stays a plain
+JSON-RPC refusal with no error message.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
