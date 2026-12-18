@@ -4815,6 +4815,7 @@ so.
 | **a track's notes may be written out to a file, and the file is a MIDI file** | **built.** `sound.track.midi.extract` writes the MIDI clips of the track's active playlist into one Standard MIDI File at 960 ticks a quarter note, each clip's notes and controllers placed at the ticks the clip is at, with the document's tempos, meters, key signatures and markers; a track that is not there, a node that is not a track, a track with no playlist and a track that holds no notes are refused by name (§1378) | §1378 |
 | **the modes of the automation lanes are facts of the session, and the session says which mode a lane is in** | **built.** `sound.automation.mode.set` writes the mode of a lane — `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim` — into the lane's own payload, where the lane's evaluation says it; a mode the battery does not know, a lane that is not there and a node that is not a lane are refused by name, and a refused command leaves the lane as it was (§1379) | §1379 |
 | **the state of a plug-in is kept in the session, and the session says what it is** | **built.** `sound.plugin.state.set` stores a plug-in's state as base64 text on its insert's own payload, reporting how many bytes it holds, and leaving the state out clears it; the insert's evaluation says how many bytes it holds (`state_bytes`), a state that is not base64, one that is too large, an empty one, an insert that is not there and a node that is not an insert are refused by name, and storing the same state again changes nothing (§1380) | §1380 |
+| **an instrument on a track is a fact of the track, and the track says which instrument it carries** | **built.** `sound.track.instrument.set` writes the instrument a track carries into the track's own payload — one of `drum_synth`, `sampler` or `subtractive_synth` — where the track's evaluation says it; an instrument the tree does not have, a track that is not there, a node that is not a track and a track that is not an instrument track are refused by name, and a refused command leaves the track as it was (§1381) | §1381 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56402,7 +56403,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 178 |
+| sound | 179 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86037,3 +86038,84 @@ a range, shifting it and nudging it.
   reader keeps whatever text the document holds, and the command refuses a
   state that is not base64; a document that is not written by the battery is
   not repaired on read.
+
+## 1381. An instrument on a track is a fact of the track, and the track says which instrument it carries
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/instrument.rs`, with
+  one command: `sound.track.instrument.set`, and the catalogue it keeps,
+  `INSTRUMENTS` — the tree's three built-in instruments: `drum_synth`,
+  `sampler` and `subtractive_synth`.
+- **A track's payload gains its instrument**: `TrackPayload` in `src/lib.rs`
+  carries `instrument: Option<String>` beside its comment and its other
+  facts. Absent means the track carries no instrument — not an empty name.
+- **`sound.track.instrument.set`** takes the **track** and the
+  **instrument**. The instrument is trimmed and must be one of the tree's
+  instruments; a name the tree does not have is **refused** by name, and the
+  refusal lists the instruments it does have. A track that is not there, a
+  node that is not a track and a track that is not an instrument track are
+  refused too, and nothing is written before the checks.
+- **The track's evaluation says which instrument it carries**:
+  `instrument` is in the track's evaluated value, and it is `null` for a
+  track that carries none.
+- **The other track commands keep the instrument**: a command that reads and
+  writes the whole track payload — the pan, the fader, the phase, the
+  comment, the colour — writes the instrument back as it found it.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/instrument.rs`,
+  with two tests: a track has no instrument at first, the instrument that
+  was set is the instrument the track carries and the plan says so, another
+  track command keeps it, and it may be changed; an instrument the tree does
+  not have, a track that is not there, a node that is not a track and a
+  track that is not an instrument track are refused, and a refused command
+  leaves the track's instrument as it was. The studio's sound snapshot grows
+  by one row and the battery's header says a hundred and seventy-nine
+  commands.
+
+### What the port found
+
+- **The tree builds an instrument from a catalogue; here the catalogue is
+  the tree's instruments.** The tree's `mix.instrument` looks the name up in
+  the built-in catalogue and in the hosted plugin list, and fills in every
+  parameter at its default. Here there is no audio engine yet, so the
+  catalogue is the tree's built-in instrument names — `drum_synth`,
+  `sampler` and `subtractive_synth` — and the track carries the name of the
+  one it has.
+- **The tree fills in the parameters; here the instrument is the fact.** The
+  tree's `mix.instrument` also sets the instrument's parameters, and
+  `mix.instrument_param` sets one at a time. Here the instrument is kept as
+  the track's own fact; the parameters of a plug-in are the insert's and
+  are set by the insert commands.
+- **Only an instrument track has an instrument.** The tree refuses
+  `mix.instrument` on a track that is not an instrument track, and so does
+  this: an audio, auxiliary or master track carries none.
+- **A refusal keeps the instrument it had.** Nothing is written before the
+  track and the name are checked, so a refused command leaves the track
+  exactly as it was.
+
+### What it cost
+
+- **One new module** `src/instrument.rs` with one command and one catalogue,
+  an `instrument` field on the track's payload (written and read with the
+  rest of it, and reported in the track's evaluation), a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at a
+  hundred and seventy-nine commands; no new published cap, no new field on
+  any other payload and no new dependency. The sound battery now carries
+  **179** commands and the MCP server **1074**.
+
+### What it does not settle
+
+- **The instrument is stored and reported, not heard.** No mixer plays a
+  track's notes through its instrument yet: the tree's render runs the
+  instrument, and here the instrument is a fact the session keeps.
+- **The instruments' parameters are not part of this arc.** The tree's
+  `mix.instrument` sets the instrument's parameters at the same time, and
+  `mix.instrument_param` sets one at a time; here a track's instrument
+  carries its name and nothing else.
+- **A document with an unknown instrument reads as text.** The payload
+  reader keeps whatever name the document holds, and the command refuses a
+  name the tree does not have; a document that is not written by the battery
+  is not repaired on read.
+- **A track is not created with an instrument.** The tree's `track.new`
+  gives a new instrument track the default `subtractive_synth`; here a track
+  made with `sound.track.add` carries no instrument until one is set.

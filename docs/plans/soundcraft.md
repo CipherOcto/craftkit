@@ -356,6 +356,14 @@ evaluation says it, and a mode the battery does not know is refused by name.
 payload carries its plug-in state as base64 text, the insert's evaluation
 says how many bytes it holds, and the state is bounded by a named cap.
 
+**Arc 19 has landed (§1381).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/instrument.rs` carries
+`sound.track.instrument.set`, and the new
+`crates/craftkit-plugin-sound/tests/instrument.rs` proves it. A track's
+payload carries the instrument it has, the track's evaluation says it, and
+an instrument the tree does not have is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

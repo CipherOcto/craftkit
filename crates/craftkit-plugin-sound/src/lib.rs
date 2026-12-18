@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and seventy-eight commands**, one for each thing a person does to a
+//! - **a hundred and seventy-nine commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -537,6 +537,7 @@ mod fades;
 mod folder;
 mod heal;
 mod inactive;
+mod instrument;
 mod keys;
 mod loudness;
 mod pitch;
@@ -594,6 +595,7 @@ pub use group::{
 };
 pub use heal::SoundClipHeal;
 pub use inactive::SoundTrackInactive;
+pub use instrument::SoundTrackInstrumentSet;
 pub use keys::{KeyKind, SoundKeyRead, SoundKeySet};
 pub use locks::{SoundClipLockEdit, SoundClipLockTime};
 pub use loudness::SoundClipLoudnessRead;
@@ -1140,6 +1142,7 @@ impl TrackKind {
             "track_kind": track.track_kind,
             "channels": track.channels,
             "playlists": node.children.len(),
+            "instrument": track.instrument,
         }))
     }
 }
@@ -1618,6 +1621,7 @@ commands! {
                 record_arm: false,
                 input_monitor: false,
                 comment: None,
+                instrument: None,
                 frozen: false,
             };
             let document = session.document_mut()?;
@@ -5688,6 +5692,12 @@ pub(crate) struct TrackPayload {
     /// option, because a track with no comment has none and not an
     /// empty string.
     comment: Option<String>,
+    /// The **instrument** an instrument track carries: the name of the
+    /// device that turns the track's notes into sound.
+    ///
+    /// A track with no instrument has none, and not an empty name; an
+    /// audio, auxiliary or master track carries none.
+    instrument: Option<String>,
 }
 
 impl TrackPayload {
@@ -5711,6 +5721,7 @@ impl TrackPayload {
             "input_monitor": self.input_monitor,
             "frozen": self.frozen,
             "comment": self.comment,
+            "instrument": self.instrument,
         })
     }
 
@@ -5744,6 +5755,11 @@ impl TrackPayload {
                 .and_then(|comment| comment.as_str())
                 .filter(|comment| !comment.is_empty())
                 .map(|comment| comment.to_string()),
+            instrument: value
+                .get("instrument")
+                .and_then(|instrument| instrument.as_str())
+                .filter(|instrument| !instrument.is_empty())
+                .map(|instrument| instrument.to_string()),
         })
     }
 }
@@ -8218,6 +8234,7 @@ pub(crate) fn add_track(session: &mut Session, name: &str) -> Result<u64, Engine
         record_arm: false,
         input_monitor: false,
         comment: None,
+        instrument: None,
         frozen: false,
     };
     let document = session.document_mut()?;
@@ -8407,6 +8424,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackPlaylistSelect,
     SoundTrackPlaylistPromote,
     SoundPluginStateSet,
+    SoundTrackInstrumentSet,
     FolderKind,
     SoundTrackClipboardRead,
     SoundClipRemove,

@@ -166,6 +166,7 @@ commands! {
                 record_arm: false,
                 input_monitor: false,
                 comment: None,
+                instrument: None,
                 frozen: false,
             };
             let new_track =
