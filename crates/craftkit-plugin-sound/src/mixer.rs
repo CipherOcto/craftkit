@@ -141,6 +141,7 @@ impl InsertKind {
             "plugin": insert.plugin,
             "bypass": insert.bypass,
             "params": insert.params,
+            "state_bytes": crate::plugin::state_bytes(insert.state.as_deref()),
         }))
     }
 }
@@ -298,12 +299,24 @@ pub struct InsertPayload {
     pub params: Json,
     /// Whether it is bypassed.
     pub bypass: bool,
+    /// The **state** the plug-in keeps, as base64 text, or nothing at all.
+    ///
+    /// A plug-in's state is opaque bytes the plug-in itself gave back, and
+    /// the session keeps them so that a new instance is restored to what it
+    /// was. The bytes are held as base64 because the document is JSON, and
+    /// absent means the insert has no state stored — not zero bytes.
+    pub state: Option<String>,
 }
 
 impl InsertPayload {
     /// The insert as it is written.
     pub fn to_json(&self) -> Json {
-        serde_json::json!({ "plugin": self.plugin, "params": self.params, "bypass": self.bypass })
+        serde_json::json!({
+            "plugin": self.plugin,
+            "params": self.params,
+            "bypass": self.bypass,
+            "state": self.state,
+        })
     }
 
     /// The insert as it is read.
@@ -312,6 +325,11 @@ impl InsertPayload {
             plugin: value.get("plugin").and_then(|plugin| plugin.as_str()).unwrap_or("").to_string(),
             params: value.get("params").cloned().unwrap_or(Json::Object(Default::default())),
             bypass: value.get("bypass").and_then(|bypass| bypass.as_bool()).unwrap_or(false),
+            state: value
+                .get("state")
+                .and_then(|state| state.as_str())
+                .filter(|state| !state.is_empty())
+                .map(str::to_string),
         })
     }
 }
@@ -686,8 +704,12 @@ commands! {
                 });
             }
             let bypass = self.bypass.map(|bypass| bypass.0).unwrap_or(false);
-            let payload =
-                InsertPayload { plugin: plugin.clone(), params: Json::Object(Default::default()), bypass };
+            let payload = InsertPayload {
+                plugin: plugin.clone(),
+                params: Json::Object(Default::default()),
+                bypass,
+                state: None,
+            };
             let id = session.document_mut()?.add_node_with_under(
                 Some(owner_id),
                 plugin.clone(),

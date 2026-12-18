@@ -348,6 +348,14 @@ there or holds no notes is refused.
 payload carries its mode beside its parameter and its breakpoints, the lane's
 evaluation says it, and a mode the battery does not know is refused by name.
 
+**Arc 18 has landed (§1380).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/plugin.rs` carries
+`sound.plugin.state.set`, and the new
+`crates/craftkit-plugin-sound/tests/pluginstate.rs` proves it. The insert's
+payload carries its plug-in state as base64 text, the insert's evaluation
+says how many bytes it holds, and the state is bounded by a named cap.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

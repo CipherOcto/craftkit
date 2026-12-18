@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-two caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4814,6 +4814,7 @@ so.
 | **a track may name one of the session's playlists as its own, and promoting it makes that playlist the track's** | **built.** `sound.track.playlist.select` sets the playlist a track plays by name, and `sound.track.playlist.promote` copies the named playlist's range (the whole playlist without one) into the active playlist at the range's start while leaving the alternate playlist as it was; a track that is not there, a node that is not a track, a playlist the track does not have, the active playlist itself and a range with no material in it are refused by name (§1377) | §1377 |
 | **a track's notes may be written out to a file, and the file is a MIDI file** | **built.** `sound.track.midi.extract` writes the MIDI clips of the track's active playlist into one Standard MIDI File at 960 ticks a quarter note, each clip's notes and controllers placed at the ticks the clip is at, with the document's tempos, meters, key signatures and markers; a track that is not there, a node that is not a track, a track with no playlist and a track that holds no notes are refused by name (§1378) | §1378 |
 | **the modes of the automation lanes are facts of the session, and the session says which mode a lane is in** | **built.** `sound.automation.mode.set` writes the mode of a lane — `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim` — into the lane's own payload, where the lane's evaluation says it; a mode the battery does not know, a lane that is not there and a node that is not a lane are refused by name, and a refused command leaves the lane as it was (§1379) | §1379 |
+| **the state of a plug-in is kept in the session, and the session says what it is** | **built.** `sound.plugin.state.set` stores a plug-in's state as base64 text on its insert's own payload, reporting how many bytes it holds, and leaving the state out clears it; the insert's evaluation says how many bytes it holds (`state_bytes`), a state that is not base64, one that is too large, an empty one, an insert that is not there and a node that is not an insert are refused by name, and storing the same state again changes nothing (§1380) | §1380 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56401,7 +56402,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 177 |
+| sound | 178 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -56442,7 +56443,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
-| craftkit-plugin-sound | 3 | 14 |
+| craftkit-plugin-sound | 4 | 14 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56462,7 +56463,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 262 | 239 |
+| the tree | 263 | 239 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -85954,3 +85955,85 @@ a range, shifting it and nudging it.
 - **A document with an unknown mode reads as `read`.** A mode this
   battery does not know falls back to the default rather than refusing to
   open, the way the session's other named facts do.
+
+
+## 1380. The state of a plug-in is kept in the session, and the session says what it is
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/plugin.rs`, with one
+  command: `sound.plugin.state.set`, and the cap it keeps,
+  `MAX_PLUGIN_STATE_BYTES` — sixteen mebibytes.
+- **An insert's payload gains its state**: `InsertPayload` in `src/mixer.rs`
+  carries `state: Option<String>` beside the plugin name, the parameters and
+  the bypass flag, written and read with the rest of the payload. Absent
+  means the insert holds no state — not zero bytes.
+- **`sound.plugin.state.set`** takes the **insert** and, optionally, the
+  **state** as base64 text. A state that is not base64, one larger than the
+  cap, one that is empty text, an insert that is not there and a node that
+  is not an insert are all **refused** by name, and nothing is written before
+  the check. The stored text is the canonical encoding of the bytes that were
+  given, and the outcome says how many bytes were stored.
+- **Leaving the state out clears it**: a command with no `state`, or `state`
+  of `null`, clears the stored state, and the outcome says zero bytes.
+- **Storing the same state again changes nothing**: when the insert already
+  holds those bytes, the outcome is not a change and there is no undo step.
+- **The insert's evaluation says how many bytes of state it holds**:
+  `state_bytes` is in the insert's evaluated value, and it is zero for an
+  insert that holds none.
+- **A new test file**,
+  `crates/craftkit-plugin-sound/tests/pluginstate.rs`, with two tests: a
+  state stored on an insert is the state the session holds and the plan says
+  its size, storing it again changes nothing and leaving it out clears it; a
+  state that is not base64, one that is empty, one that is not text, an
+  insert that is not there and a node that is not an insert are refused, and
+  a refused command leaves the insert as it was. The studio's sound snapshot
+  grows by one row and the battery's header says a hundred and seventy-eight
+  commands.
+
+### What the port found
+
+- **The tree addresses a slot; here an insert is a node.** The tree's
+  `mix.insert_state` names a track and a slot — a number, a letter, or
+  `instrument` — and fills the slot the chain holds. Here an insert is a node
+  of its own and the command names it, the way the battery's other insert
+  commands do, so there is no slot to parse and nothing to say about a slot
+  that is empty.
+- **The tree's state is bytes; the document is JSON.** The tree stores the
+  decoded bytes on the insert and says how many there were. Here the base64
+  text is kept on the payload after it has been decoded to prove it is
+  base64 and re-encoded so that one state has one spelling, and the outcome
+  says how many bytes it holds.
+- **Storing the same state again changes nothing.** The tree does not modify
+  the session when the state is already there; neither does this, so a plugin
+  that reports an unchanged state does not make an undo step. The tree marks
+  the command as not undoable because states can be large; here the command
+  is undoable like every other mutating command of the battery, and the cap
+  bounds the size of a state.
+- **A state has a size, and it is named.** The tree relies on its base64
+  reader's own cap; here `MAX_PLUGIN_STATE_BYTES` is named and a state larger
+  than the cap is refused before it is decoded.
+
+### What it cost
+
+- **One new module** `src/plugin.rs` with one command and one cap, a `state`
+  field on the insert's payload (written and read with the rest of it, and
+  `state_bytes` in the insert's evaluation), a new test file with two tests,
+  one snapshot row, one port row, and the battery's header at a hundred and
+  seventy-eight commands; no new field on any other payload and no new
+  dependency. The sound battery now carries **178** commands and the MCP
+  server **1073**.
+
+### What it does not settle
+
+- **The state is stored and reported, not restored.** No mixer restores an
+  insert's state into a plugin instance yet: the bytes are a fact the session
+  keeps, and the tree restores them into new instances when the mixer runs.
+- **A state is not journaled separately.** It is part of the insert's payload
+  and is written with the document like the rest of it; the tree keeps it out
+  of the journal because states can be large, and the cap here bounds that
+  instead.
+- **A document with a state that is not base64 reads as text.** The payload
+  reader keeps whatever text the document holds, and the command refuses a
+  state that is not base64; a document that is not written by the battery is
+  not repaired on read.
