@@ -4810,6 +4810,7 @@ so.
 | **what the ruler and the counter show is a fact of the session, and the session says it** | **built.** `sound.ruler.set` writes the session's ruler scale (`bars` or `seconds`) and `sound.counter.set` writes its counter format (`bars_beats`, `min_secs`, `timecode`, `feet_frames` or `samples`) into the session's own settings in the document; a scale or a format the battery does not know is refused by name and the session keeps what it had, and the session's settings report both through `sound.session.set` (§1283) | §1283 |
 | **the saved views and the window's own state are facts of the session: the column views, the clip display options, the scrolling mode, the solo mode and the keyboard focus** | **built.** `sound.session.options.set` writes the session's scrolling mode, solo mode, keyboard focus, column views and clip display options; `sound.view.save` keeps the window's five facts under a name and `sound.view.list` reads them back — all in name order, or one by name; an unknown mode or option, a list that is not a list, a name given twice, an empty name and a name that was never saved are refused by name (§1284) | §1284 |
 | **a lane of automation may be copied from one owner to another, and the copy is a lane of its own on the second owner** | **built.** `sound.send.automation.copy` copies a track's lane of a parameter (the volume lane without a name) onto a send as an automation lane node under the send, holding the same parameter and the same breakpoints; the lane it came from is unchanged; the send's existing lane of the parameter takes the copied points instead of a second lane; a track with no lane of the parameter, a send that is not on the track, and a node that is not a track or a send are refused by name (§1375) | §1375 |
+| **a folder is a group of tracks that the session names, and the name is the fact** | **built.** `sound.track.folder` puts tracks in the folder with the name given, making the folder if it is not there yet; a folder node holds the name and the tracks point at it with an edge, and a track is in one folder; a folder with no name, a list that is not a list, a node that is not a track and a track that is not there are refused by name (§1376) | §1376 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56397,7 +56398,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 172 |
+| sound | 173 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85704,3 +85705,65 @@ a range, shifting it and nudging it.
   is a front end's or an evaluator's business.
 - **No range is selected.** The tree copies the whole lane, and this
   one does too: copying a part of a lane is not part of this arc.
+
+## 1376. A folder is a group of tracks that the session names, and the name is the fact
+
+### What was built
+
+- **A new kind**, `sound.folder` (`FolderKind`), and a new edge,
+  `sound.foldered`, from a track to the folder it is in. A folder holds
+  nothing: the tracks in it point at it and stay on their own rows, and
+  the folder's **name** is its node name. Its evaluation answers with
+  the name, the members and their count.
+- **A new module**, `crates/craftkit-plugin-sound/src/folder.rs`, with
+  one command: `sound.track.folder`.
+- **`sound.track.folder`** takes the folder's **name** and the **tracks**
+  to put in it. The folder with that name is used, or made if it is not
+  there yet; each track's edge to its old folder goes and an edge to this
+  folder comes, so a track is in **one** folder. A folder with no name,
+  a list that is not a list, a node that is not a track and a track that
+  is not there are **refused** by name, and nothing is written before
+  the check.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/folders.rs`,
+  with two tests: a folder holds the tracks put into it and the same
+  name is the same folder, a track moved to another folder leaves the
+  one it was in; an empty name, a missing track, a node that is not a
+  track and a list that is not a list are refused and make no folder.
+  The studio's sound snapshot grows by one row and the battery's header
+  says seventeen kinds and a hundred and seventy-three commands.
+
+### What the port found
+
+- **The tree's folder is a track; here a folder is a folder.** The
+  tree's `track.move_to_new_folder` makes a track of the folder kind and
+  the tracks in it carry a folder field. Here a track list is the kit's
+  own ordering and not a field of the track, so a folder is a node of
+  its own kind and the membership is an edge from the track to it.
+- **The name is the fact.** The tree names its folder in the track
+  record; here the folder's node name is its name, and naming a folder
+  that is already there puts the tracks in the same one.
+- **A track is in one folder.** The tree's track carries one folder
+  field; here the edge to the old folder goes when the track is put in a
+  new one.
+
+### What it cost
+
+- **One new kind**, one new module `src/folder.rs` with one command, a
+  new test file with two tests, one snapshot row, one port row, and the
+  battery's header at seventeen kinds and a hundred and seventy-three
+  commands; no new cap, no new field on any other payload and no new
+  dependency. The sound battery now carries **173** commands and the MCP
+  server **1068**.
+
+### What it does not settle
+
+- **A folder is not a bus.** The tree's routing folder sums its members
+  through a bus of its own; here a folder is a named set of tracks, and
+  the routing a member takes is still its own.
+- **A folder has no place and no order in a track list.** The tree puts
+  the folder above its members in the order of its track list; here the
+  folder is not drawn in the timeline, and the order of the tracks is the
+  document's own.
+- **An emptied folder stays.** A folder whose last track moves to another
+  folder is left empty, with its name; removing a folder is not a command
+  of this arc.

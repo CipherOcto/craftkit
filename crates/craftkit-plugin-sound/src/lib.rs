@@ -11,12 +11,12 @@
 //! It contributes:
 //!
 //! - a **layer**, `sound`, which the rest of it is in;
-//! - **sixteen kinds**: `sound.track`, `sound.playlist`, `sound.clip`,
+//! - **seventeen kinds**: `sound.track`, `sound.playlist`, `sound.clip`,
 //!   `sound.bus`, `sound.send`, `sound.insert`, `sound.lane`,
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
-//!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group` and
-//!   `sound.autoname`;
-//! - **a hundred and seventy-two commands**, one for each thing a person does to a
+//!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
+//!   `sound.folder` and `sound.autoname`;
+//! - **a hundred and seventy-three commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -531,6 +531,7 @@ mod clipboard;
 mod commit;
 mod duplicate;
 mod fades;
+mod folder;
 mod heal;
 mod inactive;
 mod keys;
@@ -577,6 +578,7 @@ use craftkit_sdk::{
 };
 pub use duplicate::SoundTrackDuplicate;
 pub use fades::{SoundTrackFade, SoundTrackFadeDelete};
+pub use folder::{FolderKind, SoundTrackFolder};
 pub use freeze::SoundTrackFreeze;
 pub use gain::{SoundClipGain, SoundClipGainBypass};
 pub use grid::{SoundClipQuantize, SoundGridRead, SoundGridSet};
@@ -8391,6 +8393,8 @@ craftkit_sdk::plugin_anchor!(
     SoundRulerSet,
     SoundCounterSet,
     SoundSendAutomationCopy,
+    SoundTrackFolder,
+    FolderKind,
     SoundTrackClipboardRead,
     SoundClipRemove,
     SoundInsertRemove,

@@ -315,6 +315,14 @@ session's settings.
 track's lane is unchanged, and a track with no lane of the parameter is
 refused.
 
+**Arc 14 has landed (§1376).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/folder.rs` carries `sound.track.folder` and
+the new `sound.folder` kind (and the `sound.foldered` edge), and the new
+`crates/craftkit-plugin-sound/tests/folders.rs` proves it. A folder holds the
+tracks put into it, a track is in one folder, and a folder with no name or a
+track that is not there is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

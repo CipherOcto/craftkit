@@ -4282,6 +4282,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/automation.rs",
         section: "§1375",
     },
+    Port {
+        rule: "a folder holds the tracks put into it; a track that is not there is refused; a folder with no name is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/folder.rs",
+        command: "sound.track.folder",
+        test: "crates/craftkit-plugin-sound/tests/folders.rs",
+        section: "§1376",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
