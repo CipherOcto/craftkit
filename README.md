@@ -4812,6 +4812,7 @@ so.
 | **a lane of automation may be copied from one owner to another, and the copy is a lane of its own on the second owner** | **built.** `sound.send.automation.copy` copies a track's lane of a parameter (the volume lane without a name) onto a send as an automation lane node under the send, holding the same parameter and the same breakpoints; the lane it came from is unchanged; the send's existing lane of the parameter takes the copied points instead of a second lane; a track with no lane of the parameter, a send that is not on the track, and a node that is not a track or a send are refused by name (§1375) | §1375 |
 | **a folder is a group of tracks that the session names, and the name is the fact** | **built.** `sound.track.folder` puts tracks in the folder with the name given, making the folder if it is not there yet; a folder node holds the name and the tracks point at it with an edge, and a track is in one folder; a folder with no name, a list that is not a list, a node that is not a track and a track that is not there are refused by name (§1376) | §1376 |
 | **a track may name one of the session's playlists as its own, and promoting it makes that playlist the track's** | **built.** `sound.track.playlist.select` sets the playlist a track plays by name, and `sound.track.playlist.promote` copies the named playlist's range (the whole playlist without one) into the active playlist at the range's start while leaving the alternate playlist as it was; a track that is not there, a node that is not a track, a playlist the track does not have, the active playlist itself and a range with no material in it are refused by name (§1377) | §1377 |
+| **a track's notes may be written out to a file, and the file is a MIDI file** | **built.** `sound.track.midi.extract` writes the MIDI clips of the track's active playlist into one Standard MIDI File at 960 ticks a quarter note, each clip's notes and controllers placed at the ticks the clip is at, with the document's tempos, meters, key signatures and markers; a track that is not there, a node that is not a track, a track with no playlist and a track that holds no notes are refused by name (§1378) | §1378 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56399,7 +56400,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 175 |
+| sound | 176 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85833,3 +85834,59 @@ a range, shifting it and nudging it.
   playlist, if a document holds any, are not copied by this arc.
 - **The clips promoted are copies, not moves.** The alternate playlist
   keeps its clips, as the tree's promotion does.
+
+## 1378. A track's notes may be written out to a file, and the file is a MIDI file
+
+### What was built
+
+- **`sound.track.midi.extract`** appended to
+  `crates/craftkit-plugin-sound/src/midi.rs`: it takes the **track** and
+  the **path** of a file, and writes the MIDI clips of the track's active
+  playlist out as one Standard MIDI File at 960 ticks a quarter note.
+- **Each clip's notes and controllers are placed** at the ticks the clip
+  is at in the document, so a track of two clips writes one file whose
+  notes are where the clips are; the notes are sorted before writing.
+- **The music goes out with the notes**: the document's tempos, meters,
+  key signatures and markers are written into the file, the way the
+  clip's export writes them.
+- **The refusals**: a track that is not there, a node that is not a
+  track, a track with no playlist and a track that holds no notes are
+  refused by name, and nothing is written before the check.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/midextract.rs`,
+  with two tests: the file written holds the notes of the track, at the
+  places their clips are, named by the track; a missing track, a track
+  with no notes and a node that is not a track are refused. The studio's
+  sound snapshot grows by one row and the battery's header says a hundred
+  and seventy-six commands.
+
+### What the port found
+
+- **The tree extracts MIDI to a new track; here the notes go to a
+  file.** The tree's `track.extract_midi` copies the MIDI clips of a
+  track to a new track of the session; the plan's rule is that the notes
+  are written out to a **file**, and the file is a MIDI file, so the
+  command writes one with the kit's own MIDI writer.
+- **The active playlist's clips are the track's notes.** A track's
+  playlists are its takes, and one of them is the one it plays, so the
+  take the track plays is what is written out.
+- **The file is the document's music as well as the notes.** The tree's
+  extract keeps the notes only; here the tempos, meters, keys and markers
+  of the document go out with them, as the clip's export already does.
+
+### What it cost
+
+- **One command** appended to `src/midi.rs`, a new test file with two
+  tests, one snapshot row, one port row, and the battery's header at a
+  hundred and seventy-six commands; no new cap, no new field on any
+  payload and no new dependency. The sound battery now carries **176**
+  commands and the MCP server **1071**.
+
+### What it does not settle
+
+- **Only the active playlist's notes are written.** An alternate take's
+  notes are not in the file; the takes family selects the one that is.
+- **The file is a copy, not a move.** The clips keep their notes after
+  the extraction, and the track is unchanged.
+- **A file is not extracted to a new track.** The tree's command makes a
+  track of the notes; here the notes go into a file and a track of them
+  is made by the import that reads the file back.

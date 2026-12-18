@@ -1932,6 +1932,148 @@ commands! {
 
         }
     }
+
+    /// **Extract a track's notes** to a MIDI file.
+    ///
+    /// The MIDI clips of the track's active playlist are written out
+    /// together as a Standard MIDI File at nine hundred and sixty ticks
+    /// a quarter note: each clip's notes and controllers are placed at
+    /// the ticks the clip is at in the document, and the document's
+    /// **tempos**, **meters**, **key signatures** and **markers** go out
+    /// with them. A track that is not there, a node that is not a track,
+    /// a track with no playlist and a track that holds no notes are
+    /// **refused** by name.
+    sound.track.midi.extract {
+        area: "sound",
+        layer: "sound",
+        icon: "music",
+        mutates,
+        undoable,
+        menu: ("Track", "Extract MIDI"),
+        params: {
+            /// The track whose notes are written out.
+            track: NodeRef,
+            /// Where the file is written.
+            path: Text,
+        },
+        run: {
+            let id = "sound.track.midi.extract".to_string();
+            let track_id = self.track.0;
+            let path = self.path.0.clone();
+            let node = session.document().node(track_id).ok_or_else(|| EngineError::Failed {
+                id: id.clone(),
+                message: format!("there is no track `{track_id}`"),
+            })?;
+            if node.kind != "sound.track" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{track_id}` is a `{}` and not a track", node.kind),
+                });
+            }
+            let track_name = node.name.clone();
+            let playlist = crate::active_playlist(session.document(), node).ok_or_else(|| {
+                EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the track `{track_id}` has no playlist"),
+                }
+            })?;
+            let settings = session_of(session.document());
+            let map = tempo_map(session.document());
+            let mut sequence = craftkit_midi::Sequence::default();
+            let mut clips = 0_usize;
+            for (_, payload) in crate::clipboard::clips_of_playlist(session, playlist) {
+                let Some(midi) = payload.midi.clone() else { continue };
+                let base = map.samples_to_ticks(payload.start, settings.sample_rate);
+                let mut part = midi.to_sequence();
+                for note in &mut part.notes {
+                    note.start = note.start.saturating_add(base);
+                }
+                for ctrl in &mut part.ctrls {
+                    ctrl.tick = ctrl.tick.saturating_add(base);
+                }
+                clips += 1;
+                sequence.notes.extend(part.notes);
+                sequence.ctrls.extend(part.ctrls);
+            }
+            let notes = sequence.notes.len();
+            if notes == 0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the track `{track_id}` holds no notes"),
+                });
+            }
+            let ctrls = sequence.ctrls.len();
+            sequence.sort();
+            // The **music** goes out with the notes, as it does with a
+            // clip's export.
+            let mut tempos = Vec::new();
+            let mut meters = Vec::new();
+            let mut key_sigs = Vec::new();
+            let mut markers = Vec::new();
+            for node in session.document().walk() {
+                match node.kind.as_str() {
+                    "sound.tempo" => {
+                        if let Ok(payload) = crate::TempoPayload::from_json(&node.data) {
+                            tempos.push((payload.tick, payload.bpm));
+                        }
+                    }
+                    "sound.meter" => {
+                        if let Ok(payload) = crate::MeterPayload::from_json(&node.data) {
+                            meters.push((payload.tick, payload.numerator as u8, payload.denominator as u8));
+                        }
+                    }
+                    "sound.key" => {
+                        if let Ok(payload) = crate::keys::KeyPayload::from_json(&node.data) {
+                            key_sigs.push((payload.tick, payload.sharps, payload.minor));
+                        }
+                    }
+                    "sound.marker" => {
+                        if let Ok(payload) = crate::MarkerPayload::from_json(&node.data) {
+                            let tick = map.samples_to_ticks(payload.start, settings.sample_rate);
+                            markers.push((tick, node.name.clone()));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            tempos.sort_by_key(|(tick, _)| *tick);
+            meters.sort_by_key(|(tick, _, _)| *tick);
+            key_sigs.sort_by_key(|(tick, _, _)| *tick);
+            markers.sort_by_key(|(tick, _)| *tick);
+            let file = craftkit_midi::Smf {
+                format: 1,
+                tracks: vec![craftkit_midi::SmfTrack { name: track_name, sequence }],
+                tempos,
+                meters,
+                key_sigs,
+                markers,
+            };
+            let bytes = craftkit_midi::write_smf(&file).map_err(|error| EngineError::Failed {
+                id: id.clone(),
+                message: format!("the MIDI of the track `{track_id}` cannot be written: {error}"),
+            })?;
+            std::fs::write(&path, &bytes).map_err(|error| EngineError::Failed {
+                id,
+                message: format!("the MIDI cannot be written to `{path}`: {error}"),
+            })?;
+            Ok(Outcome::changed(format!(
+                "wrote {notes} note(s) of the track `{track_id}` to `{path}`"
+            ))
+            .with_data(serde_json::json!({
+                "track": track_id,
+                "path": path,
+                "clips": clips,
+                "notes": notes,
+                "ctrls": ctrls,
+                "bytes": bytes.len(),
+                "tempos": file.tempos.len(),
+                "meters": file.meters.len(),
+                "keys": file.key_sigs.len(),
+                "markers": file.markers.len(),
+            })))
+
+        }
+    }
 }
 
 /// The **name** of a track of a file: the name the file gives it, or

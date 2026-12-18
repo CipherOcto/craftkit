@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and seventy-five commands**, one for each thing a person does to a
+//! - **a hundred and seventy-six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -597,7 +597,7 @@ pub use marks::SoundClipRating;
 pub use midi::{
     SoundClipMidiChords, SoundClipMidiDuration, SoundClipMidiExport, SoundClipMidiImport, SoundClipMidiNames,
     SoundClipMidiNoteSplit, SoundClipMidiQuantize, SoundClipMidiRead, SoundClipMidiTranspose,
-    SoundClipMidiVelocity, SoundTrackMidiImport,
+    SoundClipMidiVelocity, SoundTrackMidiExtract, SoundTrackMidiImport,
 };
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -8370,6 +8370,7 @@ craftkit_sdk::plugin_anchor!(
     SoundKeySet,
     SoundKeyRead,
     SoundTrackMidiImport,
+    SoundTrackMidiExtract,
     SoundTrackConsolidate,
     SoundTrackCommit,
     SoundTrackCopy,

@@ -332,6 +332,14 @@ selected playlist is the one it plays, a promotion copies the named playlist's
 range into the active playlist and leaves it as it was, and a playlist the
 track does not have is refused.
 
+**Arc 16 has landed (§1378).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-sound/src/midi.rs`
+gains `sound.track.midi.extract`, and the new
+`crates/craftkit-plugin-sound/tests/midextract.rs` proves it. The file written
+is a Standard MIDI File holding the notes of the track's active playlist at the
+places their clips are, with the document's music, and a track that is not
+there or holds no notes is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
