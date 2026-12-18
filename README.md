@@ -4816,6 +4816,7 @@ so.
 | **the modes of the automation lanes are facts of the session, and the session says which mode a lane is in** | **built.** `sound.automation.mode.set` writes the mode of a lane — `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim` — into the lane's own payload, where the lane's evaluation says it; a mode the battery does not know, a lane that is not there and a node that is not a lane are refused by name, and a refused command leaves the lane as it was (§1379) | §1379 |
 | **the state of a plug-in is kept in the session, and the session says what it is** | **built.** `sound.plugin.state.set` stores a plug-in's state as base64 text on its insert's own payload, reporting how many bytes it holds, and leaving the state out clears it; the insert's evaluation says how many bytes it holds (`state_bytes`), a state that is not base64, one that is too large, an empty one, an insert that is not there and a node that is not an insert are refused by name, and storing the same state again changes nothing (§1380) | §1380 |
 | **an instrument on a track is a fact of the track, and the track says which instrument it carries** | **built.** `sound.track.instrument.set` writes the instrument a track carries into the track's own payload — one of `drum_synth`, `sampler` or `subtractive_synth` — where the track's evaluation says it; an instrument the tree does not have, a track that is not there, a node that is not a track and a track that is not an instrument track are refused by name, and a refused command leaves the track as it was (§1381) | §1381 |
+| **a sampler is a source that plays a sample, and the sample it plays is named by the source** | **built.** `sound.sampler.load` reads and measures a sample, makes a source of it that names the sample it plays, and a clip that plays the source plays the sample; a path that is empty, a sample that is not there, a file that is not a sound the kit reads and a sound with no audio in it are refused by name, and nothing is added to the document (§1382) | §1382 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56403,7 +56404,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 179 |
+| sound | 180 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86119,3 +86120,71 @@ a range, shifting it and nudging it.
 - **A track is not created with an instrument.** The tree's `track.new`
   gives a new instrument track the default `subtractive_synth`; here a track
   made with `sound.track.add` carries no instrument until one is set.
+
+## 1382. A sampler is a source that plays a sample, and the sample it plays is named by the source
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/sampler.rs`, with one
+  command: `sound.sampler.load`.
+- **`sound.sampler.load`** takes the **path** of a sample. The file is read
+  and measured — its channels, its frames and the rate it was recorded at —
+  and a source node is made with the sample's name on it, so that the source
+  says which sample it plays. The outcome says the source's id, its path,
+  its channels, its frames and its sample rate.
+- **The sampler is a source**: the node it makes is a `sound.source` whose
+  payload names the sample, so a clip that plays the source plays the
+  sample, and the sampler's source is read and drawn like any other source.
+- **A sample that is not there is refused** — and so are a path that is
+  empty, a file that is not a sound the kit reads and a sound with no audio
+  in it. Nothing is added to the document before the sample is read and
+  measured.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/sampler.rs`, with
+  two tests: the sampler plays the sample it was loaded with — the source
+  names the sample and measures it, and a clip that plays the source renders
+  the sample's sound — and a sample that is not there, an empty path, a file
+  that is not a sound and a sound with no audio in it are refused, and the
+  document holds no source afterwards. The studio's sound snapshot grows by
+  one row and the battery's header says a hundred and eighty commands.
+
+### What the port found
+
+- **The tree's sampler is an instrument on a track; here it is a source.**
+  The tree's `mix.sampler_load` decodes a file into a session source and
+  makes it the sample of an instrument track's built-in Sampler
+  instrument. The plan's rule is that a sampler is a **source** that plays a
+  sample and the sample it plays is named by the source, so here the sampler
+  is the source node whose path is the sample, and a clip that plays the
+  source plays the sample.
+- **The tree decodes every audio format; here the kit reads WAV.** The
+  tree's reader takes WAV, AIFF, FLAC, MP3 and OGG. The kit's own reader
+  reads WAV, and a file the kit cannot read is refused by name: a sample is
+  a file the kit reads.
+- **The tree sets the sampler's parameters; here the sample is the fact.**
+  The tree's `mix.sampler_load` takes the sampler's parameters with the
+  sample and sets them on the instrument. Here no parameter is set: the
+  sample is read, measured and named, and that is the fact.
+
+### What it cost
+
+- **One new module** `src/sampler.rs` with one command, a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at a
+  hundred and eighty commands; no new kind, no new field on any payload, no
+  new published cap and no new dependency. The sound battery now carries
+  **180** commands and the MCP server **1075**.
+
+### What it does not settle
+
+- **The sampler is a source, not an instrument.** The tree's sampler is an
+  instrument track's instrument and plays the track's notes; here it is a
+  source that plays a sample on a clip, and a track's instrument from the
+  last arc is a name and nothing more.
+- **The sampler's parameters are not part of this arc.** The tree's sampler
+  has parameters — root note, key range, envelope, loop — and `params` with
+  `mix.sampler_load` sets them; here there are none.
+- **A source made by the sampler is a source like any other.** It is named
+  by its path and removed by `sound.source.remove`; there is no separate
+  notion of a sampler node that a listing could tell apart from a source.
+- **Only WAV is read.** A sample in another format is refused by name: the
+  kit's own audio reader reads WAV, and another format would need another
+  reader.

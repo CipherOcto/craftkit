@@ -4345,6 +4345,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/instrument.rs",
         section: "§1381",
     },
+    Port {
+        rule: "the sampler plays the sample it was loaded with; a sample that is not there is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/sampler.rs",
+        command: "sound.sampler.load",
+        test: "crates/craftkit-plugin-sound/tests/sampler.rs",
+        section: "§1382",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

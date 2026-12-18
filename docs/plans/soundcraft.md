@@ -364,6 +364,13 @@ says how many bytes it holds, and the state is bounded by a named cap.
 payload carries the instrument it has, the track's evaluation says it, and
 an instrument the tree does not have is refused by name.
 
+**Arc 20 has landed (§1382).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/sampler.rs` carries `sound.sampler.load`,
+and the new `crates/craftkit-plugin-sound/tests/sampler.rs` proves it. A
+sampler is a source that names the sample it plays, and a sample that is not
+there is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

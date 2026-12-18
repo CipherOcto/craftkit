@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and seventy-nine commands**, one for each thing a person does to a
+//! - **a hundred and eighty commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -548,6 +548,7 @@ mod remove;
 mod rename;
 mod render;
 mod repeat;
+mod sampler;
 mod session;
 mod split;
 mod view;
@@ -632,6 +633,7 @@ pub use rename::{SoundClipRename, SoundTrackRename};
 pub use render::SoundClipRender;
 pub use repeat::MAX_SOUND_REPEATS;
 pub use repeat::SoundTrackRepeat;
+pub use sampler::SoundSamplerLoad;
 pub use session::{
     SoundHealthRead, SoundSessionInspect, SoundSessionOptionsSet, SoundSessionText, SoundSourceImport,
     SoundViewList, SoundViewSave,
@@ -8425,6 +8427,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackPlaylistPromote,
     SoundPluginStateSet,
     SoundTrackInstrumentSet,
+    SoundSamplerLoad,
     FolderKind,
     SoundTrackClipboardRead,
     SoundClipRemove,
