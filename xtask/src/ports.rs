@@ -4291,6 +4291,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/folders.rs",
         section: "§1376",
     },
+    Port {
+        rule: "the playlist a track selects is the one that was selected",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/playlist.rs",
+        command: "sound.track.playlist.select",
+        test: "crates/craftkit-plugin-sound/tests/playlist.rs",
+        section: "§1377",
+    },
+    Port {
+        rule: "promoting a playlist makes it the track's; a playlist that is not there is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/playlist.rs",
+        command: "sound.track.playlist.promote",
+        test: "crates/craftkit-plugin-sound/tests/playlist.rs",
+        section: "§1377",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

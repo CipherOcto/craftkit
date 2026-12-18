@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and seventy-three commands**, one for each thing a person does to a
+//! - **a hundred and seventy-five commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -537,6 +537,7 @@ mod inactive;
 mod keys;
 mod loudness;
 mod pitch;
+mod playlist;
 mod ranges;
 mod remove;
 mod rename;
@@ -615,6 +616,7 @@ pub use mixer::{
     SoundRouteAdd, SoundSendAdd, SoundSendSet, SoundTrackMuteClear, SoundTrackSendsMute, SoundTrackSoloClear,
 };
 pub use pitch::SoundClipPitchRead;
+pub use playlist::{SoundTrackPlaylistPromote, SoundTrackPlaylistSelect};
 pub use recording::{SoundTrackMonitor, SoundTrackRecord};
 pub use remove::{SoundClipRemove, SoundMarkerRemove, SoundTrackRemove};
 pub use rename::MAX_NAME_CHARS;
@@ -5563,7 +5565,7 @@ impl SourceKind {
 
 /// What a track says about itself.
 #[derive(Debug, Clone, PartialEq)]
-struct TrackPayload {
+pub(crate) struct TrackPayload {
     /// What kind of track it is: `audio`, `instrument`, `aux`, `master`, …
     ///
     /// A **string**, and not a variant: the kinds of a track are open.
@@ -5683,7 +5685,7 @@ struct TrackPayload {
 }
 
 impl TrackPayload {
-    fn to_json(&self) -> Json {
+    pub(crate) fn to_json(&self) -> Json {
         serde_json::json!({
             "track_kind": self.track_kind,
             "channels": self.channels,
@@ -5706,7 +5708,7 @@ impl TrackPayload {
         })
     }
 
-    fn from_json(value: &Json) -> Result<Self, String> {
+    pub(crate) fn from_json(value: &Json) -> Result<Self, String> {
         Ok(TrackPayload {
             track_kind: value.get("track_kind").and_then(|kind| kind.as_str()).unwrap_or("audio").to_string(),
             channels: value.get("channels").and_then(|channels| channels.as_u64()).unwrap_or(2) as u32,
@@ -5746,7 +5748,7 @@ impl TrackPayload {
 /// A track may have several takes and one of them is played; a track
 /// whose active take is not there plays its first one, so that a track
 /// is never silent by accident.
-fn active_playlist(_document: &Document, track: &Node) -> Option<u64> {
+pub(crate) fn active_playlist(_document: &Document, track: &Node) -> Option<u64> {
     let playlists: Vec<&Node> =
         track.children.iter().filter(|child| child.kind == "sound.playlist").map(|child| &**child).collect();
     let wanted = TrackPayload::from_json(&track.data).ok().and_then(|payload| payload.active_playlist);
@@ -8394,6 +8396,8 @@ craftkit_sdk::plugin_anchor!(
     SoundCounterSet,
     SoundSendAutomationCopy,
     SoundTrackFolder,
+    SoundTrackPlaylistSelect,
+    SoundTrackPlaylistPromote,
     FolderKind,
     SoundTrackClipboardRead,
     SoundClipRemove,

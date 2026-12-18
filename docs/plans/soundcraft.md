@@ -323,6 +323,15 @@ the new `sound.folder` kind (and the `sound.foldered` edge), and the new
 tracks put into it, a track is in one folder, and a folder with no name or a
 track that is not there is refused.
 
+**Arc 15 has landed (§1377).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/playlist.rs` carries
+`sound.track.playlist.select` and `sound.track.playlist.promote`, and the new
+`crates/craftkit-plugin-sound/tests/playlist.rs` proves them. A track's
+selected playlist is the one it plays, a promotion copies the named playlist's
+range into the active playlist and leaves it as it was, and a playlist the
+track does not have is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

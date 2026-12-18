@@ -318,7 +318,7 @@ fn paste_clips(
 }
 
 /// The **clips** of one playlist, with their payloads.
-fn clips_of_playlist(session: &Session, playlist: u64) -> Vec<(u64, ClipPayload)> {
+pub(crate) fn clips_of_playlist(session: &Session, playlist: u64) -> Vec<(u64, ClipPayload)> {
     let document = session.document();
     let mut clips = Vec::new();
     for clip in document.walk().filter(|node| node.kind == "sound.clip") {
@@ -336,7 +336,7 @@ fn clips_of_playlist(session: &Session, playlist: u64) -> Vec<(u64, ClipPayload)
 /// A copy that is trimmed at its head loses its fade in and a copy
 /// trimmed at its tail loses its fade out, and the beat follows the
 /// audio: the same rule the range's copies keep.
-fn copy_of_clip(payload: &ClipPayload, start: i64, end: i64) -> Option<ClipPayload> {
+pub(crate) fn copy_of_clip(payload: &ClipPayload, start: i64, end: i64) -> Option<ClipPayload> {
     let clip_start = payload.start.max(0);
     let clip_end = clip_start + payload.length.max(0);
     if clip_end <= start || clip_start >= end {

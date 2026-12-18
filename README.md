@@ -4811,6 +4811,7 @@ so.
 | **the saved views and the window's own state are facts of the session: the column views, the clip display options, the scrolling mode, the solo mode and the keyboard focus** | **built.** `sound.session.options.set` writes the session's scrolling mode, solo mode, keyboard focus, column views and clip display options; `sound.view.save` keeps the window's five facts under a name and `sound.view.list` reads them back — all in name order, or one by name; an unknown mode or option, a list that is not a list, a name given twice, an empty name and a name that was never saved are refused by name (§1284) | §1284 |
 | **a lane of automation may be copied from one owner to another, and the copy is a lane of its own on the second owner** | **built.** `sound.send.automation.copy` copies a track's lane of a parameter (the volume lane without a name) onto a send as an automation lane node under the send, holding the same parameter and the same breakpoints; the lane it came from is unchanged; the send's existing lane of the parameter takes the copied points instead of a second lane; a track with no lane of the parameter, a send that is not on the track, and a node that is not a track or a send are refused by name (§1375) | §1375 |
 | **a folder is a group of tracks that the session names, and the name is the fact** | **built.** `sound.track.folder` puts tracks in the folder with the name given, making the folder if it is not there yet; a folder node holds the name and the tracks point at it with an edge, and a track is in one folder; a folder with no name, a list that is not a list, a node that is not a track and a track that is not there are refused by name (§1376) | §1376 |
+| **a track may name one of the session's playlists as its own, and promoting it makes that playlist the track's** | **built.** `sound.track.playlist.select` sets the playlist a track plays by name, and `sound.track.playlist.promote` copies the named playlist's range (the whole playlist without one) into the active playlist at the range's start while leaving the alternate playlist as it was; a track that is not there, a node that is not a track, a playlist the track does not have, the active playlist itself and a range with no material in it are refused by name (§1377) | §1377 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56398,7 +56399,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 173 |
+| sound | 175 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85767,3 +85768,68 @@ a range, shifting it and nudging it.
 - **An emptied folder stays.** A folder whose last track moves to another
   folder is left empty, with its name; removing a folder is not a command
   of this arc.
+
+## 1377. A track may name one of the session's playlists as its own, and promoting it makes that playlist the track's
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/playlist.rs`,
+  with two commands: `sound.track.playlist.select` and
+  `sound.track.playlist.promote`.
+- **`sound.track.playlist.select`** names the playlist of the track
+  that is played — the track's `active_playlist` fact, the same field
+  the takes family's `sound.playlist.active` writes. A track that is not
+  there, a node that is not a track and a playlist the track does not
+  have are **refused** by name.
+- **`sound.track.playlist.promote`** copies the clips of the named
+  playlist inside the range — the whole playlist without a range — into
+  the playlist the track plays, at the range's start, trimming the clips
+  at the range's edges and keeping their sources. The alternate playlist
+  is left as it was. A playlist the track does not have, the active
+  playlist itself and a range with no material in it are **refused** by
+  name.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/playlist.rs`,
+  with two tests: the playlist a track selects is the one it plays and a
+  playlist it does not have is refused; promoting a playlist puts its
+  clips into the active playlist at their places while the promoted
+  playlist is unchanged, a range promotes only what is in it, and the
+  active playlist itself and an unknown playlist are refused. The
+  studio's sound snapshot grows by two rows and the battery's header says
+  a hundred and seventy-five commands.
+
+### What the port found
+
+- **The tree selects by an index or a name; here by a name.** The
+  tree's `track.playlist_select` takes an index or a name and sets the
+  active playlist; here the take is named, because a name is what a
+  person says, and the fact is the track's own `active_playlist`, which
+  the battery already keeps.
+- **Promoting copies the range into the active playlist.** The tree's
+  `track.playlist_promote` copies the clips of the alternate playlist
+  inside a range into the playlist the track plays, at the range's
+  start; here that is the same copy, and the range may be left out so
+  that the whole playlist is promoted.
+- **A promotion of nothing is refused.** A range with no material in it
+  has nothing to promote, and it is refused by name rather than making
+  an empty change.
+
+### What it cost
+
+- **One new module** `src/playlist.rs` with two commands, two snapshot
+  rows, two port rows, a new test file with two tests, and the battery's
+  header at a hundred and seventy-five commands; four existing helpers
+  (`TrackPayload`, `active_playlist`, `clips_of_playlist` and
+  `copy_of_clip`) were made `pub(crate)` for the module to read the same
+  facts the takes family reads. No new cap, no new field on any payload
+  and no new dependency. The sound battery now carries **175** commands
+  and the MCP server **1070**.
+
+### What it does not settle
+
+- **Promoting does not switch the track's playlist.** The material is
+  copied into the playlist the track plays; the track keeps playing the
+  playlist it played, and the takes family selects another.
+- **Only clips are promoted.** The automation lanes of the alternate
+  playlist, if a document holds any, are not copied by this arc.
+- **The clips promoted are copies, not moves.** The alternate playlist
+  keeps its clips, as the tree's promotion does.
