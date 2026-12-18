@@ -340,6 +340,14 @@ is a Standard MIDI File holding the notes of the track's active playlist at the
 places their clips are, with the document's music, and a track that is not
 there or holds no notes is refused.
 
+**Arc 17 has landed (§1379).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/automationmodes.rs` carries
+`sound.automation.mode.set`, and the new
+`crates/craftkit-plugin-sound/tests/automationmodes.rs` proves it. A lane's
+payload carries its mode beside its parameter and its breakpoints, the lane's
+evaluation says it, and a mode the battery does not know is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4813,6 +4813,7 @@ so.
 | **a folder is a group of tracks that the session names, and the name is the fact** | **built.** `sound.track.folder` puts tracks in the folder with the name given, making the folder if it is not there yet; a folder node holds the name and the tracks point at it with an edge, and a track is in one folder; a folder with no name, a list that is not a list, a node that is not a track and a track that is not there are refused by name (§1376) | §1376 |
 | **a track may name one of the session's playlists as its own, and promoting it makes that playlist the track's** | **built.** `sound.track.playlist.select` sets the playlist a track plays by name, and `sound.track.playlist.promote` copies the named playlist's range (the whole playlist without one) into the active playlist at the range's start while leaving the alternate playlist as it was; a track that is not there, a node that is not a track, a playlist the track does not have, the active playlist itself and a range with no material in it are refused by name (§1377) | §1377 |
 | **a track's notes may be written out to a file, and the file is a MIDI file** | **built.** `sound.track.midi.extract` writes the MIDI clips of the track's active playlist into one Standard MIDI File at 960 ticks a quarter note, each clip's notes and controllers placed at the ticks the clip is at, with the document's tempos, meters, key signatures and markers; a track that is not there, a node that is not a track, a track with no playlist and a track that holds no notes are refused by name (§1378) | §1378 |
+| **the modes of the automation lanes are facts of the session, and the session says which mode a lane is in** | **built.** `sound.automation.mode.set` writes the mode of a lane — `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim` — into the lane's own payload, where the lane's evaluation says it; a mode the battery does not know, a lane that is not there and a node that is not a lane are refused by name, and a refused command leaves the lane as it was (§1379) | §1379 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56400,7 +56401,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 176 |
+| sound | 177 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -85890,3 +85891,66 @@ a range, shifting it and nudging it.
 - **A file is not extracted to a new track.** The tree's command makes a
   track of the notes; here the notes go into a file and a track of them
   is made by the import that reads the file back.
+
+## 1379. The modes of the automation lanes are facts of the session, and the session says which mode a lane is in
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/automationmodes.rs`,
+  with one command: `sound.automation.mode.set`.
+- **A lane's payload gains its mode**: `LanePayload` in `src/mixer.rs`
+  carries a `mode` beside its parameter and its breakpoints — one of
+  `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim`, with
+  `read` the default a document that names none is read in. The lane's
+  evaluation reports the mode, so the session says which mode a lane is
+  in.
+- **`sound.automation.mode.set`** takes the **lane** and the **mode**;
+  a mode the battery does not know is **refused** by name, and a lane
+  that is not there and a node that is not a lane are refused too, and
+  nothing is written before the check.
+- **The lane commands keep the mode**: adding a breakpoint, clearing,
+  writing or copying a lane reads and writes the whole payload, so the
+  mode stays where it was, and a copied lane carries the mode of the lane
+  it came from.
+- **A new test file**,
+  `crates/craftkit-plugin-sound/tests/automationmodes.rs`, with two
+  tests: a lane reads by default, the mode that was set is the mode the
+  lane holds and another lane command keeps it; an unknown mode, a lane
+  that is not there and a node that is not a lane are refused, and a
+  refused command leaves the lane's mode as it was. The studio's sound
+  snapshot grows by one row and the battery's header says a hundred and
+  seventy-seven commands.
+
+### What the port found
+
+- **The tree's mode is the track's; here it is the lane's.** The tree's
+  `mix.automation_mode` sets one mode on a track's mixer and every lane
+  of the track follows it. The plan's rule names the mode of a **lane**,
+  so each lane carries its own mode, and a lane that says nothing is in
+  the default mode.
+- **Seven modes, the same seven.** The tree's list is off, read, touch,
+  latch, touch/latch, write and trim; here the same seven are named, with
+  `touch_latch` spelled without the slash.
+- **A refusal keeps the old mode.** Nothing is written before the name is
+  checked, so a refused command leaves the lane exactly as it was.
+
+### What it cost
+
+- **One new module** `src/automationmodes.rs` with one command, a `mode`
+  field on the lane's payload (written and read with the rest of it), a
+  new test file with two tests, one snapshot row, one port row, and the
+  battery's header at a hundred and seventy-seven commands; no new cap,
+  no new field on any other payload and no new dependency. The sound
+  battery now carries **177** commands and the MCP server **1072**.
+
+### What it does not settle
+
+- **The mode is stored and reported, not heard.** No evaluator or mixer
+  plays automation according to a lane's mode yet: the mode is a fact the
+  session keeps.
+- **A lane's mode is chosen one lane at a time.** The tree sets one mode
+  on the whole track; setting the mode of every lane of a track in one
+  command is not part of this arc.
+- **A document with an unknown mode reads as `read`.** A mode this
+  battery does not know falls back to the default rather than refusing to
+  open, the way the session's other named facts do.

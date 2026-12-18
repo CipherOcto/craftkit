@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and seventy-six commands**, one for each thing a person does to a
+//! - **a hundred and seventy-seven commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -505,6 +505,9 @@ mod autoname;
 // A **lane of automation copied** from a track onto a send.
 mod automation;
 
+// The **mode** an automation lane is in.
+mod automationmodes;
+
 // The **group** a clip is in: a set of clips that belong together.
 mod group;
 
@@ -564,6 +567,7 @@ mod time;
 use std::collections::{BTreeMap, HashMap};
 
 pub use automation::SoundSendAutomationCopy;
+pub use automationmodes::SoundAutomationModeSet;
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
 pub use clip::{SoundClipCapture, SoundClipColor, SoundClipPlace, SoundClipRegroup};
@@ -8371,6 +8375,7 @@ craftkit_sdk::plugin_anchor!(
     SoundKeyRead,
     SoundTrackMidiImport,
     SoundTrackMidiExtract,
+    SoundAutomationModeSet,
     SoundTrackConsolidate,
     SoundTrackCommit,
     SoundTrackCopy,

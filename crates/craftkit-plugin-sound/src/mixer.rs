@@ -261,7 +261,7 @@ impl LaneKind {
         let lane = LanePayload::from_json(&node.data).ok()?;
         let points: Vec<Json> =
             lane.points.iter().map(|(at, value)| serde_json::json!({ "at": at, "value": value })).collect();
-        Some(serde_json::json!({ "param": lane.param, "points": points }))
+        Some(serde_json::json!({ "param": lane.param, "mode": lane.mode, "points": points }))
     }
 }
 
@@ -364,6 +364,24 @@ impl SendPayload {
     }
 }
 
+/// The **modes** an automation lane may be in.
+///
+/// The tree's automation mode is a closed enum of seven: the lane is off,
+/// reads, touches, latches, touches and latches, writes, or trims. Here
+/// the mode is a string from this list in the lane's own payload, and a
+/// mode the battery does not know is **refused** by name.
+pub(crate) const AUTOMATION_MODES: [&str; 7] =
+    ["off", "read", "touch", "latch", "touch_latch", "write", "trim"];
+
+/// The mode an automation lane is in, within limits: a mode this battery
+/// does not know is the default, `read`.
+fn lane_mode_of(value: Option<&Json>) -> String {
+    match value.and_then(|mode| mode.as_str()) {
+        Some(mode) if AUTOMATION_MODES.contains(&mode) => mode.to_string(),
+        _ => "read".to_string(),
+    }
+}
+
 /// What an automation lane says.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LanePayload {
@@ -371,14 +389,23 @@ pub struct LanePayload {
     pub param: String,
     /// Its breakpoints: where, and what value.
     pub points: Vec<(i64, f64)>,
+    /// Its **mode**: `off`, `read`, `touch`, `latch`, `touch_latch`,
+    /// `write` or `trim`.
+    pub mode: String,
 }
 
 impl LanePayload {
+    /// A lane with no mode named: an empty lane of that parameter, in the
+    /// default mode, `read`.
+    pub(crate) fn new(param: String, points: Vec<(i64, f64)>) -> LanePayload {
+        LanePayload { param, points, mode: "read".to_string() }
+    }
+
     /// The lane as it is written.
     pub fn to_json(&self) -> Json {
         let points: Vec<Json> =
             self.points.iter().map(|(at, value)| serde_json::json!([at, value])).collect();
-        serde_json::json!({ "param": self.param, "points": points })
+        serde_json::json!({ "param": self.param, "points": points, "mode": self.mode })
     }
 
     /// The lane as it is read.
@@ -395,7 +422,8 @@ impl LanePayload {
                 points.push((at, amount));
             }
         }
-        Ok(LanePayload { param, points })
+        let mode = lane_mode_of(value.get("mode"));
+        Ok(LanePayload { param, points, mode })
     }
 }
 
@@ -1261,7 +1289,7 @@ commands! {
                 }
                 None => Vec::new(),
             };
-            let payload = LanePayload { param: param.clone(), points };
+            let payload = LanePayload::new(param.clone(), points);
             let id = session.document_mut()?.add_node_with_under(
                 Some(owner_id),
                 format!("{param} automation"),

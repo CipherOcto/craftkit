@@ -186,7 +186,7 @@ fn paste_automation(
         let node = match lane_node(session, track, &lane.param) {
             Some(node) => node,
             None => {
-                let payload = crate::mixer::LanePayload { param: lane.param.clone(), points: Vec::new() };
+                let payload = crate::mixer::LanePayload::new(lane.param.clone(), Vec::new());
                 session.document_mut()?.add_node_with_under(
                     Some(track),
                     lane.param.clone(),
@@ -229,7 +229,7 @@ fn merge_automation(
         let node = match lane_node(session, track, &lane.param) {
             Some(node) => node,
             None => {
-                let payload = crate::mixer::LanePayload { param: lane.param.clone(), points: Vec::new() };
+                let payload = crate::mixer::LanePayload::new(lane.param.clone(), Vec::new());
                 session.document_mut()?.add_node_with_under(
                     Some(track),
                     lane.param.clone(),

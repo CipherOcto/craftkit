@@ -114,7 +114,7 @@ commands! {
                     message: format!("the track `{track}` has no `{param}` lane to copy"),
                 });
             };
-            let payload = LanePayload { param: param.clone(), points: source.points.clone() };
+            let payload = LanePayload { param: param.clone(), points: source.points.clone(), mode: source.mode.clone() };
             // The send's lane of the parameter, if it has one, takes the
             // copied points; a send without one gets a lane of its own.
             let existing = session
