@@ -271,6 +271,15 @@ trimmed and read back from the item's evaluated facts; an empty text takes it
 away and the item reports none, not an empty string; a locked item refuses
 the change and a node that is not an item is refused.
 
+**Arc J has landed (§1294).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/items.rs`
+carries `layout.story.get`, and the new
+`crates/craftkit-plugin-layout/tests/storyget.rs` proves it. The story's
+text and its length in characters are derived once, by the same function the
+story's kind uses, and the read gives the same answer twice and writes
+nothing; a node that is not a story and a story that is not there are
+refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

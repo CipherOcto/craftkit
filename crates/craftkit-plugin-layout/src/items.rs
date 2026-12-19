@@ -22,7 +22,10 @@
 //!   direction, one for each step of the count, and each copy is a node of
 //!   its own;
 //! - an item may say what it is: its **alt text** is a fact of the item,
-//!   and an item that says nothing reports none, not an empty string.
+//!   and an item that says nothing reports none, not an empty string;
+//! - a **story** is read, not stored twice: its text and the length of
+//!   that text are derived from the node the same way the story's kind
+//!   derives them.
 //!
 //! # What the port found
 //!
@@ -88,6 +91,16 @@ pub fn may_edit(session: &Session, item: &Node, command: &str) -> Result<(), Eng
         });
     }
     Ok(())
+}
+
+/// The **facts** of a story: its text and how long that text is, derived
+/// from the node the way the story's kind derives them.
+pub(crate) fn story_facts(node: &Node) -> Json {
+    let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default();
+    json!({
+        "text": text,
+        "characters": text.chars().count(),
+    })
 }
 
 /// The **alt text** of an item: what it says about itself.
@@ -644,6 +657,49 @@ commands! {
                 format!("the item `{item}` says `{alt}`")
             })
             .with_data(json!({ "item": item, "alt": answer })))
+
+        }
+    }
+
+    /// **Read** a story: its text and how long it is.
+    ///
+    /// The text and the length are derived from the story node, the same
+    /// way the story's kind derives them; the command writes nothing, and
+    /// the same story read twice gives the same answer.
+    layout.story.get {
+        area: "layout",
+        layer: "layout",
+        icon: "list",
+        params: {
+            /// The story.
+            story: NodeRef,
+        },
+        run: {
+            let command = "layout.story.get";
+            let story = self.story.0;
+            let Some(node) = session.document().node(story) else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("there is no story `{story}`"),
+                });
+            };
+            if node.kind != "layout.story" {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the node `{story}` is a `{}` and not a story", node.kind),
+                });
+            }
+            let facts = story_facts(node);
+            Ok(Outcome::new(format!(
+                "the story `{story}` holds {} character(s)",
+                facts["characters"].as_u64().unwrap_or(0)
+            ))
+            .with_data(json!({
+                "story": story,
+                "name": node.name,
+                "text": facts["text"].clone(),
+                "characters": facts["characters"].clone(),
+            })))
 
         }
     }

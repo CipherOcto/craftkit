@@ -3707,6 +3707,15 @@ pub const PORTS: &[Port] = &[
         section: "§1293",
     },
     Port {
+        rule: "a story's text and length are derived, and they are read rather than stored twice",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/items.rs",
+        command: "layout.story.get",
+        test: "crates/craftkit-plugin-layout/tests/storyget.rs",
+        section: "§1294",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

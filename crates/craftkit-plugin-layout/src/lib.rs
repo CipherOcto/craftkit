@@ -100,7 +100,7 @@ pub use guides::{
 };
 pub use items::{
     LayoutItemAlt, LayoutItemHide, LayoutItemLock, LayoutItemMove, LayoutItemOpacity, LayoutItemRename,
-    LayoutItemRepeat, LayoutItemScale, LayoutItemShow, LayoutItemUnlock,
+    LayoutItemRepeat, LayoutItemScale, LayoutItemShow, LayoutItemUnlock, LayoutStoryGet,
 };
 pub use layers::{
     LayoutLayerActive, LayoutLayerDelete, LayoutLayerDuplicate, LayoutLayerHide, LayoutLayerLock,
@@ -385,11 +385,7 @@ impl StoryKind {
 
     /// What a story **means**: its text, and how long it is.
     fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
-        let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default();
-        Some(json!({
-            "text": text,
-            "characters": text.chars().count(),
-        }))
+        Some(crate::items::story_facts(node))
     }
 }
 

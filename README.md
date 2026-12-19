@@ -4844,6 +4844,7 @@ so.
 | **swapping exchanges the two paint facts of the item** | **built.** `layout.item.paint.swap` exchanges the fill's colour and the stroke's colour, keeping the stroke's weight with the stroke; an item with no stroke is refused rather than given one, an item with no fill gives its stroke colour to the fill and has no stroke afterwards, and a locked item refuses the swap, nothing being written before every check (§1291) | §1291 |
 | **stepping and repeating writes copies of the item along a direction and a count** | **built.** `layout.item.repeat` makes copies of an item one step apart along `dx` and `dy`, one for each step up to the count, each a node of its own under the same parent with the edges of what it was copied from; a count that is not a whole number above zero, a count over the cap of a thousand copies and a repeat with no direction are refused, a locked item refuses the repeat, and nothing is written before every check (§1292) | §1292 |
 | **an item may say what it is, and the saying is a fact of the item** | **built.** `layout.item.alt` trims the alt text and writes it as the item's own fact, and the item's evaluated facts report it; an empty text takes it away and an item with no alt text reports none, not an empty string; a locked item refuses the change, a node that is not an item is refused, and nothing is written before every check (§1293) | §1293 |
+| **a story's text and length are derived, and they are read rather than stored twice** | **built.** `layout.story.get` reads a story's text and its length in characters, derived through the same function the story's kind uses; the same story read twice gives the same answer and the read writes nothing into the document; an empty story reads as empty with no characters, and a node that is not a story and a story that is not there are refused (§1294) | §1294 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56428,7 +56429,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 88 |
+| layout | 89 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88030,4 +88031,63 @@ a range, shifting it and nudging it.
   read.
 - **A list of items and their alt text is not a command of its own.**
   The items are read one at a time, or through the evaluator's plan.
+
+## 1294. A story's text and length are derived, and they are read rather than stored twice
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-layout/src/items.rs`:
+  `layout.story.get`.
+- **The story is read, not written**: the command names a story and
+  answers with its name, its text and its length in characters. The read
+  writes nothing.
+- **The derivation is one function**: `story_facts` computes the text and
+  the character count from the story node, and the story's kind now calls
+  the same function, so the command and the plan cannot disagree and the
+  length is never stored twice. The same story read twice gives the same
+  answer.
+- **An empty story reads as empty**: no text and zero characters. A node
+  that is not a story and a story that is not there are refused by name.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/storyget.rs`, with four tests: the
+  story's text and length are the ones the node derives; the same story
+  read twice gives the same answer and the length is not stored; an empty
+  story reads as empty with no characters; and a node that is not a story
+  and a story that is not there are refused. The studio's layout snapshot
+  grows by one row.
+
+### What the port found
+
+- **The tree's `story.get` answers with the frames, the paragraphs, the
+  lines, the overset and the vertical flag too.** Those are facts of the
+  story's threads and its typesetting, which this battery's story node
+  does not hold yet; the text and its length are the two facts the node
+  derives, and the arc reads those.
+- **The length is the plan's own word.** The story's kind calls it
+  `characters` and counts characters — not bytes — and the command uses
+  that name and that count, so a second spelling of the number does not
+  appear.
+- **The derivation moves to one place.** The story's kind already derived
+  its text and length; the command calls the same function rather than
+  copying the formula, which is the house rule that a derived value is
+  derived once.
+
+### What it cost
+
+- **One command** in the existing `src/items.rs` module, the story kind's
+  `evaluate` calling the shared derivation, one new test file with four
+  tests, one studio snapshot row, one port row, one claim row, one plan
+  landing note, and no new dependency and no new published cap. The
+  layout battery now carries **89** commands and the MCP server **1111**.
+
+### What it does not settle
+
+- **The story's frames and threads are not read.** The tree reports the
+  frames the story flows through, the paragraphs and lines, and the
+  overset; this battery's stories are not threaded yet.
+- **There is no story set command in this arc.** Setting a story's text
+  is `layout.story.set`, which already exists; this arc is the read.
+- **An item's story edge is not followed.** The command names a story;
+  reading the story of an item is the item's own edge and the plan's
+  business.
 
