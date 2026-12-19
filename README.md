@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4833,6 +4833,7 @@ so.
 | **the setup of the session and the devices it uses are facts of the session, and the session says what they are** | **built.** `sound.setup.set` sets the session's name, its frame rate from the tree's fifteen rate labels, its bit depth from `16`, `24` or `32f`, the output device it plays through and the buffer size it asks of that device (16..=8192, cleared by its own flag), all checked before anything is written; `sound.device.list` lists the devices the session uses — the output device and the instrument of each instrument track, or the devices of one name — and refuses a device that is not there by name, while `sound.session.set` reports the setup beside the session's other settings (§1396) | §1396 |
 | **the metering of the session is read through a command, and the command answers with the levels it read** | **built.** `sound.meter.read` works the mix out from the document and answers with the peak and the root mean square of every channel, linear and in decibels with the meter's floor at minus one hundred and forty-four decibels, of the main mix or of one track's own strip — its clips through its trim, its inserts, its mute, its fader and its VCA master, before its route; a track that is not there and a node that is not a track are refused by name, and a track that is not in the mix reads silence (§1397) | §1397 |
 | **the transport plays and stops the session, and the transport is a fact about where the playhead is** | **built.** `film.transport.play` and `film.transport.stop` keep the transport as a fact of the sequence beside its playhead: play sets it playing from the playhead where it is or from the frame asked for, stop sets it stopped and leaves the playhead where it was left, and `film.playhead.get` reports whether the sequence plays; a frame that is not a whole number, a frame past the longest, a sequence that is not there and a node that is not a sequence are refused by name, and nothing is written before every check (§1398) | §1398 |
+| **a shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name** | **built.** `sdk.shortcut.bind` binds a key, trimmed, at most sixty-four characters long and holding no control characters, to a command the registry has and keeps the table in the document's payload under `craftkit/shortcuts`; a command the tree does not have, a key bound twice, an empty key, a key over the cap and a command with no name are refused by name, and nothing is written before every check (§1399) | §1399 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56468,7 +56469,7 @@ are checked now by asking the tree what it has.
 | craftkit-psd | 5 | 1 |
 | craftkit-raster | 2 | 1 |
 | craftkit-raw | 4 | 0 |
-| craftkit-sdk | 21 | 11 |
+| craftkit-sdk | 22 | 11 |
 | craftkit-settings | 5 | 0 |
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
@@ -56481,7 +56482,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 263 | 249 |
+| the tree | 264 | 249 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -87333,3 +87334,63 @@ a range, shifting it and nudging it.
   arc is the play and the stop of the session.
 - **The tree's half speed and play selection are not here.** Only the
   two commands the plan names are built.
+
+## 1399. A shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name
+
+### What was built
+
+- **A new module**, `crates/craftkit-sdk/src/shortcut.rs`, in the SDK,
+  with one command: `sdk.shortcut.bind`.
+- **A binding is a key and a command**: the key is trimmed, is not empty,
+  is at most `MAX_SHORTCUT_CHARS` (sixty-four) characters long and holds
+  no control characters; the command is named by its id and must be one
+  the registry has. A command id the registry does not know is refused
+  by that name, and a key that is bound already is refused naming the
+  command that holds it. Nothing is written before every check.
+- **The table is the document's payload** under the SDK's own
+  namespaced key, `craftkit/shortcuts` — the way the view is kept under
+  `craftkit/view` — so a file carries its bindings and two plugins
+  cannot collide by accident. An absent table is an empty table, a
+  value that is not a table is refused as not a table, and the command
+  answers with the key and the command it binds.
+- **A new test file**, `crates/craftkit-sdk/tests/shortcut.rs`, with
+  four tests: a shortcut naming a command the tree has is bound and the
+  document holds the binding; a shortcut naming a command the tree does
+  not have is refused by that name and nothing is written; a key bound
+  twice is refused naming the command that holds it and the first
+  binding is untouched; and a key over `MAX_SHORTCUT_CHARS` is refused
+  and nothing is written.
+
+### What the port found
+
+- **A shortcut is a fact of the session and the registry, not of a
+  battery.** The tree's key map is a table of the program; here the
+  registry is the list of the commands the tree has, and a binding is
+  checked against it. That is why the command is the SDK's and the table
+  lives in the document's payload.
+- **The document's payload is shared.** The SDK writes under a
+  namespaced key of its own, `craftkit/shortcuts`, the way the view is
+  kept under `craftkit/view` and the sound battery keeps its session
+  settings under its own name.
+- **A key bound twice is refused, not replaced.** Rebinding would silently
+  take a key from the command that holds it; the refusal names the
+  command that holds it, so a caller knows what to move first.
+
+### What it cost
+
+- **One new module** `src/shortcut.rs` with one command, one new test
+  file with three tests, one port row, one claim row, one plan landing
+  note, and no new dependency. The published cap `MAX_SHORTCUT_CHARS`
+  joins the tree's bounds. The MCP server now carries **1094**
+  commands.
+
+### What it does not settle
+
+- **There is no unbinding and no list.** This arc is the binding of a
+  shortcut; the table is read from the document, and moving or removing a
+  binding is not here.
+- **The bindings are not applied.** No front end reads the table yet and
+  no key press is dispatched: the command records the mapping, and a
+  front end that uses it is another arc.
+- **The registry's own default keys are untouched.** A binding made here
+  is the session's own and is not written into the registry.

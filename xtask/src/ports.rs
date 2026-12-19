@@ -4516,6 +4516,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-film/tests/transport.rs",
         section: "§1398",
     },
+    Port {
+        rule: "a shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-sdk",
+        module: "src/shortcut.rs",
+        command: "craftkit-sdk::shortcut::BindShortcut",
+        test: "crates/craftkit-sdk/tests/shortcut.rs",
+        section: "§1399",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

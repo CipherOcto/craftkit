@@ -98,6 +98,7 @@ pub mod schema;
 pub mod seams;
 pub mod select;
 pub mod session;
+pub mod shortcut;
 pub mod stream;
 pub mod svgpath;
 pub mod taskcmds;

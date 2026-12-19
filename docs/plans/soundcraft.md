@@ -504,6 +504,16 @@ is a fact of the sequence beside its playhead: play sets it playing from the
 playhead where it is or from the frame asked for, stop leaves the playhead
 where it was left, and a refused play or stop writes nothing.
 
+**Arc 37 has landed (§1399).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-sdk/src/shortcut.rs` carries `sdk.shortcut.bind`, and the new
+`crates/craftkit-sdk/tests/shortcut.rs` proves it. A key, trimmed and at most
+`MAX_SHORTCUT_CHARS` characters and holding no control characters, is bound
+to a command the registry has, and the table is kept in the document's payload
+under `craftkit/shortcuts`. A command the tree does not have is refused by
+that name, a key bound twice is refused naming the command that holds it, and
+nothing is written before every check.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
