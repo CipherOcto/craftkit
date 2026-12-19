@@ -4768,6 +4768,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/parentoverrides.rs",
         section: "§1401",
     },
+    Port {
+        rule: "a section is a range of pages that carries a number of its own",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/sections.rs",
+        command: "layout.section.add",
+        test: "crates/craftkit-plugin-layout/tests/sections.rs",
+        section: "§1402",
+    },
+    Port {
+        rule: "a section is a range of pages that carries a number of its own",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/sections.rs",
+        command: "layout.section.number.set",
+        test: "crates/craftkit-plugin-layout/tests/sections.rs",
+        section: "§1402",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

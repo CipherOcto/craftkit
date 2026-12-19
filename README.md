@@ -4849,6 +4849,7 @@ so.
 | **placeholder text fills a frame so its length can be seen** | **built.** `prose.block.placeholder.fill` fills a paragraph frame with as many characters of placeholder text as the caller asks for, the length being a whole number above zero and at most a private bound of a hundred thousand; the fill writes only the text and keeps the frame's name, its edges, its runs and the document's nodes; a length of zero or less, a fractional length, a length past the bound, a node that is not a paragraph and a block that is not there are refused, and nothing is written before every check (§1296) | §1296 |
 | **the rulers, the zero point and the preferences are facts of the document, and the front end reads them** | **built.** `layout.ruler.set` sets the unit each ruler measures in — one of points, picas, inches, millimetres or centimetres — and the origin the rulers measure from — spread, page or spine — refusing an unknown unit or origin by name; `layout.view.zero.set` sets the zero point's place and whether it is locked, refuses a move or reset while locked, and resets it to the origin; `layout.preference.set` sets a preference the tree knows — a flag or a length in points above zero — refusing an unknown name by name and a value of the wrong kind; the document's evaluated facts report `rulers`, `zero` and `preferences`, which the front end reads, and nothing is written before every check (§1297) | §1297 |
 | **a spread may have a parent spread, and a page of the parent may override the parent's own facts** | **built.** `layout.parent.set` gives a spread a parent spread — refusing a node that is not a spread, a spread that is its own parent, a parent that is not there and a parent that would make a loop — and giving no parent takes it away; a page of a spread that follows a parent reads the margins and columns of the page at the same place in the parent spread until it has them of its own; `layout.parent.override.set` writes the page's own margins and columns as the override, refusing a page whose spread follows no parent spread, a parent spread with no page at the page's place, a negative margin, margins that leave no room, a number of columns outside one to two hundred and sixteen, a negative gutter and columns that do not fit; nothing is written before every check (§1401) | §1401 |
+| **a section is a range of pages that carries a number of its own** | **built.** `layout.section.add` adds a section of the document's pages — a first page and a last page counted from one in the order the document holds its pages, and the number it carries — refusing a range that runs backwards rather than reordering it, a range that overlaps a section that is there, a page that is not the document's and a number outside one to ninety-nine thousand nine hundred and ninety-nine; `layout.section.number.set` sets the number of a section counted from one and leaves its range as it was; the document's evaluated facts report `sections`, and nothing is written before every check (§1402) | §1402 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56433,7 +56434,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 94 |
+| layout | 96 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -56473,7 +56474,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 3 | 0 |
-| craftkit-plugin-layout | 5 | 7 |
+| craftkit-plugin-layout | 5 | 8 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
@@ -56497,7 +56498,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 250 |
+| the tree | 264 | 251 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -88368,3 +88369,65 @@ a range, shifting it and nudging it.
   spread's parent spread.
 - **A parent spread is not drawn in any front end.** It is a fact the
   derivations read, not something the rasteriser paints.
+
+## 1402. A section is a range of pages that carries a number of its own
+
+### What was built
+
+- **Two commands** in a new `crates/craftkit-plugin-layout/src/sections.rs`
+  module: `layout.section.add` and `layout.section.number.set`.
+- **A section is a range and a number**: a first page and a last page,
+  counted from one in the order the document holds its pages — the
+  spreads in order, and the pages of a spread in order — and the number
+  it carries. The document's evaluated facts report the sections as
+  `first`, `last` and `number`, in the order of their pages.
+- **A range that runs backwards is refused, not reordered**: a last
+  page before the first is refused by name, and so are a page that is
+  not a whole number from one, a page past the document's last, a
+  document with no page, a number of zero or less or past ninety-nine
+  thousand nine hundred and ninety-nine, and a range that overlaps a
+  section that is already there — a page belongs to one section.
+- **A section's number may be set afterwards**:
+  `layout.section.number.set` sets the number of a section counted from
+  one among the document's sections and leaves its range as it was; a
+  section that is not there and a number that is not one are refused by
+  name.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/sections.rs`,
+  with four tests: a section holds the range of pages and the number it
+  was given; a range that runs backwards is refused, not reordered; a
+  section's number may be set afterwards; and a node that is not a
+  document is refused. The studio's layout snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's section is an entry on the document with a start page
+  and numbering options; here a section is a range with a number.** The
+  plan's rule is the range and the number, so the section holds a first
+  and a last page and its number, and a number may be set after the
+  section is made.
+- **The tree numbers the pages from the sections; here the section is
+  the fact and the page labels are not derived.** The battery has no
+  page-number derivation, so the section's number is read as a fact and
+  a front end applies it.
+- **A page belongs to one section.** The tree keeps a list of sections
+  by their start page; here the range is explicit, so an overlap is a
+  refusal rather than a silent merge.
+
+### What it cost
+
+- **One new module** with two commands, one new fact on the document's
+  evaluated result, one new private cap, one new test file with four
+  tests, two studio snapshot rows, two port rows, one claim row, one
+  plan landing note, and no new dependency
+  and no new published cap. The layout battery now carries **96**
+  commands and the MCP server **1122**.
+
+### What it does not settle
+
+- **The pages' labels are not derived from the sections.** A section's
+  number is a fact the document holds; nothing composes `1, 2, 3` for a
+  page from it.
+- **A section is not a numbering format.** There is no style, prefix or
+  marker; the number is a number.
+- **The sections do not follow page edits.** Adding or removing a page
+  does not shift the ranges; the ranges are the numbers that were set.

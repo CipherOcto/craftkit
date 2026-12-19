@@ -77,6 +77,7 @@ mod paint;
 mod parents;
 mod radii;
 mod rotation;
+mod sections;
 mod shadows;
 mod sides;
 mod styles;
@@ -123,6 +124,7 @@ pub use paint::{LayoutItemFill, LayoutItemPaintSwap, LayoutItemStroke};
 pub use parents::{LayoutPageParent, LayoutPageParentClear, LayoutParentOverrideSet, LayoutParentSet};
 pub use radii::LayoutItemRadius;
 pub use rotation::LayoutItemRotate;
+pub use sections::{LayoutSectionAdd, LayoutSectionNumberSet};
 pub use shadows::LayoutItemShadow;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
@@ -171,6 +173,7 @@ impl DocumentKind {
             "rulers": crate::view::rulers_of(node),
             "zero": crate::view::zero_of(node),
             "preferences": crate::view::preferences_of(node),
+            "sections": crate::sections::sections_of(node),
         }))
     }
 }

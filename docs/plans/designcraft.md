@@ -322,6 +322,15 @@ them of its own; an override on a page whose parent spread has no page at the
 page's place is refused; and a parent that is not a spread, that is the spread
 itself or that makes a loop is refused.
 
+**Arc N2 has landed (§1402).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/sections.rs` carries `layout.section.add`
+and `layout.section.number.set`, and the new
+`crates/craftkit-plugin-layout/tests/sections.rs` proves them. A section holds
+the range of pages it was given and the number it was given; a range that
+runs backwards is refused, not reordered; a section's number may be set
+afterwards; and a node that is not a document is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
