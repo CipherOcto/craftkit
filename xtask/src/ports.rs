@@ -4372,6 +4372,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/clipgain.rs",
         section: "§1384",
     },
+    Port {
+        rule: "the track's timebase is the one that was set; a timebase the battery does not know is refused by name",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/timebase.rs",
+        command: "sound.track.timebase.set",
+        test: "crates/craftkit-plugin-sound/tests/timebase.rs",
+        section: "§1385",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

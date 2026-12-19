@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-two commands**, one for each thing a person does to a
+//! - **a hundred and eighty-three commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -568,6 +568,7 @@ mod vca;
 mod track;
 
 mod time;
+mod timebase;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -645,6 +646,7 @@ pub use session::{
 pub use split::SoundTrackSplitMono;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
 pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
+pub use timebase::SoundTrackTimebaseSet;
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
 pub use view::{SoundCounterSet, SoundRulerSet};
@@ -1164,6 +1166,7 @@ impl TrackKind {
             "channels": track.channels,
             "playlists": node.children.len(),
             "instrument": track.instrument,
+            "timebase": track.timebase,
         }))
     }
 }
@@ -1643,6 +1646,7 @@ commands! {
                 input_monitor: false,
                 comment: None,
                 instrument: None,
+                timebase: "samples".to_string(),
                 frozen: false,
             };
             let document = session.document_mut()?;
@@ -5720,6 +5724,13 @@ pub(crate) struct TrackPayload {
     /// A track with no instrument has none, and not an empty name; an
     /// audio, auxiliary or master track carries none.
     instrument: Option<String>,
+    /// The **timebase** of the track: what it counts its beats in.
+    ///
+    /// The tree's timebase is `samples` or `ticks`: a track whose
+    /// timebase is ticks keeps its clips on the musical grid, and a track
+    /// whose timebase is samples keeps them on the clock. A document that
+    /// names a timebase this battery does not know reads as `samples`.
+    timebase: String,
 }
 
 impl TrackPayload {
@@ -5744,6 +5755,7 @@ impl TrackPayload {
             "frozen": self.frozen,
             "comment": self.comment,
             "instrument": self.instrument,
+            "timebase": self.timebase,
         })
     }
 
@@ -5782,6 +5794,10 @@ impl TrackPayload {
                 .and_then(|instrument| instrument.as_str())
                 .filter(|instrument| !instrument.is_empty())
                 .map(|instrument| instrument.to_string()),
+            timebase: match value.get("timebase").and_then(|timebase| timebase.as_str()) {
+                Some(timebase) if timebase == "samples" || timebase == "ticks" => timebase.to_string(),
+                _ => "samples".to_string(),
+            },
         })
     }
 }
@@ -8257,6 +8273,7 @@ pub(crate) fn add_track(session: &mut Session, name: &str) -> Result<u64, Engine
         input_monitor: false,
         comment: None,
         instrument: None,
+        timebase: "samples".to_string(),
         frozen: false,
     };
     let document = session.document_mut()?;
@@ -8449,6 +8466,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackInstrumentSet,
     SoundPrerollSet,
     SoundAutomationToClipGain,
+    SoundTrackTimebaseSet,
     SoundSamplerLoad,
     FolderKind,
     SoundTrackClipboardRead,

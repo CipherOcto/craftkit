@@ -387,6 +387,14 @@ kit's ids are dotted lowercase, so the command lands as
 `crates/craftkit-plugin-sound/src/clipgain.rs`. A constant volume lane under
 a clip becomes the clip's gain and is removed; a curve is refused.
 
+**Arc 23 has landed (§1385).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/timebase.rs` carries
+`sound.track.timebase.set`, and the new
+`crates/craftkit-plugin-sound/tests/timebase.rs` proves it. A track's
+payload carries the timebase it counts in, the track's evaluation says it,
+and a timebase the battery does not know is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

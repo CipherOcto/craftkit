@@ -167,6 +167,7 @@ commands! {
                 input_monitor: false,
                 comment: None,
                 instrument: None,
+                timebase: "samples".to_string(),
                 frozen: false,
             };
             let new_track =

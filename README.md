@@ -4819,6 +4819,7 @@ so.
 | **a sampler is a source that plays a sample, and the sample it plays is named by the source** | **built.** `sound.sampler.load` reads and measures a sample, makes a source of it that names the sample it plays, and a clip that plays the source plays the sample; a path that is empty, a sample that is not there, a file that is not a sound the kit reads and a sound with no audio in it are refused by name, and nothing is added to the document (§1382) | §1382 |
 | **pre-roll is a length of time the session plays before the playhead, and the session says what it is** | **built.** `sound.preroll.set` writes the pre-roll, in samples, into the session's own settings where `sound.session.set` reports it; a negative length, a length past the end of time and a length that is not a number are refused by name, and a refused command leaves the session's pre-roll as it was (§1383) | §1383 |
 | **the volume automation of a clip may be turned into the clip's gain, and the lanes it replaces are gone** | **built.** `sound.automation.to.clip.gain` reads the clip's own volume lane, adds the level it says to the clip's gain and takes the lane away; a clip with no volume automation, a clip with more than one volume lane, a lane with no breakpoints, a lane that changes over the clip, a gain out of range, a node that is not a clip and a clip that is not there are refused by name, and nothing is written before every check (§1384) | §1384 |
+| **a track's timebase is a fact of the track, and the track says what beats it counts in** | **built.** `sound.track.timebase.set` writes the timebase of a track — `samples` or `ticks` — into the track's own payload, where the track's evaluation says it; a timebase the battery does not know, a track that is not there and a node that is not a track are refused by name, and a refused command leaves the track as it was (§1385) | §1385 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56406,7 +56407,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 182 |
+| sound | 183 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86324,3 +86325,71 @@ a range, shifting it and nudging it.
 - **A lane that is not volume is left alone.** Only a lane whose parameter
   is `volume` is folded and removed; a pan or mute lane under the clip is
   untouched.
+
+## 1385. A track's timebase is a fact of the track, and the track says what beats it counts in
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/timebase.rs`, with one
+  command: `sound.track.timebase.set`, and the two names it keeps,
+  `TIME_BASES` — `samples` and `ticks`.
+- **A track's payload gains its timebase**: `TrackPayload` in `src/lib.rs`
+  carries `timebase: String` beside its instrument and its other facts. A
+  document that names a timebase this battery does not know reads as
+  `samples`, the way the session's other named facts fall back on the
+  default.
+- **`sound.track.timebase.set`** takes the **track** and the **timebase**.
+  A timebase the battery does not know is **refused** by name, and the
+  refusal says which timebases there are. A track that is not there and a
+  node that is not a track are refused too, and nothing is written before
+  the checks.
+- **The track's evaluation says what it counts in**: `timebase` is in the
+  track's evaluated value.
+- **The other track commands keep the timebase**: a command that reads and
+  writes the whole track payload writes the timebase back as it found it.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/timebase.rs`,
+  with two tests: a track counts in samples at first, the timebase that was
+  set is the timebase the track carries and the plan says it, another track
+  command keeps it, and it may be changed; a timebase the battery does not
+  know, a track that is not there and a node that is not a track are
+  refused, and a refused command leaves the track's timebase as it was. The
+  studio's sound snapshot grows by one row and the battery's header says a
+  hundred and eighty-three commands.
+
+### What the port found
+
+- **The tree keeps a flag; here the track keeps the name.** The tree's
+  `track.timebase` takes a flag, `ticks`, and the track keeps a boolean;
+  the plan's rule is that the track says what it counts in, so here the
+  timebase is the string `samples` or `ticks`.
+- **The tree's track is created with a timebase; here it is set.** The
+  tree's `track.new` takes a timebase as one of its fields; here the track
+  is made with the default, `samples`, and the timebase is set by a command
+  of its own.
+- **A refusal keeps the old timebase.** Nothing is written before the track
+  and the name are checked.
+- **The reader falls back, the command refuses.** A document that names a
+  timebase the battery does not know reads as `samples`; the command
+  refuses the name instead.
+
+### What it cost
+
+- **One new module** `src/timebase.rs` with one command and one vocabulary,
+  a `timebase` field on the track's payload (written and read with the rest
+  of it, and reported in the track's evaluation), a new test file with two
+  tests, one snapshot row, one port row, and the battery's header at a
+  hundred and eighty-three commands; no new published cap, no new field on
+  any other payload and no new dependency. The sound battery now carries
+  **183** commands and the MCP server **1078**.
+
+### What it does not settle
+
+- **The timebase is stored and reported, not applied.** No edit yet moves a
+  clip on the musical grid because its track's timebase is `ticks`: the
+  timebase is a fact the session keeps, and the tree's grid operations read
+  it.
+- **A track is not created with a timebase.** The tree's `track.new` takes
+  one; here a new track counts in `samples` until the command sets it.
+- **Only the two the tree has.** The vocabulary is `samples` and `ticks`;
+  another way of counting beats would need another name and an edit that
+  understood it.
