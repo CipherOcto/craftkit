@@ -49,6 +49,12 @@ pub fn with_shading(shapes: &[Json], row: usize, column: usize, shading: Option<
     with_a_fact(shapes, row, column, "shading", shading.map(Json::String))
 }
 
+/// The **shapes** with the **style** of the cell at a place, and the style
+/// removed when there is none.
+pub fn with_style(shapes: &[Json], row: usize, column: usize, style: Option<String>) -> Vec<Json> {
+    with_a_fact(shapes, row, column, "style", style.map(Json::String))
+}
+
 /// The **shapes** with one **fact** of the cell at a place set.
 fn with_a_fact(shapes: &[Json], row: usize, column: usize, key: &str, value: Option<Json>) -> Vec<Json> {
     let mut out: Vec<Json> = Vec::with_capacity(shapes.len() + 1);

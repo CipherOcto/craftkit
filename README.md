@@ -4856,6 +4856,7 @@ so.
 | **the effects on an item — inner shadow, glow, bevel, satin and feathering — are facts of the item** | **built.** `layout.item.inner.shadow.set`, `layout.item.glow.set`, `layout.item.bevel.set`, `layout.item.satin.set` and `layout.item.feather.set` keep the five effects of an item as facts of the item — each command sets the facts it is given, keeping the ones it is not, and refuses a command that says nothing to change, an opacity outside zero to one, a percentage outside zero to a hundred, a negative length, a colour that is not `#rrggbb` and an angle that is not a number; a feathering width of zero takes the effect away; the item's evaluated facts report `inner_shadow`, `glow`, `bevel`, `satin` and `feather` and report none (null), not an empty object, when the item has no effect of that kind; a locked item and a node that is not an item are refused, and nothing is written before every check (§1406) | §1406 |
 | **the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next** | **built.** `layout.frame.wrap.set` wraps a frame's text at the frame's width in the battery's own measure — a character is one point wide and a line is one point tall — breaking on spaces where there are any and inside a word that is longer than the width where there are not, and a frame that is not wrapped keeps its paragraphs as they are written; `layout.frame.fit.set` fits the frame to its text — `height`, `width` or `both` resize the rectangle so the lines fit and `none` takes the fit fact away without moving the rectangle, refusing a fit the tree does not know and a frame with no rectangle; `layout.frame.grid.set` lays the frame's lines on baselines that are multiples of the grid's increment and keeps each at least a line apart, refusing an increment that is not above zero, and giving no increment takes the grid away; `layout.frame.thread.set` threads a frame's text to the next frame, giving it the same story so the text that does not fit continues there, and giving no next frame breaks the thread; a frame with no text to thread, a frame that would follow itself, a thread that would make a loop and a node that is not a frame are refused, a locked frame is refused, and nothing is written before every check (§1407) | §1407 |
 | **the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run** | **built.** a story's text is cut into runs, `story.data["runs"]`, and a story with no runs written is one run of its whole text; `layout.text.kerning.set` kerns a range of characters in points from minus a thousand to a thousand and takes the fact away when no kerning is given; `layout.text.feature.set` turns an OpenType feature of the tree's font on or off for a range — refusing a feature the font does not have by name — and takes it off the run when it is turned off; `layout.text.vertical.set` writes a range of text vertically and takes the fact away when it is false; `layout.text.direction.set` sets the story's direction, one of `left_to_right` or `right_to_left`, refusing a direction the tree does not know; a range counted in characters must be inside the text, a fractional place, an empty range, a range past the end, a kerning out of range and a node that is not a story are refused, the story's evaluated facts report `runs` and `direction`, and nothing is written before every check (§1408) | §1408 |
+| **a cell's style and a table's style are named sets of facts that the table refers to** | **built.** `prose.table.style.set` keeps a named style — a set of facts as an object — on the table and makes it the table's own style, keeping the facts a style already had when the command gives none and taking the table's style away with an empty name; `prose.table.cell.style.set` puts a named style on the cell at a row and a column, refusing a style the table does not have by name and taking the cell's style away with an empty name; a set of facts that is not an object, a row or a column the table does not have and a node that is not a table are refused, the table's evaluated facts report `table_style`, `styles` and `cell_styles`, and nothing is written before every check (§1409) | §1409 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56437,7 +56438,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 280 |
-| prose | 149 |
+| prose | 151 |
 | pdf | 148 |
 | film | 127 |
 | layout | 115 |
@@ -88845,3 +88846,69 @@ a range, shifting it and nudging it.
   is the battery's own; there is no font file to ask.
 - **The direction is not a paragraph fact.** The story's columns run one
   way or the other; paragraph direction is not a fact of the layout battery.
+
+## 1409. A cell's style and a table's style are named sets of facts that the table refers to
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-prose/src/styles.rs`:
+  `prose.table.style.set` and `prose.table.cell.style.set`, and a `with_style`
+  helper in `cellshapes.rs` that puts the style on a cell's shape beside its
+  borders and its shading.
+- **A table holds its named styles**: a style is a name and a set of facts as
+  an object, kept on the table as `table.data["table_styles"]`, and the
+  table's own style is the name it refers to, `table.data["table_style"]`.
+  Setting a style that is already there with no facts keeps the facts it
+  had; giving facts replaces them; a set of facts that is not an object is
+  refused.
+- **A cell is in a style the table has**: `prose.table.cell.style.set` puts
+  a style on the cell at a row and a column, stored as the cell's `style`
+  fact on its shape — so it moves with the cell when a row or a column goes
+  in or out — and a style the table does not have is refused by name.
+- **An empty name takes the style away**: the table's own style, or the
+  cell's, and the named styles stay.
+- **The table's evaluated facts report the styles**: `table_style` (the name
+  and the facts it holds, or none), `styles` (the named styles the table
+  holds) and `cell_styles` (the cells that are in a style, in row and column
+  order).
+- **Every refusal by name**: a style the table does not have, a set of facts
+  that is not an object, a row or a column the table does not have and a
+  node that is not a table are refused, and nothing is written before every
+  check.
+- **A new test file**, `crates/craftkit-plugin-prose/tests/tablestyles.rs`,
+  with four tests: a cell takes a style and the style holds its facts; a
+  second style is kept beside the first; a style the table does not have is
+  refused by name; and an empty name takes the style away. The studio's
+  prose snapshot grows by two rows.
+
+### What the port found
+
+- **The styles are the table's, not the document's.** The tree keeps table
+  styles and cell styles as document resources; the plan says the table is
+  what refers to them, so the named sets of facts are a fact of the table and
+  a name the table does not hold is refused by name.
+- **A cell's style is a fact of the cell's shape.** The borders and the
+  shading of a cell are already facts of its shape in `cell_shapes`, and the
+  style is put there the same way — so it moves with the cell when rows and
+  columns are added or removed.
+- **An empty name is how a style is taken away.** "Nothing" is an option and
+  not a zero: the empty name takes the table's style or the cell's style
+  away rather than naming a style with no facts.
+
+### What it cost
+
+- **Two commands** in an existing module, one new helper in `cellshapes.rs`,
+  three facts on the table's evaluated result, one new test file with four
+  tests, two studio snapshot rows, two port rows, one claim row, one plan
+  landing note, and no new dependency and no new published cap. The prose
+  battery now carries **151** commands and the MCP server **1143**.
+
+### What it does not settle
+
+- **A style's facts are not applied to the cell.** The facts the style holds
+  are an object the front end reads; nothing paints the cell with them.
+- **A cell whose style was taken away leaves its shape.** A shape that holds
+  nothing goes away with its style, like a shape whose borders and shading
+  were taken away.
+- **The styles are not a document list.** A document holds no list of table
+  styles; the style is a fact of the table that refers to it.

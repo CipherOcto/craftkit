@@ -452,4 +452,181 @@ commands! {
 
         }
     }
+
+    /// **Set** the style of a table: a named set of facts kept by the table.
+    ///
+    /// A style is a name and the facts it holds, and the table refers to
+    /// its style by name. A style the table already has keeps its facts
+    /// unless the command gives new ones; an empty name takes the table's
+    /// style away.
+    prose.table.style.set {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The name of the style; an empty name takes the style away.
+            name: Text,
+            /// The facts of the style, as an object; not given, the style
+            /// keeps the facts it had.
+            facts: Option<Json>,
+        },
+        run: {
+            let id = "prose.table.style.set".to_string();
+            let table = self.table.0;
+            crate::tables::the_table(session, &id, table)?;
+            let name = self.name.0.trim().to_string();
+            if name.is_empty() {
+                if let Some(node) = session.document_mut()?.node_mut(table)
+                    && let Some(map) = node.data.as_object_mut()
+                {
+                    map.remove("table_style");
+                }
+                return Ok(Outcome::changed(format!("the table `{table}` has no style"))
+                    .with_data(json!({ "table": table, "name": Json::Null, "facts": Json::Null })));
+            }
+            let facts = match &self.facts {
+                Some(facts) => {
+                    if !facts.is_object() {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: format!(
+                                "{facts} is not a set of facts: a style's facts are an object"
+                            ),
+                        });
+                    }
+                    facts.clone()
+                }
+                None => {
+                    let node = crate::tables::the_table(session, &id, table)?;
+                    let styles = table_styles_of(node);
+                    styles.get(name.as_str()).cloned().unwrap_or_else(|| json!({}))
+                }
+            };
+            if let Some(node) = session.document_mut()?.node_mut(table)
+                && let Some(map) = node.data.as_object_mut()
+            {
+                let mut styles = map
+                    .get("table_styles")
+                    .and_then(|styles| styles.as_object())
+                    .cloned()
+                    .unwrap_or_default();
+                styles.insert(name.clone(), facts.clone());
+                map.insert("table_styles".to_string(), Json::Object(styles));
+                map.insert("table_style".to_string(), json!(name));
+            }
+            Ok(Outcome::changed(format!("the table `{table}` is in the style `{name}`"))
+                .with_data(json!({ "table": table, "name": name, "facts": facts })))
+
+        }
+    }
+
+    /// **Set** a cell's style: a named set of facts the table holds.
+    ///
+    /// A style the table does not have is refused by name, and an empty
+    /// name takes the cell's style away.
+    prose.table.cell.style.set {
+        area: "prose",
+        layer: "prose",
+        icon: "list",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row the cell is in, counting from nothing.
+            row: Number,
+            /// The column the cell is in, counting from nothing.
+            column: Number,
+            /// The name of the style; an empty name takes the cell's style
+            /// away.
+            name: Text,
+        },
+        run: {
+            let id = "prose.table.cell.style.set".to_string();
+            let table = self.table.0;
+            let row = crate::tables::index_of(&id, self.row, "row")?;
+            let column = crate::tables::index_of(&id, self.column, "column")?;
+            crate::tables::the_cell(session, &id, table, row, column)?;
+            let name = self.name.0.trim().to_string();
+            let node = crate::tables::the_table(session, &id, table)?;
+            let shapes = crate::cellshapes::shapes_of(node);
+            if name.is_empty() {
+                let shapes = crate::cellshapes::with_style(&shapes, row, column, None);
+                crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+                return Ok(Outcome::changed(format!(
+                    "the cell {row},{column} of the table `{table}` has no style"
+                ))
+                .with_data(json!({ "table": table, "row": row, "column": column, "style": Json::Null })));
+            }
+            let styles = table_styles_of(node);
+            if !styles.as_object().is_some_and(|styles| styles.contains_key(&name)) {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the table `{table}` has no style `{name}`"),
+                });
+            }
+            let facts = styles.get(&name).cloned().unwrap_or_else(|| json!({}));
+            let shapes = crate::cellshapes::with_style(&shapes, row, column, Some(name.clone()));
+            crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            Ok(Outcome::changed(format!(
+                "the cell {row},{column} of the table `{table}` is in the style `{name}`"
+            ))
+            .with_data(json!({
+                "table": table,
+                "row": row,
+                "column": column,
+                "style": name,
+                "facts": facts,
+            })))
+
+        }
+    }
+}
+
+/// The **named styles** a table holds: each a name and its set of facts.
+pub fn table_styles_of(table: &Node) -> Json {
+    table
+        .data
+        .get("table_styles")
+        .cloned()
+        .filter(|styles| styles.is_object())
+        .unwrap_or_else(|| Json::Object(craftkit_sdk::serde_json::Map::new()))
+}
+
+/// The **style** of a table, as it is reported: its name and the facts it
+/// holds, or none.
+pub fn table_style_json(table: &Node) -> Json {
+    let Some(name) = table.data.get("table_style").and_then(|name| name.as_str()) else {
+        return Json::Null;
+    };
+    let facts = table_styles_of(table).get(name).cloned().unwrap_or_else(|| json!({}));
+    json!({ "name": name, "facts": facts })
+}
+
+/// The **styles of the cells** of a table, as they are reported: the cells
+/// that have a style, in row and column order.
+pub fn cell_styles_of(table: &Node) -> Json {
+    let shapes = crate::cellshapes::shapes_of(table);
+    let mut cells: Vec<Json> = shapes
+        .iter()
+        .filter_map(|shape| {
+            let style = shape.get("style").and_then(|style| style.as_str())?;
+            Some(json!({
+                "row": shape.get("row").cloned().unwrap_or(Json::from(0u64)),
+                "column": shape.get("column").cloned().unwrap_or(Json::from(0u64)),
+                "style": style,
+            }))
+        })
+        .collect();
+    cells.sort_by_key(|cell| {
+        (
+            cell.get("row").and_then(|row| row.as_u64()).unwrap_or(0),
+            cell.get("column").and_then(|column| column.as_u64()).unwrap_or(0),
+        )
+    });
+    json!(cells)
 }

@@ -394,6 +394,16 @@ text is cut into runs, the battery's font has a closed table of nine
 OpenType features and a feature outside it is refused by name, and the
 runs and the direction are reported from the story's evaluated facts.
 
+**Arc N9 has landed (§1409).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: `prose.table.style.set`
+and `prose.table.cell.style.set` sit in
+`crates/craftkit-plugin-prose/src/styles.rs`, with a new
+`crates/craftkit-plugin-prose/tests/tablestyles.rs` proving them. A table
+holds its named styles as sets of facts, the table's style and a cell's
+style are names the table refers to, a style the table does not have is
+refused by name, and the table's evaluated facts report `table_style`,
+`styles` and `cell_styles`.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

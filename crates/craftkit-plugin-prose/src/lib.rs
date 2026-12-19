@@ -235,6 +235,7 @@ pub use statistics::ProseDocumentStats;
 pub use stops::ProseBlockStops;
 pub use styles::{
     ProseBlockCharacter, ProseStyleCharacter, ProseStyleCharacterRead, ProseStyleDelete, ProseStyleList,
+    ProseTableCellStyleSet, ProseTableStyleSet,
 };
 pub use tables::{
     ProseTableAlt, ProseTableCellGet, ProseTableCellSet, ProseTableColumnAdd, ProseTableColumnRemove,
@@ -388,6 +389,9 @@ impl TableKind {
             "alt": crate::tables::alt_of(node).map(|alt| json!(alt)).unwrap_or(Json::Null),
             "row_heights": crate::tables::row_heights_of(node),
             "column_widths": crate::tables::column_widths_of(node),
+            "table_style": crate::styles::table_style_json(node),
+            "styles": crate::styles::table_styles_of(node),
+            "cell_styles": crate::styles::cell_styles_of(node),
         }))
     }
 }
@@ -1402,6 +1406,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockParagraphDirection,
     ProseBlockParagraphDirectionRead,
     ProseTableStyleRead,
+    ProseTableStyleSet,
+    ProseTableCellStyleSet,
     ProseCellBorder,
     ProseCellBorderRead,
     ProseCellShading,

@@ -4957,6 +4957,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/typography.rs",
         section: "§1408",
     },
+    Port {
+        rule: "a cell's style and a table's style are named sets of facts that the table refers to",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/styles.rs",
+        command: "prose.table.style.set",
+        test: "crates/craftkit-plugin-prose/tests/tablestyles.rs",
+        section: "§1409",
+    },
+    Port {
+        rule: "a cell's style and a table's style are named sets of facts that the table refers to",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/styles.rs",
+        command: "prose.table.cell.style.set",
+        test: "crates/craftkit-plugin-prose/tests/tablestyles.rs",
+        section: "§1409",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
