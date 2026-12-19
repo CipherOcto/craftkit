@@ -371,6 +371,13 @@ and the new `crates/craftkit-plugin-sound/tests/sampler.rs` proves it. A
 sampler is a source that names the sample it plays, and a sample that is not
 there is refused by name.
 
+**Arc 21 has landed (§1383).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/preroll.rs` carries `sound.preroll.set`,
+and the new `crates/craftkit-plugin-sound/tests/preroll.rs` proves it. The
+pre-roll is a length in the session's own settings, the session reports it,
+and a length that is not a length is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

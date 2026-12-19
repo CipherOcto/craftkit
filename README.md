@@ -4817,6 +4817,7 @@ so.
 | **the state of a plug-in is kept in the session, and the session says what it is** | **built.** `sound.plugin.state.set` stores a plug-in's state as base64 text on its insert's own payload, reporting how many bytes it holds, and leaving the state out clears it; the insert's evaluation says how many bytes it holds (`state_bytes`), a state that is not base64, one that is too large, an empty one, an insert that is not there and a node that is not an insert are refused by name, and storing the same state again changes nothing (§1380) | §1380 |
 | **an instrument on a track is a fact of the track, and the track says which instrument it carries** | **built.** `sound.track.instrument.set` writes the instrument a track carries into the track's own payload — one of `drum_synth`, `sampler` or `subtractive_synth` — where the track's evaluation says it; an instrument the tree does not have, a track that is not there, a node that is not a track and a track that is not an instrument track are refused by name, and a refused command leaves the track as it was (§1381) | §1381 |
 | **a sampler is a source that plays a sample, and the sample it plays is named by the source** | **built.** `sound.sampler.load` reads and measures a sample, makes a source of it that names the sample it plays, and a clip that plays the source plays the sample; a path that is empty, a sample that is not there, a file that is not a sound the kit reads and a sound with no audio in it are refused by name, and nothing is added to the document (§1382) | §1382 |
+| **pre-roll is a length of time the session plays before the playhead, and the session says what it is** | **built.** `sound.preroll.set` writes the pre-roll, in samples, into the session's own settings where `sound.session.set` reports it; a negative length, a length past the end of time and a length that is not a number are refused by name, and a refused command leaves the session's pre-roll as it was (§1383) | §1383 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56404,7 +56405,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 180 |
+| sound | 181 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86188,3 +86189,63 @@ a range, shifting it and nudging it.
 - **Only WAV is read.** A sample in another format is refused by name: the
   kit's own audio reader reads WAV, and another format would need another
   reader.
+
+## 1383. Pre-roll is a length of time the session plays before the playhead, and the session says what it is
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/preroll.rs`, with one
+  command: `sound.preroll.set`.
+- **The session's settings gain the pre-roll**: `SoundSession` in `src/lib.rs`
+  carries `pre_roll: i64` — the length in samples — written into and read
+  from the document's `sound` settings beside the sample rate and the grid.
+  A document with no pre-roll, or a negative one, reads as none.
+- **`sound.preroll.set`** takes the **length**, in samples. A negative
+  length, a length past the end of time and a length that is not a number
+  are all **refused**, and the session keeps the pre-roll it had: nothing
+  is written before the length is checked.
+- **`sound.session.set` reports the pre-roll** beside the other settings it
+  already reports, so the session says what its pre-roll is.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/preroll.rs`, with
+  two tests: a session with no pre-roll plays none, the pre-roll that was
+  set is the pre-roll the session reports and the document holds, another
+  setting keeps it and zero clears it; a negative length, a length past the
+  end of time and a length that is not a number are refused, and the
+  session keeps the pre-roll it had. The studio's sound snapshot grows by
+  one row and the battery's header says a hundred and eighty-one commands.
+
+### What the port found
+
+- **The tree's pre-roll is a position; here it is a length.** The tree's
+  `options.pre_roll` reads a position and pulls a negative one up to zero.
+  Here a negative length is **refused** — a negative length is not a length
+  — and the session keeps its pre-roll.
+- **The tree's pre-roll is not undoable; here it is a setting like the
+  other settings.** Every mutating command of the battery is undoable, and
+  the pre-roll changes the session's own payload like the ruler and the
+  counter do.
+- **The session's reader falls back, the command refuses.** A document that
+  names a negative pre-roll reads as none, the way the session's other
+  numeric settings fall back on the default; the command refuses a negative
+  length.
+
+### What it cost
+
+- **One new module** `src/preroll.rs` with one command, a `pre_roll` field
+  on the session's settings (written and read with the rest of them), a new
+  test file with two tests, one snapshot row, one port row, and the
+  battery's header at a hundred and eighty-one commands; no new published
+  cap, no new field on any other payload and no new dependency. The sound
+  battery now carries **181** commands and the MCP server **1076**.
+
+### What it does not settle
+
+- **The pre-roll is stored and reported, not played.** No transport plays
+  a pre-roll before the playhead yet: the pre-roll is a fact the session
+  keeps.
+- **Only the pre-roll, not the post-roll.** The tree has `options.post_roll`
+  beside `options.pre_roll`; the plan's arc names the pre-roll, and the
+  post-roll is not part of it.
+- **The tree's pre-roll reads a position or a length in seconds.** Here the
+  length is in samples, like the rest of the battery's positions and
+  lengths; a length in seconds is the caller's arithmetic.

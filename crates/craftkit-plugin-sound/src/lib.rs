@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty commands**, one for each thing a person does to a
+//! - **a hundred and eighty-one commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -543,6 +543,7 @@ mod loudness;
 mod pitch;
 mod playlist;
 mod plugin;
+mod preroll;
 mod ranges;
 mod remove;
 mod rename;
@@ -626,6 +627,7 @@ pub use mixer::{
 pub use pitch::SoundClipPitchRead;
 pub use playlist::{SoundTrackPlaylistPromote, SoundTrackPlaylistSelect};
 pub use plugin::{MAX_PLUGIN_STATE_BYTES, SoundPluginStateSet};
+pub use preroll::SoundPrerollSet;
 pub use recording::{SoundTrackMonitor, SoundTrackRecord};
 pub use remove::{SoundClipRemove, SoundMarkerRemove, SoundTrackRemove};
 pub use rename::MAX_NAME_CHARS;
@@ -705,6 +707,11 @@ pub struct SoundSession {
     /// written over the part of the track that is armed and nowhere
     /// else.
     pub track_punch: bool,
+    /// The **pre-roll**: how long the session plays before the playhead.
+    ///
+    /// The tree's pre-roll is a length of time the session plays
+    /// before a punch or a play, and it is held in samples here.
+    pub pre_roll: i64,
     /// The **scale** the ruler counts by: `bars` or `seconds`.
     pub ruler: String,
     /// The **format** the counter writes a place in: `bars_beats`,
@@ -802,6 +809,7 @@ impl Default for SoundSession {
             layout: "stereo".to_string(),
             destructive_record: false,
             track_punch: false,
+            pre_roll: 0,
             ruler: "bars".to_string(),
             counter: "bars_beats".to_string(),
             scrolling: "none".to_string(),
@@ -933,6 +941,13 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         .and_then(|settings| settings.get("track_punch"))
         .and_then(|punch| punch.as_bool())
         .unwrap_or(SoundSession::default().track_punch);
+    // The **pre-roll**: a length of time in samples. A negative length is
+    // not a length, so it reads as none.
+    let pre_roll = settings
+        .and_then(|settings| settings.get("pre_roll"))
+        .and_then(|pre_roll| pre_roll.as_i64())
+        .filter(|pre_roll| *pre_roll >= 0)
+        .unwrap_or(SoundSession::default().pre_roll);
     // The **ruler** and the **counter**: how a number is written. A scale
     // or a format that this battery does not know is the default one, the
     // way a layout this tree does not have is the default one.
@@ -990,6 +1005,7 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         layout,
         destructive_record,
         track_punch,
+        pre_roll,
         ruler,
         counter,
         scrolling,
@@ -1057,6 +1073,7 @@ pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
             "layout": session.layout,
             "destructive_record": session.destructive_record,
             "track_punch": session.track_punch,
+            "pre_roll": session.pre_roll,
             "ruler": session.ruler,
             "counter": session.counter,
             "scrolling": session.scrolling,
@@ -5534,6 +5551,7 @@ commands! {
                     "layout": settings.layout,
                     "destructive_record": settings.destructive_record,
                     "track_punch": settings.track_punch,
+                    "pre_roll": settings.pre_roll,
                     "ruler": settings.ruler,
                     "counter": settings.counter,
                 })))
@@ -8427,6 +8445,7 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackPlaylistPromote,
     SoundPluginStateSet,
     SoundTrackInstrumentSet,
+    SoundPrerollSet,
     SoundSamplerLoad,
     FolderKind,
     SoundTrackClipboardRead,

@@ -4354,6 +4354,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/sampler.rs",
         section: "§1382",
     },
+    Port {
+        rule: "the pre-roll is the length that was set; a length that is not a length is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/preroll.rs",
+        command: "sound.preroll.set",
+        test: "crates/craftkit-plugin-sound/tests/preroll.rs",
+        section: "§1383",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
