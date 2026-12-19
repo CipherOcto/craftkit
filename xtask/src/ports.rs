@@ -4471,6 +4471,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/interchange.rs",
         section: "§1395",
     },
+    Port {
+        rule: "the setup of the session and the devices it uses are facts of the session, and the session says what they are",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/setup.rs",
+        command: "sound.setup.set",
+        test: "crates/craftkit-plugin-sound/tests/setup.rs",
+        section: "§1396",
+    },
+    Port {
+        rule: "the setup of the session and the devices it uses are facts of the session, and the session says what they are",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/setup.rs",
+        command: "sound.device.list",
+        test: "crates/craftkit-plugin-sound/tests/setup.rs",
+        section: "§1396",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety-three commands**, one for each thing a person does to a
+//! - **a hundred and ninety-five commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -584,6 +584,9 @@ mod interchange;
 // The **performance** of a clip: the notes it first held, and putting them back.
 mod performance;
 
+// The **setup** of the session and the devices it uses.
+mod setup;
+
 // The **step input**: writing a note on the grid, one step at a time.
 mod step;
 
@@ -668,6 +671,7 @@ pub use session::{
     SoundHealthRead, SoundSessionInspect, SoundSessionOptionsSet, SoundSessionText, SoundSourceImport,
     SoundViewList, SoundViewSave,
 };
+pub use setup::{SoundDeviceList, SoundSetupSet};
 pub use split::SoundTrackSplitMono;
 pub use step::SoundStepInput;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
@@ -710,6 +714,23 @@ pub struct SoundSession {
     pub sample_rate: u32,
     /// Where the document starts on a timecode, in samples.
     pub timecode_start: i64,
+    /// The **frame rate** the timecode is counted at: one of the fifteen
+    /// rates of the tree, by label — `23.976`, `24`, `25`, `29.97`,
+    /// `29.97 Drop`, `30`, `47.952`, `48`, `50`, `59.94`, `59.94 Drop`,
+    /// `60`, `100`, `119.88` or `120`. A document that names no rate, or
+    /// one this battery does not know, is read at twenty-four frames a
+    /// second.
+    pub frame_rate: String,
+    /// The **bit depth** of the session: `16`, `24` or `32f`. A document
+    /// that names no depth, or one this battery does not know, is read at
+    /// twenty-four bits.
+    pub bit_depth: String,
+    /// The **output device** the session plays through, when it names one.
+    pub output_device: Option<String>,
+    /// The **buffer size** the session asks of its output device, in
+    /// samples: a whole number from sixteen to eight thousand one hundred
+    /// and ninety-two, or none when the session asks for nothing.
+    pub buffer_size: Option<u64>,
     /// Whether the **metronome** is heard.
     ///
     /// The click is mixed in after everything else, so it reaches the
@@ -837,11 +858,43 @@ pub(crate) const CLIP_DISPLAYS: [&str; 15] = [
     "all_channels",
 ];
 
+/// The **frame rates** the session's timecode is counted at, by label.
+pub(crate) const FRAME_RATES: [&str; 15] = [
+    "23.976",
+    "24",
+    "25",
+    "29.97",
+    "29.97 Drop",
+    "30",
+    "47.952",
+    "48",
+    "50",
+    "59.94",
+    "59.94 Drop",
+    "60",
+    "100",
+    "119.88",
+    "120",
+];
+/// The **bit depths** the session records at: sixteen bits, twenty-four
+/// bits and thirty-two-bit float, by label.
+pub(crate) const BIT_DEPTHS: [&str; 3] = ["16", "24", "32f"];
+/// The **shortest buffer** a session may ask its output device for, in
+/// samples.
+pub(crate) const MIN_BUFFER_SIZE: u64 = 16;
+/// The **longest buffer** a session may ask its output device for, in
+/// samples.
+pub(crate) const MAX_BUFFER_SIZE: u64 = 8192;
+
 impl Default for SoundSession {
     fn default() -> Self {
         SoundSession {
             sample_rate: 48000,
             timecode_start: 0,
+            frame_rate: "24".to_string(),
+            bit_depth: "24".to_string(),
+            output_device: None,
+            buffer_size: None,
             metronome: false,
             click_volume_db: -6.0,
             click_note: 72.0,
@@ -932,6 +985,34 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         .and_then(|settings| settings.get("timecode_start"))
         .and_then(|start| start.as_i64())
         .unwrap_or(SoundSession::default().timecode_start);
+    // The **frame rate** and the **bit depth** of the setup: a name this
+    // battery does not know is the default one, the way a name it does
+    // not know is the default one everywhere here.
+    let frame_rate = name_of(
+        settings.and_then(|settings| settings.get("frame_rate")),
+        &FRAME_RATES,
+        &SoundSession::default().frame_rate,
+    );
+    let bit_depth = name_of(
+        settings.and_then(|settings| settings.get("bit_depth")),
+        &BIT_DEPTHS,
+        &SoundSession::default().bit_depth,
+    );
+    // The **output device**: a name, or nothing when the session names
+    // none. An empty name is no name.
+    let output_device = settings
+        .and_then(|settings| settings.get("output_device"))
+        .and_then(|device| device.as_str())
+        .map(str::trim)
+        .filter(|device| !device.is_empty())
+        .map(str::to_string);
+    // The **buffer size**: a whole number from sixteen to eight thousand
+    // one hundred and ninety-two, or none. A number outside that range is
+    // not a buffer size, so it reads as none.
+    let buffer_size = settings
+        .and_then(|settings| settings.get("buffer_size"))
+        .and_then(|size| size.as_u64())
+        .filter(|size| (MIN_BUFFER_SIZE..=MAX_BUFFER_SIZE).contains(size));
     let metronome = settings
         .and_then(|settings| settings.get("metronome"))
         .and_then(|flag| flag.as_bool())
@@ -1047,6 +1128,10 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
     SoundSession {
         sample_rate,
         timecode_start,
+        frame_rate,
+        bit_depth,
+        output_device,
+        buffer_size,
         metronome,
         click_volume_db,
         click_note,
@@ -1112,6 +1197,10 @@ pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
         serde_json::json!({
             "sample_rate": session.sample_rate,
             "timecode_start": session.timecode_start,
+            "frame_rate": session.frame_rate,
+            "bit_depth": session.bit_depth,
+            "output_device": session.output_device,
+            "buffer_size": session.buffer_size,
             "metronome": session.metronome,
             "click_volume_db": session.click_volume_db,
             "click_note": session.click_note,
@@ -5601,6 +5690,10 @@ commands! {
                 .with_data(serde_json::json!({
                     "sample_rate": settings.sample_rate,
                     "timecode_start": settings.timecode_start,
+                    "frame_rate": settings.frame_rate,
+                    "bit_depth": settings.bit_depth,
+                    "output_device": settings.output_device,
+                    "buffer_size": settings.buffer_size,
                     "metronome": settings.metronome,
                     "click_volume_db": settings.click_volume_db,
                     "click_note": settings.click_note,
@@ -8617,7 +8710,9 @@ craftkit_sdk::plugin_anchor!(
     SoundStepInput,
     SoundPerformanceRestore,
     SoundAudioToMidi,
-    SoundInterchangeAnalyze
+    SoundInterchangeAnalyze,
+    SoundSetupSet,
+    SoundDeviceList
 );
 
 #[cfg(test)]

@@ -4830,6 +4830,7 @@ so.
 | **a performance may be restored, and restoring it puts the session back as it was when it was taken** | **built.** `sound.performance.restore` puts a MIDI clip's notes and controllers back to the performance it came in with, and gives the clip the length those notes need at the document's tempo; a clip that is not there, a node that is not a clip, a clip that holds no notes and a clip with no performance to restore are refused by name, and nothing is written before every check (§1393) | §1393 |
 | **audio may be read as MIDI, and the notes it gives are the notes the session holds** | **built.** `sound.audio.to.midi` pitch-tracks the sound of an audio clip and writes the notes it hears as a MIDI clip on the track named, at the audio clip's own start or the place asked for, in the kit's ticks through the document's tempo map; a clip that is not there, a node that is not a clip, a clip that plays no sound, a track that is not there, a node that is not a track and a place before the beginning are refused by name, and nothing is written before every check (§1394) | §1394 |
 | **an interchange file is read and analysed, and the analysis says what the file holds** | **built.** `sound.interchange.analyze` reads an AAF compound file's composition — one CompositionMob with timeline slots of SourceClip and Filler resolved through MasterMobs to SourceMobs and WAVE or PCM descriptors — and answers with the composition's name, its tracks, the edits in seconds and the sources with each locator resolved and the WAVE header measured when the file is found, writing nothing to the document; a file that is not there, a file that is not a compound file, a compound file that is not an AAF, an ambiguous composition and every structure outside the subset are refused by name (§1395) | §1395 |
+| **the setup of the session and the devices it uses are facts of the session, and the session says what they are** | **built.** `sound.setup.set` sets the session's name, its frame rate from the tree's fifteen rate labels, its bit depth from `16`, `24` or `32f`, the output device it plays through and the buffer size it asks of that device (16..=8192, cleared by its own flag), all checked before anything is written; `sound.device.list` lists the devices the session uses — the output device and the instrument of each instrument track, or the devices of one name — and refuses a device that is not there by name, while `sound.session.set` reports the setup beside the session's other settings (§1396) | §1396 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56417,7 +56418,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 193 |
+| sound | 195 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -87118,3 +87119,81 @@ a range, shifting it and nudging it.
   timeline slot is reported as a track whether it carries sound or
   picture; the tracks are the timeline slots of the composition.
 
+## 1396. The setup of the session and the devices it uses are facts of the session, and the session says what they are
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/setup.rs`, with two
+  commands: `sound.setup.set`, which sets the session's name, frame rate,
+  bit depth, output device and buffer size, and `sound.device.list`, a
+  query that lists the devices the session uses or reads one back by name.
+- **A fact of the session**: the session's own settings gain a
+  `frame_rate` — one of the tree's fifteen rate labels, read at `24`
+  when a document names none or one the battery does not know — a
+  `bit_depth` — `16`, `24` or `32f`, read at `24` — an `output_device`
+  and a `buffer_size` from sixteen to eight thousand one hundred and
+  ninety-two. The session's name is the document's name. `sound.setup.set`
+  writes them into the document's payload, and `sound.session.set`
+  reports them beside the sample rate and the other settings.
+- **Every value is checked before anything is written**: a frame rate, a
+  bit depth or a buffer size the battery does not know is refused by
+  name, an empty session name is refused, an empty device name clears the
+  device, and the buffer size is cleared by `clear_buffer_size`, with a
+  call that sets and clears it at once refused.
+- **The devices the session uses**: the output device the setup names
+  and the instrument of each instrument track, in track order, each with
+  its kind, its name and what it belongs to. A device name given to
+  `sound.device.list` answers with the devices of that name, and a name
+  the session does not use is refused by name.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/setup.rs`,
+  with two tests: the setup is what was set, every one of the fifteen
+  rates and three depths is accepted, the session says it beside its
+  other settings, the device and the buffer size are cleared, and an
+  unknown rate, an unknown depth, a buffer size out of range or
+  fractional, an empty name and a set-and-clear pair are refused while
+  the session keeps what it had; and the devices listed are the output
+  device and the instrument track's instrument, read back by name, with
+  a missing device and a blank name refused and the cleared device
+  dropped. The studio's sound snapshot grows by two rows and the
+  battery's header says a hundred and ninety-five commands.
+
+### What the port found
+
+- **The setup lives in two commands in the tree and one here.** The
+  tree's `setup.session` sets the frame rate, the bit depth, the timecode
+  start and the name, and `setup.hardware` and `setup.playback_engine`
+  set the output device and the buffer size and answer `applied: false`,
+  because the headless tree never opens a device. Here there is no audio
+  device at all, so the setup is the session's facts: the name, the frame
+  rate, the bit depth, and the device and buffer size a host would open
+  and ask for. The sample rate and the timecode start stay in
+  `sound.session.set`.
+- **A device is a fact and not an open port.** The tree's headless
+  commands keep the request and open nothing; here the output device is
+  the session's fact, the way the layout is, and `sound.device.list`
+  says which devices the session uses — the output device and each
+  instrument track's instrument — because this battery has no MIDI ports
+  and no audio thread.
+- **Null is absent.** The tree clears the buffer size with `null`; in
+  this kit a parameter that is `null` is the same as one left out, so the
+  buffer size is cleared by its own flag and the device by an empty name.
+
+### What it cost
+
+- **One new module** `src/setup.rs` with two commands, four new fields
+  on the session's settings and one new test file with two tests, two
+  snapshot rows, two port rows, and the battery's header at a hundred and
+  ninety-five commands; no new dependency and no new published cap. The
+  sound battery now carries **195** commands and the MCP server **1090**.
+
+### What it does not settle
+
+- **Nothing opens the device.** There is no audio thread and no hardware,
+  so the setup is a fact the session holds and not a request the machine
+  has carried out.
+- **There is no MIDI studio and no I/O setup.** The tree's MIDI device
+  list, buses and outputs are not part of this arc; the devices listed
+  are the session's own: the output device and the track instruments.
+- **The timecode start and the sample rate are not parameters here.**
+  They are set by `sound.session.set`, which reports the setup beside
+  them; `sound.setup.set` does not write them.

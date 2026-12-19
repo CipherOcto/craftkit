@@ -478,6 +478,15 @@ it gives become a MIDI clip on the track named.
 is read through its compound-file layers and the analysis answers with the
 tracks, the edits and the sources it holds, writing nothing.
 
+**Arc 34 has landed (§1396).** The plan's **crate**, **module**, **test** and
+**section** were right: the new `crates/craftkit-plugin-sound/src/setup.rs`
+carries `sound.setup.set` and `sound.device.list`, and the new
+`crates/craftkit-plugin-sound/tests/setup.rs` proves them. The session gains
+its frame rate, its bit depth, its output device and its buffer size beside
+its name, and the devices the session uses — the output device and each
+track's instrument — are listed and read back by name; a device that is not
+there is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
