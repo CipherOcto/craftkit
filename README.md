@@ -4867,6 +4867,7 @@ so.
 | **the colour of a path may be converted between colour spaces** | **built.** `vector.colour.convert` carries a `#rrggbb` colour from one space into another over the book's eight spaces — `srgb`, `display-p3`, `adobe-rgb-compat`, `prophoto-compat`, `linear-srgb`, `rec2020`, `gray-gamma-2.2` and `sgray` — undoing the first space's tone curve, multiplying its primaries, adapting the white with Bradford and doing the second in reverse, refusing a space the tree does not know by name, a colour that is not a colour and a colour that falls outside the target space; the answer reports the converted colour, the source and target spaces and the CIE L\*a\*b\* difference, so grey 808080 in sRGB is about 0.21586 linear and 373737 in linear is about 0.50196 in sRGB (§1417) | §1417 |
 | **a path is a shape of its own, and the facts of a path are facts of the path** | **built.** `vector.path.create` makes a path from its path data or its anchors, and `vector.path.set` sets the points of a path that is already there — each point `{x, y}` with an optional `in` and `out` handle — refusing fewer than two points, points that are not a list, a malformed point and a node that is not a path, and keeping whether the path was closed when no closed is said; the path's evaluated facts report `points` and `closed` alongside its area, segments and contours, so the points are the points it was given and its facts are read back as they were set (§1418) | §1418 |
 | **text may be typed at the caret** | **built.** `text.caret.type` types the text into a paragraph's text at the caret, writing over what was picked out, so the typed text is the text that was typed, the caret stands after what was typed and the paragraph's name follows its words; an empty text, a paragraph with no caret, a caret that belongs to another paragraph and a paragraph that is not in the document are refused with nothing written (§1419) | §1419 |
+| **a font the document refers to is a resource of the document, and a run's font is a fact of the run** | **built.** `prose.font.add` adds a font to a document — a node of the font kind under it holding the name and the family it draws in — refusing an empty name, an empty family, a second font of the same name by name and a node that is not a document; `prose.run.font.set` sets the font of a range of text, counted in characters and cut out of the runs it crosses, refusing a font the document does not hold by name, a range outside the text, a tracked change and a node that is not a block; the document's evaluated facts report its `fonts` in the order they were added, the font's facts report its name and family, a paragraph's facts report each run's `font`, and a run set raw through `prose.block.runs` to a font the document does not hold is refused by name (§1420) | §1420 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56448,7 +56449,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 280 |
-| prose | 153 |
+| prose | 155 |
 | pdf | 149 |
 | film | 127 |
 | layout | 127 |
@@ -89466,3 +89467,57 @@ a range, shifting it and nudging it.
   writes over it; the typing does not return what was written over.
 - **The caret is moved by the typing.** A caret that is not under the
   paragraph is refused; the command does not create one.
+
+## 1420. a font the document refers to is a resource of the document, and a run's font is a fact of the run
+
+### What was built
+
+- **Two commands** in
+  `crates/craftkit-plugin-prose/src/characters.rs`: `prose.font.add` adds a
+  font to a document, and `prose.run.font.set` sets the font of a range of
+  text, with the `prose.font` node kind reporting the facts of a font.
+- **A font is a resource of the document**: it is a node under the document
+  holding its name and the family it draws in, in the order the fonts were
+  added; the document's evaluated facts report its `fonts`, and the font's
+  facts report its name and family. An empty name, an empty family, a second
+  font of the same name by name and a node that is not a document are
+  refused.
+- **A run's font is a fact of the run**: the range is counted in characters
+  and cut out of the runs it crosses, a split run keeping the facts it had,
+  and the paragraph's evaluated facts report each run's `font` — none (null)
+  when the run has no font. A font the document does not hold is refused by
+  name, and so are a range outside the text, a tracked change and a node
+  that is not a block; a run set raw through `prose.block.runs` to a font the
+  document does not hold is refused by name too.
+- **A new test file**, `crates/craftkit-plugin-prose/tests/fonts.rs`, with
+  two tests: a font is held by the document as it was added and a run takes
+  the font it is given; and a run that refers to a font the document does not
+  hold is refused by name. The studio's prose snapshot grows by two rows.
+
+### What the port found
+
+- **The font is the document's and the run names it.** The prose battery's
+  paragraphs hold their runs in the payload and have no resource table for
+  fonts; a font node under the document is the table, and a run carries the
+  name rather than a copy of the family.
+- **The splitting of runs was already the right rule.** The character
+  command cuts a range out of the runs it crosses and writes the new fact on
+  the pieces inside it; the font is one more fact of the run, and it does not
+  need a second way of splitting.
+
+### What it cost
+
+- **Two commands** in an existing module, a new node kind with its evaluated
+  facts, two new tests, two studio snapshot rows, two port rows, one claim
+  row, one plan landing note, and no new dependency and no new published cap.
+  The prose battery now carries **155** commands and the MCP server **1161**.
+
+### What it does not settle
+
+- **The font carries no metrics.** Its family is a name for a reader, and the
+  width of a run still comes from the tree's one built-in typeface.
+- **A font is not changed or removed.** There is no command to edit a font's
+  family or take a font away; adding a second font of the same name is
+  refused.
+- **No bold or italic face is kept.** The font is a name and a family; the
+  facts of a face are not facts of this font.

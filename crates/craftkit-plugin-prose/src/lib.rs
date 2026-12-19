@@ -177,7 +177,7 @@ pub use borders::{
 };
 pub use captions::{ProseBlockCaption, ProseDocumentCaptions};
 pub use characters::ProseRunFormat;
-pub use characters::{MAX_CHARACTER_SCALE, MAX_CHARACTER_SPACING};
+pub use characters::{MAX_CHARACTER_SCALE, MAX_CHARACTER_SPACING, ProseFontAdd, ProseRunFontSet};
 pub use citestyles::{
     ProseCitationStyles, ProseDocumentCitation, ProseDocumentCitestyleRead, ProseDocumentCitestyleSet,
 };
@@ -320,7 +320,28 @@ impl DocumentKind {
             "blocks": node.children.iter().filter(|child| child.kind.starts_with("prose.block.")).count(),
             "styles": node.children.iter().filter(|child| child.kind == "prose.style").count(),
             "media": node.children.iter().filter(|child| child.kind == "prose.media").count(),
+            "fonts": crate::characters::fonts_of(node),
         }))
+    }
+}
+
+/// A **font**: a resource of the document that the runs refer to by name.
+#[derive(NodeKind)]
+#[node_kind(kind = "prose.font", label = "Font", layer = "prose", evaluates)]
+pub struct FontKind;
+
+impl FontKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a font **means**: its name and the family it draws in.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(crate::characters::font_facts(node))
     }
 }
 
@@ -632,6 +653,7 @@ fn runs_with_text(node: &Node) -> Json {
             "link": run.get("link").cloned().unwrap_or(Json::Null),
             "revision": run.get("revision").cloned().unwrap_or(Json::Null),
             "footnote": run.get("footnote").cloned().unwrap_or(Json::Null),
+            "font": run.get("font").cloned().unwrap_or(Json::Null),
             "text": covered,
         }));
     }
@@ -1107,6 +1129,17 @@ commands! {
                     };
                     crate::sources::check_citation(session, block, citation, "prose.block.runs")?;
                 }
+                // A run may carry a **font**: the font it is written in.
+                // The font must be one the document holds.
+                if let Some(font) = run.get("font") {
+                    let Some(font) = font.as_str() else {
+                        return Err(EngineError::Failed {
+                            id: "prose.block.runs".to_string(),
+                            message: "a font is the name of a font".to_string(),
+                        });
+                    };
+                    crate::characters::check_font(session, block, font, "prose.block.runs")?;
+                }
                 // A run may carry a **link**: the target it points at.
                 // The target is a text and it is bounded; whether it may
                 // be opened is said by the reading of the links.
@@ -1327,6 +1360,7 @@ craftkit_sdk::plugin_anchor!(
     TableKind,
     EquationKind,
     NoteKind,
+    FontKind,
     ReferenceKind,
     StyleKind,
     MediaKind,
@@ -1380,6 +1414,8 @@ craftkit_sdk::plugin_anchor!(
     ProseBlockEndnotes,
     ProseNoteAdd,
     ProseNoteSplit,
+    ProseFontAdd,
+    ProseRunFontSet,
     ProseBlockCaption,
     ProseDocumentCaptions,
     ProseBlockFieldAdd,

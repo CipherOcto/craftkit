@@ -53,7 +53,10 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Text};
+use craftkit_sdk::{Bool, EngineError, Node, NodeRef, Number, Outcome, Session, Text};
+
+/// The kind of a **font** node: a font the document holds.
+pub const FONT_KIND: &str = "prose.font";
 
 /// The **size** of a run that says none: the tree's own default, in
 /// points.
@@ -449,7 +452,184 @@ pub fn width_of_block(
     Some(total)
 }
 
+/// The **fonts** a document holds, as they are reported: each one's id,
+/// name and family, in the order they were added.
+pub fn fonts_of(document: &Node) -> Json {
+    let fonts: Vec<Json> = document
+        .children
+        .iter()
+        .filter(|child| child.kind == FONT_KIND)
+        .map(|child| {
+            json!({
+                "id": child.id,
+                "name": child.name,
+                "family": child.data.get("family").cloned().unwrap_or(Json::Null),
+            })
+        })
+        .collect();
+    json!(fonts)
+}
+
+/// The **facts** of a font: its name and the family it draws in.
+pub fn font_facts(node: &Node) -> Json {
+    json!({
+        "name": node.name,
+        "family": node.data.get("family").cloned().unwrap_or(Json::Null),
+    })
+}
+
+/// A **font** a run names is one the document holds: a font the document
+/// does not hold is refused **by name**.
+pub(crate) fn check_font(session: &Session, block: u64, font: &str, id: &str) -> Result<(), EngineError> {
+    let Some(document) = crate::sources::document_of(session, block) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("the block `{block}` is in no document"),
+        });
+    };
+    let held = session
+        .document()
+        .node(document)
+        .map(|node| node.children.iter().any(|child| child.kind == FONT_KIND && child.name == font))
+        .unwrap_or(false);
+    if !held {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no font named `{font}` in the document"),
+        });
+    }
+    Ok(())
+}
+
 commands! {
+    /// **Add** a font to a document: a resource the runs refer to by name.
+    ///
+    /// The font is a node under the document, and the document's evaluated
+    /// facts report it. A font of the same name is refused, and an empty
+    /// name and an empty family are refused.
+    prose.font.add {
+        area: "prose",
+        layer: "prose",
+        icon: "plus",
+        mutates,
+        undoable,
+        params: {
+            /// The document it goes in.
+            document: NodeRef,
+            /// What the font is called.
+            name: Text,
+            /// The family it draws in.
+            family: Text,
+        },
+        run: {
+            let id = "prose.font.add".to_string();
+            let document = self.document.0;
+            let Some(node) = session.document().node(document) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("there is no document `{document}`"),
+                });
+            };
+            if node.kind != "prose.document" {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the node `{document}` is a `{}` and not a document", node.kind),
+                });
+            }
+            let name = self.name.0.trim().to_string();
+            if name.is_empty() {
+                return Err(EngineError::Failed { id, message: "a font has a name".to_string() });
+            }
+            if node.children.iter().any(|child| child.kind == FONT_KIND && child.name == name) {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the document already has a font named `{name}`"),
+                });
+            }
+            let family = self.family.0.trim().to_string();
+            if family.is_empty() {
+                return Err(EngineError::Failed { id, message: "a font has a family".to_string() });
+            }
+            let font = session.document_mut()?.add_node_with_under(
+                Some(document),
+                name.clone(),
+                FONT_KIND,
+                None,
+                json!({ "name": name, "family": family }),
+            );
+            Ok(Outcome::changed(format!("added the font `{name}`")).with_data(json!({
+                "document": document,
+                "id": font,
+                "name": name,
+                "family": family,
+            })))
+
+        }
+    }
+
+    /// **Set** the font of a range of text: the font a run is written in.
+    ///
+    /// The range is counted in characters and must be inside the text. The
+    /// font must be one the document holds, by name: a font the document
+    /// does not hold is refused by name.
+    prose.run.font.set {
+        area: "prose",
+        layer: "prose",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The block the text is in.
+            block: NodeRef,
+            /// Where the text begins, counted in characters.
+            start: Number,
+            /// How long the text is, counted in characters.
+            length: Number,
+            /// The font, by the name the document holds it under.
+            font: Text,
+        },
+        run: {
+            let id = "prose.run.font.set".to_string();
+            let block = self.block.0;
+            let Some(node) = session.document().node(block) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("there is no block `{block}`"),
+                });
+            };
+            if !node.kind.starts_with("prose.block.") {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the node `{block}` is a `{}` and not a block", node.kind),
+                });
+            }
+            let font = self.font.0.trim().to_string();
+            if font.is_empty() {
+                return Err(EngineError::Failed { id, message: "a font has a name".to_string() });
+            }
+            check_font(session, block, &font, &id)?;
+            // The **range**: inside the text, and not empty.
+            let text = node.data.get("text").and_then(|text| text.as_str()).unwrap_or_default().to_string();
+            let length = text.chars().count();
+            let (start, end) = range_of(&text, self.start.0, self.length.0, &id)?;
+            let span = end - start;
+            let runs: Vec<Json> =
+                node.data.get("runs").and_then(|runs| runs.as_array()).cloned().unwrap_or_default();
+            no_revision_in(&runs, start, end, &id)?;
+            let new_runs = formatted(&runs, length, start, end, &json!({ "font": font }));
+            if let Some(node) = session.document_mut()?.node_mut(block) {
+                node.data["runs"] = Json::Array(new_runs);
+            }
+            Ok(Outcome::changed(format!("the font of {span} characters is set")).with_data(json!({
+                "block": block,
+                "start": start,
+                "length": span,
+                "font": font,
+            })))
+
+        }
+    }
+
     /// The **character** of a piece of text.
     ///
     /// The facts that **mark** a run are set here too: **strike**, the

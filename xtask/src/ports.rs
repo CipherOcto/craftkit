@@ -5146,6 +5146,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-text/tests/carettype.rs",
         section: "§1419",
     },
+    Port {
+        rule: "a font the document refers to is a resource of the document, and a run's font is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/characters.rs",
+        command: "prose.font.add",
+        test: "crates/craftkit-plugin-prose/tests/fonts.rs",
+        section: "§1420",
+    },
+    Port {
+        rule: "a font the document refers to is a resource of the document, and a run's font is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/characters.rs",
+        command: "prose.run.font.set",
+        test: "crates/craftkit-plugin-prose/tests/fonts.rs",
+        section: "§1420",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -488,6 +488,14 @@ whether it is closed, and a path of fewer than two points is refused.
 the text that was typed, the caret is where it was typed at, and typing at a
 caret that is not in the document is refused.
 
+**Arc N20 has landed (§1420).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: `prose.font.add` and
+`prose.run.font.set` sit in `crates/craftkit-plugin-prose/src/characters.rs`,
+with the `prose.font` node kind, and the new
+`crates/craftkit-plugin-prose/tests/fonts.rs` proves it. A font the document
+holds is the font it was added as, a run's font is the font it was given, and
+a run that refers to a font the document does not hold is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
