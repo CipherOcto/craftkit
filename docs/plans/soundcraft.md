@@ -446,6 +446,13 @@ tempo event at every step of its resolution across a range, in the shape
 `linear`, `parabolic` or `s_curve`; the inside changes are taken away, the
 tempo after the range is kept, and a point not on the timeline is refused.
 
+**Arc 30 has landed (§1392).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/step.rs` carries `sound.step.input`, and
+the new `crates/craftkit-plugin-sound/tests/step.rs` proves it. The step
+input writes a note on the session's grid, one grid step long, into the
+track's MIDI clip or a new one, and refuses a tick where no grid line is.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

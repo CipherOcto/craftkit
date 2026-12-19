@@ -4435,6 +4435,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/tempo.rs",
         section: "§1391",
     },
+    Port {
+        rule: "the notes step input writes are on the grid; a grid that is not there is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/step.rs",
+        command: "sound.step.input",
+        test: "crates/craftkit-plugin-sound/tests/step.rs",
+        section: "§1392",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

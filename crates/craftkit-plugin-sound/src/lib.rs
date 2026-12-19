@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-nine commands**, one for each thing a person does to a
+//! - **a hundred and ninety commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -575,6 +575,9 @@ mod warp;
 // The **edit mode** of the session: how the edits are made.
 mod editmode;
 
+// The **step input**: writing a note on the grid, one step at a time.
+mod step;
+
 // The **tempo curve** of the session: where the tempo changes.
 mod tempo;
 
@@ -654,6 +657,7 @@ pub use session::{
     SoundViewList, SoundViewSave,
 };
 pub use split::SoundTrackSplitMono;
+pub use step::SoundStepInput;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
 pub use tempo::SoundTempoCurveSet;
 pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
@@ -8571,7 +8575,8 @@ craftkit_sdk::plugin_anchor!(
     SoundClipWarpRemove,
     SoundClipPitchRemove,
     SoundEditModeSet,
-    SoundTempoCurveSet
+    SoundTempoCurveSet,
+    SoundStepInput
 );
 
 #[cfg(test)]

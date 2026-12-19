@@ -74,15 +74,15 @@ const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct NotePayload {
     /// The pitch: zero to a hundred and twenty-seven.
-    pitch: u8,
+    pub(crate) pitch: u8,
     /// How hard the note is struck: one to a hundred and twenty-seven.
-    velocity: u8,
+    pub(crate) velocity: u8,
     /// The channel the note is on: zero to fifteen.
-    channel: u8,
+    pub(crate) channel: u8,
     /// Where it starts, in ticks from the start of the clip.
-    start: i64,
+    pub(crate) start: i64,
     /// How long it is, in ticks. Never less than one.
-    length: i64,
+    pub(crate) length: i64,
 }
 
 impl NotePayload {

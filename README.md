@@ -4826,6 +4826,7 @@ so.
 | **a pitch shift may be removed from a clip, and the clip holds no shifted material afterwards** | **built.** `sound.clip.pitch.remove` sets the clip's pitch shift back to zero and leaves every other fact of the clip — its source, offset, length, stretch, gain, fades and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not shifted are refused by name, and a refused command leaves the clip exactly as it was (§1389) | §1389 |
 | **an edit mode is a fact of the session, and the session says which mode the edits are made in** | **built.** `sound.edit.mode.set` writes the session's edit mode — `shuffle`, `slip`, `spot`, `grid` or `relative_grid` — into the session's own settings, where `sound.session.set` reports it; a mode the battery does not know is refused by name, and the session keeps the mode it had (§1390) | §1390 |
 | **a tempo curve is a fact of the session, and the session says where the tempo changes** | **built.** `sound.tempo.curve.set` writes a tempo event at every step of a resolution from the start to the end of a range, between the start tempo and the end tempo, in the shape `linear`, `parabolic` or `s_curve`; the tempo changes inside the range are taken away and the tempo after it is kept; an empty range, a point not on the timeline, a tempo out of range, an unknown shape, a curvature out of range, a resolution that is not a note value and a curve of more than ten thousand events are refused by name, and nothing is written before every check (§1391) | §1391 |
+| **step input writes notes on a grid, and the grid is the session's** | **built.** `sound.step.input` writes a note at a tick of the session's grid, one grid step long and of the given pitch and velocity, into the MIDI clip of the track that holds the tick or ends there, or into a new MIDI clip there; a tick where there is no grid line, a track that is not there, a node that is not a track, and a pitch or velocity out of range are refused by name, and nothing is written before every check (§1392) | §1392 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56413,7 +56414,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 189 |
+| sound | 190 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86830,4 +86831,68 @@ a range, shifting it and nudging it.
 - **The tempo after the range is kept, not shifted.** The events after
   the range keep their ticks and their tempos; the music after the range
   is as fast as it was.
+
+## 1392. Step input writes notes on a grid, and the grid is the session's
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/step.rs`, with one
+  command: `sound.step.input`.
+- **A note on the grid**: the command takes a `track`, the `at` tick the
+  note starts at, and optionally a `pitch` — zero to a hundred and
+  twenty-seven, middle C without it — and a `velocity` — one to a hundred
+  and twenty-seven, a hundred without it. The tick must be a grid line
+  of the session's grid, counted from the bar line, and the note is one
+  step of the grid long.
+- **The clip is chosen the way the tree chooses it**: the note goes into
+  the MIDI clip of the track that holds the tick, or one whose end is
+  there, and a track with neither gets a new MIDI clip at the tick of the
+  step's length. The clip's length grows to hold the note.
+- **A note that is not a note is refused by name**, and nothing is
+  written before every check: a track that is not there, a node that is
+  not a track, a tick not on the timeline, a tick where there is no grid
+  line, and a pitch or velocity outside its range.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/step.rs`, with
+  two tests: two notes written on a quarter-note grid are one step long,
+  the second joins the clip that ends at its tick, and the defaults are
+  middle C at a hundred; and a tick between grid lines, a pitch past the
+  range, a velocity of zero and a track that is not there are refused,
+  and no clip is written by any of them. The studio's sound snapshot
+  grows by one row and the battery's header says a hundred and ninety
+  commands.
+
+### What the port found
+
+- **The grid is the session's.** The tree's step input takes a duration —
+  a note value of the caller's choosing — and writes the note there. Here
+  the grid is one fact of the session, set by `sound.grid.set`, and step
+  input reads it: the step is the grid's step at the bar the note falls
+  in.
+- **A tick that is not a grid line is refused.** The tree writes a note
+  wherever the insertion point is. Here the note is written on the grid
+  and nowhere else: a tick where there is no grid line is refused by
+  name, and nothing is written.
+- **The insertion point is the command's `at`, not a selection.** A
+  command here has no selection to read, and nothing moves the selection
+  on afterwards; the caller names the tick of the next note.
+
+### What it cost
+
+- **One new module** `src/step.rs` with one command, a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at
+  a hundred and ninety commands; the five `NotePayload` fields are visible
+  inside the crate and nothing else changes on the payloads. No new
+  published cap and no new dependency. The sound battery now carries
+  **190** commands and the MCP server **1085**.
+
+### What it does not settle
+
+- **Step input takes one pitch, not a chord.** The tree's step input
+  writes up to sixteen pitches at one tick; here one command writes one
+  note, and a chord is one call per pitch.
+- **There is no rest and no advance.** The tree has a rest flag and moves
+  the insertion point on by the note's length; here a note is always
+  written and the caller names the next tick.
+- **The channel is zero.** The note is written on channel zero; the
+  track's channel is not read, and no command here sets one.
 
