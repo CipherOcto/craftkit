@@ -361,6 +361,17 @@ and the flip are read back from the item's evaluated facts as they were
 set, and clearing takes the rotation, the shear and the flip away rather
 than writing them down as none.
 
+**Arc N6 has landed (§1406).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/effects.rs` carries
+`layout.item.inner.shadow.set`, `layout.item.glow.set`,
+`layout.item.bevel.set`, `layout.item.satin.set` and
+`layout.item.feather.set`, and the new
+`crates/craftkit-plugin-layout/tests/effects.rs` proves it. Each of the
+five effects is read back from the item's evaluated facts as it was set,
+and an item with no effect of that kind reports none rather than an empty
+one.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

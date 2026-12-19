@@ -63,6 +63,7 @@ mod articles;
 mod bleed;
 mod bookmarks;
 mod columns;
+mod effects;
 mod facing;
 mod grouping;
 mod guides;
@@ -97,6 +98,9 @@ pub use articles::{
 pub use bleed::LayoutDocumentBleed;
 pub use bookmarks::{LayoutBookmarkAdd, LayoutBookmarkDelete, LayoutBookmarkRename, LayoutDocumentBookmarks};
 pub use columns::LayoutPageColumns;
+pub use effects::{
+    LayoutItemBevelSet, LayoutItemFeatherSet, LayoutItemGlowSet, LayoutItemInnerShadowSet, LayoutItemSatinSet,
+};
 pub use facing::LayoutPageFacing;
 pub use grouping::{LayoutItemGroup, LayoutItemUngroup};
 pub use guides::{
@@ -482,6 +486,11 @@ macro_rules! item_kind {
                         .unwrap_or(Json::Null),
                     "corners": crate::radii::corners_json(node),
                     "shadow": crate::shadows::shadow_json(node),
+                    "inner_shadow": crate::effects::inner_shadow_of(node),
+                    "glow": crate::effects::glow_of(node),
+                    "bevel": crate::effects::bevel_of(node),
+                    "satin": crate::effects::satin_of(node),
+                    "feather": crate::effects::feather_of(node),
                     "locked": crate::items::is_locked(node),
                     "hidden": node.muted,
                 }))

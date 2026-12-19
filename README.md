@@ -4853,6 +4853,7 @@ so.
 | **a layout may change with the page it is on, and the page says which layout it takes** | **built.** `layout.alternate.set` sets the alternate layout a page or a spread takes — one of portrait, landscape or square — and an empty layout takes the saying away; `layout.liquid.set` sets the liquid rule a page or a spread follows — one of off, scale, recenter, guide_based, object_based or controlled_by_parent — and an empty rule takes the saying away; a page's evaluated facts report the layout and liquid rule it takes, derived as the page's own or the spread's when the page says nothing; a layout or a rule the tree does not know is refused by name, a node that is not a page or a spread is refused, and nothing is written before every check (§1403) | §1403 |
 | **the pages of a spread may be arranged by a rule that holds over whole spreads** | **built.** `layout.spread.shuffle.set` puts the pages of a spread in the order a rule gives — a list of the spread's own pages, one for each of them — and keeps the rule on the spread, where the spread's evaluated facts report it as `shuffle`; a rule that names a page that is not in the spread, that names a page twice, that leaves a page out, that is not a list and that names something that is not a page are refused by name, a node that is not a spread is refused, and nothing is written or moved before every check (§1404) | §1404 |
 | **an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared** | **built.** `layout.item.shear.set` shears an item by an angle in degrees from minus eighty-five to eighty-five, refusing a shear outside that range and a shear that is not a number; `layout.item.flip.set` flips an item horizontally, vertically or both, a side that is not said keeping the flip it had and a flip that says neither side refused; `layout.item.transform.clear` takes away the rotation, the shear and the flip rather than writing them down as none, so the derived facts read no turn, no shear and neither flip; the item's evaluated facts report `shear` and `flip`, a locked item and a node that is not an item are refused, and nothing is written before every check (§1405) | §1405 |
+| **the effects on an item — inner shadow, glow, bevel, satin and feathering — are facts of the item** | **built.** `layout.item.inner.shadow.set`, `layout.item.glow.set`, `layout.item.bevel.set`, `layout.item.satin.set` and `layout.item.feather.set` keep the five effects of an item as facts of the item — each command sets the facts it is given, keeping the ones it is not, and refuses a command that says nothing to change, an opacity outside zero to one, a percentage outside zero to a hundred, a negative length, a colour that is not `#rrggbb` and an angle that is not a number; a feathering width of zero takes the effect away; the item's evaluated facts report `inner_shadow`, `glow`, `bevel`, `satin` and `feather` and report none (null), not an empty object, when the item has no effect of that kind; a locked item and a node that is not an item are refused, and nothing is written before every check (§1406) | §1406 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56437,7 +56438,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 102 |
+| layout | 107 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88617,3 +88618,72 @@ a range, shifting it and nudging it.
   three and the order in which a front end applies them is its own.
 - **A shear is not reflected in the item's box.** The item's rectangle
   is where it was; the shear is the slant of the shape within it.
+
+## 1406. The effects on an item — inner shadow, glow, bevel, satin and feathering — are facts of the item
+
+### What was built
+
+- **Five commands** in a new `crates/craftkit-plugin-layout/src/effects.rs`
+  module: `layout.item.inner.shadow.set`, `layout.item.glow.set`,
+  `layout.item.bevel.set`, `layout.item.satin.set` and
+  `layout.item.feather.set`.
+- **Each effect is a set of facts of the item**: an inner shadow keeps its
+  distance, angle, opacity, size, choke, colour and whether its light is
+  global; a glow keeps whether it is inner, its opacity, size, spread,
+  choke, whether it glows from the centre and its colour; a bevel keeps its
+  size, depth, angle, whether its light is global, and its highlight and
+  shadow colours and opacities; a satin keeps its opacity, angle, distance,
+  size, whether it is inverted and its colour; a feathering keeps its
+  width.
+- **A command sets the facts it is given and keeps the rest**: a fact that
+  is not said keeps the value it had, or the effect's default when the
+  item has no effect of that kind yet; a command that says nothing to
+  change is refused. A feathering width of zero is no feathering at all:
+  the effect is taken away rather than written as a width of zero.
+- **The item's evaluated facts report the effects**: `inner_shadow`, `glow`,
+  `bevel`, `satin` and `feather`; an item with no effect of a kind reports
+  none (null), not an empty object.
+- **Every bound is checked before anything is written**: an opacity
+  outside zero to one, a percentage outside zero to a hundred, a negative
+  length, a colour that is not `#rrggbb` and an angle that is not a number
+  are refused by name; a locked item and a node that is not an item are
+  refused.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/effects.rs`,
+  with five tests: each of the five effects is read back as it was set and
+  a fact that is not said keeps the value it had; an item with no effect of
+  a kind reports none; a value out of range is refused and nothing is
+  written; a command that says nothing to change is refused; and a locked
+  item and a node that is not an item are refused. The studio's layout
+  snapshot grows by five rows.
+
+### What the port found
+
+- **An effect that is absent is none, not an empty object.** The contract
+  says an item with no effect of a kind reports none, so the derived fact
+  is null — an effect whose fields are all empty is a different thing from
+  no effect at all.
+- **A feathered width of zero takes the effect away.** The tree's
+  `object.feather` treats a width of zero as off; here the fact is removed
+  rather than written as zero, so the item reports none.
+- **One glow command carries both glows.** The tree has `object.outerGlow`
+  and `object.innerGlow` as two commands; the plan names one glow command,
+  so one set of facts carries whether the glow is inner.
+
+### What it cost
+
+- **One new module** with five commands, five facts on the item's
+  evaluated result, one new test file with five tests, five studio
+  snapshot rows, five port rows, one claim row, one plan landing note, and
+  no new dependency and no new published cap. The layout battery now
+  carries **107** commands and the MCP server **1133**.
+
+### What it does not settle
+
+- **Nothing draws an effect.** The rasteriser does not paint the inner
+  shadow, the glow, the bevel, the satin or the feathering; the facts are
+  what the front end reads.
+- **The effects are not a stack.** Each kind is one effect of its own;
+  there is no ordered list of effects and no command to clear all of them
+  at once.
+- **A feathering is only its width.** The tree's directional feathering,
+  its corner shapes and its choke are not facts of the plan's feathering.
