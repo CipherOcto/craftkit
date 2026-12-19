@@ -195,6 +195,16 @@ are copied with their ends inside the copy remapped and their ends outside it
 kept, so the copy's items are on the same layers and stories; a spread that
 is not in the document and a node that is not a spread are refused.
 
+**Arc B has landed (§1286).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/pages.rs`
+carries `layout.page.insert` and `layout.page.set`, and the new
+`crates/craftkit-plugin-layout/tests/pagefacts.rs` proves them. A page is
+inserted at a place among the pages — from zero to the count of the pages,
+with the pages after it moving along — and a place outside that range is
+refused, not clamped; a page's width and height are set after the fact, a
+width or a height of zero or less is refused, and a side that is not said
+keeps the size it had.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

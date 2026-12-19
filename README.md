@@ -4836,6 +4836,7 @@ so.
 | **a shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name** | **built.** `sdk.shortcut.bind` binds a key, trimmed, at most sixty-four characters long and holding no control characters, to a command the registry has and keeps the table in the document's payload under `craftkit/shortcuts`; a command the tree does not have, a key bound twice, an empty key, a key over the cap and a command with no name are refused by name, and nothing is written before every check (§1399) | §1399 |
 | **the zoom of the view is the camera's, and the camera fits the whole and fits a selection** | **built.** `sdk.camera.fit` frames the whole document's bounds and `sdk.camera.fit.selection` frames the union of the selected nodes' places, both through `Camera::framing` for a screen of the size asked for or twelve hundred by six hundred, and the session's camera moves to the framing; a document with nothing to fit, an empty selection, a selection whose nodes have no place and a screen with no size are refused by name, and the camera is the session's so the undo does not move it (§1400) | §1400 |
 | **a spread is duplicated into a new spread whose pages and items are copies, not the same nodes** | **built.** `layout.spread.duplicate` copies a spread into a new spread beside its original under the same parent, with new nodes for every page and item, the original's facts carried over, and the copied nodes' relations remapped so an edge inside the copy joins the copy's nodes while an edge to a layer or a story joins the same layer or story; a spread that is not in the document and a node that is not a spread are refused, and nothing is written before every check (§1285) | §1285 |
+| **a page's own facts — the index it sits at in its spread and its width and height — may be changed after the fact, and an index outside the spread is refused** | **built.** `layout.page.insert` puts a page at a place among the pages of its spread, from zero to the count of the pages, and the pages after it move along, while a place outside that range is refused and not clamped; `layout.page.set` sets a page's width and height after the fact, refusing a width or a height of zero or less and keeping the side that is not said; a page or spread that is not there and a node that is not one are refused by name, and nothing is written before every check (§1286) | §1286 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56420,7 +56421,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 74 |
+| layout | 76 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87522,3 +87523,68 @@ a range, shifting it and nudging it.
   that hold them is the layer's own duplication, which is another arc.
 - **There is no undo of a half-copy.** The session's own snapshot is the
   guarantee: the command either writes the whole copy or nothing.
+
+## 1286. A page's own facts — the index it sits at in its spread and its width and height — may be changed after the fact, and an index outside the spread is refused
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-layout/src/pages.rs`:
+  `layout.page.insert` and `layout.page.set`.
+- **The page is inserted at a place**: the place is counted among the
+  pages from zero, and the places are zero to the count of the pages —
+  a place after the last page is the end. The pages after the new one
+  move along, and the new page's width and height are given as at
+  `layout.page.add` (defaults two hundred and ten by two hundred and
+  ninety-seven, and a width or a height of zero or less is refused). A
+  place outside the range, a fractional place and a place before zero
+  are refused, not clamped; without a place the page goes after the last
+  page. A spread that is not there and a node that is not a spread are
+  refused by name.
+- **The page's size is set after the fact**: `layout.page.set` takes a
+  width, a height or both; a side that is not said keeps the size it
+  had, a width or a height of zero or less is refused, and a page that
+  is not there or a node that is not a page is refused by name. The
+  answer names the page and the size it now has.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/pagefacts.rs`, with four tests:
+  a page inserted at an index sits at that index and the pages after it
+  move along (and one inserted at the end, or without an index, sits
+  last); an index outside the spread is refused and the spread is
+  untouched; a width or a height of zero or less is refused and the page
+  keeps its size; and a size set on a page is the size the page reports,
+  read from the kind's evaluation. The studio's layout snapshot grows by
+  two rows.
+
+### What the port found
+
+- **The place is a place among the pages, not among all the spread's
+  children.** A spread's children also hold its items and its guides;
+  the page is inserted before the page that stands at the place (or
+  after the last child when the place is the end), so the pages keep
+  their order and the items are not moved.
+- **The page's size is its own payload, and the page reports it.** The
+  width and the height are stored on the page node and the page kind
+  evaluates them, so the test reads the size the page reports rather
+  than only the fields it holds.
+- **A page's size can now be changed after creation.** Before this the
+  size could be written once at `layout.page.add` and never again — the
+  gap the plan names.
+
+### What it cost
+
+- **Two commands** in the existing `src/pages.rs` module, one new test
+  file with four tests, two studio snapshot rows, two port rows, one
+  claim row, one plan landing note, and no new dependency and no new
+  published cap. The layout battery now carries **76** commands and the
+  MCP server **1098**.
+
+### What it does not settle
+
+- **The page's index is not changed by `layout.page.set`.** Moving a page
+  among its spread is `layout.page.move`, which already exists; `set` is
+  the size.
+- **Moving a page does not move the items on it.** The spread's items
+  stay where they are, the way `layout.page.move` leaves them.
+- **A page's size is not checked against its margins.** The margin box
+  is derived and reports nothing when the margins leave no room; a size
+  that leaves no room is not refused here.

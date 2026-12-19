@@ -112,7 +112,7 @@ pub use linked::{
 pub use links::{LayoutItemLink, LayoutItemPageLink, LayoutLinks};
 pub use margins::LayoutPageMargin;
 pub use order::{LayoutItemBack, LayoutItemBackward, LayoutItemForward, LayoutItemFront, LayoutItemList};
-pub use pages::{LayoutPageDelete, LayoutPageMove, LayoutSpreadDuplicate};
+pub use pages::{LayoutPageDelete, LayoutPageInsert, LayoutPageMove, LayoutPageSet, LayoutSpreadDuplicate};
 pub use paint::{LayoutItemFill, LayoutItemStroke};
 pub use parents::{LayoutPageParent, LayoutPageParentClear};
 pub use radii::LayoutItemRadius;
