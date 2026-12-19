@@ -412,6 +412,14 @@ it. The clip is rendered as it is played into a new source, its gain, curve,
 stretch, pitch and processes are reset so nothing is applied twice, and the
 clip plays the same sound at unity.
 
+**Arc 26 has landed (§1388).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/warp.rs` carries
+`sound.clip.warp.remove`, and the new
+`crates/craftkit-plugin-sound/tests/warp.rs` proves it. A clip's warp is its
+stretch, so removing the warp sets the stretch back to one and leaves every
+other fact of the clip as it was; a clip that is not warped is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

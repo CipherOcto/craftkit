@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-five commands**, one for each thing a person does to a
+//! - **a hundred and eighty-six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -570,6 +570,7 @@ mod track;
 
 mod time;
 mod timebase;
+mod warp;
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -652,6 +653,7 @@ pub use timebase::SoundTrackTimebaseSet;
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
 pub use vca::{SoundTrackVca, SoundTrackVcaDelete};
 pub use view::{SoundCounterSet, SoundRulerSet};
+pub use warp::SoundClipWarpRemove;
 
 use craftkit_sdk::serde_json;
 use craftkit_sdk::serde_json::Value as Json;
@@ -8536,7 +8538,8 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackPhase,
     SoundTrackTrim,
     SoundTrackComment,
-    SoundTrackColor
+    SoundTrackColor,
+    SoundClipWarpRemove
 );
 
 #[cfg(test)]

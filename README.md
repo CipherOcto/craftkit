@@ -4822,6 +4822,7 @@ so.
 | **a track's timebase is a fact of the track, and the track says what beats it counts in** | **built.** `sound.track.timebase.set` writes the timebase of a track — `samples` or `ticks` — into the track's own payload, where the track's evaluation says it; a timebase the battery does not know, a track that is not there and a node that is not a track are refused by name, and a refused command leaves the track as it was (§1385) | §1385 |
 | **a track preset is a named set of the track's facts, and applying one writes those facts** | **built.** `sound.track.preset.apply` reads a preset file — a table with the `craftkit-track-preset` format marker and a name — and writes the facts it holds (trim, fader, pan, mute, solo-safe, phase, comment, instrument, timebase) into the track while leaving facts it does not hold as they were; a preset that is not there, a file that is not a track preset, an unknown field, a value a fact cannot hold, a track that is not there and a node that is not a track are refused by name, and nothing is written before every check (§1386) | §1386 |
 | **the gain of a clip may be rendered into the clip's audio, and the render is the audio that is played** | **built.** `sound.clip.gain.render` renders the clip as it is played — its source, stretch, pitch, processes, level curve and gain — into a new sound in a directory, adds it as a source of the document, and sets the clip to play it at unity with its offset at zero; a clip that is not there, a node that is not a clip, a clip that plays no source, a muted clip, a clip whose gain is bypassed, a clip that is not in the active take, a clip with no length and an empty directory are refused by name, and nothing is written before every check (§1387) | §1387 |
+| **a warp may be removed from a clip, and the clip holds no warped material afterwards** | **built.** `sound.clip.warp.remove` sets the clip's stretch back to one and leaves every other fact of the clip — its source, offset, length, gain, fades, pitch and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not warped are refused by name, and a refused command leaves the clip exactly as it was (§1388) | §1388 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56409,7 +56410,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 185 |
+| sound | 186 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86552,4 +86553,75 @@ a range, shifting it and nudging it.
 - **What the render calls a clip's fades is not part of it.** A fade stays
   on the clip as a fade; a command that bakes the fades in too is not
   part of this arc.
+
+## 1388. A warp may be removed from a clip, and the clip holds no warped material afterwards
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/warp.rs`, with one
+  command: `sound.clip.warp.remove`, which names the clip.
+- **The clip's warp is its stretch**: removing the warp sets the stretch
+  back to one, and every other fact of the clip — its source, its offset,
+  its length, its gain, its fades, its pitch and its processes — is left
+  as it was. The outcome names the clip, the stretch that is now one and
+  the stretch the clip had.
+- **The track is not touched**: a track that stretches its clips with the
+  pitch kept still keeps its algorithm; the warp removed is the clip's
+  own.
+- **A clip that cannot have a warp removed is refused by name**, and a
+  refused command leaves the clip exactly as it was: a clip that is not
+  there, a node that is not a clip, a clip that plays no source, a clip
+  whose content is locked and a clip that is not warped (its stretch is
+  already one).
+- **A new test file**, `crates/craftkit-plugin-sound/tests/warp.rs`, with
+  two tests: removing a warp sets the stretch to one, leaves the rest of
+  the clip as it was, and brings the rendered sound back to the tone's
+  own pitch from the octave down the warp played; and a clip that cannot
+  have a warp removed — one that is not there, a track, a clip that is
+  not warped and a locked clip — is refused, and the locked clip keeps
+  its warp. The studio's sound snapshot grows by one row and the
+  battery's header says a hundred and eighty-six commands.
+
+### What the port found
+
+- **The tree's warp is a rendered file and a remembered original; here
+  the warp is the clip's stretch.** The tree's `clip.elastic_properties`
+  renders the stretched material into a new source, makes the clip
+  longer, and remembers the original source, offset and length in the
+  edit state; the tree's `clip.remove_warp` puts that original back while
+  its file is still there, clamps the fades that no longer fit and clears
+  the stretch. Here the material is derived from the source and the
+  stretch when it is played, so there is no rendered file to put aside
+  and no edit state to restore from: removing the warp is setting the
+  stretch back to one.
+- **Nothing but the stretch is changed.** The tree's remove puts the
+  original length and offset back and clamps the fades; here the clip's
+  length, offset and fades were never changed by the warp, so they are
+  already what they were, and the command writes the stretch and nothing
+  else.
+- **A clip that is not warped is refused.** The tree's remove clears the
+  stretch and the remembered keys whatever they held; here a clip whose
+  stretch is already one is refused by name, because there is nothing to
+  take off and a command that says the warp was removed when there was
+  none is a command that lies.
+
+### What it cost
+
+- **One new module** `src/warp.rs` with one command, a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at
+  a hundred and eighty-six commands; no new field on any payload, no new
+  published cap and no new dependency. The sound battery now carries
+  **186** commands and the MCP server **1081**.
+
+### What it does not settle
+
+- **Only one clip is unwarped at a time.** The tree's `clip.remove_warp`
+  takes a selection of clips; here the command names one clip, and a
+  caller with several clips runs the command once for each.
+- **A warp is not put aside to be put back.** The tree restores a
+  remembered original; here the source and the stretch are the original,
+  and an undo brings the stretch back.
+- **A clip with a pitch shift is not unwarped by this command.** The
+  pitch of a clip is a shift of its own and stays as it was; removing a
+  shift is another arc.
 
