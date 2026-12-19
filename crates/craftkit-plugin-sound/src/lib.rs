@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety-one commands**, one for each thing a person does to a
+//! - **a hundred and ninety-two commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -572,6 +572,9 @@ mod time;
 mod timebase;
 mod warp;
 
+// The **audio read as MIDI**: the notes heard in an audio clip.
+mod audiomidi;
+
 // The **edit mode** of the session: how the edits are made.
 mod editmode;
 
@@ -586,6 +589,7 @@ mod tempo;
 
 use std::collections::{BTreeMap, HashMap};
 
+pub use audiomidi::SoundAudioToMidi;
 pub use automation::SoundSendAutomationCopy;
 pub use automationmodes::SoundAutomationModeSet;
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
@@ -8607,7 +8611,8 @@ craftkit_sdk::plugin_anchor!(
     SoundEditModeSet,
     SoundTempoCurveSet,
     SoundStepInput,
-    SoundPerformanceRestore
+    SoundPerformanceRestore,
+    SoundAudioToMidi
 );
 
 #[cfg(test)]

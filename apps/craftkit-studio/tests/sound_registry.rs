@@ -33,6 +33,7 @@ use craftkit_sdk::command::CommandSpec;
 ///
 /// **The snapshot**: taken before the conversion, from the registry.
 const EXPECTED: &[&str] = &[
+    r##"sound.audio.to.midi | Midi | sound | command | sound | music | **Read the audio of a clip as MIDI**. | - | Edit/Audio as MIDI | audio(node-ref)! help="The audio clip whose sound is read.",track(node-ref)! help="The track the new MIDI clip goes on.",at(number)? help="Where the MIDI clip starts, in samples. The audio clip's own start without it." | mutates=true | undoable=true | journal=true | example=false"##,
     r##"sound.automation.mode.set | Set | sound | command | sound | music | **Set the automation mode** of a lane. | - | Edit/Automation | lane(node-ref)! help="The lane whose mode is set.",mode(text)! help="The mode: `off`, `read`, `touch`, `latch`, `touch_latch`, `write` or `trim`." | mutates=true | undoable=true | journal=true | example=false"##,
     r##"sound.automation.to.clip.gain | Gain | sound | command | sound | music | Turn the **volume automation of a clip** into the clip's gain. | - | Edit/Automation | clip(node-ref)! help="The clip whose volume automation is turned into its gain." | mutates=true | undoable=true | journal=true | example=false"##,
     r##"sound.bus.add | Add | sound | command | sound | plus | Make a bus. | - | Track/New | name(text)! help="What to call it.",channels(number)? help="How many channels it has." | mutates=true | undoable=true | journal=true | example=false"##,

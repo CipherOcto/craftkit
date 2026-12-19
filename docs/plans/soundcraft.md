@@ -167,7 +167,7 @@ window is in are both the session saying how it is to be looked at.
 | **29** | a tempo curve is a fact of the session, and the session says where the tempo changes | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/tempo.rs` | `sound.tempo.curve.set` | `crates/craftkit-plugin-sound/tests/tempo.rs` | §1391 |
 | **30** | step input writes notes on a grid, and the grid is the session's | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/step.rs` | `sound.step.input` | `crates/craftkit-plugin-sound/tests/step.rs` | §1392 |
 | **31** | a performance may be restored, and restoring it puts the session back as it was when it was taken | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/performance.rs` | `sound.performance.restore` | `crates/craftkit-plugin-sound/tests/performance.rs` | §1393 |
-| **32** | audio may be read as MIDI, and the notes it gives are the notes the session holds | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/audiomidi.rs` | `sound.audio.to_midi` | `crates/craftkit-plugin-sound/tests/audiomidi.rs` | §1394 |
+| **32** | audio may be read as MIDI, and the notes it gives are the notes the session holds | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/audiomidi.rs` | `sound.audio.to.midi` | `crates/craftkit-plugin-sound/tests/audiomidi.rs` | §1394 |
 | **33** | an interchange file is read and analysed, and the analysis says what the file holds | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/interchange.rs` | `sound.interchange.analyze` | `crates/craftkit-plugin-sound/tests/interchange.rs` | §1395 |
 | **34** | the setup of the session and the devices it uses are facts of the session, and the session says what they are | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/setup.rs` | `sound.setup.set`, `sound.device.list` | `crates/craftkit-plugin-sound/tests/setup.rs` | §1396 |
 | **35** | the metering of the session is read through a command, and the command answers with the levels it read | `docs/plans/soundcraft.md` | `craftkit-plugin-sound` | `src/meter.rs` | `sound.meter.read` | `crates/craftkit-plugin-sound/tests/meter.rs` | §1397 |
@@ -460,6 +460,15 @@ track's MIDI clip or a new one, and refuses a tick where no grid line is.
 `crates/craftkit-plugin-sound/tests/performance.rs` proves it. The clip's
 original performance is taken when the MIDI file comes in, and the restore
 puts its notes and its length back.
+
+**Arc 32 has landed (§1394).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/audiomidi.rs` carries
+`sound.audio.to.midi`, and the new
+`crates/craftkit-plugin-sound/tests/audiomidi.rs` proves it. The plan named
+the command `sound.audio.to_midi`; the kit's ids have no underscores, so it
+is `sound.audio.to.midi`. The audio of a clip is pitch-tracked and the notes
+it gives become a MIDI clip on the track named.
 
 ## 3. The order, and what each arc ships
 

@@ -4828,6 +4828,7 @@ so.
 | **a tempo curve is a fact of the session, and the session says where the tempo changes** | **built.** `sound.tempo.curve.set` writes a tempo event at every step of a resolution from the start to the end of a range, between the start tempo and the end tempo, in the shape `linear`, `parabolic` or `s_curve`; the tempo changes inside the range are taken away and the tempo after it is kept; an empty range, a point not on the timeline, a tempo out of range, an unknown shape, a curvature out of range, a resolution that is not a note value and a curve of more than ten thousand events are refused by name, and nothing is written before every check (§1391) | §1391 |
 | **step input writes notes on a grid, and the grid is the session's** | **built.** `sound.step.input` writes a note at a tick of the session's grid, one grid step long and of the given pitch and velocity, into the MIDI clip of the track that holds the tick or ends there, or into a new MIDI clip there; a tick where there is no grid line, a track that is not there, a node that is not a track, and a pitch or velocity out of range are refused by name, and nothing is written before every check (§1392) | §1392 |
 | **a performance may be restored, and restoring it puts the session back as it was when it was taken** | **built.** `sound.performance.restore` puts a MIDI clip's notes and controllers back to the performance it came in with, and gives the clip the length those notes need at the document's tempo; a clip that is not there, a node that is not a clip, a clip that holds no notes and a clip with no performance to restore are refused by name, and nothing is written before every check (§1393) | §1393 |
+| **audio may be read as MIDI, and the notes it gives are the notes the session holds** | **built.** `sound.audio.to.midi` pitch-tracks the sound of an audio clip and writes the notes it hears as a MIDI clip on the track named, at the audio clip's own start or the place asked for, in the kit's ticks through the document's tempo map; a clip that is not there, a node that is not a clip, a clip that plays no sound, a track that is not there, a node that is not a track and a place before the beginning are refused by name, and nothing is written before every check (§1394) | §1394 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56415,7 +56416,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 191 |
+| sound | 192 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86970,4 +86971,74 @@ a range, shifting it and nudging it.
 - **The performance is not taken for a clip made note by note.** A clip
   created empty, filled by step input or by `sound.clip.midi.note.add`,
   has no performance and its restore is refused.
+
+## 1394. Audio may be read as MIDI, and the notes it gives are the notes the session holds
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/audiomidi.rs`, with
+  one command: `sound.audio.to.midi`. The plan named it
+  `sound.audio.to_midi`; the kit's command ids may not have underscores,
+  so the id is dotted.
+- **The reading**: the command takes the `audio` clip to listen to, the
+  `track` the new MIDI clip goes on, and optionally the `at` place in
+  samples — the audio clip's own start without it. The clip's sound is
+  mixed to one channel, pitch-tracked by the kit's detector, and the
+  notes it gives are written in the kit's ticks, counted from the new
+  clip's head through the document's tempo map. The new clip is as long
+  as the audio clip it was read from.
+- **A clip that names nothing to read is refused by name**, and nothing
+  is written before every check: a clip that is not there, a node that
+  is not a clip, a clip that plays no sound, a track that is not there,
+  a node that is not a track, and a place before the beginning of the
+  timeline.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/audiomidi.rs`,
+  with two tests: a melody of two tones — an A of two hundred and twenty
+  hertz and an E of three hundred and thirty — is read as two notes,
+  middle A and the E above it, the MIDI clip holds them on the track
+  asked for and is as long as the audio, with the second note after the
+  first; and a missing audio clip, a clip that plays no sound, a clip
+  named as a track, a missing track and a place before the beginning
+  are refused, and no clip is written. The studio's sound snapshot grows
+  by one row and the battery's header says a hundred and ninety-two
+  commands.
+
+### What the port found
+
+- **The audio is a clip, not a selection.** The tree's
+  `edit.copy_audio_as_midi` takes the selected range of an audio track
+  and puts the MIDI clip on the clipboard, to be pasted onto a MIDI
+  track. A command here has no selection to read, so it reads the audio
+  of the clip it is given, and the MIDI clip lands straight on the track
+  the caller names: the notes the reading gives are the notes the
+  session holds.
+- **The place is a parameter.** The tree's MIDI clip starts where the
+  range starts; here the new clip starts at the audio clip's own start
+  unless the caller names another place, and the notes are counted from
+  the new clip's head.
+- **The detector is the kit's own.** The reading is the same
+  `craftkit_audio::audio_to_notes` the battery's pitch read uses, on the
+  clip's sound mixed to one channel; the notes are the monophonic notes
+  it hears, in the kit's ticks.
+
+### What it cost
+
+- **One new module** `src/audiomidi.rs` with one command, a new test
+  file with two tests, one snapshot row, one port row, and the battery's
+  header at a hundred and ninety-two commands; no new field on any
+  payload, no new published cap and no new dependency. The sound battery
+  now carries **192** commands and the MCP server **1087**.
+
+### What it does not settle
+
+- **The reading is monophonic.** Two notes sounding at once are heard as
+  one of them, which is what the detector does; there is no chord
+  detection.
+- **The reading listens to the clip's own sound, not the mix.** The clip
+  is read through its source, offset and length as `sound.clip.pitch.read`
+  reads it; the track's inserts, fader and automation are not in what is
+  heard.
+- **Nothing is pasted from a clipboard.** The tree puts the reading on
+  the clipboard for a later paste; here the clip is written to the track
+  named, and the clipboard is not touched.
 

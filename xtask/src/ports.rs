@@ -4453,6 +4453,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/performance.rs",
         section: "§1393",
     },
+    Port {
+        rule: "audio may be read as MIDI, and the notes it gives are the notes the session holds",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/audiomidi.rs",
+        command: "sound.audio.to.midi",
+        test: "crates/craftkit-plugin-sound/tests/audiomidi.rs",
+        section: "§1394",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
