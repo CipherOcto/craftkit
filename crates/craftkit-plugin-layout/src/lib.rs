@@ -95,8 +95,8 @@ pub use columns::LayoutPageColumns;
 pub use facing::LayoutPageFacing;
 pub use grouping::{LayoutItemGroup, LayoutItemUngroup};
 pub use guides::{
-    LayoutGuideAdd, LayoutGuideCreate, LayoutGuideDelete, LayoutGuideDeleteAll, LayoutGuideMove,
-    LayoutPageGuides,
+    LayoutGuideAdd, LayoutGuideCreate, LayoutGuideDelete, LayoutGuideDeleteAll, LayoutGuideList,
+    LayoutGuideMove, LayoutPageGuideMove, LayoutPageGuides,
 };
 pub use items::{
     LayoutItemHide, LayoutItemLock, LayoutItemOpacity, LayoutItemScale, LayoutItemShow, LayoutItemUnlock,

@@ -4838,6 +4838,7 @@ so.
 | **a spread is duplicated into a new spread whose pages and items are copies, not the same nodes** | **built.** `layout.spread.duplicate` copies a spread into a new spread beside its original under the same parent, with new nodes for every page and item, the original's facts carried over, and the copied nodes' relations remapped so an edge inside the copy joins the copy's nodes while an edge to a layer or a story joins the same layer or story; a spread that is not in the document and a node that is not a spread are refused, and nothing is written before every check (§1285) | §1285 |
 | **a page's own facts — the index it sits at in its spread and its width and height — may be changed after the fact, and an index outside the spread is refused** | **built.** `layout.page.insert` puts a page at a place among the pages of its spread, from zero to the count of the pages, and the pages after it move along, while a place outside that range is refused and not clamped; `layout.page.set` sets a page's width and height after the fact, refusing a width or a height of zero or less and keeping the side that is not said; a page or spread that is not there and a node that is not one are refused by name, and nothing is written before every check (§1286) | §1286 |
 | **a layer's own facts — its name, its colour, its copies and which one is active — are facts of the layer and may be changed** | **built.** `layout.layer.set` sets a layer's name and colour after the fact, keeping the name unique among the document's layers and clearing the colour with an empty one; `layout.layer.duplicate` makes a new layer in the document carrying copies of the items that were on the original, with each copy's layer edge moved to the copy and the other edges remapped; `layout.layer.active` makes the layer named active and every other layer of the document not, and the layer's kind reports whether it is active; a layer that is not in the document, a node that is not a layer and a name already taken are refused by name, and nothing is written before every check (§1287) | §1287 |
+| **the guides of a spread are readable, and a column guide is a guide on a page, so moving it is a guide move with a page** | **built.** `layout.guide.list` answers with every guide of every page of a spread, in page order and guide order, each with the page it is on, its index on that page, its orientation, its position and whether it is a spread or liquid guide; `layout.page.guide.move` moves the guide at an index on a page to a position in spread coordinates, keeping its orientation, and refuses a place at which the page has no guide, a guide that is locked or hidden, a fractional or negative index and a node that is not a page, naming every refusal; nothing is written before every check (§1288) | §1288 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56422,7 +56423,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 79 |
+| layout | 81 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87658,3 +87659,64 @@ a range, shifting it and nudging it.
 - **There is no command to clear the active layer.** The plan's arc is
   which layer is active, and activating one always makes exactly one
   active.
+
+## 1288. The guides of a spread are readable, and a column guide is a guide on a page, so moving it is a guide move with a page
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-layout/src/guides.rs`:
+  `layout.guide.list` and `layout.page.guide.move`.
+- **The guides of a spread are listed**: every guide of every page of the
+  spread, in the order of the pages and the order of the guides on each
+  page, each with the page it is on, its index among that page's guides,
+  its orientation, its position, and whether it is a spread guide or a
+  liquid guide. The answer is a read and writes nothing.
+- **A guide is moved on a page by its place**: the guide at an index
+  among the page's guides is moved to the position asked for, in the
+  spread coordinates the guides are kept in, and its orientation stays
+  what it was — a column guide is a vertical guide and stays vertical. A
+  place at which the page has no guide, a fractional or negative index,
+  a guide that is locked or hidden or stands on a layer that is, a page
+  that is not there and a node that is not a page are refused, and
+  nothing is written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/guidelist.rs`, with three tests:
+  the guides of a spread are listed as the spread holds them; a column
+  guide moved on a page is at the position it was moved to and the
+  listing agrees; and a move on a page that has no such guide is refused
+  (and the guide that was there did not move). The studio's layout
+  snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's guides are addressed by their index in the page they are
+  on; here a guide is a node.** The listing keeps the tree's shape — the
+  page, the index and the orientation — and adds the node's id, so a
+  caller may read a guide from the list and name it in the commands that
+  take a guide node.
+- **The position is a spread coordinate, the way the guide's own move
+  takes it.** The page-scoped move therefore writes the same position
+  the existing guide move writes, and it differs from it in how the
+  guide is found: by its place on the page, with the page named.
+- **The moves that are refused are the tree's own rules.** A locked or
+  hidden guide — or one on a layer that is — may not be moved, and a
+  place at which the page holds nothing is refused rather than clamped.
+
+### What it cost
+
+- **Two commands** in the existing `src/guides.rs` module, one new test
+  file with three tests, two studio snapshot rows, two port rows, one
+  claim row, one plan landing note, and no new dependency and no new
+  published cap. The layout battery now carries **81** commands and the
+  MCP server **1103**.
+
+### What it does not settle
+
+- **A column gutter is not moved as a pair.** The upstream moves both
+  guides of a gutter together and keeps them inside their neighbours;
+  here one guide at an index is moved to the position asked for.
+- **A locked column guide setting is not here.** The upstream's document
+  setting that locks every column guide is not in this battery, and this
+  arc does not add it.
+- **The list has no selection marks.** A guide's selected state is the
+  session's, not the document's, and the list reads the spread.

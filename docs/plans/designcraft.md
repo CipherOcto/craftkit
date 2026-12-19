@@ -216,6 +216,16 @@ the layer edge moved to the copy; the active layer is a fact of the layers,
 the layer named active and the rest not; and a layer that is not in the
 document is refused.
 
+**Arc D has landed (§1288).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/guides.rs`
+carries `layout.guide.list` and `layout.page.guide.move`, and the new
+`crates/craftkit-plugin-layout/tests/guidelist.rs` proves them. The guides of
+a spread are listed in page order and guide order with the page each is on,
+its index on that page, its orientation and its position; a column guide
+moved on a page is found by its index among that page's guides, is moved to
+the position asked for in spread coordinates, and a place at which the page
+has no guide — or a guide that is locked or hidden — is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

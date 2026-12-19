@@ -662,6 +662,98 @@ commands! {
         }
     }
 
+    /// The **guides** of a spread: every guide of every page of it, as the
+    /// spread holds them.
+    ///
+    /// Each guide is listed with the page it is on, its place among that
+    /// page's guides, its orientation, its position, and whether it is a
+    /// spread guide or a liquid guide.
+    layout.guide.list {
+        area: "layout",
+        layer: "layout",
+        icon: "list",
+        params: {
+            /// The spread.
+            spread: NodeRef,
+        },
+        run: {
+            let command = "layout.guide.list";
+            let spread = self.spread.0;
+            let node = the_spread(session, command, spread)?;
+            let mut guides: Vec<Json> = Vec::new();
+            for page in page_ids(node) {
+                let Some(page_node) = page_node(node, page) else { continue };
+                for (index, guide) in guide_ids(&page_node).into_iter().enumerate() {
+                    let Some(guide_node) = session.document().node(guide) else { continue };
+                    let mut entry = guide_json(guide_node, index);
+                    entry["page"] = json!(page);
+                    guides.push(entry);
+                }
+            }
+            Ok(Outcome::new(format!("the spread `{spread}` holds {} guide(s)", guides.len())).with_data(json!({
+                "spread": spread,
+                "guides": guides,
+                "count": guides.len(),
+            })))
+
+        }
+    }
+
+    /// **Move** a guide on a page: the guide at a place among that page's
+    /// guides.
+    ///
+    /// A column guide is a guide on a page, and its place is the index the
+    /// page's guides stand at. A place at which the page has no guide is
+    /// refused, not clamped, and so is a guide that is locked or hidden or
+    /// stands on a layer that is.
+    layout.page.guide.move {
+        area: "layout",
+        layer: "layout",
+        icon: "ruler",
+        mutates,
+        undoable,
+        params: {
+            /// The page.
+            page: NodeRef,
+            /// The place of the guide among the page's guides: the first is 0.
+            index: Number,
+            /// Where it stands now.
+            position: Number,
+        },
+        run: {
+            let command = "layout.page.guide.move";
+            let page = self.page.0;
+            let node = the_page(session, command, page)?.clone();
+            let position = position_of(self.position.0, command)?;
+            let index = self.index.0;
+            let guides = guide_ids(&node);
+            if !index.is_finite() || index.fract() != 0.0 || index < 0.0 || index >= guides.len() as f64 {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!(
+                        "the page `{page}` has no guide at {index}: the page holds {} guide(s)",
+                        guides.len()
+                    ),
+                });
+            }
+            let guide = guides[index as usize];
+            let guide_node = the_guide(session, command, guide)?.clone();
+            may_edit(session, &guide_node, command)?;
+            if let Some(node) = session.document_mut()?.node_mut(guide) {
+                node.data["position"] = json!(position);
+            }
+            Ok(Outcome::changed(format!("the guide at {index} on the page `{page}` stands at {position}"))
+                .with_data(json!({
+                    "page": page,
+                    "index": index as usize,
+                    "guide": guide,
+                    "orientation": guide_node.data.get("orientation").cloned().unwrap_or(Json::Null),
+                    "position": position,
+                })))
+
+        }
+    }
+
     /// The **guides** of a page: what they are and where they stand.
     layout.page.guides {
         area: "layout",
