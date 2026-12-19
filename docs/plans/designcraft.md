@@ -372,6 +372,18 @@ five effects is read back from the item's evaluated facts as it was set,
 and an item with no effect of that kind reports none rather than an empty
 one.
 
+**Arc N7 has landed (§1407).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/frametext.rs` carries
+`layout.frame.wrap.set`, `layout.frame.fit.set`,
+`layout.frame.grid.set` and `layout.frame.thread.set`, and the new
+`crates/craftkit-plugin-layout/tests/frametext.rs` proves it. The layout
+battery lays text out in its own measured grid — a character one point wide
+and a line one point tall — because it owns no font metrics and may not
+depend on the prose battery; a wrapped frame wraps at its width, a fitted
+frame grows to hold its lines, a gridded frame puts its lines on the
+increment, and a threaded frame's text continues in the next frame.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

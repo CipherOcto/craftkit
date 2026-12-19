@@ -4854,6 +4854,7 @@ so.
 | **the pages of a spread may be arranged by a rule that holds over whole spreads** | **built.** `layout.spread.shuffle.set` puts the pages of a spread in the order a rule gives — a list of the spread's own pages, one for each of them — and keeps the rule on the spread, where the spread's evaluated facts report it as `shuffle`; a rule that names a page that is not in the spread, that names a page twice, that leaves a page out, that is not a list and that names something that is not a page are refused by name, a node that is not a spread is refused, and nothing is written or moved before every check (§1404) | §1404 |
 | **an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared** | **built.** `layout.item.shear.set` shears an item by an angle in degrees from minus eighty-five to eighty-five, refusing a shear outside that range and a shear that is not a number; `layout.item.flip.set` flips an item horizontally, vertically or both, a side that is not said keeping the flip it had and a flip that says neither side refused; `layout.item.transform.clear` takes away the rotation, the shear and the flip rather than writing them down as none, so the derived facts read no turn, no shear and neither flip; the item's evaluated facts report `shear` and `flip`, a locked item and a node that is not an item are refused, and nothing is written before every check (§1405) | §1405 |
 | **the effects on an item — inner shadow, glow, bevel, satin and feathering — are facts of the item** | **built.** `layout.item.inner.shadow.set`, `layout.item.glow.set`, `layout.item.bevel.set`, `layout.item.satin.set` and `layout.item.feather.set` keep the five effects of an item as facts of the item — each command sets the facts it is given, keeping the ones it is not, and refuses a command that says nothing to change, an opacity outside zero to one, a percentage outside zero to a hundred, a negative length, a colour that is not `#rrggbb` and an angle that is not a number; a feathering width of zero takes the effect away; the item's evaluated facts report `inner_shadow`, `glow`, `bevel`, `satin` and `feather` and report none (null), not an empty object, when the item has no effect of that kind; a locked item and a node that is not an item are refused, and nothing is written before every check (§1406) | §1406 |
+| **the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next** | **built.** `layout.frame.wrap.set` wraps a frame's text at the frame's width in the battery's own measure — a character is one point wide and a line is one point tall — breaking on spaces where there are any and inside a word that is longer than the width where there are not, and a frame that is not wrapped keeps its paragraphs as they are written; `layout.frame.fit.set` fits the frame to its text — `height`, `width` or `both` resize the rectangle so the lines fit and `none` takes the fit fact away without moving the rectangle, refusing a fit the tree does not know and a frame with no rectangle; `layout.frame.grid.set` lays the frame's lines on baselines that are multiples of the grid's increment and keeps each at least a line apart, refusing an increment that is not above zero, and giving no increment takes the grid away; `layout.frame.thread.set` threads a frame's text to the next frame, giving it the same story so the text that does not fit continues there, and giving no next frame breaks the thread; a frame with no text to thread, a frame that would follow itself, a thread that would make a loop and a node that is not a frame are refused, a locked frame is refused, and nothing is written before every check (§1407) | §1407 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56438,7 +56439,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 107 |
+| layout | 111 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -56478,7 +56479,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 3 | 0 |
-| craftkit-plugin-layout | 5 | 9 |
+| craftkit-plugin-layout | 5 | 12 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
@@ -56502,7 +56503,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 252 |
+| the tree | 264 | 255 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -88687,3 +88688,91 @@ a range, shifting it and nudging it.
   at once.
 - **A feathering is only its width.** The tree's directional feathering,
   its corner shapes and its choke are not facts of the plan's feathering.
+
+## 1407. The text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next
+
+### What was built
+
+- **Four commands** in a new `crates/craftkit-plugin-layout/src/frametext.rs`
+  module: `layout.frame.wrap.set`, `layout.frame.fit.set`,
+  `layout.frame.grid.set` and `layout.frame.thread.set`.
+- **The battery's own measure**: the layout battery owns no font metrics, so
+  it lays text out in its own measure — a character is one point wide and a
+  line is one point tall. A frame's width in points is the characters a line
+  of it holds and its height in points is the lines it holds, whole numbers
+  and at least one.
+- **Wrapping**: a wrapped frame breaks its text into lines at its own width,
+  on the spaces where there are any and inside a word that is longer than
+  the width where there are not; a frame that is not wrapped keeps its
+  paragraphs as they are written. The frame's evaluated facts report `wrap`
+  and `lines`.
+- **Fitting**: `layout.frame.fit.set` fits the frame to its text — `height`,
+  `width` or `both` resize the rectangle so the lines fit, and `none` takes
+  the fit fact away and leaves the rectangle where it is. A fit the tree does
+  not know and a frame with no rectangle are refused.
+- **The grid**: `layout.frame.grid.set` lays the frame's lines on baselines
+  that are multiples of the grid's increment and keeps each line at least a
+  line below the one before it; an increment that is not a finite number
+  above zero and at most a thousand points is refused, and giving no
+  increment takes the grid away. The frame's evaluated facts report `grid`
+  and `baselines`.
+- **Threading**: `layout.frame.thread.set` threads a frame's text to the
+  next frame — the next frame is given the same story and the text that does
+  not fit in the first continues in the next. A frame with no text to
+  thread, a frame that would follow itself, a frame that already follows
+  another, a thread that would make a loop and a node that is not a frame
+  are refused; giving no next frame breaks the thread, and a frame that is
+  not threaded is refused that. The frame's evaluated facts report `next`,
+  `capacity` and `overflow`.
+- **Every layout loop is bounded**: at most ten thousand lines, ten thousand
+  characters to a line and a thousand points to a grid increment, so a huge
+  text or a huge frame cannot hold the machine.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/frametext.rs`, with five tests: the
+  text in a wrapped frame is wrapped at the frame's width; the fitted text
+  fits; the gridded frame puts the text on the grid; threaded text continues
+  in the next frame; and a frame with no text to thread is refused. The
+  studio's layout snapshot grows by four rows.
+
+### What the port found
+
+- **The battery measures text in points it defines.** The prose battery
+  holds the real font metrics; the layout battery is not allowed to depend on
+  another plugin, so it lays text out in its own measure and says so: a
+  character is one point wide and a line is one point tall. The wrap is at
+  the frame's width in that measure.
+- **Fitting is a resize of the rectangle.** The tree's `object.fit` is a
+  place-content command; here fitting a frame to its text is growing its
+  height, its width or both so the lines it lays out fit, and the mode is
+  kept as a fact of the frame.
+- **A grid is an increment, not a document setting.** The tree's baseline
+  grid is a document setting with a frame override; the plan's grid is a
+  fact of the frame — an increment above zero — and a frame with no
+  increment is on no grid.
+- **Threading gives the next frame the same story.** The next frame is given
+  the story edge too, so the story's derived frames list the whole thread,
+  and the text that does not fit continues at the next frame's own width and
+  height.
+
+### What it cost
+
+- **One new module** with four commands, eight facts on the item's
+  evaluated result, three private bounds, one new test file with five tests,
+  four studio snapshot rows, four port rows, one claim row, one plan landing
+  note, and no new dependency and no new published cap. The layout battery
+  now carries **111** commands and the MCP server **1137**.
+
+### What it does not settle
+
+- **Nothing measures a font.** The real width of a glyph is the prose
+  battery's fact; the layout battery wraps by the point measure it defines,
+  and a frame's `lines` are not what the rasteriser draws.
+- **Fitting does not re-wrap for the new width.** The width fit takes the
+  longest line of the lines already laid out at the current width; growing
+  the frame does not lay the text out again.
+- **Threading does not re-flow when text changes.** The text is laid out as
+  it is when the frame is read; the thread links and the story edges are
+  what the commands write.
+- **A frame is a `layout.item.frame`.** A graphic or a group is not a frame
+  for these commands, and a frame with no rectangle has no lines and no
+  capacity.

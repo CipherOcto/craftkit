@@ -65,6 +65,7 @@ mod bookmarks;
 mod columns;
 mod effects;
 mod facing;
+mod frametext;
 mod grouping;
 mod guides;
 mod items;
@@ -102,6 +103,7 @@ pub use effects::{
     LayoutItemBevelSet, LayoutItemFeatherSet, LayoutItemGlowSet, LayoutItemInnerShadowSet, LayoutItemSatinSet,
 };
 pub use facing::LayoutPageFacing;
+pub use frametext::{LayoutFrameFitSet, LayoutFrameGridSet, LayoutFrameThreadSet, LayoutFrameWrapSet};
 pub use grouping::{LayoutItemGroup, LayoutItemUngroup};
 pub use guides::{
     LayoutGuideAdd, LayoutGuideCreate, LayoutGuideDelete, LayoutGuideDeleteAll, LayoutGuideList,
@@ -491,6 +493,14 @@ macro_rules! item_kind {
                     "bevel": crate::effects::bevel_of(node),
                     "satin": crate::effects::satin_of(node),
                     "feather": crate::effects::feather_of(node),
+                    "wrap": crate::frametext::wrap_of(node),
+                    "fit": crate::frametext::fit_of(node),
+                    "grid": crate::frametext::grid_of(node),
+                    "baselines": crate::frametext::baselines_json(document, node),
+                    "lines": crate::frametext::lines_json(document, node),
+                    "capacity": crate::frametext::capacity_of(node),
+                    "overflow": crate::frametext::overflow_of(document, node),
+                    "next": crate::frametext::next_of(node),
                     "locked": crate::items::is_locked(node),
                     "hidden": node.muted,
                 }))

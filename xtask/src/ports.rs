@@ -4885,6 +4885,42 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/effects.rs",
         section: "§1406",
     },
+    Port {
+        rule: "the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/frametext.rs",
+        command: "layout.frame.wrap.set",
+        test: "crates/craftkit-plugin-layout/tests/frametext.rs",
+        section: "§1407",
+    },
+    Port {
+        rule: "the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/frametext.rs",
+        command: "layout.frame.fit.set",
+        test: "crates/craftkit-plugin-layout/tests/frametext.rs",
+        section: "§1407",
+    },
+    Port {
+        rule: "the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/frametext.rs",
+        command: "layout.frame.grid.set",
+        test: "crates/craftkit-plugin-layout/tests/frametext.rs",
+        section: "§1407",
+    },
+    Port {
+        rule: "the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/frametext.rs",
+        command: "layout.frame.thread.set",
+        test: "crates/craftkit-plugin-layout/tests/frametext.rs",
+        section: "§1407",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
