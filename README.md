@@ -4855,6 +4855,7 @@ so.
 | **an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared** | **built.** `layout.item.shear.set` shears an item by an angle in degrees from minus eighty-five to eighty-five, refusing a shear outside that range and a shear that is not a number; `layout.item.flip.set` flips an item horizontally, vertically or both, a side that is not said keeping the flip it had and a flip that says neither side refused; `layout.item.transform.clear` takes away the rotation, the shear and the flip rather than writing them down as none, so the derived facts read no turn, no shear and neither flip; the item's evaluated facts report `shear` and `flip`, a locked item and a node that is not an item are refused, and nothing is written before every check (§1405) | §1405 |
 | **the effects on an item — inner shadow, glow, bevel, satin and feathering — are facts of the item** | **built.** `layout.item.inner.shadow.set`, `layout.item.glow.set`, `layout.item.bevel.set`, `layout.item.satin.set` and `layout.item.feather.set` keep the five effects of an item as facts of the item — each command sets the facts it is given, keeping the ones it is not, and refuses a command that says nothing to change, an opacity outside zero to one, a percentage outside zero to a hundred, a negative length, a colour that is not `#rrggbb` and an angle that is not a number; a feathering width of zero takes the effect away; the item's evaluated facts report `inner_shadow`, `glow`, `bevel`, `satin` and `feather` and report none (null), not an empty object, when the item has no effect of that kind; a locked item and a node that is not an item are refused, and nothing is written before every check (§1406) | §1406 |
 | **the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next** | **built.** `layout.frame.wrap.set` wraps a frame's text at the frame's width in the battery's own measure — a character is one point wide and a line is one point tall — breaking on spaces where there are any and inside a word that is longer than the width where there are not, and a frame that is not wrapped keeps its paragraphs as they are written; `layout.frame.fit.set` fits the frame to its text — `height`, `width` or `both` resize the rectangle so the lines fit and `none` takes the fit fact away without moving the rectangle, refusing a fit the tree does not know and a frame with no rectangle; `layout.frame.grid.set` lays the frame's lines on baselines that are multiples of the grid's increment and keeps each at least a line apart, refusing an increment that is not above zero, and giving no increment takes the grid away; `layout.frame.thread.set` threads a frame's text to the next frame, giving it the same story so the text that does not fit continues there, and giving no next frame breaks the thread; a frame with no text to thread, a frame that would follow itself, a thread that would make a loop and a node that is not a frame are refused, a locked frame is refused, and nothing is written before every check (§1407) | §1407 |
+| **the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run** | **built.** a story's text is cut into runs, `story.data["runs"]`, and a story with no runs written is one run of its whole text; `layout.text.kerning.set` kerns a range of characters in points from minus a thousand to a thousand and takes the fact away when no kerning is given; `layout.text.feature.set` turns an OpenType feature of the tree's font on or off for a range — refusing a feature the font does not have by name — and takes it off the run when it is turned off; `layout.text.vertical.set` writes a range of text vertically and takes the fact away when it is false; `layout.text.direction.set` sets the story's direction, one of `left_to_right` or `right_to_left`, refusing a direction the tree does not know; a range counted in characters must be inside the text, a fractional place, an empty range, a range past the end, a kerning out of range and a node that is not a story are refused, the story's evaluated facts report `runs` and `direction`, and nothing is written before every check (§1408) | §1408 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56439,7 +56440,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 111 |
+| layout | 115 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -56479,7 +56480,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 3 | 0 |
-| craftkit-plugin-layout | 5 | 12 |
+| craftkit-plugin-layout | 5 | 13 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
@@ -56503,7 +56504,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 255 |
+| the tree | 264 | 256 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -88776,3 +88777,71 @@ a range, shifting it and nudging it.
 - **A frame is a `layout.item.frame`.** A graphic or a group is not a frame
   for these commands, and a frame with no rectangle has no lines and no
   capacity.
+
+## 1408. The typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run
+
+### What was built
+
+- **Four commands** in a new `crates/craftkit-plugin-layout/src/typography.rs`
+  module: `layout.text.kerning.set`, `layout.text.feature.set`,
+  `layout.text.vertical.set` and `layout.text.direction.set`.
+- **A story's text is cut into runs**: the runs are a fact of the story,
+  `story.data["runs"]`, each with the length of the characters it covers and
+  the facts set on it. A story with no runs written is one run of its whole
+  text, and a piece of text that no run covers is a run of its own, so the
+  runs the story reports always cover the whole text.
+- **A range is split into whole runs**: the range is counted in characters,
+  must be inside the text, and writing a fact on it splits the runs at the
+  range's ends and keeps the other runs as they were.
+- **The facts of a run**: kerning is a number of points from minus a
+  thousand to a thousand; a feature is one of the nine OpenType tags the
+  tree's font has — `calt`, `dlig`, `frac`, `liga`, `onum`, `ordn`, `smcp`,
+  `tnum` and `zero` — and turning it off takes it off the run; vertical
+  writing is a flag and setting it false takes the fact away; the story's
+  direction is `left_to_right` or `right_to_left`.
+- **Every refusal by name**: a feature the font does not have is refused by
+  name, a direction the tree does not know, a kerning outside the range, a
+  fractional place, a fractional or empty length, a range that reaches past
+  the text and a node that is not a story are refused, and nothing is
+  written before every check.
+- **The story's evaluated facts report `runs` and `direction`**, and a story
+  with no facts set reports one run of its whole text with no facts on it.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/typography.rs`,
+  with four tests: the typography is read back as it was set; a range is
+  split into whole runs; turning a fact off takes it away rather than
+  writing it down as false; and a feature the font does not have is refused
+  by name. The studio's layout snapshot grows by four rows.
+
+### What the port found
+
+- **The battery has no font metrics, so the features are a closed table.**
+  The tree's font is a stroke font with no OpenType tables; the features the
+  battery knows are the nine tags the article's typography needs, and a tag
+  outside that table is refused by name rather than written on a run nothing
+  would read.
+- **The runs are the prose battery's model, copied into the layout
+  battery.** The layout battery may not depend on the prose battery, so the
+  pieces and the splitting are its own — the same shape, the same rules, and
+  the same answer: a fact that is not set is not the same as a fact set to
+  false.
+- **The direction is a fact of the story, the rest are facts of runs.** The
+  tree's `story.setDirection` sets the story's column direction and the
+  other three are character attributes; the plan keeps the same division.
+
+### What it cost
+
+- **One new module** with four commands, one private bound, two facts on the
+  story's evaluated result, one new test file with four tests, four studio
+  snapshot rows, four port rows, one claim row, one plan landing note, and
+  no new dependency and no new published cap. The layout battery now
+  carries **115** commands and the MCP server **1141**.
+
+### What it does not settle
+
+- **Nothing shapes the text.** The kerned width, the ligature and the
+  vertical writing are facts the front end reads; the rasteriser draws no
+  text with them.
+- **The features are not checked against a real face.** The nine-tag table
+  is the battery's own; there is no font file to ask.
+- **The direction is not a paragraph fact.** The story's columns run one
+  way or the other; paragraph direction is not a fact of the layout battery.

@@ -384,6 +384,16 @@ depend on the prose battery; a wrapped frame wraps at its width, a fitted
 frame grows to hold its lines, a gridded frame puts its lines on the
 increment, and a threaded frame's text continues in the next frame.
 
+**Arc N8 has landed (§1408).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/typography.rs` carries
+`layout.text.kerning.set`, `layout.text.feature.set`,
+`layout.text.vertical.set` and `layout.text.direction.set`, and the new
+`crates/craftkit-plugin-layout/tests/typography.rs` proves it. A story's
+text is cut into runs, the battery's font has a closed table of nine
+OpenType features and a feature outside it is refused by name, and the
+runs and the direction are reported from the story's evaluated facts.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

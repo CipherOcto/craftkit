@@ -4921,6 +4921,42 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/frametext.rs",
         section: "§1407",
     },
+    Port {
+        rule: "the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/typography.rs",
+        command: "layout.text.kerning.set",
+        test: "crates/craftkit-plugin-layout/tests/typography.rs",
+        section: "§1408",
+    },
+    Port {
+        rule: "the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/typography.rs",
+        command: "layout.text.feature.set",
+        test: "crates/craftkit-plugin-layout/tests/typography.rs",
+        section: "§1408",
+    },
+    Port {
+        rule: "the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/typography.rs",
+        command: "layout.text.vertical.set",
+        test: "crates/craftkit-plugin-layout/tests/typography.rs",
+        section: "§1408",
+    },
+    Port {
+        rule: "the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/typography.rs",
+        command: "layout.text.direction.set",
+        test: "crates/craftkit-plugin-layout/tests/typography.rs",
+        section: "§1408",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

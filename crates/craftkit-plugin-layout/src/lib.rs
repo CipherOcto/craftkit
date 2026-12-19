@@ -86,6 +86,7 @@ mod shuffle;
 mod sides;
 mod styles;
 mod transform;
+mod typography;
 mod view;
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
@@ -140,6 +141,9 @@ pub use shuffle::LayoutSpreadShuffleSet;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
 pub use transform::{LayoutItemFlipSet, LayoutItemShearSet, LayoutItemTransformClear};
+pub use typography::{
+    LayoutTextDirectionSet, LayoutTextFeatureSet, LayoutTextKerningSet, LayoutTextVerticalSet,
+};
 pub use view::{LayoutPreferenceSet, LayoutRulerSet, LayoutViewZeroSet};
 
 /// The **caps** of the battery: the bounds it keeps.

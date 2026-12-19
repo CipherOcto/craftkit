@@ -100,6 +100,8 @@ pub(crate) fn story_facts(node: &Node) -> Json {
     json!({
         "text": text,
         "characters": text.chars().count(),
+        "runs": crate::typography::runs_json(node),
+        "direction": crate::typography::direction_of(node),
     })
 }
 
