@@ -4841,6 +4841,7 @@ so.
 | **the guides of a spread are readable, and a column guide is a guide on a page, so moving it is a guide move with a page** | **built.** `layout.guide.list` answers with every guide of every page of a spread, in page order and guide order, each with the page it is on, its index on that page, its orientation, its position and whether it is a spread or liquid guide; `layout.page.guide.move` moves the guide at an index on a page to a position in spread coordinates, keeping its orientation, and refuses a place at which the page has no guide, a guide that is locked or hidden, a fractional or negative index and a node that is not a page, naming every refusal; nothing is written before every check (§1288) | §1288 |
 | **an item's rectangle holds its position and its name is its own fact, and both may be changed after the item exists** | **built.** `layout.item.move` writes the position of an item's rectangle in the spread's coordinates, keeping its size, and refuses a position off every page of the spread rather than clamping it; `layout.item.rename` trims the name and refuses a name that is nothing; a locked item refuses both and nothing is written before every check (§1289) | §1289 |
 | **aligning puts the items on one edge or one centre line of their common box, and distributing spaces them evenly between the first and the last** | **built.** `layout.item.align` puts a set of items on one of `left`, `hcenter`, `right`, `top`, `vcenter` or `bottom` of their common box, keeping every size; `layout.item.distribute` sorts the items along `horizontal` or `vertical`, keeps the first and the last where they are and divides the space between them into equal gaps; a set of one item is refused rather than padded, an unknown edge or axis is refused by name, and a locked item refuses the whole command (§1290) | §1290 |
+| **swapping exchanges the two paint facts of the item** | **built.** `layout.item.paint.swap` exchanges the fill's colour and the stroke's colour, keeping the stroke's weight with the stroke; an item with no stroke is refused rather than given one, an item with no fill gives its stroke colour to the fill and has no stroke afterwards, and a locked item refuses the swap, nothing being written before every check (§1291) | §1291 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56425,7 +56426,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 85 |
+| layout | 86 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87854,4 +87855,61 @@ a range, shifting it and nudging it.
 - **The items need not be on one spread.** The common box is computed
   over the rectangles as they stand; items from different spreads are
   sorted and moved by the same numbers.
+
+## 1291. Swapping exchanges the two paint facts of the item
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-layout/src/paint.rs`:
+  `layout.item.paint.swap`.
+- **The fill and the stroke trade colours**: the fill's colour becomes the
+  stroke's colour and the stroke's colour becomes the fill's. The stroke
+  keeps the weight it had, because the weight is a fact of the stroke and
+  not of the colour.
+- **An item with no stroke is refused, not given one.** A swap cannot
+  turn a fill into a stroke without inventing a weight; the refusal says
+  the item has no stroke to swap. An item with no fill gives its stroke
+  colour to the fill and has no stroke afterwards, because nothing is a
+  value and exchanges with nothing.
+- **A locked item refuses the swap**, and an item that is not an item is
+  refused, before anything is written.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/paintswap.rs`, with four tests:
+  the fill and the stroke are exchanged and the weight stays with the
+  stroke; an item with no stroke is refused rather than given one (and a
+  bare item too); an item with no fill gives its stroke to the fill and
+  has no stroke afterwards; and a locked item refuses the swap. The
+  studio's layout snapshot grows by one row.
+
+### What the port found
+
+- **The tree swaps whole paint values; here a fill is a colour and a
+  stroke is a colour and a weight.** Exchanging the whole values would
+  have given the fill a weight and the stroke none, so the exchange is of
+  the colours and the weight stays where it belongs.
+- **Nothing is an option on both sides.** The tree's default fill and
+  stroke are always values; here an item may have neither. The no-fill
+  side of the exchange is allowed — the stroke's colour becomes the fill
+  and the stroke becomes nothing — while the no-stroke side is refused,
+  because the fill carries no weight to give the stroke.
+
+### What it cost
+
+- **One command** in the existing `src/paint.rs` module, one new test
+  file with four tests, one studio snapshot row, one port row, one claim
+  row, one plan landing note, and no new dependency and no new published
+  cap. The layout battery now carries **86** commands and the MCP server
+  **1108**.
+
+### What it does not settle
+
+- **A styled item swaps only its own paint.** The style's paint is not
+  touched, and an item that has no own fill still takes the swap on its
+  own rectangle; the style stays under it for anything the item does not
+  override.
+- **The stroke's other facts stay.** There is no stroke kind, alignment or
+  dash in this battery; the weight is the only other fact a stroke has,
+  and it stays.
+- **A swap of a set is not here.** One item per command, the way every
+  other paint command of this battery works.
 

@@ -244,6 +244,15 @@ distributing sorts them along an axis, keeps the first and the last, and
 divides the space between them into equal gaps; a set of one item is refused
 rather than padded; and a locked item refuses the whole command.
 
+**Arc G has landed (§1291).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/paint.rs`
+carries `layout.item.paint.swap`, and the new
+`crates/craftkit-plugin-layout/tests/paintswap.rs` proves it. The fill's
+colour goes to the stroke and the stroke's colour goes to the fill, with the
+stroke's weight staying with the stroke; an item with no stroke is refused
+rather than given one, an item with no fill gives its stroke colour to the
+fill and has no stroke afterwards, and a locked item refuses the swap.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

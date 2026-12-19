@@ -16,7 +16,10 @@
 //!   edit;
 //! - a colour that is **not said** leaves the paint as it was, and an
 //!   **empty** colour takes it away — the same bargain as the header
-//!   of a printed sheet (§471).
+//!   of a printed sheet (§471);
+//! - the **fill and the stroke** may be exchanged: the colour of each
+//!   goes to the other, and a stroke's weight stays with the stroke. An
+//!   item with no stroke is refused rather than given one.
 //!
 //! # What the port found
 //!
@@ -199,6 +202,93 @@ commands! {
                 "item": item,
                 "stroke": stroke,
             })))
+
+        }
+    }
+
+    /// **Swap** the fill and the stroke of an item.
+    ///
+    /// The colour of the fill goes to the stroke and the colour of the
+    /// stroke goes to the fill; the weight of the stroke stays with the
+    /// stroke. An item with no stroke is refused rather than given one.
+    /// An item with no fill gives its stroke colour to the fill and has
+    /// no stroke afterwards.
+    layout.item.paint.swap {
+        area: "layout",
+        layer: "layout",
+        icon: "paint",
+        mutates,
+        undoable,
+        params: {
+            /// The item.
+            item: NodeRef,
+        },
+        run: {
+            let id = "layout.item.paint.swap".to_string();
+            let item = self.item.0;
+            let node = item_of(session, &id, item)?;
+            may_edit(session, &node, &id)?;
+            let stroke = stroke_of(&node);
+            if stroke.is_null() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` has no stroke to swap", node.name),
+                });
+            }
+            let Some(stroke) = stroke.as_object() else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` has no stroke to swap", node.name),
+                });
+            };
+            let Some(stroke_colour) = stroke.get("colour").cloned() else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` has no stroke to swap", node.name),
+                });
+            };
+            let weight = stroke
+                .get("weight")
+                .and_then(|weight| weight.as_f64())
+                .filter(|weight| weight.is_finite())
+                .unwrap_or(DEFAULT_WEIGHT);
+            let fill = fill_of(&node);
+            let fill_colour = if fill.is_null() {
+                None
+            } else {
+                match fill.get("colour").cloned() {
+                    Some(colour) => Some(colour),
+                    None => {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: format!("the item `{}` has a fill that is not a colour", node.name),
+                        });
+                    }
+                }
+            };
+            let new_fill = json!({ "colour": stroke_colour });
+            let new_stroke = match fill_colour {
+                Some(colour) => json!({ "colour": colour, "weight": weight }),
+                None => Json::Null,
+            };
+            if let Some(node) = session.document_mut()?.node_mut(item) {
+                node.data["fill"] = new_fill.clone();
+                match &new_stroke {
+                    Json::Null => {
+                        if let Some(map) = node.data.as_object_mut() {
+                            map.remove("stroke");
+                        }
+                    }
+                    stroke => node.data["stroke"] = stroke.clone(),
+                }
+            }
+            Ok(Outcome::changed(format!("the fill and the stroke of the item `{item}` are swapped")).with_data(
+                json!({
+                    "item": item,
+                    "fill": new_fill,
+                    "stroke": new_stroke,
+                }),
+            ))
 
         }
     }

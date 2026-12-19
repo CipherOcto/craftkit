@@ -118,7 +118,7 @@ pub use order::{
     LayoutItemFront, LayoutItemList,
 };
 pub use pages::{LayoutPageDelete, LayoutPageInsert, LayoutPageMove, LayoutPageSet, LayoutSpreadDuplicate};
-pub use paint::{LayoutItemFill, LayoutItemStroke};
+pub use paint::{LayoutItemFill, LayoutItemPaintSwap, LayoutItemStroke};
 pub use parents::{LayoutPageParent, LayoutPageParentClear};
 pub use radii::LayoutItemRadius;
 pub use rotation::LayoutItemRotate;

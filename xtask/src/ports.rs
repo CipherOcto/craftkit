@@ -3680,6 +3680,15 @@ pub const PORTS: &[Port] = &[
         section: "§1290",
     },
     Port {
+        rule: "swapping exchanges the two paint facts of the item",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/paint.rs",
+        command: "layout.item.paint.swap",
+        test: "crates/craftkit-plugin-layout/tests/paintswap.rs",
+        section: "§1291",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
