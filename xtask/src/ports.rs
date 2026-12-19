@@ -4804,6 +4804,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/alternate.rs",
         section: "§1403",
     },
+    Port {
+        rule: "the pages of a spread may be arranged by a rule that holds over whole spreads",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/shuffle.rs",
+        command: "layout.spread.shuffle.set",
+        test: "crates/craftkit-plugin-layout/tests/shufflespread.rs",
+        section: "§1404",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

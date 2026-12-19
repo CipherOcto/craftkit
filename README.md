@@ -4851,6 +4851,7 @@ so.
 | **a spread may have a parent spread, and a page of the parent may override the parent's own facts** | **built.** `layout.parent.set` gives a spread a parent spread — refusing a node that is not a spread, a spread that is its own parent, a parent that is not there and a parent that would make a loop — and giving no parent takes it away; a page of a spread that follows a parent reads the margins and columns of the page at the same place in the parent spread until it has them of its own; `layout.parent.override.set` writes the page's own margins and columns as the override, refusing a page whose spread follows no parent spread, a parent spread with no page at the page's place, a negative margin, margins that leave no room, a number of columns outside one to two hundred and sixteen, a negative gutter and columns that do not fit; nothing is written before every check (§1401) | §1401 |
 | **a section is a range of pages that carries a number of its own** | **built.** `layout.section.add` adds a section of the document's pages — a first page and a last page counted from one in the order the document holds its pages, and the number it carries — refusing a range that runs backwards rather than reordering it, a range that overlaps a section that is there, a page that is not the document's and a number outside one to ninety-nine thousand nine hundred and ninety-nine; `layout.section.number.set` sets the number of a section counted from one and leaves its range as it was; the document's evaluated facts report `sections`, and nothing is written before every check (§1402) | §1402 |
 | **a layout may change with the page it is on, and the page says which layout it takes** | **built.** `layout.alternate.set` sets the alternate layout a page or a spread takes — one of portrait, landscape or square — and an empty layout takes the saying away; `layout.liquid.set` sets the liquid rule a page or a spread follows — one of off, scale, recenter, guide_based, object_based or controlled_by_parent — and an empty rule takes the saying away; a page's evaluated facts report the layout and liquid rule it takes, derived as the page's own or the spread's when the page says nothing; a layout or a rule the tree does not know is refused by name, a node that is not a page or a spread is refused, and nothing is written before every check (§1403) | §1403 |
+| **the pages of a spread may be arranged by a rule that holds over whole spreads** | **built.** `layout.spread.shuffle.set` puts the pages of a spread in the order a rule gives — a list of the spread's own pages, one for each of them — and keeps the rule on the spread, where the spread's evaluated facts report it as `shuffle`; a rule that names a page that is not in the spread, that names a page twice, that leaves a page out, that is not a list and that names something that is not a page are refused by name, a node that is not a spread is refused, and nothing is written or moved before every check (§1404) | §1404 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56435,7 +56436,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 98 |
+| layout | 99 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88495,3 +88496,60 @@ a range, shifting it and nudging it.
   resize of the items of a page in this battery.
 - **A spread's layout and rule are not inherited by nested spreads.**
   The derivation reads the page and its spread, and stops there.
+
+## 1404. The pages of a spread may be arranged by a rule that holds over whole spreads
+
+### What was built
+
+- **One command** in a new `crates/craftkit-plugin-layout/src/shuffle.rs`
+  module: `layout.spread.shuffle.set`.
+- **A shuffle rule is an order of the spread's pages**: the rule is a
+  list of the spread's own pages, one for each of them, in the order
+  they are to stand. The command puts the pages of the spread in that
+  order — the pages' places in the spread are filled in the rule's
+  order — and keeps the rule on the spread, where the spread's
+  evaluated facts report it as `shuffle`.
+- **A rule is a permutation of the spread's own pages**: a rule that
+  names a page that is not in the spread, that names a page twice, that
+  leaves a page of the spread out, that is not a list and that names
+  something that is not a page are all refused by name. A node that is
+  not a spread and a spread that is not there are refused too.
+- **Nothing moves before every check**: a refused rule leaves the pages
+  where they stood and writes no rule.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/shufflespread.rs`, with four
+  tests: the pages of a shuffled spread are the pages the rule put in
+  that order; a rule that names a page that is not in the spread is
+  refused; a rule that names a page twice or leaves one out is refused;
+  and a node that is not a spread is refused. The studio's layout
+  snapshot grows by one row.
+
+### What the port found
+
+- **The tree's shuffle is a flag on a spread; here the rule is an
+  order.** The tree's `layout.spreadShuffle` lets a spread's pages stay
+  together when pages are added or removed; the plan's rule is the order
+  the pages are put in, so the command takes the order and applies it.
+- **The rule is kept as a fact of the spread.** The pages' order is the
+  order of the spread's children, and the rule that put them there is
+  reported back from the spread's evaluated facts.
+- **A rule leaves no page out.** A permutation of the spread's pages is
+  the only rule that can be applied without a page falling off the
+  spread.
+
+### What it cost
+
+- **One new module** with one command, a `shuffle` fact on the spread's
+  evaluated result, one new test file with four tests, one studio
+  snapshot row, one port row, one claim row, one plan landing note, and
+  no new dependency and no new published cap. The layout battery now
+  carries **99** commands and the MCP server **1125**.
+
+### What it does not settle
+
+- **The rule is not applied to pages added later.** Adding or removing a
+  page does not re-run the rule; the rule is the order that was set.
+- **The rule does not hold over pages of other spreads.** Each spread
+  has its own rule, and a rule names only that spread's pages.
+- **Nothing draws a shuffled spread differently.** The order is the
+  spread's children's order, and the front end reads it.

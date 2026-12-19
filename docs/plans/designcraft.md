@@ -341,6 +341,16 @@ derived into the page's evaluated facts; a layout or a rule the tree does not
 know is refused by name; and a node that is not a page or a spread is
 refused.
 
+**Arc N4 has landed (§1404).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/shuffle.rs` carries
+`layout.spread.shuffle.set`, and the new
+`crates/craftkit-plugin-layout/tests/shufflespread.rs` proves it. The pages of
+a shuffled spread stand in the order the rule put them; the rule is kept on
+the spread and reported from its evaluated facts; and a rule that names a
+page that is not in the spread, that names one twice or that leaves one out
+is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

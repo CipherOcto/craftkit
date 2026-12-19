@@ -80,6 +80,7 @@ mod radii;
 mod rotation;
 mod sections;
 mod shadows;
+mod shuffle;
 mod sides;
 mod styles;
 mod view;
@@ -128,6 +129,7 @@ pub use radii::LayoutItemRadius;
 pub use rotation::LayoutItemRotate;
 pub use sections::{LayoutSectionAdd, LayoutSectionNumberSet};
 pub use shadows::LayoutItemShadow;
+pub use shuffle::LayoutSpreadShuffleSet;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
 pub use view::{LayoutPreferenceSet, LayoutRulerSet, LayoutViewZeroSet};
@@ -307,6 +309,7 @@ impl SpreadKind {
             "parent": crate::parents::parent_spread_of(node).map(|parent| json!(parent)).unwrap_or(Json::Null),
             "layout": crate::layouts::layout_said(node).map(|layout| json!(layout)).unwrap_or(Json::Null),
             "liquid": crate::layouts::liquid_said(node).map(|rule| json!(rule)).unwrap_or(Json::Null),
+            "shuffle": crate::shuffle::shuffle_of(node),
         }))
     }
 }
