@@ -59,7 +59,7 @@ fn spread_of(session: &Session, item: u64) -> Option<u64> {
 ///
 /// The ids come from outside, so they are read carefully: there are at
 /// most a thousand of them, and they are whole numbers.
-fn ids_of(value: &Json, command: &str) -> Result<Vec<u64>, EngineError> {
+pub(crate) fn ids_of(value: &Json, command: &str) -> Result<Vec<u64>, EngineError> {
     let Some(list) = value.as_array() else {
         return Err(EngineError::Failed {
             id: command.to_string(),

@@ -235,6 +235,15 @@ size; a position that lies off every page of the item's spread is refused,
 not clamped; a rename trims the name and refuses a name that is nothing; and
 a locked item refuses both.
 
+**Arc F has landed (§1290).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/order.rs`
+carries `layout.item.align` and `layout.item.distribute`, and the new
+`crates/craftkit-plugin-layout/tests/itemplacement.rs` proves them. Aligning
+puts a set of items on one edge or one centre line of their common box;
+distributing sorts them along an axis, keeps the first and the last, and
+divides the space between them into equal gaps; a set of one item is refused
+rather than padded; and a locked item refuses the whole command.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

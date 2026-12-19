@@ -4840,6 +4840,7 @@ so.
 | **a layer's own facts — its name, its colour, its copies and which one is active — are facts of the layer and may be changed** | **built.** `layout.layer.set` sets a layer's name and colour after the fact, keeping the name unique among the document's layers and clearing the colour with an empty one; `layout.layer.duplicate` makes a new layer in the document carrying copies of the items that were on the original, with each copy's layer edge moved to the copy and the other edges remapped; `layout.layer.active` makes the layer named active and every other layer of the document not, and the layer's kind reports whether it is active; a layer that is not in the document, a node that is not a layer and a name already taken are refused by name, and nothing is written before every check (§1287) | §1287 |
 | **the guides of a spread are readable, and a column guide is a guide on a page, so moving it is a guide move with a page** | **built.** `layout.guide.list` answers with every guide of every page of a spread, in page order and guide order, each with the page it is on, its index on that page, its orientation, its position and whether it is a spread or liquid guide; `layout.page.guide.move` moves the guide at an index on a page to a position in spread coordinates, keeping its orientation, and refuses a place at which the page has no guide, a guide that is locked or hidden, a fractional or negative index and a node that is not a page, naming every refusal; nothing is written before every check (§1288) | §1288 |
 | **an item's rectangle holds its position and its name is its own fact, and both may be changed after the item exists** | **built.** `layout.item.move` writes the position of an item's rectangle in the spread's coordinates, keeping its size, and refuses a position off every page of the spread rather than clamping it; `layout.item.rename` trims the name and refuses a name that is nothing; a locked item refuses both and nothing is written before every check (§1289) | §1289 |
+| **aligning puts the items on one edge or one centre line of their common box, and distributing spaces them evenly between the first and the last** | **built.** `layout.item.align` puts a set of items on one of `left`, `hcenter`, `right`, `top`, `vcenter` or `bottom` of their common box, keeping every size; `layout.item.distribute` sorts the items along `horizontal` or `vertical`, keeps the first and the last where they are and divides the space between them into equal gaps; a set of one item is refused rather than padded, an unknown edge or axis is refused by name, and a locked item refuses the whole command (§1290) | §1290 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56424,7 +56425,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 83 |
+| layout | 85 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87785,4 +87786,72 @@ a range, shifting it and nudging it.
 - **The return shape has no name in the answer.** The rename answers
   with the name that was written; the node that holds it is the item
   the caller named.
+
+## 1290. Aligning puts the items on one edge or one centre line of their common box, and distributing spaces them evenly between the first and the last
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-layout/src/order.rs`:
+  `layout.item.align` and `layout.item.distribute`.
+- **Aligning** reads the common box of the items — the smallest rectangle
+  that holds all of them — and puts every item on one of its edges or
+  centre lines: `left`, `hcenter`, `right`, `top`, `vcenter` or `bottom`,
+  with `left` when the edge is not said. The size of every item stays
+  what it was; an edge that is not one of the six is refused by name.
+- **Distributing** sorts the items by where they stand on an axis —
+  `horizontal` by default or `vertical` — keeps the first and the last
+  where they are, and divides the space between them into equal gaps
+  between the items. It answers with the gap it divided to.
+- **A set of one item is refused rather than padded**: aligning needs at
+  least two items and distributing needs at least three, because the
+  space between the first and the last exists only with a middle item.
+  An axis that is not `horizontal` or `vertical` is refused by name. A
+  locked item refuses the whole command, and nothing is written before
+  every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/itemplacement.rs`, with four
+  tests: the aligned items share one edge or one centre line of their
+  common box for each of the six edges; the distributed items are evenly
+  spaced between the first and the last on both axes; a set of one item
+  is refused rather than padded, and an unknown edge or axis is refused;
+  and a locked item refuses aligning and distributing. The studio's
+  layout snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's align takes a selection; here it takes a list of items.**
+  There is no session selection to fall back on in a command, and the
+  items are the set the caller names, so the common box is over those
+  items and only those items.
+- **The tree's distribute spaces centres by default or gaps when asked.**
+  One command takes the tree's spacing idea and states it as equal gaps
+  between the items: the first and the last stay and the space between
+  them is divided by the count of gaps. For items of equal size this is
+  the same arrangement as even centres, and for items of different sizes
+  the even gap is the rule the prose promises.
+- **A locked item refuses the command rather than being skipped.** The
+  tree filters locked items out of align; here one locked item in the set
+  refuses the whole command, so the caller never gets a half-aligned
+  answer that does not say which item was left behind.
+
+### What it cost
+
+- **Two commands** in the existing `src/order.rs` module, the shared
+  item-id reader made visible to the crate from `src/grouping.rs`, one
+  new test file with four tests, two studio snapshot rows, two port rows,
+  one claim row, one plan landing note, and no new dependency and no new
+  published cap. The layout battery now carries **85** commands and the
+  MCP server **1107**.
+
+### What it does not settle
+
+- **Alignment does not check the page.** Aligning moves items inside
+  their own common box, and the common box is not checked against the
+  pages; an item already off every page is not refused here.
+- **Distributing has no spacing or centre option.** The tree offers
+  `by: centers|spacing` and a fixed spacing; this arc is the even
+  division of the space between the first and the last.
+- **The items need not be on one spread.** The common box is computed
+  over the rectangles as they stand; items from different spreads are
+  sorted and moved by the same numbers.
 
