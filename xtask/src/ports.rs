@@ -5110,6 +5110,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/documentexport.rs",
         section: "§1415",
     },
+    Port {
+        rule: "ink may be separated into its separations",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-image",
+        module: "src/separations.rs",
+        command: "image.ink.separate",
+        test: "crates/craftkit-plugin-image/tests/inkseparations.rs",
+        section: "§1416",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

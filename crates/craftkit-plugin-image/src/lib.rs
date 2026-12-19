@@ -44,9 +44,11 @@
 
 mod edit;
 mod ink;
+mod separations;
 
 pub use edit::{REMOVE_BACKGROUND, REMOVE_WATERMARK, RemoveBackground, RemoveWatermark};
 pub use ink::{INK_DRAW, INK_KIND, InkDraw, InkKind, InkNode, MAX_INK_POINTS, MAX_INK_WIDTH};
+pub use separations::{INK_SEPARATE, InkSeparate, SEPARATION_KIND, SeparationKind};
 
 use craftkit_derive::{Command, Layer, NodeKind, Panel};
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -411,6 +413,8 @@ craftkit_sdk::plugin_anchor!(
     ImagePanel,
     InkKind,
     InkDraw,
+    SeparationKind,
+    InkSeparate,
     RemoveBackground,
     RemoveWatermark
 );

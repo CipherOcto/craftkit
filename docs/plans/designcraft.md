@@ -458,6 +458,15 @@ in `crates/craftkit-plugin-pdf/src/convert.rs`, and the new
 is asked for by name and is the format written, the export holds the text of
 the document's pages, and a format the tree cannot write is refused by name.
 
+**Arc N16 has landed (§1416).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: a new
+`crates/craftkit-plugin-image/src/separations.rs` carries
+`image.ink.separate`, with the `image.separation` node kind reporting its
+facts, and the new `crates/craftkit-plugin-image/tests/inkseparations.rs`
+proves it. The ink drawings are grouped by colour into separations, each a
+node of its own holding the drawings of its colour, and ink of one colour
+divides into one separation and no more.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

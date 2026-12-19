@@ -4863,6 +4863,7 @@ so.
 | **a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one** | **built.** `layout.frame.flex.set` lays out the items inside a frame's rectangle by a flex rule — a direction of `row` or `column`, a gap in points that is not negative, a justification and an alignment each `start`, `centre` or `end` — refusing a direction, a justification or an alignment the tree does not know, a negative gap, a frame with no rectangle, a frame with no children, children that do not fit in the frame and a locked frame or child, and the frame's evaluated facts report `flex`; `layout.item.anchor.set` anchors an item to a frame, refusing an item anchored to itself, a missing item or frame, a node that is not a frame and a locked item, and moving the frame moves the anchored item by the same distance, refusing a move that would put a locked anchored item off the page while the item's evaluated facts report `anchor` by name; `layout.frame.primary.set` makes a text frame the primary text frame of its document, refusing a frame with no text, a node that is not a frame and a missing frame, and the document's evaluated facts report `primary_frame` while the item's report `primary`, with only one primary frame at a time (§1413) | §1413 |
 | **text may be converted into a table, and a document may be assembled into a book** | **built.** `layout.text.to.table` converts a text into a table — its lines are the rows and its tabs divide the cells — refusing an empty text, rows with a different number of cells, an empty name and a node that is not a document, and the table's evaluated facts report `rows`, `columns` and `cells`; `layout.book.build` builds a book from documents and holds them in the order they were given, refusing a list that is not a list, a list with no document, a document that is not in the tree, a node that is not a document, an empty name and a node that is not a document to build in, and the book's evaluated facts report `documents` and `count`; the table and the book are nodes under the document and nothing is written before every check (§1414) | §1414 |
 | **a document may be exported to another format** | **built.** `pdf.document.export` exports a loaded document to a format asked for by name — `md` for Markdown or `html` for HTML — and writes the format that was asked for whatever the path's extension says, refusing an empty path, a format the tree cannot write by name, a document with no tree of pages and a page that cannot be read with nothing written; the export holds the text of every page, and its answer reports the path, the format, the number of pages, the characters and the bytes (§1415) | §1415 |
+| **ink may be separated into its separations** | **built.** `image.ink.separate` divides the ink drawings of the document into the separations of their colours — the drawings named, or every ink drawing of the document — and each separation is a node of its own, a picture of that colour holding the drawings of the colour and the box they fill; ink of one colour divides into one separation and no more; an empty list, a list that is not a list, a drawing that is not there, a node that is not an ink drawing and ink that is not there are refused, and each separation's evaluated facts report its colour, its drawings and their count (§1416) | §1416 |
 
 ### The list of things that are honestly not there: empty
 
@@ -89272,3 +89273,53 @@ a range, shifting it and nudging it.
   place the tree's pages gave the text.
 - **Nothing is returned in the document.** The export is a file on disk; no
   node is added to the document.
+
+## 1416. ink may be separated into its separations
+
+### What was built
+
+- **One command** in a new
+  `crates/craftkit-plugin-image/src/separations.rs`: `image.ink.separate`,
+  and the `image.separation` node kind reporting the facts of a separation.
+- **The ink divides into the separations of its colours**: the ink drawings
+  of the document — the ones named in `inks`, or every ink drawing of the
+  document — are grouped by colour in the order they are found, and each
+  colour becomes a separation node of its own holding the drawings of that
+  colour and the box they fill. Ink of one colour divides into one
+  separation and no more.
+- **Each separation is a picture of its own**: it is a node with a place,
+  and its evaluated facts report its colour, the ink drawings it holds and
+  how many there are.
+- **A list that is not a list, an empty list, a drawing that is not there, a
+  node that is not an ink drawing, ink that is not there and a drawing with
+  no place are refused**, with nothing written.
+- **A new test file**,
+  `crates/craftkit-plugin-image/tests/inkseparations.rs`, with three tests:
+  ink with one colour does not divide into more than one separation; the
+  separations are the separations the ink divides into; and ink that is not
+  there is refused.
+
+### What the port found
+
+- **The ink of the tree is a stroke of one colour, and the colour divides
+  it.** An ink drawing has one colour, so the ink of a document divides by
+  the colours of its drawings; a fixed list of plates is not what the
+  battery could hold.
+- **A separation is derived from the drawings and then a node of its own.**
+  The command groups the drawings by colour and adds a separation node per
+  colour holding the drawings it was made from and the box they fill.
+
+### What it cost
+
+- **One command** in a new module, a new node kind with its evaluated
+  facts, one new test file with three tests, one port row, one claim row,
+  one plan landing note, and no new dependency and no new published cap.
+
+### What it does not settle
+
+- **A separation is not a rendered plate.** It names its colour and the
+  drawings of it; nothing puts the strokes of that colour on a picture.
+- **The colours are sRGB values.** No colour space, no process ink and no
+  spot colour is a fact of the ink or of a separation.
+- **A separation is not removed or updated.** Calling the command again adds
+  the separations again; there is no command to take them away.
