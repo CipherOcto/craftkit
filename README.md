@@ -4866,6 +4866,7 @@ so.
 | **ink may be separated into its separations** | **built.** `image.ink.separate` divides the ink drawings of the document into the separations of their colours — the drawings named, or every ink drawing of the document — and each separation is a node of its own, a picture of that colour holding the drawings of the colour and the box they fill; ink of one colour divides into one separation and no more; an empty list, a list that is not a list, a drawing that is not there, a node that is not an ink drawing and ink that is not there are refused, and each separation's evaluated facts report its colour, its drawings and their count (§1416) | §1416 |
 | **the colour of a path may be converted between colour spaces** | **built.** `vector.colour.convert` carries a `#rrggbb` colour from one space into another over the book's eight spaces — `srgb`, `display-p3`, `adobe-rgb-compat`, `prophoto-compat`, `linear-srgb`, `rec2020`, `gray-gamma-2.2` and `sgray` — undoing the first space's tone curve, multiplying its primaries, adapting the white with Bradford and doing the second in reverse, refusing a space the tree does not know by name, a colour that is not a colour and a colour that falls outside the target space; the answer reports the converted colour, the source and target spaces and the CIE L\*a\*b\* difference, so grey 808080 in sRGB is about 0.21586 linear and 373737 in linear is about 0.50196 in sRGB (§1417) | §1417 |
 | **a path is a shape of its own, and the facts of a path are facts of the path** | **built.** `vector.path.create` makes a path from its path data or its anchors, and `vector.path.set` sets the points of a path that is already there — each point `{x, y}` with an optional `in` and `out` handle — refusing fewer than two points, points that are not a list, a malformed point and a node that is not a path, and keeping whether the path was closed when no closed is said; the path's evaluated facts report `points` and `closed` alongside its area, segments and contours, so the points are the points it was given and its facts are read back as they were set (§1418) | §1418 |
+| **text may be typed at the caret** | **built.** `text.caret.type` types the text into a paragraph's text at the caret, writing over what was picked out, so the typed text is the text that was typed, the caret stands after what was typed and the paragraph's name follows its words; an empty text, a paragraph with no caret, a caret that belongs to another paragraph and a paragraph that is not in the document are refused with nothing written (§1419) | §1419 |
 
 ### The list of things that are honestly not there: empty
 
@@ -89421,3 +89422,47 @@ a range, shifting it and nudging it.
   the business of `vector.path.create`.
 - **A locked layer is not checked.** The vector battery's own path commands
   do not ask a layer's lock; this command follows the battery's own rule.
+
+## 1419. text may be typed at the caret
+
+### What was built
+
+- **One proof and one claim** for the command `text.caret.type` in
+  `crates/craftkit-plugin-text/src/lib.rs`, which already existed in the
+  tree: the command types a text into a paragraph's text at the caret, so
+  what is picked out is written over, and the caret stands after what was
+  typed.
+- **A new test file**,
+  `crates/craftkit-plugin-text/tests/carettype.rs`, with two tests: the
+  typed text is the text that was typed and the caret is where it was
+  typed at — typing ` big` at character three of `one two` gives
+  `one big two` with the caret at seven, and typing in the middle of a word
+  types the letters there; and typing at a caret that is not in the
+  document is refused — a paragraph with no caret, a caret that belongs to
+  another paragraph, a paragraph that is not in the document and an empty
+  text are all refused with nothing written.
+
+### What the port found
+
+- **The caret belongs to its paragraph.** The caret is a node under the
+  paragraph it stands in, so another paragraph's caret is not this
+  paragraph's caret; the command finds the caret among the paragraph's own
+  children and refuses a paragraph that has none.
+- **The text is the paragraph's words with a space between them.**
+  Typing writes over what is picked out and splits or joins words as the
+  space does, and the paragraph's name follows its words.
+
+### What it cost
+
+- **One test file** with two tests, one port row, one claim row, one plan
+  landing note, and no new command, no new dependency and no new published
+  cap.
+
+### What it does not settle
+
+- **The typing is plain text.** No style, no font and no character that is
+  not a character of the tree's text are typed.
+- **The selection is the session's.** Picking out a range and typing
+  writes over it; the typing does not return what was written over.
+- **The caret is moved by the typing.** A caret that is not under the
+  paragraph is refused; the command does not create one.

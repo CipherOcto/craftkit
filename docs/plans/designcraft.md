@@ -481,6 +481,13 @@ and the `crates/craftkit-plugin-vector/tests/paths.rs` proves it. A path's
 points are the points it was given, its evaluated facts report its points and
 whether it is closed, and a path of fewer than two points is refused.
 
+**Arc N19 has landed (§1419).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: `text.caret.type` sits in
+`crates/craftkit-plugin-text/src/lib.rs`, and the new
+`crates/craftkit-plugin-text/tests/carettype.rs` proves it. The typed text is
+the text that was typed, the caret is where it was typed at, and typing at a
+caret that is not in the document is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

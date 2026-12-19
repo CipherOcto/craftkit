@@ -5137,6 +5137,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/paths.rs",
         section: "§1418",
     },
+    Port {
+        rule: "text may be typed at the caret",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-text",
+        module: "src/lib.rs",
+        command: "text.caret.type",
+        test: "crates/craftkit-plugin-text/tests/carettype.rs",
+        section: "§1419",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
