@@ -4750,6 +4750,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-sdk/tests/camera.rs",
         section: "§1400",
     },
+    Port {
+        rule: "a spread may have a parent spread, and a page of the parent may override the parent's own facts",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/parents.rs",
+        command: "layout.parent.set",
+        test: "crates/craftkit-plugin-layout/tests/parentoverrides.rs",
+        section: "§1401",
+    },
+    Port {
+        rule: "a spread may have a parent spread, and a page of the parent may override the parent's own facts",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/parents.rs",
+        command: "layout.parent.override.set",
+        test: "crates/craftkit-plugin-layout/tests/parentoverrides.rs",
+        section: "§1401",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -120,7 +120,7 @@ pub use order::{
 };
 pub use pages::{LayoutPageDelete, LayoutPageInsert, LayoutPageMove, LayoutPageSet, LayoutSpreadDuplicate};
 pub use paint::{LayoutItemFill, LayoutItemPaintSwap, LayoutItemStroke};
-pub use parents::{LayoutPageParent, LayoutPageParentClear};
+pub use parents::{LayoutPageParent, LayoutPageParentClear, LayoutParentOverrideSet, LayoutParentSet};
 pub use radii::LayoutItemRadius;
 pub use rotation::LayoutItemRotate;
 pub use shadows::LayoutItemShadow;
@@ -299,6 +299,7 @@ impl SpreadKind {
         Some(json!({
             "pages": node.children.iter().filter(|child| child.kind == "layout.page").count(),
             "items": node.children.iter().filter(|child| child.kind.starts_with("layout.item.")).count(),
+            "parent": crate::parents::parent_spread_of(node).map(|parent| json!(parent)).unwrap_or(Json::Null),
         }))
     }
 }

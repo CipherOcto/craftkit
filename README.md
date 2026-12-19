@@ -4848,6 +4848,7 @@ so.
 | **a table's own measurements — a row's height, a column's width, and the even division of the space — are facts of the table** | **built.** `prose.table.row.height` and `prose.table.column.width` keep a row's height and a column's width as facts of the table, read back from its evaluated `row_heights` and `column_widths`; `prose.table.distribute` divides the room the caller gives evenly among the rows or the columns, answers with the even number it divided to, and every row or column is that even; a height, a width or a total of zero or less is refused, and adding or removing a row or a column carries its measurement with it (§1295) | §1295 |
 | **placeholder text fills a frame so its length can be seen** | **built.** `prose.block.placeholder.fill` fills a paragraph frame with as many characters of placeholder text as the caller asks for, the length being a whole number above zero and at most a private bound of a hundred thousand; the fill writes only the text and keeps the frame's name, its edges, its runs and the document's nodes; a length of zero or less, a fractional length, a length past the bound, a node that is not a paragraph and a block that is not there are refused, and nothing is written before every check (§1296) | §1296 |
 | **the rulers, the zero point and the preferences are facts of the document, and the front end reads them** | **built.** `layout.ruler.set` sets the unit each ruler measures in — one of points, picas, inches, millimetres or centimetres — and the origin the rulers measure from — spread, page or spine — refusing an unknown unit or origin by name; `layout.view.zero.set` sets the zero point's place and whether it is locked, refuses a move or reset while locked, and resets it to the origin; `layout.preference.set` sets a preference the tree knows — a flag or a length in points above zero — refusing an unknown name by name and a value of the wrong kind; the document's evaluated facts report `rulers`, `zero` and `preferences`, which the front end reads, and nothing is written before every check (§1297) | §1297 |
+| **a spread may have a parent spread, and a page of the parent may override the parent's own facts** | **built.** `layout.parent.set` gives a spread a parent spread — refusing a node that is not a spread, a spread that is its own parent, a parent that is not there and a parent that would make a loop — and giving no parent takes it away; a page of a spread that follows a parent reads the margins and columns of the page at the same place in the parent spread until it has them of its own; `layout.parent.override.set` writes the page's own margins and columns as the override, refusing a page whose spread follows no parent spread, a parent spread with no page at the page's place, a negative margin, margins that leave no room, a number of columns outside one to two hundred and sixteen, a negative gutter and columns that do not fit; nothing is written before every check (§1401) | §1401 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56432,7 +56433,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 92 |
+| layout | 94 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88293,3 +88294,77 @@ a range, shifting it and nudging it.
 - **The zero point is not applied to the coordinates of items.** A move
   still writes the item's place in the spread's coordinates; the zero
   point is the view's own fact and a front end subtracts it.
+
+## 1401. A spread may have a parent spread, and a page of the parent may override the parent's own facts
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-layout/src/parents.rs`:
+  `layout.parent.set` and `layout.parent.override.set`.
+- **A spread may follow a parent spread**: `layout.parent.set` gives a
+  spread a parent spread, and giving no parent takes it away. A node
+  that is not a spread, a missing node, a spread that is its own parent
+  and a parent that would make a loop are refused by name. The spread's
+  evaluated facts report `parent`.
+- **A page reads the parent's facts by place**: a page of a spread that
+  follows a parent spread reads its inherited facts — its margins and
+  its columns — from the page at the same place in the parent spread,
+  walking the parent spreads nearest first, until a page says something
+  of its own.
+- **An override is the page's own fact**: `layout.parent.override.set`
+  writes the page's own margins and/or columns, and the page's evaluated
+  facts — the margin, the columns and the boxes derived from them — are
+  then its own. An override on a page whose spread follows no parent
+  spread, or whose parent spread has no page at the page's place, is
+  refused: there is then nothing to override.
+- **An override is checked like the page's own facts**: a negative
+  margin, margins that leave no room for the page, a number of columns
+  that is not whole or outside one to two hundred and sixteen, a
+  negative gutter and columns that do not fit in the margin box are all
+  refused, and nothing is written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/parentoverrides.rs`, with four
+  tests: a page reads the parent spread's facts until it overrides them
+  and then reads its own; an override on a page whose parent has no page
+  at its place is refused; a parent spread that is not one or makes a
+  loop is refused and a parent may be taken away; and an override that
+  does not fit the page is refused. The studio's layout snapshot grows
+  by two rows.
+
+### What the port found
+
+- **The tree's parent is an entity of its own with pages and items; here
+  a parent spread is a spread that follows another.** The facts a page
+  inherits — its margins and its columns — are the facts the layout
+  battery already derives through a page's parent page, so the parent
+  spread adds one more place to look in the same chain: the page at the
+  same place in the parent spread.
+- **An override is not a separate record.** The tree's override is
+  resolved per page against the parent page; here the page's own margin
+  and columns already outrank the parent's, so an override is simply
+  the page's own fact written under a command that first checks there is
+  something to override.
+- **The bounds of an override are the bounds of a page's own
+  columns.** The columns count and gutter checks were lifted out of
+  `layout.page.columns` into two shared helpers so the two commands
+  cannot disagree about what fits.
+
+### What it cost
+
+- **Two commands** in the existing `src/parents.rs` module, two shared
+  checks in `src/columns.rs`, a `parent` fact on the spread's evaluated
+  result, one new test file with four tests, two studio snapshot rows,
+  two port rows, one claim row, one plan landing note, and no new
+  dependency and no new published cap. The layout battery now carries
+  **94** commands and the MCP server **1120**.
+
+### What it does not settle
+
+- **Only margins and columns are inherited.** A parent spread does not
+  carry items onto the pages that follow it; what a page reads from the
+  parent is what the battery already derives for a page.
+- **The parent chain is a chain of spreads and a chain of pages, one
+  after the other.** A page's own parent page is consulted before its
+  spread's parent spread.
+- **A parent spread is not drawn in any front end.** It is a fact the
+  derivations read, not something the rasteriser paints.

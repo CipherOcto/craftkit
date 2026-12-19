@@ -312,6 +312,16 @@ from its evaluated facts; a preference or a unit the tree does not know is
 refused by name; the zero point locks and resets; and the front end reads the
 facts while writing nothing.
 
+**Arc N1 has landed (§1401).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/parents.rs`
+carries `layout.parent.set` and `layout.parent.override.set`, and the new
+`crates/craftkit-plugin-layout/tests/parentoverrides.rs` proves them. A spread
+may follow a parent spread; a page of a spread that follows a parent reads the
+margins and columns of the page at the same place in the parent until it has
+them of its own; an override on a page whose parent spread has no page at the
+page's place is refused; and a parent that is not a spread, that is the spread
+itself or that makes a loop is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

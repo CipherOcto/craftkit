@@ -71,6 +71,36 @@ impl Columns {
     }
 }
 
+/// A **number of columns**: a whole number from one to the tree's own two
+/// hundred and sixteen, or the refusal that says why.
+pub(crate) fn checked_count(count: f64, id: &str) -> Result<u32, EngineError> {
+    if !count.is_finite() || count < 1.0 || count.fract() != 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("{count} is not a number of columns: the columns are counted from one"),
+        });
+    }
+    if count > MAX_COLUMNS as f64 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("a page may have at most {MAX_COLUMNS} columns"),
+        });
+    }
+    Ok(count as u32)
+}
+
+/// A **gutter**: a number that is not negative, or the refusal that says
+/// why.
+pub(crate) fn checked_gutter(gutter: f64, id: &str) -> Result<f64, EngineError> {
+    if !gutter.is_finite() || gutter < 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("{gutter} is not a gutter: the gutter is a number and not a negative one"),
+        });
+    }
+    Ok(gutter)
+}
+
 /// The **columns** of a page, if it has them.
 pub fn columns_of(page: &Node) -> Columns {
     let Some(columns) = page.data.get("columns") else { return Columns::one() };
@@ -115,27 +145,10 @@ commands! {
                     message: format!("the node `{page}` is a `{}` and not a page", node.kind),
                 });
             }
-            let count = self.count.0;
-            if !count.is_finite() || count < 1.0 || count.fract() != 0.0 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("{count} is not a number of columns: the columns are counted from one"),
-                });
-            }
-            if count > MAX_COLUMNS as f64 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("a page may have at most {MAX_COLUMNS} columns"),
-                });
-            }
-            let gutter = self.gutter.map(|gutter| gutter.0).unwrap_or(0.0);
-            if !gutter.is_finite() || gutter < 0.0 {
-                return Err(EngineError::Failed {
-                    id: id.clone(),
-                    message: format!("{gutter} is not a gutter: the gutter is a number and not a negative one"),
-                });
-            }
-            let columns = Columns { count: count as u32, gutter };
+            let count = checked_count(self.count.0, &id)?;
+            let gutter = self.gutter.as_ref().map(|gutter| gutter.0).unwrap_or(0.0);
+            let gutter = checked_gutter(gutter, &id)?;
+            let columns = Columns { count, gutter };
             // The columns must **fit**: there is no column left to set
             // text in when the gutter is wider than the room.
             if let Some(margin_box) = crate::margins::margin_box_of(&node)
