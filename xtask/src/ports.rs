@@ -4489,6 +4489,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/setup.rs",
         section: "§1396",
     },
+    Port {
+        rule: "the metering of the session is read through a command, and the command answers with the levels it read",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/meter.rs",
+        command: "sound.meter.read",
+        test: "crates/craftkit-plugin-sound/tests/meter.rs",
+        section: "§1397",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety-five commands**, one for each thing a person does to a
+//! - **a hundred and ninety-six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -581,6 +581,9 @@ mod editmode;
 // The **interchange analysis**: what an AAF file holds.
 mod interchange;
 
+// The **metering** of the session: the levels of the mix and of a track.
+mod meter;
+
 // The **performance** of a clip: the notes it first held, and putting them back.
 mod performance;
 
@@ -632,6 +635,7 @@ pub use locks::{SoundClipLockEdit, SoundClipLockTime};
 pub use loudness::SoundClipLoudnessRead;
 pub use markers::{SoundMarkerNext, SoundMarkerPrevious, SoundMarkerRecall};
 pub use marks::SoundClipRating;
+pub use meter::SoundMeterRead;
 pub use midi::{
     SoundClipMidiChords, SoundClipMidiDuration, SoundClipMidiExport, SoundClipMidiImport, SoundClipMidiNames,
     SoundClipMidiNoteSplit, SoundClipMidiQuantize, SoundClipMidiRead, SoundClipMidiTranspose,
@@ -6995,6 +6999,15 @@ struct Mix {
     /// so that the new track's fader is the old track's fader and the
     /// level is not counted twice.
     pre_fader: Option<(u64, Vec<f32>)>,
+    /// The signal of one track **after** its fader, when a caller
+    /// asked for it.
+    ///
+    /// The sound of the track's clips through its **trim**, its
+    /// **inserts**, its **mute**, its **fader** and its **VCA master**,
+    /// before it is **routed**: a track that feeds a bus is not in the
+    /// main mix's tracks, and this is the strip's own signal — what a
+    /// meter of the track reads.
+    post_fader: Option<(u64, Vec<f32>)>,
     /// How many channels the mix has.
     channels: u16,
     /// The rate the mix was made at.
@@ -7212,6 +7225,7 @@ fn mix_of(document: &Document, id: &str, capture: Option<u64>) -> Result<Mix, En
     let mut pre_fader: Vec<(u64, Vec<f32>)> = Vec::new();
     let mut raw: Option<(u64, Vec<f32>)> = None;
     let mut before_fader: Option<(u64, Vec<f32>)> = None;
+    let mut post_fader: Option<(u64, Vec<f32>)> = None;
     let mut tracks: Vec<(u64, Vec<f32>, automate::Automation)> = Vec::new();
     // The **routed tracks**: the tracks that feed a bus, and the
     // signal they feed it with.
@@ -7305,6 +7319,11 @@ fn mix_of(document: &Document, id: &str, capture: Option<u64>) -> Result<Mix, En
         // its mute mutes it. The tree's mixer adds the master's level
         // to the member's, and the two are the same thing in gains.
         let faded = crate::vca::apply_vca(document, track, faded, channels as usize);
+        // The **strip's own signal**: after the fader and before the
+        // route, so that a track that feeds a bus is metered too.
+        if capture == Some(track.id) {
+            post_fader = Some((track.id, faded.clone()));
+        }
         if sends_of(document).iter().any(|send| send.track == track.id && send.pre_fader) {
             pre_fader.push((track.id, gated));
         }
@@ -7510,6 +7529,7 @@ fn mix_of(document: &Document, id: &str, capture: Option<u64>) -> Result<Mix, En
         tracks: tracks.into_iter().map(|(id, signal, _)| (id, signal)).collect(),
         raw,
         pre_fader: before_fader,
+        post_fader,
         channels,
         rate,
         frames,
@@ -8712,7 +8732,8 @@ craftkit_sdk::plugin_anchor!(
     SoundAudioToMidi,
     SoundInterchangeAnalyze,
     SoundSetupSet,
-    SoundDeviceList
+    SoundDeviceList,
+    SoundMeterRead
 );
 
 #[cfg(test)]

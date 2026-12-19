@@ -4831,6 +4831,7 @@ so.
 | **audio may be read as MIDI, and the notes it gives are the notes the session holds** | **built.** `sound.audio.to.midi` pitch-tracks the sound of an audio clip and writes the notes it hears as a MIDI clip on the track named, at the audio clip's own start or the place asked for, in the kit's ticks through the document's tempo map; a clip that is not there, a node that is not a clip, a clip that plays no sound, a track that is not there, a node that is not a track and a place before the beginning are refused by name, and nothing is written before every check (§1394) | §1394 |
 | **an interchange file is read and analysed, and the analysis says what the file holds** | **built.** `sound.interchange.analyze` reads an AAF compound file's composition — one CompositionMob with timeline slots of SourceClip and Filler resolved through MasterMobs to SourceMobs and WAVE or PCM descriptors — and answers with the composition's name, its tracks, the edits in seconds and the sources with each locator resolved and the WAVE header measured when the file is found, writing nothing to the document; a file that is not there, a file that is not a compound file, a compound file that is not an AAF, an ambiguous composition and every structure outside the subset are refused by name (§1395) | §1395 |
 | **the setup of the session and the devices it uses are facts of the session, and the session says what they are** | **built.** `sound.setup.set` sets the session's name, its frame rate from the tree's fifteen rate labels, its bit depth from `16`, `24` or `32f`, the output device it plays through and the buffer size it asks of that device (16..=8192, cleared by its own flag), all checked before anything is written; `sound.device.list` lists the devices the session uses — the output device and the instrument of each instrument track, or the devices of one name — and refuses a device that is not there by name, while `sound.session.set` reports the setup beside the session's other settings (§1396) | §1396 |
+| **the metering of the session is read through a command, and the command answers with the levels it read** | **built.** `sound.meter.read` works the mix out from the document and answers with the peak and the root mean square of every channel, linear and in decibels with the meter's floor at minus one hundred and forty-four decibels, of the main mix or of one track's own strip — its clips through its trim, its inserts, its mute, its fader and its VCA master, before its route; a track that is not there and a node that is not a track are refused by name, and a track that is not in the mix reads silence (§1397) | §1397 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56418,7 +56419,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 195 |
+| sound | 196 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -87197,3 +87198,75 @@ a range, shifting it and nudging it.
 - **The timecode start and the sample rate are not parameters here.**
   They are set by `sound.session.set`, which reports the setup beside
   them; `sound.setup.set` does not write them.
+
+## 1397. The metering of the session is read through a command, and the command answers with the levels it read
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/meter.rs`, with one
+  command: `sound.meter.read`, a query that works the mix out from the
+  document every time it is asked.
+- **The levels**: for every channel the **peak** — the highest sample of
+  the channel — and the **root mean square**, each linear and in
+  decibels, with the meter's floor at minus one hundred and forty-four
+  decibels. The answer names the track, or nothing for the main mix, and
+  gives the channels, the frames and the rate the sound was metered at.
+- **The main mix and a track's strip**: without a track the meter reads
+  the master; with a track it reads the track's own strip — its clips
+  through its trim, its inserts, its mute, its fader and its VCA master, a
+  master track's meter being the main mix — so a track that feeds a bus is
+  still metered, and a track that is not in the mix reads silence at the
+  floor.
+- **The mix keeps the post-fader signal**: the mix's own reader keeps one
+  track's signal after its fader and before its route when the meter asks
+  for it, the way the commit keeps it before its fader.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/meter.rs`,
+  with two tests: a mono sound at half scale reads a peak and a root mean
+  square of half scale and minus 6.02 decibels in its track and in the
+  main mix, the fader at minus 6.02 decibels halves it in both, a mute
+  takes it to the floor, a routed track still reads its own strip, and an
+  inactive track reads the floor; and a track that is not there and a node
+  that is not a track are refused by name, while an empty session's main
+  mix reads no frames at the floor. The studio's sound snapshot grows by
+  one row and the battery's header says a hundred and ninety-six
+  commands.
+
+### What the port found
+
+- **The tree has no meter command.** The tree's levels are read by its
+  engine as the sound plays and shown in its window. In this kit every
+  readable thing is a command, so the levels are read through
+  `sound.meter.read`, and they are derived from the document's mix:
+  there is no running engine to read.
+- **The loudness meter is the clip's; this is the display's.** The
+  tree's BS.1770 loudness meter is `sound.clip.loudness.read`, which
+  measures a clip; the tree's display also has a peak meter and an RMS
+  meter, and this arc is those two over the main mix or one track.
+- **The peak is the sample peak.** The highest sample of the channel and
+  not the highest point between two samples: the true peak stays with the
+  loudness meter.
+- **A track that is not in the mix reads silence.** An inactive track and
+  a VCA master are still tracks, so the meter answers with the floor
+  rather than refusing them; only a track that is not there and a node
+  that is not a track are refused.
+
+### What it cost
+
+- **One new module** `src/meter.rs` with one command, the post-fader
+  capture added to the mix, one new test file with two tests, one snapshot
+  row, one port row, and the battery's header at a hundred and ninety-six
+  commands; no new dependency and no new published cap. The sound battery
+  now carries **196** commands and the MCP server **1091**.
+
+### What it does not settle
+
+- **Nothing moves over time.** The meter reads the whole sound at once:
+  there is no block-by-block level, no peak hold and no decay, because
+  there is no sound playing.
+- **The loudness of the mix is not read.** The momentary, short-term and
+  integrated loudnesses and the true peak are the clip's meter; the mix's
+  meter is the peak and the root mean square.
+- **A routed track is not silenced by another track's solo.** The mix
+  silences the tracks it holds for another track's solo and leaves a track
+  that feeds a bus alone; the meter of a routed track reads the same strip
+  the mix carries, so it still reads its level under another track's solo.

@@ -487,6 +487,14 @@ its name, and the devices the session uses — the output device and each
 track's instrument — are listed and read back by name; a device that is not
 there is refused.
 
+**Arc 35 has landed (§1397).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/meter.rs` carries `sound.meter.read`, and
+the new `crates/craftkit-plugin-sound/tests/meter.rs` proves it. The levels
+of the main mix and of a track's own strip — peak and root mean square per
+channel, linear and in decibels — are derived from the mix, and a track
+that is not there is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
