@@ -80,6 +80,7 @@ mod rotation;
 mod shadows;
 mod sides;
 mod styles;
+mod view;
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -125,6 +126,7 @@ pub use rotation::LayoutItemRotate;
 pub use shadows::LayoutItemShadow;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
+pub use view::{LayoutPreferenceSet, LayoutRulerSet, LayoutViewZeroSet};
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -166,6 +168,9 @@ impl DocumentKind {
             "stories": node.children.iter().filter(|child| child.kind == "layout.story").count(),
             "assets": node.children.iter().filter(|child| child.kind == "layout.asset").count(),
             "bleed": crate::bleed::bleed_of(node).to_json(),
+            "rulers": crate::view::rulers_of(node),
+            "zero": crate::view::zero_of(node),
+            "preferences": crate::view::preferences_of(node),
         }))
     }
 }

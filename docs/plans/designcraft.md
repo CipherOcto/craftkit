@@ -302,6 +302,16 @@ fill's private bound are refused; the fill does not change the frame's own
 facts — its name, its identity, its edges and its runs stay as they were; and
 a node that is not a paragraph and a block that is not there are refused.
 
+**Arc M has landed (§1297).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: a new `crates/craftkit-plugin-layout/src/view.rs`
+carries `layout.ruler.set`, `layout.view.zero.set` and
+`layout.preference.set`, and the new
+`crates/craftkit-plugin-layout/tests/view.rs` proves them. The rulers, the
+zero point and the preferences are facts of the document and are read back
+from its evaluated facts; a preference or a unit the tree does not know is
+refused by name; the zero point locks and resets; and the front end reads the
+facts while writing nothing.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

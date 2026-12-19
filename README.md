@@ -4847,6 +4847,7 @@ so.
 | **a story's text and length are derived, and they are read rather than stored twice** | **built.** `layout.story.get` reads a story's text and its length in characters, derived through the same function the story's kind uses; the same story read twice gives the same answer and the read writes nothing into the document; an empty story reads as empty with no characters, and a node that is not a story and a story that is not there are refused (§1294) | §1294 |
 | **a table's own measurements — a row's height, a column's width, and the even division of the space — are facts of the table** | **built.** `prose.table.row.height` and `prose.table.column.width` keep a row's height and a column's width as facts of the table, read back from its evaluated `row_heights` and `column_widths`; `prose.table.distribute` divides the room the caller gives evenly among the rows or the columns, answers with the even number it divided to, and every row or column is that even; a height, a width or a total of zero or less is refused, and adding or removing a row or a column carries its measurement with it (§1295) | §1295 |
 | **placeholder text fills a frame so its length can be seen** | **built.** `prose.block.placeholder.fill` fills a paragraph frame with as many characters of placeholder text as the caller asks for, the length being a whole number above zero and at most a private bound of a hundred thousand; the fill writes only the text and keeps the frame's name, its edges, its runs and the document's nodes; a length of zero or less, a fractional length, a length past the bound, a node that is not a paragraph and a block that is not there are refused, and nothing is written before every check (§1296) | §1296 |
+| **the rulers, the zero point and the preferences are facts of the document, and the front end reads them** | **built.** `layout.ruler.set` sets the unit each ruler measures in — one of points, picas, inches, millimetres or centimetres — and the origin the rulers measure from — spread, page or spine — refusing an unknown unit or origin by name; `layout.view.zero.set` sets the zero point's place and whether it is locked, refuses a move or reset while locked, and resets it to the origin; `layout.preference.set` sets a preference the tree knows — a flag or a length in points above zero — refusing an unknown name by name and a value of the wrong kind; the document's evaluated facts report `rulers`, `zero` and `preferences`, which the front end reads, and nothing is written before every check (§1297) | §1297 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56431,7 +56432,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 89 |
+| layout | 92 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88223,3 +88224,72 @@ a range, shifting it and nudging it.
 - **Only a paragraph is a frame.** A table, an equation or a document
   is refused; the battery's other block kinds do not claim to hold a
   flow of text.
+
+## 1297. The rulers, the zero point and the preferences are facts of the document, and the front end reads them
+
+### What was built
+
+- **Three commands** in a new `crates/craftkit-plugin-layout/src/view.rs`
+  module: `layout.ruler.set`, `layout.view.zero.set` and
+  `layout.preference.set`.
+- **The rulers are facts of the document**: `layout.ruler.set` sets the
+  unit each axis measures in — `points`, `picas`, `inches`,
+  `millimetres` or `centimetres` — and the origin the rulers measure
+  from — `spread`, `page` or `spine`; an axis or an origin that is not
+  said keeps what it had, and one that is not in the list is refused by
+  name. An axis that was never set says nothing, not `points`.
+- **The zero point is a place and a lock**: `layout.view.zero.set` sets
+  the place `x` by `y` from the ruler's origin, resets it to the origin,
+  and locks or unlocks it; a locked zero point refuses to move or reset;
+  a reset and a place at once are refused.
+- **A preference is a name the tree knows**: `layout.preference.set`
+  takes a name and a value, and the tree's preferences are a table of
+  eight: seven flags and `keyboard_increment`, a length in points above
+  zero. A name the tree does not know is refused by name, and a value
+  that is not of the kind the preference takes is refused.
+- **The document reads them back**: the document's evaluated facts gain
+  `rulers`, `zero` and `preferences`, which is what the front end reads;
+  a document that has not set its rulers, has its zero point at the
+  origin and is not locked, and has no preferences to begin with.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/view.rs`,
+  with four tests: the rulers, the zero point and the preference are
+  read back as they were set; a preference or a unit the tree does not
+  know is refused by name; the zero point locks and resets; and the
+  front end reads the facts while a node that is not a document is
+  refused. The studio's layout snapshot grows by three rows.
+
+### What the port found
+
+- **The tree's preferences are two commands and a struct; here they are
+  one table and one command.** The tree keeps application preferences
+  with the session and document preferences on the document, and merges
+  a nested object into both; here the document is the only place a
+  preference lives and the table of names is the bound, which is what
+  makes an unknown name a refusal and not a silently stored fact.
+- **The tree's zero point is refused while locked and is not an undo
+  step.** Here the zero point's place and its lock are facts of the
+  document and the command is undoable as the document's other facts
+  are; the lock still refuses a move or a reset.
+- **A ruler that was never set says nothing.** The tree's document
+  settings have defaults for both units and the origin; here an unset
+  axis is reported as nothing rather than as a guessed default, so the
+  front end knows what the document has actually said.
+
+### What it cost
+
+- **One new module** with three commands, three new facts on the
+  document's evaluated result, one new test file with four tests, three
+  studio snapshot rows, three port rows, one claim row, one plan landing
+  note, and no new dependency and no new published cap. The layout
+  battery now carries **92** commands and the MCP server **1118**.
+
+### What it does not settle
+
+- **The rulers are not drawn.** There is no ruler in the rasteriser; the
+  units and the origin are facts the front end reads and applies.
+- **A preference is not validated against a document.** The table says
+  what a preference's value is; it does not say what a document may
+  sensibly carry.
+- **The zero point is not applied to the coordinates of items.** A move
+  still writes the item's place in the spread's coordinates; the zero
+  point is the view's own fact and a front end subtracts it.
