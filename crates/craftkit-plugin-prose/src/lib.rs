@@ -213,7 +213,9 @@ pub use numbers::of as number_in_format;
 pub use outline::{ProseDocumentOutline, ProseStyleLevel, ProseStyleLevelRead};
 pub use page::{ProsePageBreak, ProsePageBreakRead, ProsePageGet, ProsePageSet};
 pub use pagenumbers::ProsePageNumbers;
-pub use paragraph::{ProseBlockParagraph, ProseStyleParagraph, ProseStyleParagraphRead};
+pub use paragraph::{
+    ProseBlockParagraph, ProseBlockPlaceholderFill, ProseStyleParagraph, ProseStyleParagraphRead,
+};
 pub use proofing::{MAX_DICTIONARY_WORDS, MAX_PROOF_ISSUES};
 pub use proofing::{ProseProofCheck, ProseThesaurusLookup};
 pub use properties::ProseDocumentProperties;

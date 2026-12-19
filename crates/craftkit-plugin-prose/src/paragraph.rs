@@ -20,6 +20,11 @@
 //! **under it**, as it has the character of its base under it: a style
 //! that says nothing about the indentation has the indentation of its
 //! base, and a style that says one has its own.
+//!
+//! A **frame** — the paragraph that holds the text — may also be
+//! **filled with placeholder text** of a length that is asked for, so
+//! that the length can be seen; the fill writes only the text, and the
+//! frame's own facts stay as they were.
 
 use craftkit_derive::commands;
 
@@ -40,6 +45,31 @@ pub const MAX_LINE_SPACING: f64 = 100.0;
 
 /// The **most** an indent may be, in points.
 pub const MAX_INDENT: f64 = 10_000.0;
+
+/// The **most** characters a placeholder fill may write.
+///
+/// The bound is private: a length comes from outside, and a number from
+/// outside is hostile, so a length past this is refused rather than
+/// looped over.
+const MAX_PLACEHOLDER: usize = 100_000;
+
+/// The **placeholder** a frame is filled with: a few sentences that are
+/// repeated until the length asked for is reached.
+const PLACEHOLDER: &str = "Placeholder text fills the frame so that the length of the text can be seen. \
+The words run on until the frame holds the number of characters that was asked for, and then they stop.";
+
+/// The **placeholder text** of a length: the filler repeated until it is
+/// long enough, and cut to the length asked for in characters.
+pub fn placeholder_of(length: usize) -> String {
+    let mut text = String::new();
+    while text.chars().count() < length {
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(PLACEHOLDER);
+    }
+    text.chars().take(length).collect()
+}
 
 /// The **paragraph** a style carries.
 pub fn paragraph_of(style: &Node) -> Json {
@@ -285,6 +315,68 @@ commands! {
                 "style": style.id,
                 "paragraph": paragraph,
             })))
+
+        }
+    }
+
+    /// **Fill** a frame with placeholder text so that a length can be
+    /// seen.
+    ///
+    /// The frame is the paragraph that holds the text. It is filled with
+    /// as many characters of the placeholder as were asked for, and the
+    /// paragraph's own facts — its name, its style, its runs — are not
+    /// changed. A length that is not a whole number above zero, or one
+    /// past the fill's bound, is refused.
+    prose.block.placeholder.fill {
+        area: "prose",
+        layer: "prose",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The frame: the paragraph the placeholder goes in.
+            block: NodeRef,
+            /// How many characters of placeholder the frame holds.
+            length: Number,
+        },
+        run: {
+            let id = "prose.block.placeholder.fill".to_string();
+            let block = self.block.0;
+            let Some(node) = session.document().node(block) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no block `{block}`"),
+                });
+            };
+            if node.kind != "prose.block.paragraph" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "the node `{block}` is a `{}` and not a frame: a frame is a paragraph",
+                        node.kind
+                    ),
+                });
+            }
+            let asked = self.length.0;
+            if !asked.is_finite() || asked.fract() != 0.0 || !(1.0..=MAX_PLACEHOLDER as f64).contains(&asked) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "{asked} is not a length: it is a whole number of characters above zero and at most {MAX_PLACEHOLDER}"
+                    ),
+                });
+            }
+            let length = asked as usize;
+            let text = placeholder_of(length);
+            if let Some(node) = session.document_mut()?.node_mut(block) {
+                node.data["text"] = Json::String(text.clone());
+            }
+            Ok(Outcome::changed(format!("the frame `{block}` holds {length} characters of placeholder"))
+                .with_data(json!({
+                    "block": block,
+                    "length": length,
+                    "text": text,
+                })))
 
         }
     }

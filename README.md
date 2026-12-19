@@ -4846,6 +4846,7 @@ so.
 | **an item may say what it is, and the saying is a fact of the item** | **built.** `layout.item.alt` trims the alt text and writes it as the item's own fact, and the item's evaluated facts report it; an empty text takes it away and an item with no alt text reports none, not an empty string; a locked item refuses the change, a node that is not an item is refused, and nothing is written before every check (§1293) | §1293 |
 | **a story's text and length are derived, and they are read rather than stored twice** | **built.** `layout.story.get` reads a story's text and its length in characters, derived through the same function the story's kind uses; the same story read twice gives the same answer and the read writes nothing into the document; an empty story reads as empty with no characters, and a node that is not a story and a story that is not there are refused (§1294) | §1294 |
 | **a table's own measurements — a row's height, a column's width, and the even division of the space — are facts of the table** | **built.** `prose.table.row.height` and `prose.table.column.width` keep a row's height and a column's width as facts of the table, read back from its evaluated `row_heights` and `column_widths`; `prose.table.distribute` divides the room the caller gives evenly among the rows or the columns, answers with the even number it divided to, and every row or column is that even; a height, a width or a total of zero or less is refused, and adding or removing a row or a column carries its measurement with it (§1295) | §1295 |
+| **placeholder text fills a frame so its length can be seen** | **built.** `prose.block.placeholder.fill` fills a paragraph frame with as many characters of placeholder text as the caller asks for, the length being a whole number above zero and at most a private bound of a hundred thousand; the fill writes only the text and keeps the frame's name, its edges, its runs and the document's nodes; a length of zero or less, a fractional length, a length past the bound, a node that is not a paragraph and a block that is not there are refused, and nothing is written before every check (§1296) | §1296 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56427,7 +56428,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 280 |
-| prose | 148 |
+| prose | 149 |
 | pdf | 148 |
 | film | 127 |
 | layout | 89 |
@@ -56473,7 +56474,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-layout | 5 | 7 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
-| craftkit-plugin-prose | 50 | 7 |
+| craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56494,7 +56495,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 249 |
+| the tree | 264 | 250 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -88160,3 +88161,65 @@ a range, shifting it and nudging it.
   divides over every row or every column of the table, because the grid
   is the whole table here.
 
+## 1296. Placeholder text fills a frame so its length can be seen
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-prose/src/paragraph.rs`:
+  `prose.block.placeholder.fill`.
+- **A frame is filled with exactly the length that was asked for**: the
+  command takes a paragraph — the frame that holds the text — and a
+  length in characters, fills it with the battery's own placeholder
+  sentences repeated until the length is reached and cut to the length,
+  and answers with the length and the text it wrote. The frame's
+  evaluated facts report that text, and the same fill twice gives the
+  same text; a shorter fill is the start of a longer one.
+- **A length that is not a whole number above zero is refused**, and so
+  is a length past the fill's private bound of a hundred thousand
+  characters; a node that is not a paragraph and a block that is not
+  there are refused by name.
+- **The fill changes the text and nothing else**: the frame keeps its
+  name, its identity, its edges — its document and its style — and its
+  runs, and no node is added to the document.
+- **A new test file**,
+  `crates/craftkit-plugin-prose/tests/placeholder.rs`, with four tests:
+  the frame is filled with the length that was asked for; a length of
+  zero or less is refused; the fill does not change the frame's own
+  facts; and a block that is not a frame, or not there, is refused. The
+  studio's prose snapshot grows by one row.
+
+### What the port found
+
+- **The tree fills a frame until it oversets; here the length is
+  asked for.** The tree's command composes the text, asks the
+  composer where it stops fitting, and trims to the last sentence that
+  fits. The battery has no composer, so the length that is seen is the
+  length the caller names — a whole number of characters — and the
+  fill is the placeholder repeated to that length and cut to it.
+- **The tree's placeholder is its own filler text.** This tree keeps
+  its own sentences too, and they are the battery's own words rather
+  than a copied paragraph.
+- **The tree's fill is a story edit; here it is a paragraph edit.**
+  The frame is the paragraph that holds the text, because the battery's
+  text lives on the block and not in a separate story with frames in
+  the layout battery.
+
+### What it cost
+
+- **One command** in the existing `src/paragraph.rs` module, one new
+  private bound, one new test file with four tests, one studio snapshot
+  row, one port row, one claim row, one plan landing note, and no new
+  dependency and no new published cap. The prose battery now carries
+  **149** commands and the MCP server **1115**.
+
+### What it does not settle
+
+- **The fill does not compose the text.** Nothing measures whether the
+  placeholder would overset a frame, because the battery has no text
+  layout; the length the caller names is the length the frame holds.
+- **The fill does not record a revision.** A document that records its
+  changes records a recorded edit of a paragraph; a placeholder fill
+  writes the text outright and leaves the runs as they were.
+- **Only a paragraph is a frame.** A table, an equation or a document
+  is refused; the battery's other block kinds do not claim to hold a
+  flow of text.

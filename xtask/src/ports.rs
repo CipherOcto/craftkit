@@ -3743,6 +3743,15 @@ pub const PORTS: &[Port] = &[
         section: "§1295",
     },
     Port {
+        rule: "placeholder text fills a frame so its length can be seen",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/paragraph.rs",
+        command: "prose.block.placeholder.fill",
+        test: "crates/craftkit-plugin-prose/tests/placeholder.rs",
+        section: "§1296",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

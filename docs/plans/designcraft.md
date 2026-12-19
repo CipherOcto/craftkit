@@ -292,6 +292,16 @@ columns, answers with the even number, and the rows or columns are that
 even; and adding or removing a row or a column carries its measurement with
 it.
 
+**Arc L has landed (§1296).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-prose/src/paragraph.rs`
+carries `prose.block.placeholder.fill`, and the new
+`crates/craftkit-plugin-prose/tests/placeholder.rs` proves it. A paragraph
+frame is filled with placeholder text of exactly the length that was asked
+for; a length of zero or less, a fractional length and a length past the
+fill's private bound are refused; the fill does not change the frame's own
+facts — its name, its identity, its edges and its runs stay as they were; and
+a node that is not a paragraph and a block that is not there are refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
