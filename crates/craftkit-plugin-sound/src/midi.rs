@@ -469,6 +469,7 @@ commands! {
             clip.start = start;
             clip.length = length;
             clip.content = Some(CONTENT_MIDI.to_string());
+            clip.performance = Some(payload.clone());
             clip.midi = Some(payload);
             let name = file_name_of(&path);
             let clip_id = session.document_mut()?.add_node_with_under(
@@ -588,6 +589,7 @@ commands! {
                 clip.start = start;
                 clip.length = length;
                 clip.content = Some(CONTENT_MIDI.to_string());
+                clip.performance = Some(payload.clone());
                 clip.midi = Some(payload);
                 let clip_id = session.document_mut()?.add_node_with_under(
                     Some(playlist),

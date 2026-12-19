@@ -453,6 +453,14 @@ the new `crates/craftkit-plugin-sound/tests/step.rs` proves it. The step
 input writes a note on the session's grid, one grid step long, into the
 track's MIDI clip or a new one, and refuses a tick where no grid line is.
 
+**Arc 31 has landed (§1393).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/performance.rs` carries
+`sound.performance.restore`, and the new
+`crates/craftkit-plugin-sound/tests/performance.rs` proves it. The clip's
+original performance is taken when the MIDI file comes in, and the restore
+puts its notes and its length back.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4827,6 +4827,7 @@ so.
 | **an edit mode is a fact of the session, and the session says which mode the edits are made in** | **built.** `sound.edit.mode.set` writes the session's edit mode — `shuffle`, `slip`, `spot`, `grid` or `relative_grid` — into the session's own settings, where `sound.session.set` reports it; a mode the battery does not know is refused by name, and the session keeps the mode it had (§1390) | §1390 |
 | **a tempo curve is a fact of the session, and the session says where the tempo changes** | **built.** `sound.tempo.curve.set` writes a tempo event at every step of a resolution from the start to the end of a range, between the start tempo and the end tempo, in the shape `linear`, `parabolic` or `s_curve`; the tempo changes inside the range are taken away and the tempo after it is kept; an empty range, a point not on the timeline, a tempo out of range, an unknown shape, a curvature out of range, a resolution that is not a note value and a curve of more than ten thousand events are refused by name, and nothing is written before every check (§1391) | §1391 |
 | **step input writes notes on a grid, and the grid is the session's** | **built.** `sound.step.input` writes a note at a tick of the session's grid, one grid step long and of the given pitch and velocity, into the MIDI clip of the track that holds the tick or ends there, or into a new MIDI clip there; a tick where there is no grid line, a track that is not there, a node that is not a track, and a pitch or velocity out of range are refused by name, and nothing is written before every check (§1392) | §1392 |
+| **a performance may be restored, and restoring it puts the session back as it was when it was taken** | **built.** `sound.performance.restore` puts a MIDI clip's notes and controllers back to the performance it came in with, and gives the clip the length those notes need at the document's tempo; a clip that is not there, a node that is not a clip, a clip that holds no notes and a clip with no performance to restore are refused by name, and nothing is written before every check (§1393) | §1393 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56414,7 +56415,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 190 |
+| sound | 191 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86895,4 +86896,78 @@ a range, shifting it and nudging it.
   written and the caller names the next tick.
 - **The channel is zero.** The note is written on channel zero; the
   track's channel is not read, and no command here sets one.
+
+## 1393. A performance may be restored, and restoring it puts the session back as it was when it was taken
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/performance.rs`,
+  with one command: `sound.performance.restore`.
+- **The performance is a fact of the clip**: a MIDI clip now carries the
+  notes and controllers it was brought in with in its payload, beside
+  the notes it holds now. The field is there only when a performance was
+  taken — the two import commands, `sound.clip.midi.import` and
+  `sound.track.midi.import`, take it from the file's sequence.
+- **The restore puts the notes and the length back**: the clip's notes
+  and controllers go back to the performance, its notes are sorted, and
+  its length is the length those notes need at the document's tempo, as
+  it was when the clip came in.
+- **A clip that cannot be restored is refused by name**, and nothing is
+  written before every check: a clip that is not there, a node that is
+  not a clip, a clip that holds no notes, and a clip that has no
+  performance to restore.
+- **The pieces of a cut keep the pieces of the performance**: trimming
+  or cutting a MIDI clip divides its performance the same way it divides
+  its notes, so each piece restores the part of the performance that is
+  its own.
+- **A new test file**,
+  `crates/craftkit-plugin-sound/tests/performance.rs`, with two tests:
+  a clip imported with three notes, transposed and with one note removed,
+  comes back with the same three notes and the same length after a
+  restore; and an empty clip, a track and a clip that is not there are
+  refused. The studio's sound snapshot grows by one row and the
+  battery's header says a hundred and ninety-one commands.
+
+### What the port found
+
+- **The tree keeps performances in the engine; here the clip carries
+  its own.** The tree's `midi_originals` map lives in the engine's edit
+  state, beside the selection and the tool. Here the performance is a
+  field of the clip's payload, so a saved document keeps it and a reader
+  can see what the clip first held; a clip that has none is a clip that
+  never had a performance taken.
+- **The performance is taken at import.** The tree takes a performance
+  when a MIDI clip is recorded or when `event.flatten_performance` is
+  called. There is no MIDI record command here, so the moment a
+  performance is taken is the moment a MIDI file comes in; there is no
+  flatten command in this arc, and a clip made note by note has no
+  performance.
+- **The length is derived from the restored notes.** The tree's restore
+  swaps the sequence and leaves the clip's length alone; here the length
+  is derived from the notes at the document's tempo, so the clip's
+  length is the length the original performance needs.
+
+### What it cost
+
+- **One new module** `src/performance.rs` with one command, one new
+  field on the clip's payload that is written only when there is a
+  performance, the two import commands taking the performance, the trim
+  and the cut dividing it, a new test file with two tests, one snapshot
+  row, one port row, and the battery's header at a hundred and
+  ninety-one commands; no new published cap and no new dependency. The
+  sound battery now carries **191** commands and the MCP server
+  **1086**.
+
+### What it does not settle
+
+- **There is no flatten.** The tree's `event.flatten_performance` makes
+  the current notes the performance that a restore returns to; here a
+  performance is taken only when a MIDI file comes in, and no command
+  replaces it afterwards.
+- **There is no MIDI recording and no retrospective record.** The tree
+  takes performances from recording; the plan gives no arc to a recorder,
+  and none is built here.
+- **The performance is not taken for a clip made note by note.** A clip
+  created empty, filled by step input or by `sound.clip.midi.note.add`,
+  has no performance and its restore is refused.
 

@@ -4444,6 +4444,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/step.rs",
         section: "§1392",
     },
+    Port {
+        rule: "a performance may be restored, and restoring it puts the session back as it was when it was taken",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/performance.rs",
+        command: "sound.performance.restore",
+        test: "crates/craftkit-plugin-sound/tests/performance.rs",
+        section: "§1393",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

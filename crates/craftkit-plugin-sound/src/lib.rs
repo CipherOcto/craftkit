@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety commands**, one for each thing a person does to a
+//! - **a hundred and ninety-one commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -575,6 +575,9 @@ mod warp;
 // The **edit mode** of the session: how the edits are made.
 mod editmode;
 
+// The **performance** of a clip: the notes it first held, and putting them back.
+mod performance;
+
 // The **step input**: writing a note on the grid, one step at a time.
 mod step;
 
@@ -639,6 +642,7 @@ pub use mixer::{
     SoundBusAdd, SoundInsertAdd, SoundInsertBypass, SoundInsertMove, SoundInsertRemove, SoundLaneAdd,
     SoundRouteAdd, SoundSendAdd, SoundSendSet, SoundTrackMuteClear, SoundTrackSendsMute, SoundTrackSoloClear,
 };
+pub use performance::SoundPerformanceRestore;
 pub use pitch::{SoundClipPitchRead, SoundClipPitchRemove};
 pub use playlist::{SoundTrackPlaylistPromote, SoundTrackPlaylistSelect};
 pub use plugin::{MAX_PLUGIN_STATE_BYTES, SoundPluginStateSet};
@@ -3182,6 +3186,9 @@ commands! {
                 let cut_tick = map.samples_to_ticks(from as i64, settings.sample_rate);
                 let boundary = cut_tick.saturating_sub(start_tick);
                 trimmed.midi = Some(midi.divided(boundary, true));
+                if let Some(performance) = payload.performance.as_ref() {
+                    trimmed.performance = Some(performance.divided(boundary, true));
+                }
             }
             if let Some(node) = session.document_mut()?.node_mut(clip_id) {
                 node.data = trimmed.to_json();
@@ -6048,6 +6055,14 @@ pub(crate) struct ClipPayload {
     /// It is an option, and it is there only when the content is
     /// `midi`: a clip of sound holds no notes.
     pub(crate) midi: Option<crate::midi::MidiPayload>,
+    /// The **original performance** of a MIDI clip: the notes and
+    /// controllers it was brought in with.
+    ///
+    /// It is an option: a clip that was made empty, or that a caller
+    /// filled note by note, has no performance to restore. The tree
+    /// keeps its performances in the engine's edit state; here the
+    /// clip carries its own, so a file keeps it.
+    pub(crate) performance: Option<crate::midi::MidiPayload>,
 }
 
 /// A **process** on a clip's sound: something done to it on the way
@@ -6123,11 +6138,12 @@ impl ClipPayload {
             source_bpm: None,
             content: None,
             midi: None,
+            performance: None,
         }
     }
 
     fn to_json(&self) -> Json {
-        serde_json::json!({
+        let mut value = serde_json::json!({
             "start": self.start,
             "length": self.length,
             "source": self.source,
@@ -6147,7 +6163,11 @@ impl ClipPayload {
             "source_bpm": self.source_bpm,
             "content": self.content,
             "midi": self.midi.as_ref().map(crate::midi::MidiPayload::to_json),
-        })
+        });
+        if let Some(performance) = &self.performance {
+            value["performance"] = performance.to_json();
+        }
+        value
     }
 
     fn from_json(value: &Json) -> Result<Self, String> {
@@ -6249,6 +6269,12 @@ impl ClipPayload {
                 .map(|content| content.to_string()),
             midi: match value.get("midi") {
                 Some(midi) if !midi.is_null() => Some(crate::midi::MidiPayload::from_json(midi)?),
+                _ => None,
+            },
+            performance: match value.get("performance") {
+                Some(performance) if !performance.is_null() => {
+                    Some(crate::midi::MidiPayload::from_json(performance)?)
+                }
                 _ => None,
             },
         })
@@ -6488,6 +6514,10 @@ fn separate_at(
         let boundary = cut_tick.saturating_sub(start_tick);
         first.midi = Some(midi.divided(boundary, false));
         second.midi = Some(midi.divided(boundary, true));
+        if let Some(performance) = payload.performance.as_ref() {
+            first.performance = Some(performance.divided(boundary, false));
+            second.performance = Some(performance.divided(boundary, true));
+        }
     }
     let playlist = timeline::parent_of(session.document(), clip_id).map(|parent| parent.id);
     let source = payload.source;
@@ -8576,7 +8606,8 @@ craftkit_sdk::plugin_anchor!(
     SoundClipPitchRemove,
     SoundEditModeSet,
     SoundTempoCurveSet,
-    SoundStepInput
+    SoundStepInput,
+    SoundPerformanceRestore
 );
 
 #[cfg(test)]
