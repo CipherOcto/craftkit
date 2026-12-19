@@ -4837,6 +4837,7 @@ so.
 | **the zoom of the view is the camera's, and the camera fits the whole and fits a selection** | **built.** `sdk.camera.fit` frames the whole document's bounds and `sdk.camera.fit.selection` frames the union of the selected nodes' places, both through `Camera::framing` for a screen of the size asked for or twelve hundred by six hundred, and the session's camera moves to the framing; a document with nothing to fit, an empty selection, a selection whose nodes have no place and a screen with no size are refused by name, and the camera is the session's so the undo does not move it (§1400) | §1400 |
 | **a spread is duplicated into a new spread whose pages and items are copies, not the same nodes** | **built.** `layout.spread.duplicate` copies a spread into a new spread beside its original under the same parent, with new nodes for every page and item, the original's facts carried over, and the copied nodes' relations remapped so an edge inside the copy joins the copy's nodes while an edge to a layer or a story joins the same layer or story; a spread that is not in the document and a node that is not a spread are refused, and nothing is written before every check (§1285) | §1285 |
 | **a page's own facts — the index it sits at in its spread and its width and height — may be changed after the fact, and an index outside the spread is refused** | **built.** `layout.page.insert` puts a page at a place among the pages of its spread, from zero to the count of the pages, and the pages after it move along, while a place outside that range is refused and not clamped; `layout.page.set` sets a page's width and height after the fact, refusing a width or a height of zero or less and keeping the side that is not said; a page or spread that is not there and a node that is not one are refused by name, and nothing is written before every check (§1286) | §1286 |
+| **a layer's own facts — its name, its colour, its copies and which one is active — are facts of the layer and may be changed** | **built.** `layout.layer.set` sets a layer's name and colour after the fact, keeping the name unique among the document's layers and clearing the colour with an empty one; `layout.layer.duplicate` makes a new layer in the document carrying copies of the items that were on the original, with each copy's layer edge moved to the copy and the other edges remapped; `layout.layer.active` makes the layer named active and every other layer of the document not, and the layer's kind reports whether it is active; a layer that is not in the document, a node that is not a layer and a name already taken are refused by name, and nothing is written before every check (§1287) | §1287 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56421,7 +56422,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 76 |
+| layout | 79 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87588,3 +87589,72 @@ a range, shifting it and nudging it.
 - **A page's size is not checked against its margins.** The margin box
   is derived and reports nothing when the margins leave no room; a size
   that leaves no room is not refused here.
+
+## 1287. A layer's own facts — its name, its colour, its copies and which one is active — are facts of the layer and may be changed
+
+### What was built
+
+- **Three commands** in `crates/craftkit-plugin-layout/src/layers.rs`:
+  `layout.layer.set`, `layout.layer.duplicate` and `layout.layer.active`.
+- **The name and the colour are set after the fact**: a fact that is not
+  said keeps what it had; the name is trimmed, is not empty and is unique
+  among the layers of the document; an empty colour clears the colour.
+  The layer's kind now also reports whether it is active.
+- **A duplicate holds copies of the items on the layer**: the copy is a
+  new layer beside its original in the same document, named as asked or
+  with " (copy)" after the original's name, and it is never the active
+  layer. Every item that was on the original layer is copied onto the
+  copy — a new node under the same spread, a group with what is in it —
+  and the edge that says the item is on a layer now points at the copy;
+  the other edges of the copied items are remapped where their ends were
+  copied too and kept where they point outside.
+- **The active layer is a fact of the layers**: the layer named active is
+  the active one and every other layer of the document is not. A layer
+  that is not in the document, a node that is not a layer and a name
+  already held by another layer are refused by name, and nothing is
+  written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/layerfacts.rs`, with four tests:
+  the layer's name and colour are read back as they were set (and a
+  duplicate name, an empty name and a document id are refused); a
+  duplicated layer holds copies of the items that were on it and editing
+  a copy's item leaves the original alone; setting a second active layer
+  makes it the active one and the other is not; and a layer that is not
+  in the document is refused. The studio's layout snapshot grows by three
+  rows.
+
+### What the port found
+
+- **A layer's items are edges, and a copy of a layer is a copy of its
+  edges' sources.** The items are not children of the layer: the edge
+  says an item is on it. Duplicating a layer therefore copies each item
+  on it under the item's own spread and gives the copy a new edge to the
+  new layer; a group takes its children with it, so only the roots of
+  what is on the layer are copied.
+- **The active layer lives on the layers themselves.** The tree keeps an
+  active-layer slot on the document; here the flag is a fact of each
+  layer, and the command keeps exactly one true per document, so the
+  front end reads the layer and does not need a slot elsewhere.
+- **A name already held is refused, not renamed around.** Copying twice
+  without a name meets the existing name rule; the caller passes a name.
+
+### What it cost
+
+- **Three commands** in the existing `src/layers.rs` module, the copy
+  helpers moved to the crate as shared code (used by the spread's
+  duplication as well), one new test file with four tests, three studio
+  snapshot rows, three port rows, one claim row, one plan landing note,
+  and no new dependency and no new published cap. The layout battery now
+  carries **79** commands and the MCP server **1101**.
+
+### What it does not settle
+
+- **The items of a copied layer stay in the spread they were in.** The
+  copy's items are new nodes beside the originals in the same spread, at
+  the same place; moving them to another spread is that spread's own
+  business.
+- **The duplicate is not linked to the original.** Editing the original
+  layer's colour or name does not change the copy.
+- **There is no command to clear the active layer.** The plan's arc is
+  which layer is active, and activating one always makes exactly one
+  active.

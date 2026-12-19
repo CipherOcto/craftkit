@@ -24,7 +24,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Document, EngineError, Node, NodeRef, Number, Outcome, Relation, Session, Text};
+use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Relation, Session, Text};
 
 /// The **pages** of a spread, in the order they stand in.
 fn pages_of(node: &Node) -> Vec<u64> {
@@ -452,18 +452,18 @@ commands! {
             };
             let parent = session.document().parent_of(spread).flatten();
             let mut ids = Vec::new();
-            subtree_ids(&source, &mut ids);
+            crate::subtree_ids(&source, &mut ids);
             let relations: Vec<Relation> =
                 session.document().relations.iter().filter(|relation| ids.contains(&relation.from)).cloned().collect();
             let document = session.document_mut()?;
             let mut map: Vec<(u64, u64)> = Vec::new();
-            let copy = copy_spread(document, parent, &source, name.clone(), &mut map);
+            let copy = crate::copy_tree(document, parent, &source, name.clone(), &mut map);
             // A reference to a node **inside** the copy points at the copy's
             // node; a reference to a node outside it still points outside.
             for (_, new) in &map {
                 let target = document.node(*new).and_then(|node| node.appearance_from);
                 if let Some(target) = target
-                    && let Some(new_target) = mapped(&map, target)
+                    && let Some(new_target) = crate::mapped_id(&map, target)
                     && let Some(node) = document.node_mut(*new)
                 {
                     node.appearance_from = Some(new_target);
@@ -474,8 +474,8 @@ commands! {
             // a layer or a story of the document joins the same layer or
             // story.
             for relation in relations {
-                let Some(new_from) = mapped(&map, relation.from) else { continue };
-                let new_to = mapped(&map, relation.to).unwrap_or(relation.to);
+                let Some(new_from) = crate::mapped_id(&map, relation.from) else { continue };
+                let new_to = crate::mapped_id(&map, relation.to).unwrap_or(relation.to);
                 document.add_relation(Relation::with_payload(
                     new_from,
                     new_to,
@@ -508,44 +508,4 @@ commands! {
 
         }
     }
-}
-
-/// The **ids** of a node and everything under it.
-fn subtree_ids(node: &Node, ids: &mut Vec<u64>) {
-    ids.push(node.id);
-    for child in &node.children {
-        subtree_ids(child, ids);
-    }
-}
-
-/// The **copy** a source id was given, if it was copied.
-fn mapped(map: &[(u64, u64)], source: u64) -> Option<u64> {
-    map.iter().find(|(old, _)| *old == source).map(|(_, new)| *new)
-}
-
-/// Copy a node — and everything under it — into a document under a parent,
-/// with new ids, and collect the map of old ids to new ones.
-fn copy_spread(
-    document: &mut Document,
-    parent: Option<u64>,
-    source: &Node,
-    name: String,
-    map: &mut Vec<(u64, u64)>,
-) -> u64 {
-    let id =
-        document.add_node_with_under(parent, name, source.kind.clone(), source.rect, source.data.clone());
-    if let Some(node) = document.node_mut(id) {
-        node.muted = source.muted;
-        node.hidden = source.hidden;
-        node.locked = source.locked;
-        node.appearance = source.appearance.clone();
-        node.appearance_from = source.appearance_from;
-        node.unknown = source.unknown.clone();
-        node.stream = source.stream.clone();
-    }
-    map.push((source.id, id));
-    for child in &source.children {
-        copy_spread(document, Some(id), child, child.name.clone(), map);
-    }
-    id
 }

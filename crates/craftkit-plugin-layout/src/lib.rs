@@ -102,8 +102,9 @@ pub use items::{
     LayoutItemHide, LayoutItemLock, LayoutItemOpacity, LayoutItemScale, LayoutItemShow, LayoutItemUnlock,
 };
 pub use layers::{
-    LayoutLayerDelete, LayoutLayerHide, LayoutLayerLock, LayoutLayerMerge, LayoutLayerMove,
-    LayoutLayerRename, LayoutLayerShow, LayoutLayerUnlock, LayoutLayerUnusedDelete,
+    LayoutLayerActive, LayoutLayerDelete, LayoutLayerDuplicate, LayoutLayerHide, LayoutLayerLock,
+    LayoutLayerMerge, LayoutLayerMove, LayoutLayerRename, LayoutLayerSet, LayoutLayerShow, LayoutLayerUnlock,
+    LayoutLayerUnusedDelete,
 };
 pub use linked::{
     LayoutDocumentLinks as ReadStoryLinks, LayoutStoryLink, LayoutStorySet, LayoutStoryUnlink,
@@ -359,6 +360,7 @@ impl LayerKind {
         Some(json!({
             "name": node.name,
             "color": node.data.get("color").cloned().unwrap_or(Json::Null),
+            "active": node.data.get("active").and_then(|active| active.as_bool()).unwrap_or(false),
         }))
     }
 }
@@ -932,6 +934,46 @@ commands! {
 
         }
     }
+}
+
+/// The **ids** of a node and everything under it.
+pub(crate) fn subtree_ids(node: &Node, ids: &mut Vec<u64>) {
+    ids.push(node.id);
+    for child in &node.children {
+        subtree_ids(child, ids);
+    }
+}
+
+/// The **copy** a source id was given, if it was copied.
+pub(crate) fn mapped_id(map: &[(u64, u64)], source: u64) -> Option<u64> {
+    map.iter().find(|(old, _)| *old == source).map(|(_, new)| *new)
+}
+
+/// Copy a node — and everything under it — into a document under a parent,
+/// with new ids, and collect the map of old ids to new ones.
+pub(crate) fn copy_tree(
+    document: &mut Document,
+    parent: Option<u64>,
+    source: &Node,
+    name: String,
+    map: &mut Vec<(u64, u64)>,
+) -> u64 {
+    let id =
+        document.add_node_with_under(parent, name, source.kind.clone(), source.rect, source.data.clone());
+    if let Some(node) = document.node_mut(id) {
+        node.muted = source.muted;
+        node.hidden = source.hidden;
+        node.locked = source.locked;
+        node.appearance = source.appearance.clone();
+        node.appearance_from = source.appearance_from;
+        node.unknown = source.unknown.clone();
+        node.stream = source.stream.clone();
+    }
+    map.push((source.id, id));
+    for child in &source.children {
+        copy_tree(document, Some(id), child, child.name.clone(), map);
+    }
+    id
 }
 
 /// A size, from an optional number, with a default.

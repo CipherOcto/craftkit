@@ -205,6 +205,17 @@ refused, not clamped; a page's width and height are set after the fact, a
 width or a height of zero or less is refused, and a side that is not said
 keeps the size it had.
 
+**Arc C has landed (§1287).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/layers.rs`
+carries `layout.layer.set`, `layout.layer.duplicate` and `layout.layer.active`,
+and the new `crates/craftkit-plugin-layout/tests/layerfacts.rs` proves them.
+A layer's name and colour are set after the fact, with the name kept unique
+and the colour cleared by an empty one; a duplicated layer is a new layer in
+the document that carries copies of the items that were on the original, with
+the layer edge moved to the copy; the active layer is a fact of the layers,
+the layer named active and the rest not; and a layer that is not in the
+document is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

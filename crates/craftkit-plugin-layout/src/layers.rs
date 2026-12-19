@@ -28,7 +28,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, NodeRef, Outcome, Session, Text};
+use craftkit_sdk::{EngineError, NodeRef, Outcome, Relation, Session, Text};
 
 /// The **edge** that says an item is on a layer.
 const ON_LAYER: &str = craftkit_sdk::layer::ON_LAYER;
@@ -462,6 +462,281 @@ commands! {
         },
         run: {
             set_flag(session, "layout.layer.show", self.layer.0, false)
+
+        }
+    }
+
+    /// **Set** the name and the colour of a layer.
+    ///
+    /// A fact that is not said keeps what it had; the name of a layer is
+    /// not empty and no two layers of a document have the same name. An
+    /// empty colour clears the colour.
+    layout.layer.set {
+        area: "layout",
+        layer: "layout",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The layer.
+            layer: NodeRef,
+            /// Its new name.
+            name: Option<Text>,
+            /// Its colour, as a name or a number; an empty colour clears it.
+            color: Option<Text>,
+        },
+        run: {
+            let command = "layout.layer.set";
+            let layer = self.layer.0;
+            let document = layer_of(session, command, layer)?;
+            let Some(node) = session.document().node(layer).cloned() else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("there is no layer `{layer}`"),
+                });
+            };
+            if self.name.is_none() && self.color.is_none() {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: "a layer is set to a name or a colour".to_string(),
+                });
+            }
+            let name = match &self.name {
+                Some(name) => {
+                    let name = name.0.trim().to_string();
+                    if name.is_empty() {
+                        return Err(EngineError::Failed {
+                            id: command.to_string(),
+                            message: "a layer has a name".to_string(),
+                        });
+                    }
+                    for other in layers_of(session, document) {
+                        if other == layer {
+                            continue;
+                        }
+                        let held = session.document().node(other).map(|node| node.name.clone());
+                        if held.as_deref() == Some(name.as_str()) {
+                            return Err(EngineError::Failed {
+                                id: command.to_string(),
+                                message: format!("the layer `{name}` is already there"),
+                            });
+                        }
+                    }
+                    name
+                }
+                None => node.name.clone(),
+            };
+            let color = match &self.color {
+                Some(color) => {
+                    let color = color.0.trim().to_string();
+                    if color.is_empty() {
+                        Json::Null
+                    } else {
+                        Json::String(color)
+                    }
+                }
+                None => node.data.get("color").cloned().unwrap_or(Json::Null),
+            };
+            let Some(node) = session.document_mut()?.node_mut(layer) else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("there is no layer `{layer}`"),
+                });
+            };
+            node.name = name.clone();
+            if !node.data.is_object() {
+                node.data = Json::Object(Default::default());
+            }
+            node.data["color"] = color.clone();
+            Ok(Outcome::changed(format!("the layer is `{name}`")).with_data(json!({
+                "layer": layer,
+                "name": name,
+                "color": color,
+            })))
+
+        }
+    }
+
+    /// **Duplicate** a layer: the copy carries copies of the items on it.
+    ///
+    /// The copy is a new layer beside the original under the same document,
+    /// and every item that was on the original layer is copied onto the
+    /// copy: each copy is a node of its own, so editing one leaves the
+    /// other alone. A layer that is not in the document, a node that is
+    /// not a layer and a name already held by another layer are refused.
+    layout.layer.duplicate {
+        area: "layout",
+        layer: "layout",
+        icon: "copy",
+        mutates,
+        undoable,
+        params: {
+            /// The layer to duplicate.
+            layer: NodeRef,
+            /// What to call the copy; the original's name and " (copy)"
+            /// when it is not given.
+            name: Option<Text>,
+        },
+        run: {
+            let command = "layout.layer.duplicate";
+            let layer = self.layer.0;
+            let document = layer_of(session, command, layer)?;
+            let Some(source) = session.document().node(layer).cloned() else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("there is no layer `{layer}`"),
+                });
+            };
+            let name = match &self.name {
+                Some(name) => {
+                    let name = name.0.trim().to_string();
+                    if name.is_empty() {
+                        return Err(EngineError::Failed {
+                            id: command.to_string(),
+                            message: "a layer has a name".to_string(),
+                        });
+                    }
+                    name
+                }
+                None => format!("{} (copy)", source.name),
+            };
+            for other in layers_of(session, document) {
+                let held = session.document().node(other).map(|node| node.name.clone());
+                if held.as_deref() == Some(name.as_str()) {
+                    return Err(EngineError::Failed {
+                        id: command.to_string(),
+                        message: format!("the layer `{name}` is already there"),
+                    });
+                }
+            }
+            // The items on the layer: the ones that are not already inside
+            // another of them are the roots that are copied, and a group
+            // takes what is in it along.
+            let on = items_on(session, layer);
+            let mut roots: Vec<u64> = Vec::new();
+            for item in &on {
+                let mut ancestor = session.document().parent_of(*item).flatten();
+                let mut nested = false;
+                while let Some(parent) = ancestor {
+                    if on.contains(&parent) {
+                        nested = true;
+                        break;
+                    }
+                    ancestor = session.document().parent_of(parent).flatten();
+                }
+                if !nested {
+                    roots.push(*item);
+                }
+            }
+            let mut ids: Vec<u64> = Vec::new();
+            for item in &roots {
+                if let Some(node) = session.document().node(*item) {
+                    let mut subtree = Vec::new();
+                    crate::subtree_ids(node, &mut subtree);
+                    ids.extend(subtree);
+                }
+            }
+            let relations: Vec<Relation> =
+                session.document().relations.iter().filter(|relation| ids.contains(&relation.from)).cloned().collect();
+            let mut data = source.data.clone();
+            if !data.is_object() {
+                data = Json::Object(Default::default());
+            }
+            // The copy is not the active layer, whatever the original was.
+            data["active"] = json!(false);
+            let document_now = session.document_mut()?;
+            let copy =
+                document_now.add_node_with_under(Some(document), name.clone(), "layout.layer", None, data);
+            if let Some(node) = document_now.node_mut(copy) {
+                node.muted = source.muted;
+                node.hidden = source.hidden;
+                node.locked = source.locked;
+                node.appearance = source.appearance.clone();
+                node.appearance_from = source.appearance_from;
+                node.unknown = source.unknown.clone();
+                node.stream = source.stream.clone();
+            }
+            let mut map: Vec<(u64, u64)> = Vec::new();
+            let mut copies: Vec<u64> = Vec::new();
+            for item in &roots {
+                let Some(node) = document_now.node(*item).cloned() else { continue };
+                let parent = document_now.parent_of(*item).flatten();
+                let new_item = crate::copy_tree(document_now, parent, &node, node.name.clone(), &mut map);
+                copies.push(new_item);
+            }
+            // The relations of the copied items go with them: the edge to
+            // the original layer is replaced by an edge to the copy, and
+            // every other edge is remapped where its end was copied too.
+            for relation in relations {
+                let Some(new_from) = crate::mapped_id(&map, relation.from) else { continue };
+                if relation.kind == ON_LAYER && relation.to == layer {
+                    continue;
+                }
+                let new_to = crate::mapped_id(&map, relation.to).unwrap_or(relation.to);
+                document_now.add_relation(Relation::with_payload(
+                    new_from,
+                    new_to,
+                    relation.kind,
+                    relation.payload,
+                ));
+            }
+            for item in &copies {
+                document_now.add_relation(Relation::with_payload(
+                    *item,
+                    copy,
+                    ON_LAYER,
+                    json!({ "layer": name }),
+                ));
+            }
+            Ok(Outcome::changed(format!("duplicated the layer `{layer}` as `{name}`")).with_data(json!({
+                "layer": layer,
+                "copy": copy,
+                "name": name,
+                "items": copies,
+            })))
+
+        }
+    }
+
+    /// **Make** a layer the active one.
+    ///
+    /// The active layer is a fact of the layers: the layer named becomes
+    /// the active one and every other layer of the document is not.
+    layout.layer.active {
+        area: "layout",
+        layer: "layout",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The layer that is active.
+            layer: NodeRef,
+        },
+        run: {
+            let command = "layout.layer.active";
+            let layer = self.layer.0;
+            let document = layer_of(session, command, layer)?;
+            let layers = layers_of(session, document);
+            if !layers.contains(&layer) {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the layer `{layer}` is not in the document `{document}`"),
+                });
+            }
+            let name = session.document().node(layer).map(|node| node.name.clone()).unwrap_or_default();
+            for other in &layers {
+                let Some(node) = session.document_mut()?.node_mut(*other) else { continue };
+                if !node.data.is_object() {
+                    node.data = Json::Object(Default::default());
+                }
+                node.data["active"] = json!(*other == layer);
+            }
+            Ok(Outcome::changed(format!("the layer `{name}` is active")).with_data(json!({
+                "layer": layer,
+                "name": name,
+                "active": true,
+                "layers": layers,
+            })))
 
         }
     }
