@@ -437,6 +437,15 @@ a name in the session's own settings, reported by `sound.session.set`, the
 five modes are shuffle, slip, spot, grid and relative_grid, and a mode the
 battery does not know is refused by name.
 
+**Arc 29 has landed (§1391).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/tempo.rs` carries
+`sound.tempo.curve.set`, and the new
+`crates/craftkit-plugin-sound/tests/tempo.rs` proves it. The curve writes a
+tempo event at every step of its resolution across a range, in the shape
+`linear`, `parabolic` or `s_curve`; the inside changes are taken away, the
+tempo after the range is kept, and a point not on the timeline is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

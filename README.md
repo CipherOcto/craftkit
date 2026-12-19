@@ -4825,6 +4825,7 @@ so.
 | **a warp may be removed from a clip, and the clip holds no warped material afterwards** | **built.** `sound.clip.warp.remove` sets the clip's stretch back to one and leaves every other fact of the clip — its source, offset, length, gain, fades, pitch and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not warped are refused by name, and a refused command leaves the clip exactly as it was (§1388) | §1388 |
 | **a pitch shift may be removed from a clip, and the clip holds no shifted material afterwards** | **built.** `sound.clip.pitch.remove` sets the clip's pitch shift back to zero and leaves every other fact of the clip — its source, offset, length, stretch, gain, fades and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not shifted are refused by name, and a refused command leaves the clip exactly as it was (§1389) | §1389 |
 | **an edit mode is a fact of the session, and the session says which mode the edits are made in** | **built.** `sound.edit.mode.set` writes the session's edit mode — `shuffle`, `slip`, `spot`, `grid` or `relative_grid` — into the session's own settings, where `sound.session.set` reports it; a mode the battery does not know is refused by name, and the session keeps the mode it had (§1390) | §1390 |
+| **a tempo curve is a fact of the session, and the session says where the tempo changes** | **built.** `sound.tempo.curve.set` writes a tempo event at every step of a resolution from the start to the end of a range, between the start tempo and the end tempo, in the shape `linear`, `parabolic` or `s_curve`; the tempo changes inside the range are taken away and the tempo after it is kept; an empty range, a point not on the timeline, a tempo out of range, an unknown shape, a curvature out of range, a resolution that is not a note value and a curve of more than ten thousand events are refused by name, and nothing is written before every check (§1391) | §1391 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56412,7 +56413,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 188 |
+| sound | 189 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -56453,7 +56454,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
-| craftkit-plugin-sound | 4 | 15 |
+| craftkit-plugin-sound | 4 | 16 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56473,7 +56474,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 263 | 240 |
+| the tree | 263 | 241 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -86753,4 +86754,80 @@ a range, shifting it and nudging it.
 - **`sound.session.set` does not take the mode as a parameter.** The
   mode is set by its own command, and the session's own set command
   reports it beside its other settings.
+
+## 1391. A tempo curve is a fact of the session, and the session says where the tempo changes
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/tempo.rs`, with one
+  command: `sound.tempo.curve.set`.
+- **A curve of the tempo map**: the command takes a range of the timeline
+  in ticks — `start`, or the beginning of the document, and `end` — the
+  tempo at each end — `start_bpm`, or the tempo the map has where the
+  curve starts, and `end_bpm` — a shape of `linear`, `parabolic` (with a
+  `curvature` from minus one to one) or `s_curve`, and a `resolution` that
+  is a note value from `bar` to `1/64`, one eighth by default. A tempo
+  event is written at every step of the resolution between the two ends,
+  so the tempo map itself says where the tempo changes.
+- **The inside changes are taken away, and the tempo after the range is
+  kept**: every tempo event strictly inside the range is removed, and
+  when the map has no event at the end of the range one is written there
+  with the tempo the map had at that place.
+- **A curve that is not a curve is refused by name**, and nothing is
+  written before every check: an empty range, a start or end before the
+  beginning or past the end of time, a tempo outside five to a thousand
+  beats a minute, a shape the battery does not know, a curvature outside
+  minus one to one, a resolution that is not a note value, and a curve
+  that would write more than ten thousand tempo events.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/tempo.rs`, with
+  two tests: a quarter-note linear curve over four quarters writes four
+  events climbing a step at a time, takes away the change inside the
+  range, keeps the tempo after it, and an S-curve and a parabolic curve
+  bend the way their shapes say and keep an event already at their end;
+  and a point that is not on the timeline — an empty range, a negative
+  start, an end past the end of time — and every other piece of a curve
+  that is not a curve are refused, and the tempo map is left as it was.
+  The studio's sound snapshot grows by one row and the battery's header
+  says a hundred and eighty-nine commands.
+
+### What the port found
+
+- **The tree's curve is written over a selection; here the range is
+  named.** The tree's `event.tempo_linear`, `event.tempo_parabolic` and
+  `event.tempo_s_curve` read the edit selection and its ticks. A command
+  here has no selection to read, so the range is the command's own
+  `start` and `end` in ticks, the way `sound.tempo.constant` already
+  names its range.
+- **One command, three shapes.** The tree has a command apiece for the
+  linear, parabolic and S-curves; the plan's arc names one command, so
+  the shape is a parameter and the three curves are one command.
+- **The tree clamps the curvature and this tree refuses it.** The tree
+  pulls a curvature outside minus one to one into the range; here it is
+  refused by name, and the map keeps what it had.
+- **Too many events is a refusal, not a truncated curve.** The bound is
+  the tree's own ten thousand events, and the refusal says to use a
+  coarser resolution.
+
+### What it cost
+
+- **One new module** `src/tempo.rs` with one command, a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at
+  a hundred and eighty-nine commands; no new field on any payload, no new
+  published cap and no new dependency. The sound battery now carries
+  **189** commands and the MCP server **1084**.
+
+### What it does not settle
+
+- **No command removes a curve as one thing.** The curve is a run of
+  tempo events in the map; a point is taken away by
+  `sound.tempo.remove` and a range is made constant by
+  `sound.tempo.constant`, and there is no command that takes a curve
+  away by naming its range.
+- **The curve does not stretch the tempo.** The tree's
+  `event.tempo_stretch` scales the tempo inside a range so it lasts
+  longer; the plan's arc is the curve and its shapes, and the stretch is
+  not part of it.
+- **The tempo after the range is kept, not shifted.** The events after
+  the range keep their ticks and their tempos; the music after the range
+  is as fast as it was.
 

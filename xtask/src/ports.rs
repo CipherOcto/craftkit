@@ -4426,6 +4426,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/editmode.rs",
         section: "§1390",
     },
+    Port {
+        rule: "the tempo curve says where the tempo changes; a point that is not on the timeline is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/tempo.rs",
+        command: "sound.tempo.curve.set",
+        test: "crates/craftkit-plugin-sound/tests/tempo.rs",
+        section: "§1391",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

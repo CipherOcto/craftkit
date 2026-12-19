@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-eight commands**, one for each thing a person does to a
+//! - **a hundred and eighty-nine commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -575,6 +575,9 @@ mod warp;
 // The **edit mode** of the session: how the edits are made.
 mod editmode;
 
+// The **tempo curve** of the session: where the tempo changes.
+mod tempo;
+
 use std::collections::{BTreeMap, HashMap};
 
 pub use automation::SoundSendAutomationCopy;
@@ -652,6 +655,7 @@ pub use session::{
 };
 pub use split::SoundTrackSplitMono;
 pub use surround::{SoundSendSurround, SoundTrackSurround, SoundTrackSurroundDelete};
+pub use tempo::SoundTempoCurveSet;
 pub use time::{SoundTimeCut, SoundTimeInsert, SoundTimeInsertSilence};
 pub use timebase::SoundTrackTimebaseSet;
 pub use track::{SoundTrackColor, SoundTrackComment, SoundTrackPhase, SoundTrackTrim};
@@ -8566,7 +8570,8 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackColor,
     SoundClipWarpRemove,
     SoundClipPitchRemove,
-    SoundEditModeSet
+    SoundEditModeSet,
+    SoundTempoCurveSet
 );
 
 #[cfg(test)]
