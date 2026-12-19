@@ -80,6 +80,7 @@ mod paint;
 mod parents;
 mod radii;
 mod rotation;
+mod rules;
 mod sections;
 mod shadows;
 mod shuffle;
@@ -136,6 +137,9 @@ pub use paint::{LayoutItemFill, LayoutItemPaintSwap, LayoutItemStroke};
 pub use parents::{LayoutPageParent, LayoutPageParentClear, LayoutParentOverrideSet, LayoutParentSet};
 pub use radii::LayoutItemRadius;
 pub use rotation::LayoutItemRotate;
+pub use rules::{
+    LayoutFormFieldAdd, LayoutItemStateSet, LayoutPreflightRuleAdd, LayoutRuleVisibilityAdd, LayoutTagApply,
+};
 pub use sections::{LayoutSectionAdd, LayoutSectionNumberSet};
 pub use shadows::LayoutItemShadow;
 pub use shuffle::LayoutSpreadShuffleSet;
@@ -181,7 +185,7 @@ impl DocumentKind {
     }
 
     /// What a document **means**: what it holds.
-    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+    fn evaluate(node: &Node, document: &Document) -> Option<Json> {
         Some(json!({
             "spreads": node.children.iter().filter(|child| child.kind == "layout.spread").count(),
             "layers": node.children.iter().filter(|child| child.kind == "layout.layer").count(),
@@ -194,6 +198,8 @@ impl DocumentKind {
             "sections": crate::sections::sections_of(node),
             "swatches": crate::swatches::swatches_of(node),
             "fonts": crate::swatches::fonts_of(node),
+            "form_fields": crate::rules::form_fields_of(node),
+            "preflight": crate::rules::preflight_report(document),
         }))
     }
 }
@@ -509,6 +515,9 @@ macro_rules! item_kind {
                     "capacity": crate::frametext::capacity_of(node),
                     "overflow": crate::frametext::overflow_of(document, node),
                     "next": crate::frametext::next_of(node),
+                    "visible": crate::rules::visible_of(document, node),
+                    "tag": crate::rules::tag_of(node),
+                    "state": crate::rules::state_of(node),
                     "locked": crate::items::is_locked(node),
                     "hidden": node.muted,
                 }))

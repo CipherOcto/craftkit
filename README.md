@@ -4859,6 +4859,7 @@ so.
 | **a cell's style and a table's style are named sets of facts that the table refers to** | **built.** `prose.table.style.set` keeps a named style — a set of facts as an object — on the table and makes it the table's own style, keeping the facts a style already had when the command gives none and taking the table's style away with an empty name; `prose.table.cell.style.set` puts a named style on the cell at a row and a column, refusing a style the table does not have by name and taking the cell's style away with an empty name; a set of facts that is not an object, a row or a column the table does not have and a node that is not a table are refused, the table's evaluated facts report `table_style`, `styles` and `cell_styles`, and nothing is written before every check (§1409) | §1409 |
 | **a colour swatch and a composite font are resources that the document refers to by name** | **built.** `layout.swatch.add` adds a colour swatch — a name and a `#rrggbb` colour — to the document, refusing an empty name, a colour that is not a colour and a second swatch of the same name by name; `layout.font.composite.add` adds a composite font — a name and its entries, each naming the characters it is for and the family it draws them in, the entry with no characters being the base entry — refusing an empty name, entries that are not a list, a list with no entry, an entry that is not an object, an entry with no family, characters that are not text and a second composite font of the same name by name; the document holds its resources as nodes under it and its evaluated facts report `swatches` and `fonts` in the order they were added, and nothing is written before every check (§1410) | §1410 |
 | **an annotation note is a note on the document, and a note may be split into parts** | **built.** `prose.note.add` adds an annotation note — a node of the note kind under the document, with its trimmed text and its author when one is said — refusing an empty text, a missing document and a node that is not a document; `prose.note.split` divides the note's text into the parts asked for, of nearly equal length counted in characters, and keeps the parts on the note, refusing a split into one part, a number of parts that is not a whole number of at least one, a split into more parts than the note has characters, a node that is not a note and a note that is not there; the note's evaluated facts report `text`, `author` and `parts` — an unsplit note being one part and a note without an author reporting none — and nothing is written before every check (§1411) | §1411 |
+| **visibility, form fields, tagging, preflight rules and object states are rules the document holds and that are evaluated when they are read** | **built.** `layout.rule.visibility.add` adds a visibility rule — a node under the document naming an item and whether the rule holds — refusing a missing item, a node that is not an item and a node that is not a document, and an item with a rule that does not hold is not visible while an item whose rules all hold is visible; `layout.form.field.add` adds a form field — a name, a kind from the closed table `text`, `checkbox`, `radio`, `combo`, `list`, `button` and `signature`, and a value when one is said — refusing an empty name, a second field of the same name, a kind the tree does not know and a node that is not a document; `layout.tag.apply` tags an item, refusing an empty tag, a locked item and a node that is not an item; `layout.preflight.rule.add` adds a preflight rule — a name and a check from the closed table `alt_text`, `hidden`, `overflow` and `tag` — refusing an empty name, a second rule of the same name, a check the tree does not know and a node that is not a document; `layout.item.state.set` puts a multi-state item in a named state, refusing an empty state, a locked item and a node that is not an item; the item's evaluated facts report `visible`, `tag` and `state`, the document's evaluated facts report `form_fields` and the `preflight` report of every broken rule with the items that break it, and nothing is written before every check (§1412) | §1412 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56443,7 +56444,7 @@ are checked now by asking the tree what it has.
 | prose | 153 |
 | pdf | 148 |
 | film | 127 |
-| layout | 117 |
+| layout | 122 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -89029,3 +89030,75 @@ a range, shifting it and nudging it.
 - **The parts are not moved into new notes.** Splitting keeps the parts on
   the note; nothing creates a note for each part.
 - **Nothing draws a note.** The note's facts are what the front end reads.
+
+## 1412. visibility, form fields, tagging, preflight rules and object states are rules the document holds and that are evaluated when they are read
+
+### What was built
+
+- **Five commands** in a new
+  `crates/craftkit-plugin-layout/src/rules.rs`: `layout.rule.visibility.add`,
+  `layout.form.field.add`, `layout.tag.apply`,
+  `layout.preflight.rule.add` and `layout.item.state.set`.
+- **A visibility rule** is a node under the document naming an item and
+  whether the rule holds. An item with a rule that does not hold is not
+  visible, and an item whose rules all hold is visible; a rule naming a node
+  that is not there, a node that is not an item or a node that is not a
+  document is refused.
+- **A form field** is a node under the document with a name, a kind from the
+  closed table `text`, `checkbox`, `radio`, `combo`, `list`, `button` and
+  `signature`, and a value when one is said. An empty name, a second field of
+  the same name, a kind the tree does not know and a node that is not a
+  document are refused, and the document's evaluated facts report the fields
+  as they were added.
+- **A tag** is applied to the item it names, keeps the last tag it was given
+  and is read back as a fact of the item; an empty tag, a locked item and a
+  node that is not an item are refused.
+- **A preflight rule** is a node under the document with a name and a check
+  from the closed table `alt_text`, `hidden`, `overflow` and `tag`. The
+  document's evaluated facts report every rule that is broken, with the
+  items that break it; a rule that holds is not reported. An empty name, a
+  second rule of the same name, a check the tree does not know and a node
+  that is not a document are refused.
+- **A multi-state item** reports the state it is in, set by
+  `layout.item.state.set`; an empty state, a locked item and a node that is
+  not an item are refused.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/ruleset.rs`, with
+  five tests: a visibility rule that does not hold hides the item and one
+  that holds shows it; a form field is read back as it was added; a tag is
+  applied to the item it names; a preflight rule reports the rule it breaks;
+  and a multi-state item reports the state it is in. The studio's layout
+  snapshot grows by five rows.
+
+### What the port found
+
+- **The rules are facts of the document and of the item, evaluated when
+  they are read.** No command flips a hidden flag: the visibility rule is
+  kept under the document and the item's `visible` fact is derived from the
+  rules that name it, and the preflight report is derived from the checks the
+  document holds.
+- **A rule set is a closed table here.** The tree's form-field kinds and
+  preflight checks are open sets of names; here each is a table the refusal
+  names, so a name the tree does not know is refused rather than kept.
+- **A form field's absence is none, not an empty string.** A field added
+  without a value reports none (null), the house rule that nothing is an
+  option and not a zero.
+
+### What it cost
+
+- **Five commands** in a new module, three facts on an item's evaluated
+  result, two facts on a document's evaluated result, one new test file with
+  five tests, five studio snapshot rows, five port rows, one claim row, one
+  plan landing note, and no new dependency and no new published cap. The
+  layout battery now carries **122** commands and the MCP server **1152**.
+
+### What it does not settle
+
+- **A visibility rule's holding is a fact, not a condition over the
+  document.** Nothing evaluates an expression to decide whether a rule
+  holds; the rule is given whether it holds and keeps it.
+- **A preflight rule runs four checks and no others.** Fonts, links, colour
+  and overset stories are not checks the port's preflight knows.
+- **A state is a name on an item and nothing else.** Nothing groups the
+  states of a multi-state object or hides the states that are not shown.
+- **Nothing reads the tags into XML.** A tag is a fact of the item; no
+  export writes it out.

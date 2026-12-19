@@ -421,6 +421,18 @@ a `prose.note` node kind reporting the note's facts, and the new
 a node on the document with its text, its author and its parts, and a split
 into one part is refused.
 
+**Arc N12 has landed (§1412).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/rules.rs` carries
+`layout.rule.visibility.add`, `layout.form.field.add`, `layout.tag.apply`,
+`layout.preflight.rule.add` and `layout.item.state.set`, and the new
+`crates/craftkit-plugin-layout/tests/ruleset.rs` proves it. A visibility
+rule names an item and whether it holds; a form field is a node under the
+document read back by name, kind and value; a tag and a state are facts of
+an item; and the document's preflight report names every rule that is broken
+with the items that break it. A rule that names something that is not in the
+document is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
