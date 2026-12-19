@@ -242,6 +242,73 @@ fn a_bypassed_gain_takes_the_curve_out_of_the_path_too() {
     assert!(quiet > 0.1 && quiet < 0.15, "the curve is back: {quiet}");
 }
 
+/// The **gain is rendered** into the audio: the clip plays a sound that
+/// holds the gain, the clip's gain is back at unity, and the sound the
+/// clip plays is the sound it played with its gain.
+#[test]
+fn the_gain_is_rendered_into_the_audio() {
+    let mut session = session();
+    let (clip, output_path) = a_tone(&mut session, "rendered");
+    let directory = output_path.trim_end_matches("/out.wav").to_string();
+    session.execute("sound.clip.gain", &json!({ "clips": [clip], "db": -6.0 })).expect("the gain is set");
+    session.execute("sound.render", &json!({ "path": output_path })).expect("the sound is rendered");
+    let before = peak_of(&output_path);
+    assert!(before > 0.2 && before < 0.3, "the clip is six decibels down: {before}");
+    let outcome = session
+        .execute("sound.clip.gain.render", &json!({ "clip": clip, "directory": directory }))
+        .expect("the gain is rendered");
+    let path = outcome.data["path"].as_str().expect("the answer names the file").to_string();
+    assert_eq!(gain_of(&session, clip), Some(0.0), "the gain is in the audio now, and the clip is at unity");
+    let offset = session
+        .document()
+        .node(clip)
+        .and_then(|node| node.data.get("offset"))
+        .and_then(|offset| offset.as_i64());
+    assert_eq!(offset, Some(0), "the clip plays the new source from its start");
+    let rendered = peak_of(&path);
+    assert!(rendered > 0.2 && rendered < 0.3, "the rendered sound holds the gain: {rendered}");
+    session.execute("sound.render", &json!({ "path": output_path })).expect("the sound is rendered again");
+    let after = peak_of(&output_path);
+    assert!((after - before).abs() < 1e-4, "the clip plays what it played: {before} and {after}");
+    let source = session.document().walk().find(|node| {
+        node.kind == "sound.source"
+            && node.data.get("path").and_then(|path| path.as_str()) == Some(path.as_str())
+    });
+    assert!(source.is_some(), "the rendered sound is a source of the document");
+}
+
+/// A clip that cannot be rendered is **refused**, and nothing is changed.
+#[test]
+fn a_clip_that_cannot_be_rendered_is_refused() {
+    let mut session = session();
+    let refused = session
+        .execute("sound.clip.gain.render", &json!({ "clip": 99999, "directory": directory("refused") }))
+        .expect_err("a clip that is not there is not rendered");
+    assert!(refused.to_string().contains("there is no clip"), "the error says why: {refused}");
+    let (clip, output_path) = a_tone(&mut session, "refused");
+    let directory = output_path.trim_end_matches("/out.wav").to_string();
+    let track = session.document().node_by_name("drums").expect("the track is there").id;
+    let refused = session
+        .execute("sound.clip.gain.render", &json!({ "clip": track, "directory": directory }))
+        .expect_err("a track is not a clip");
+    assert!(refused.to_string().contains("not a clip"), "the error says why: {refused}");
+    session.execute("sound.clip.gain", &json!({ "clips": [clip], "db": -6.0 })).expect("the gain is set");
+    session.execute("sound.clip.gain.bypass", &json!({ "clips": [clip] })).expect("the gain is bypassed");
+    let refused = session
+        .execute("sound.clip.gain.render", &json!({ "clip": clip, "directory": directory }))
+        .expect_err("a bypassed gain is not in the path");
+    assert!(refused.to_string().contains("bypassed"), "the error says why: {refused}");
+    assert_eq!(gain_of(&session, clip), Some(-6.0), "the clip keeps its gain");
+    session
+        .execute("sound.clip.gain.bypass", &json!({ "clips": [clip], "bypassed": false }))
+        .expect("the bypass is taken off");
+    let refused = session
+        .execute("sound.clip.gain.render", &json!({ "clip": clip, "directory": "  " }))
+        .expect_err("an empty directory is not a directory");
+    assert!(refused.to_string().contains("directory"), "the error says why: {refused}");
+    assert_eq!(gain_of(&session, clip), Some(-6.0), "the clip still keeps its gain");
+}
+
 /// Only a **clip** has a gain.
 #[test]
 fn only_a_clip_has_a_gain() {

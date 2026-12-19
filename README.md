@@ -4821,6 +4821,7 @@ so.
 | **the volume automation of a clip may be turned into the clip's gain, and the lanes it replaces are gone** | **built.** `sound.automation.to.clip.gain` reads the clip's own volume lane, adds the level it says to the clip's gain and takes the lane away; a clip with no volume automation, a clip with more than one volume lane, a lane with no breakpoints, a lane that changes over the clip, a gain out of range, a node that is not a clip and a clip that is not there are refused by name, and nothing is written before every check (§1384) | §1384 |
 | **a track's timebase is a fact of the track, and the track says what beats it counts in** | **built.** `sound.track.timebase.set` writes the timebase of a track — `samples` or `ticks` — into the track's own payload, where the track's evaluation says it; a timebase the battery does not know, a track that is not there and a node that is not a track are refused by name, and a refused command leaves the track as it was (§1385) | §1385 |
 | **a track preset is a named set of the track's facts, and applying one writes those facts** | **built.** `sound.track.preset.apply` reads a preset file — a table with the `craftkit-track-preset` format marker and a name — and writes the facts it holds (trim, fader, pan, mute, solo-safe, phase, comment, instrument, timebase) into the track while leaving facts it does not hold as they were; a preset that is not there, a file that is not a track preset, an unknown field, a value a fact cannot hold, a track that is not there and a node that is not a track are refused by name, and nothing is written before every check (§1386) | §1386 |
+| **the gain of a clip may be rendered into the clip's audio, and the render is the audio that is played** | **built.** `sound.clip.gain.render` renders the clip as it is played — its source, stretch, pitch, processes, level curve and gain — into a new sound in a directory, adds it as a source of the document, and sets the clip to play it at unity with its offset at zero; a clip that is not there, a node that is not a clip, a clip that plays no source, a muted clip, a clip whose gain is bypassed, a clip that is not in the active take, a clip with no length and an empty directory are refused by name, and nothing is written before every check (§1387) | §1387 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56408,7 +56409,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 184 |
+| sound | 185 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86469,3 +86470,86 @@ a range, shifting it and nudging it.
 - **A preset is not built in.** There is no catalogue of named presets
   inside the battery: a preset is a file, and a name the battery does not
   have a file for is refused as a file that cannot be read.
+
+## 1387. The gain of a clip may be rendered into the clip's audio, and the render is the audio that is played
+
+### What was built
+
+- **One new command** in the existing `crates/craftkit-plugin-sound/src/gain.rs`:
+  `sound.clip.gain.render`, which takes the **clip** and the **directory**
+  the rendered sound is written into.
+- **The clip is rendered as it is played**: its source, its stretch, its
+  pitch, its processes, its own volume lane and its gain are applied to the
+  audio, written as a WAV in the directory (named after the clip with
+  `_gain` after it, and a name that is taken gets a number after it), and
+  added to the document as a `sound.source` with its asset.
+- **The clip then plays the new source at unity**: its source is the new
+  source, its offset is zero, its gain is zero decibels, its bypass is off,
+  its stretch is one, its pitch shift is off, its processes are gone and
+  its own volume lane is taken away — each of them is in the audio now,
+  and leaving any of them on the clip would apply it twice. The outcome
+  names the clip, the source, the file, the frames, the channels, the rate
+  and the lanes it took away.
+- **The fades stay on the clip**: the render is the clip before its fades,
+  so a fade is not applied twice either.
+- **A clip that cannot be rendered is refused by name**, and nothing is
+  written before every check: a clip that is not there, a node that is not
+  a clip, a clip that plays no source, a muted clip, a clip whose gain is
+  bypassed, a clip that is not in the track's active take, a clip with no
+  length, a clip that is not on a track and a directory that is empty.
+- **`crates/craftkit-plugin-sound/tests/gain.rs` grows by two tests**: the
+  gain rendered into the audio — the rendered file holds the six-decibel
+  cut, the clip's gain is back at unity and the clip's offset is zero, and
+  the clip rendered again plays the same peak it played before; and a clip
+  that cannot be rendered is refused, leaving the clip as it was. The
+  studio's sound snapshot grows by one row and the battery's header says a
+  hundred and eighty-five commands.
+
+### What the port found
+
+- **The tree renders one clip's gain into a new source and resets the
+  clip.** The tree's `clip.gain_render` goes through
+  `crates/engine/src/io/render.rs`'s `render_clip_gain`: it renders the
+  clip with its fades cleared into a new source named `{name}_gain`, sets
+  the clip to that source at offset zero, zeroes the gain, clears the gain
+  envelope and resets the stretch to one. Here the same render goes through
+  the battery's own `mix_of` — the one path that plays a clip — so the
+  render is the audio the kit plays and not a second renderer.
+- **The plan's wording on the gain was read as the sound the clip
+  plays.** The plan's test line says the rendered audio is what the clip
+  plays with its gain and the clip's gain is still the gain it was: the
+  sound the clip plays is the sound it played with its gain, while the
+  clip's gain field itself is reset to unity the way the tree's render
+  resets it, because a gain kept on a clip whose audio already holds it
+  would be applied twice.
+- **The clip's other processing is reset with the gain.** The tree resets
+  the stretch and clears the gain envelope; here the pitch shift, the
+  processes and the clip's own volume lane are reset or removed for the
+  same reason, since the battery's render applies all of them to the
+  audio.
+- **A bypassed gain is refused rather than rendered as unity.** A bypassed
+  gain is not in the path, and its lane is out of the path too; rendering
+  the clip at unity and then dropping the bypass would bring the lane back
+  over audio that does not need it, so the command refuses a bypassed
+  clip by name.
+
+### What it cost
+
+- **One command** added to an existing module, two tests added to an
+  existing test file, one snapshot row, one port row, and the battery's
+  header at a hundred and eighty-five commands; no new field on any
+  payload, no new published cap and no new dependency. The sound battery
+  now carries **185** commands and the MCP server **1080**.
+
+### What it does not settle
+
+- **Only one clip is rendered at a time.** The tree's `clip.gain_render`
+  takes a selection of clips; here the command names one clip, and a
+  caller with several clips runs the command once for each.
+- **The rendered file is written beside the session and the source is
+  kept there.** There is no command to clean the rendered files up and no
+  naming scheme tied to the session's own directory.
+- **What the render calls a clip's fades is not part of it.** A fade stays
+  on the clip as a fade; a command that bakes the fades in too is not
+  part of this arc.
+

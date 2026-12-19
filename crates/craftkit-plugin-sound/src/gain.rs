@@ -37,7 +37,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json;
-use craftkit_sdk::{Bool, EngineError, Number, Outcome};
+use craftkit_sdk::{Bool, EngineError, NodeRef, Number, Outcome, Text};
 
 use crate::ClipPayload;
 
@@ -201,6 +201,191 @@ commands! {
             }
             Ok(Outcome::changed(format!("the gain of {set} clips is bypassed"))
                 .with_data(serde_json::json!({ "clips": set })))
+
+        }
+    }
+
+    /// **Render the gain** of a clip into its audio.
+    ///
+    /// The clip is rendered **as it is played**: its source, its stretch,
+    /// its pitch, its processes, its level curve and its gain are written
+    /// into a new sound in the directory, and the clip then plays that
+    /// sound at unity — the gain, the curve, the stretch, the pitch and
+    /// the processes are in the audio now, and leaving any of them on the
+    /// clip would apply it twice.
+    ///
+    /// The **fades** are not rendered: a fade stays on the clip, and the
+    /// rendered audio is the clip before its fades.
+    ///
+    /// A clip that is not there, a node that is not a clip, a clip that
+    /// plays no source, a muted clip, a clip whose gain is bypassed, a
+    /// clip that is not in the active take and an empty directory are all
+    /// **refused**, and nothing is written before every check.
+    sound.clip.gain.render {
+        area: "sound",
+        layer: "sound",
+        icon: "sound",
+        mutates,
+        undoable,
+        menu: ("Clip", "Render Gain"),
+        params: {
+            /// The clip whose gain is rendered into its audio.
+            clip: NodeRef,
+            /// The directory the rendered sound is written into.
+            directory: Text,
+        },
+        run: {
+            let id = "sound.clip.gain.render".to_string();
+            let clip = self.clip.0;
+            let Some(node) = session.document().node(clip) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("there is no clip `{clip}`"),
+                });
+            };
+            if node.kind != "sound.clip" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{clip}` is a `{}` and not a clip", node.kind),
+                });
+            }
+            let payload = ClipPayload::from_json(&node.data)
+                .map_err(|error| EngineError::Failed { id: id.clone(), message: error })?;
+            if payload.source.is_none() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` plays no source: there is nothing to render"),
+                });
+            }
+            if payload.muted {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the clip `{clip}` is muted and plays nothing"),
+                });
+            }
+            if payload.gain_bypassed {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!(
+                        "the gain of the clip `{clip}` is bypassed: there is no gain in the path to render"
+                    ),
+                });
+            }
+            if payload.length <= 0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` has no length to render"),
+                });
+            }
+            let directory = self.directory.0.clone();
+            if directory.trim().is_empty() {
+                return Err(EngineError::Failed { id, message: "a directory is a path".to_string() });
+            }
+            std::fs::create_dir_all(&directory).map_err(|error| EngineError::Failed {
+                id: id.clone(),
+                message: format!("the directory `{directory}` cannot be made: {error}"),
+            })?;
+            let document = session.document().clone();
+            let Some(track) = crate::timeline::track_of(&document, node).map(|track| track.id) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` is not on a track: there is nothing to render"),
+                });
+            };
+            // The clip is heard only when it is in the track's active take.
+            if let Some(active) = document.node(track).and_then(|track| crate::active_playlist(&document, track))
+                && crate::timeline::parent_of(&document, clip).map(|playlist| playlist.id) != Some(active)
+            {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` is not in the track's active take: it is not played"),
+                });
+            }
+            // The clip is **rendered alone**: the other clips of the
+            // document are out of the render, and the clip's fades are out
+            // of it too — a fade is a gain over the clip and stays on the
+            // clip.
+            let mut alone = document.clone();
+            let others: Vec<u64> = alone
+                .walk()
+                .filter(|node| node.kind == "sound.clip" && node.id != clip)
+                .map(|node| node.id)
+                .collect();
+            for other in others {
+                alone.remove_node(other);
+            }
+            if let Some(node) = alone.node_mut(clip) {
+                let mut bare = payload.clone();
+                bare.fade_in = crate::FadePayload::none();
+                bare.fade_out = crate::FadePayload::none();
+                node.data = bare.to_json();
+            }
+            let mix = crate::mix_of(&alone, &id, Some(track))?;
+            let channels = mix.channels.max(1) as usize;
+            let Some((_, signal)) = mix.raw else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the track of the clip `{clip}` has no sound to render"),
+                });
+            };
+            let frames = payload.length.max(0) as usize;
+            let from = (payload.start.max(0) as usize).saturating_mul(channels);
+            let to = from.saturating_add(frames.saturating_mul(channels));
+            let mut rendered = vec![0.0_f32; frames.saturating_mul(channels)];
+            let available_from = from.min(signal.len());
+            let available_to = to.min(signal.len());
+            if available_from < available_to {
+                rendered[..available_to - available_from]
+                    .copy_from_slice(&signal[available_from..available_to]);
+            }
+            // The **file**: the sound of the clip as it is played, written
+            // into the directory.
+            let name = format!("{}_gain", node.name);
+            let path = crate::a_stem_path(&directory, &name);
+            let bytes = craftkit_wav::write(mix.channels, mix.rate, &rendered);
+            crate::write_file(&path, &bytes)?;
+            // The **source** of the file, and the **asset** that carries it.
+            let source_payload = crate::SourcePayload {
+                path: path.clone(),
+                channels: mix.channels as u32,
+                frames: payload.length,
+                sample_rate: mix.rate,
+                peaks: Vec::new(),
+            };
+            let source = session
+                .document_mut()?
+                .add_node_with(path.clone(), "sound.source", None, source_payload.to_json());
+            session.document_mut()?.add_asset(craftkit_sdk::Asset::new(path.clone(), "audio", None));
+            // The clip plays the new source at **unity**.
+            let mut rendered_payload = payload.clone();
+            rendered_payload.source = Some(source);
+            rendered_payload.offset = 0;
+            rendered_payload.gain_db = 0.0;
+            rendered_payload.gain_bypassed = false;
+            rendered_payload.stretch = 1.0;
+            rendered_payload.pitch_semitones = 0.0;
+            rendered_payload.processes = Vec::new();
+            if let Some(node) = session.document_mut()?.node_mut(clip) {
+                node.data = rendered_payload.to_json();
+            }
+            // The clip's own **volume lane** is in the audio now.
+            let mut removed = Vec::new();
+            for (lane_id, lane) in crate::mixer::lanes_of(&document, clip) {
+                if lane.param == "volume" {
+                    session.document_mut()?.remove_node(lane_id);
+                    removed.push(lane_id);
+                }
+            }
+            Ok(Outcome::changed(format!("rendered the gain of the clip `{clip}` into `{path}`"))
+                .with_data(serde_json::json!({
+                    "clip": clip,
+                    "source": source,
+                    "path": path,
+                    "frames": payload.length,
+                    "channels": mix.channels,
+                    "rate": mix.rate,
+                    "removed": removed,
+                })))
 
         }
     }

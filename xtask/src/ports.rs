@@ -4390,6 +4390,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/preset.rs",
         section: "§1386",
     },
+    Port {
+        rule: "the rendered audio is what the clip plays with its gain, and the clip's gain is still the gain it was",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/gain.rs",
+        command: "sound.clip.gain.render",
+        test: "crates/craftkit-plugin-sound/tests/gain.rs",
+        section: "§1387",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

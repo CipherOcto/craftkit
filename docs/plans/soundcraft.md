@@ -403,6 +403,15 @@ and a timebase the battery does not know is refused by name.
 named file of the track's facts; applying one writes the facts it holds, and
 a preset that is not there is refused by name.
 
+**Arc 25 has landed (§1387).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the existing
+`crates/craftkit-plugin-sound/src/gain.rs` carries
+`sound.clip.gain.render`, and the existing
+`crates/craftkit-plugin-sound/tests/gain.rs` grows by the tests that prove
+it. The clip is rendered as it is played into a new source, its gain, curve,
+stretch, pitch and processes are reset so nothing is applied twice, and the
+clip plays the same sound at unity.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

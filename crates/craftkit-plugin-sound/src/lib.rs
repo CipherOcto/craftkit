@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-four commands**, one for each thing a person does to a
+//! - **a hundred and eighty-five commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -593,7 +593,7 @@ pub use duplicate::SoundTrackDuplicate;
 pub use fades::{SoundTrackFade, SoundTrackFadeDelete};
 pub use folder::{FolderKind, SoundTrackFolder};
 pub use freeze::SoundTrackFreeze;
-pub use gain::{SoundClipGain, SoundClipGainBypass};
+pub use gain::{SoundClipGain, SoundClipGainBypass, SoundClipGainRender};
 pub use grid::{SoundClipQuantize, SoundGridRead, SoundGridSet};
 pub use group::{
     GroupKind, SoundClipGroup, SoundClipGroupRead, SoundClipUngroup, SoundTrackGroup, SoundTrackGroupSet,
@@ -8522,6 +8522,7 @@ craftkit_sdk::plugin_anchor!(
     SoundClipQuantize,
     SoundClipGain,
     SoundClipGainBypass,
+    SoundClipGainRender,
     SoundClipConform,
     SoundTrackGroup,
     SoundTrackGroupSet,
