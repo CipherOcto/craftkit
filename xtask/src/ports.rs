@@ -4786,6 +4786,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/sections.rs",
         section: "§1402",
     },
+    Port {
+        rule: "a layout may change with the page it is on, and the page says which layout it takes",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/layouts.rs",
+        command: "layout.alternate.set",
+        test: "crates/craftkit-plugin-layout/tests/alternate.rs",
+        section: "§1403",
+    },
+    Port {
+        rule: "a layout may change with the page it is on, and the page says which layout it takes",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/layouts.rs",
+        command: "layout.liquid.set",
+        test: "crates/craftkit-plugin-layout/tests/alternate.rs",
+        section: "§1403",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

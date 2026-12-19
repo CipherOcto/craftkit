@@ -68,6 +68,7 @@ mod grouping;
 mod guides;
 mod items;
 mod layers;
+mod layouts;
 mod linked;
 mod links;
 mod margins;
@@ -109,6 +110,7 @@ pub use layers::{
     LayoutLayerMerge, LayoutLayerMove, LayoutLayerRename, LayoutLayerSet, LayoutLayerShow, LayoutLayerUnlock,
     LayoutLayerUnusedDelete,
 };
+pub use layouts::{LayoutAlternateSet, LayoutLiquidSet};
 pub use linked::{
     LayoutDocumentLinks as ReadStoryLinks, LayoutStoryLink, LayoutStorySet, LayoutStoryUnlink,
     LayoutStoryUpdate,
@@ -303,6 +305,8 @@ impl SpreadKind {
             "pages": node.children.iter().filter(|child| child.kind == "layout.page").count(),
             "items": node.children.iter().filter(|child| child.kind.starts_with("layout.item.")).count(),
             "parent": crate::parents::parent_spread_of(node).map(|parent| json!(parent)).unwrap_or(Json::Null),
+            "layout": crate::layouts::layout_said(node).map(|layout| json!(layout)).unwrap_or(Json::Null),
+            "liquid": crate::layouts::liquid_said(node).map(|rule| json!(rule)).unwrap_or(Json::Null),
         }))
     }
 }
@@ -343,6 +347,8 @@ impl PageKind {
             "outside": crate::sides::inside_outside(node).1,
             "margin_box": margin_box,
             "parent": crate::parents::parent_of(node).map(|parent| json!(parent)).unwrap_or(Json::Null),
+            "layout": crate::layouts::layout_of(document, node.id).map(|layout| json!(layout)).unwrap_or(Json::Null),
+            "liquid": crate::layouts::liquid_of(document, node.id).map(|rule| json!(rule)).unwrap_or(Json::Null),
             "columns": crate::parents::columns_of(document, node.id).to_json(),
             "column_boxes": crate::parents::column_boxes_of(document, node.id)
                 .map(|boxes| json!(boxes

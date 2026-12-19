@@ -331,6 +331,16 @@ the range of pages it was given and the number it was given; a range that
 runs backwards is refused, not reordered; a section's number may be set
 afterwards; and a node that is not a document is refused.
 
+**Arc N3 has landed (§1403).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/layouts.rs` carries
+`layout.alternate.set` and `layout.liquid.set`, and the new
+`crates/craftkit-plugin-layout/tests/alternate.rs` proves them. The layout
+and the liquid rule a page takes are the page's own saying or the spread's,
+derived into the page's evaluated facts; a layout or a rule the tree does not
+know is refused by name; and a node that is not a page or a spread is
+refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

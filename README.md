@@ -4850,6 +4850,7 @@ so.
 | **the rulers, the zero point and the preferences are facts of the document, and the front end reads them** | **built.** `layout.ruler.set` sets the unit each ruler measures in — one of points, picas, inches, millimetres or centimetres — and the origin the rulers measure from — spread, page or spine — refusing an unknown unit or origin by name; `layout.view.zero.set` sets the zero point's place and whether it is locked, refuses a move or reset while locked, and resets it to the origin; `layout.preference.set` sets a preference the tree knows — a flag or a length in points above zero — refusing an unknown name by name and a value of the wrong kind; the document's evaluated facts report `rulers`, `zero` and `preferences`, which the front end reads, and nothing is written before every check (§1297) | §1297 |
 | **a spread may have a parent spread, and a page of the parent may override the parent's own facts** | **built.** `layout.parent.set` gives a spread a parent spread — refusing a node that is not a spread, a spread that is its own parent, a parent that is not there and a parent that would make a loop — and giving no parent takes it away; a page of a spread that follows a parent reads the margins and columns of the page at the same place in the parent spread until it has them of its own; `layout.parent.override.set` writes the page's own margins and columns as the override, refusing a page whose spread follows no parent spread, a parent spread with no page at the page's place, a negative margin, margins that leave no room, a number of columns outside one to two hundred and sixteen, a negative gutter and columns that do not fit; nothing is written before every check (§1401) | §1401 |
 | **a section is a range of pages that carries a number of its own** | **built.** `layout.section.add` adds a section of the document's pages — a first page and a last page counted from one in the order the document holds its pages, and the number it carries — refusing a range that runs backwards rather than reordering it, a range that overlaps a section that is there, a page that is not the document's and a number outside one to ninety-nine thousand nine hundred and ninety-nine; `layout.section.number.set` sets the number of a section counted from one and leaves its range as it was; the document's evaluated facts report `sections`, and nothing is written before every check (§1402) | §1402 |
+| **a layout may change with the page it is on, and the page says which layout it takes** | **built.** `layout.alternate.set` sets the alternate layout a page or a spread takes — one of portrait, landscape or square — and an empty layout takes the saying away; `layout.liquid.set` sets the liquid rule a page or a spread follows — one of off, scale, recenter, guide_based, object_based or controlled_by_parent — and an empty rule takes the saying away; a page's evaluated facts report the layout and liquid rule it takes, derived as the page's own or the spread's when the page says nothing; a layout or a rule the tree does not know is refused by name, a node that is not a page or a spread is refused, and nothing is written before every check (§1403) | §1403 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56434,7 +56435,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 96 |
+| layout | 98 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88431,3 +88432,66 @@ a range, shifting it and nudging it.
   marker; the number is a number.
 - **The sections do not follow page edits.** Adding or removing a page
   does not shift the ranges; the ranges are the numbers that were set.
+
+## 1403. A layout may change with the page it is on, and the page says which layout it takes
+
+### What was built
+
+- **Two commands** in a new `crates/craftkit-plugin-layout/src/layouts.rs`
+  module: `layout.alternate.set` and `layout.liquid.set`.
+- **A page or a spread says which alternate layout it takes**:
+  `layout.alternate.set` sets the layout of a page or of a spread from
+  the tree's own three — `portrait`, `landscape` or `square` — and an
+  empty layout takes the saying away. A layout that is not one of those
+  is refused by name.
+- **A page or a spread says which liquid rule it follows**:
+  `layout.liquid.set` sets the rule from the tree's own six — `off`,
+  `scale`, `recenter`, `guide_based`, `object_based` or
+  `controlled_by_parent` — and an empty rule takes the saying away. A
+  rule that is not one of those is refused by name.
+- **The layout a page takes is derived**: the page's evaluated facts
+  report `layout` and `liquid` as the page's own saying if it has one,
+  and the spread's otherwise, so a layout that changes with the page it
+  is on is a derived fact and not a stored one. The spread's evaluated
+  facts report what the spread itself says.
+- **A node that is not a page or a spread** may neither say a layout nor
+  a liquid rule, and a node that is not there is refused.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/alternate.rs`,
+  with four tests: the layout a page takes is the page's or the
+  spread's; a layout the tree does not know is refused by name; the
+  liquid rule a page follows is the page's or the spread's; and a liquid
+  rule the tree does not know is refused by name. The studio's layout
+  snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's alternate layouts are named copies of the whole
+  document; here the alt layout is a name from a fixed list.** The plan
+  gives the arc two commands and no command to add a layout, so the
+  layouts the tree knows are a table — the names a page may take — and a
+  name that is not in it is refused by name.
+- **The tree's liquid rule is a page's fact with a parent fallback; here
+  the fallback is the spread's.** A page on a spread says a layout and a
+  rule for all its pages, and a page overrides either for itself; the
+  derivation reads the page first and the spread next.
+- **Nothing is laid out by a liquid rule.** The rule is a fact the
+  document holds and the front end reads; the battery does not resize an
+  item when a page changes size.
+
+### What it cost
+
+- **One new module** with two commands, a `layout` and a `liquid` fact
+  on the page's and the spread's evaluated result, one new test file
+  with four tests, two studio snapshot rows, two port rows, one claim
+  row, one plan landing note, and no new dependency and no new published
+  cap. The layout battery now carries **98** commands and the MCP server
+  **1124**.
+
+### What it does not settle
+
+- **The alternate layouts are not documents of their own.** A layout is
+  a name on a page or a spread, not a second arrangement of the pages.
+- **The liquid rule does not move anything.** There is no rule-based
+  resize of the items of a page in this battery.
+- **A spread's layout and rule are not inherited by nested spreads.**
+  The derivation reads the page and its spread, and stops there.
