@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-one commands**, one for each thing a person does to a
+//! - **a hundred and eighty-two commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -531,6 +531,7 @@ mod midi;
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
 mod clip;
 mod clipboard;
+mod clipgain;
 mod commit;
 mod duplicate;
 mod fades;
@@ -579,6 +580,7 @@ pub use clipboard::{
     SoundClipboardPasteMerge, SoundPlaylistCopyTo, SoundTrackClipboardRead, SoundTrackCopy, SoundTrackCut,
     SoundTrackPaste,
 };
+pub use clipgain::SoundAutomationToClipGain;
 pub use commit::SoundTrackCommit;
 pub use conform::SoundClipConform;
 use craftkit_sdk::document::{Path, Rect, Segment, SubPath};
@@ -8446,6 +8448,7 @@ craftkit_sdk::plugin_anchor!(
     SoundPluginStateSet,
     SoundTrackInstrumentSet,
     SoundPrerollSet,
+    SoundAutomationToClipGain,
     SoundSamplerLoad,
     FolderKind,
     SoundTrackClipboardRead,

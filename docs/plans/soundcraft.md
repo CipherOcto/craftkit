@@ -378,6 +378,15 @@ and the new `crates/craftkit-plugin-sound/tests/preroll.rs` proves it. The
 pre-roll is a length in the session's own settings, the session reports it,
 and a length that is not a length is refused.
 
+**Arc 22 has landed (§1384).** The plan's **crate**, **module**, **test** and
+**section** were right: the new
+`crates/craftkit-plugin-sound/tests/clipgain.rs` proves it. The plan's
+command name, `sound.automation.to_clip_gain`, has an underscore and the
+kit's ids are dotted lowercase, so the command lands as
+`sound.automation.to.clip.gain` in the new
+`crates/craftkit-plugin-sound/src/clipgain.rs`. A constant volume lane under
+a clip becomes the clip's gain and is removed; a curve is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -4818,6 +4818,7 @@ so.
 | **an instrument on a track is a fact of the track, and the track says which instrument it carries** | **built.** `sound.track.instrument.set` writes the instrument a track carries into the track's own payload — one of `drum_synth`, `sampler` or `subtractive_synth` — where the track's evaluation says it; an instrument the tree does not have, a track that is not there, a node that is not a track and a track that is not an instrument track are refused by name, and a refused command leaves the track as it was (§1381) | §1381 |
 | **a sampler is a source that plays a sample, and the sample it plays is named by the source** | **built.** `sound.sampler.load` reads and measures a sample, makes a source of it that names the sample it plays, and a clip that plays the source plays the sample; a path that is empty, a sample that is not there, a file that is not a sound the kit reads and a sound with no audio in it are refused by name, and nothing is added to the document (§1382) | §1382 |
 | **pre-roll is a length of time the session plays before the playhead, and the session says what it is** | **built.** `sound.preroll.set` writes the pre-roll, in samples, into the session's own settings where `sound.session.set` reports it; a negative length, a length past the end of time and a length that is not a number are refused by name, and a refused command leaves the session's pre-roll as it was (§1383) | §1383 |
+| **the volume automation of a clip may be turned into the clip's gain, and the lanes it replaces are gone** | **built.** `sound.automation.to.clip.gain` reads the clip's own volume lane, adds the level it says to the clip's gain and takes the lane away; a clip with no volume automation, a clip with more than one volume lane, a lane with no breakpoints, a lane that changes over the clip, a gain out of range, a node that is not a clip and a clip that is not there are refused by name, and nothing is written before every check (§1384) | §1384 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56405,7 +56406,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 181 |
+| sound | 182 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86249,3 +86250,77 @@ a range, shifting it and nudging it.
 - **The tree's pre-roll reads a position or a length in seconds.** Here the
   length is in samples, like the rest of the battery's positions and
   lengths; a length in seconds is the caller's arithmetic.
+
+## 1384. The volume automation of a clip may be turned into the clip's gain, and the lanes it replaces are gone
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/clipgain.rs`, with one
+  command: `sound.automation.to.clip.gain`.
+- **`sound.automation.to.clip.gain`** takes the **clip** and reads the
+  clip's own volume lanes — the `sound.lane` nodes under the clip whose
+  parameter is `volume`. When the lane says one level, that level is added
+  to the clip's gain and the lane is **taken away**; the outcome says the
+  gain that results and names the lane it removed.
+- **A refused conversion changes nothing**: a clip that is not there, a node
+  that is not a clip, a clip with no volume automation, a clip with more
+  than one volume lane, a lane with no breakpoints, a lane that changes over
+  the clip and a gain that would fall outside the clip's range are all
+  **refused** by name, and nothing is written before every check.
+- **A curve is not truncated to one level.** A lane that says one value at
+  the start and another at the end has no single level to give, and is
+  refused rather than turned into a gain that would drop its shape.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/clipgain.rs`,
+  with two tests: a constant volume lane under a clip is turned into the
+  clip's gain — the gain carries the automation's level, the lane is gone
+  and the rendered sound is the same before and after — and a lane that
+  changes over the clip, a clip with no volume automation, a gain out of
+  range, a node that is not a clip and a clip that is not there are refused,
+  and a refused command leaves the clip and its lanes as they were. The
+  studio's sound snapshot grows by one row and the battery's header says a
+  hundred and eighty-two commands.
+
+### What the port found
+
+- **The plan's command name has an underscore; the tree's ids are dotted.**
+  The plan's row names the command `sound.automation.to_clip_gain`, and the
+  kit's rule is that a command id is dotted lowercase with no underscores —
+  the derive refuses the name. The arc lands as
+  `sound.automation.to.clip.gain`, the same words with dots, and the plan's
+  row keeps the words it wrote.
+- **The tree coalesces the track's lane into a clip gain envelope; here the
+  lane is the clip's and the gain is one level.** The tree's
+  `edit.automation_coalesce_volume_to_clip_gain` adds the track's volume
+  lane to every clip's gain curve, and the clip has an envelope that holds
+  the curve. Here a clip's gain is one number and the lane is the clip's
+  own, so a constant lane becomes the gain and a curve is refused rather
+  than truncated.
+- **The tree resets the fader; here nothing else moves.** The tree's
+  coalesce also sets the track's fader to zero because the lane it folded
+  was the fader's; here the clip's own lane is folded, and the track's
+  fader and volume lane are left where they are.
+
+### What it cost
+
+- **One new module** `src/clipgain.rs` with one command, a new test file
+  with two tests, one snapshot row, one port row, and the battery's header
+  at a hundred and eighty-two commands; no new field on any payload, no new
+  published cap and no new dependency. The sound battery now carries **182**
+  commands and the MCP server **1077**.
+
+### What it does not settle
+
+- **A curve is refused, not rendered.** A clip's volume lane that changes
+  over the clip cannot be turned into the clip's gain in this model: the
+  clip's gain is one level, and a clip gain envelope is not part of this
+  arc.
+- **The track's volume lane is not folded.** The tree's coalesce folds the
+  track's volume automation into the clips of the track; the plan's rule
+  names the volume automation of a **clip**, and the track's lane stays
+  where it is.
+- **A clipped gain that would be out of range is refused.** The tree's
+  coalesce does not guard the sum; here a gain outside the clip's range is
+  refused, and the lane is not removed.
+- **A lane that is not volume is left alone.** Only a lane whose parameter
+  is `volume` is folded and removed; a pan or mute lane under the clip is
+  untouched.

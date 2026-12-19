@@ -4363,6 +4363,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/preroll.rs",
         section: "§1383",
     },
+    Port {
+        rule: "the clip's gain carries what the volume automation said, and the lanes the conversion replaced are gone",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/clipgain.rs",
+        command: "sound.automation.to.clip.gain",
+        test: "crates/craftkit-plugin-sound/tests/clipgain.rs",
+        section: "§1384",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
