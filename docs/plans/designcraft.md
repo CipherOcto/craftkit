@@ -413,6 +413,14 @@ and the composite fonts are nodes under the document, the document's
 evaluated facts report them by name, and a second resource of the same
 name is refused by name.
 
+**Arc N11 has landed (§1411).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: `prose.note.add` and
+`prose.note.split` sit in `crates/craftkit-plugin-prose/src/notes.rs`, with
+a `prose.note` node kind reporting the note's facts, and the new
+`crates/craftkit-plugin-prose/tests/annotationnotes.rs` proves it. A note is
+a node on the document with its text, its author and its parts, and a split
+into one part is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

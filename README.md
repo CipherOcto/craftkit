@@ -4858,6 +4858,7 @@ so.
 | **the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run** | **built.** a story's text is cut into runs, `story.data["runs"]`, and a story with no runs written is one run of its whole text; `layout.text.kerning.set` kerns a range of characters in points from minus a thousand to a thousand and takes the fact away when no kerning is given; `layout.text.feature.set` turns an OpenType feature of the tree's font on or off for a range — refusing a feature the font does not have by name — and takes it off the run when it is turned off; `layout.text.vertical.set` writes a range of text vertically and takes the fact away when it is false; `layout.text.direction.set` sets the story's direction, one of `left_to_right` or `right_to_left`, refusing a direction the tree does not know; a range counted in characters must be inside the text, a fractional place, an empty range, a range past the end, a kerning out of range and a node that is not a story are refused, the story's evaluated facts report `runs` and `direction`, and nothing is written before every check (§1408) | §1408 |
 | **a cell's style and a table's style are named sets of facts that the table refers to** | **built.** `prose.table.style.set` keeps a named style — a set of facts as an object — on the table and makes it the table's own style, keeping the facts a style already had when the command gives none and taking the table's style away with an empty name; `prose.table.cell.style.set` puts a named style on the cell at a row and a column, refusing a style the table does not have by name and taking the cell's style away with an empty name; a set of facts that is not an object, a row or a column the table does not have and a node that is not a table are refused, the table's evaluated facts report `table_style`, `styles` and `cell_styles`, and nothing is written before every check (§1409) | §1409 |
 | **a colour swatch and a composite font are resources that the document refers to by name** | **built.** `layout.swatch.add` adds a colour swatch — a name and a `#rrggbb` colour — to the document, refusing an empty name, a colour that is not a colour and a second swatch of the same name by name; `layout.font.composite.add` adds a composite font — a name and its entries, each naming the characters it is for and the family it draws them in, the entry with no characters being the base entry — refusing an empty name, entries that are not a list, a list with no entry, an entry that is not an object, an entry with no family, characters that are not text and a second composite font of the same name by name; the document holds its resources as nodes under it and its evaluated facts report `swatches` and `fonts` in the order they were added, and nothing is written before every check (§1410) | §1410 |
+| **an annotation note is a note on the document, and a note may be split into parts** | **built.** `prose.note.add` adds an annotation note — a node of the note kind under the document, with its trimmed text and its author when one is said — refusing an empty text, a missing document and a node that is not a document; `prose.note.split` divides the note's text into the parts asked for, of nearly equal length counted in characters, and keeps the parts on the note, refusing a split into one part, a number of parts that is not a whole number of at least one, a split into more parts than the note has characters, a node that is not a note and a note that is not there; the note's evaluated facts report `text`, `author` and `parts` — an unsplit note being one part and a note without an author reporting none — and nothing is written before every check (§1411) | §1411 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56439,7 +56440,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 280 |
-| prose | 151 |
+| prose | 153 |
 | pdf | 148 |
 | film | 127 |
 | layout | 117 |
@@ -88970,3 +88971,61 @@ a range, shifting it and nudging it.
   colours are not facts of the port's swatch.
 - **A composite font does not resolve a character.** The entries are read
   back as they were added; nothing looks a character up in them.
+
+## 1411. An annotation note is a note on the document, and a note may be split into parts
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-prose/src/notes.rs`:
+  `prose.note.add` and `prose.note.split`, and a `prose.note` node kind that
+  reports the note's facts.
+- **A note is a note on the document**: `prose.note.add` adds a node of the
+  kind `prose.note` under the document, with its trimmed text and its author
+  when one is said. A note with no text, a missing document and a node that
+  is not a document are refused.
+- **A note may be split into parts**: `prose.note.split` divides the note's
+  text into the parts asked for, of nearly equal length counted in
+  characters, and keeps the parts on the note — a second split replaces the
+  first. A split into one part is refused, and so is a number of parts that
+  is not a whole number of at least one, a split into more parts than the
+  note has characters, a node that is not a note and a note that is not
+  there.
+- **The note's evaluated facts report `text`, `author` and `parts`**: an
+  unsplit note reports its whole text as one part, and a note without an
+  author reports none (null), not an empty string.
+- **A new test file**,
+  `crates/craftkit-plugin-prose/tests/annotationnotes.rs`, with three tests:
+  a note is read back as it was written; a split note gives the parts it was
+  split into; and splitting a note that has one part is refused. The studio's
+  prose snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's annotation is a note anchored in the story; here the plan's
+  note is a note on the document.** The tree's notes sit at a caret in a
+  story; the plan says an annotation note is a note on the document, so the
+  port keeps it as a node under the document with its own text and author.
+- **A split is a division into parts, not a carve at a caret.** The tree's
+  `note.split` cuts a note at a character position into the note and a new
+  note; the plan's split gives the parts a note is divided into, so the
+  command takes the number of parts and keeps them on the note, and asking
+  for one part changes nothing and is refused.
+- **The parts are equal to within one character.** The division is counted in
+  characters and the remainder goes to the earliest parts, so the parts are
+  the whole text and no character is lost or repeated.
+
+### What it cost
+
+- **Two commands** in an existing module, a new node kind, three facts on
+  the note's evaluated result, one new test file with three tests, two studio
+  snapshot rows, two port rows, one claim row, one plan landing note, and no
+  new dependency and no new published cap. The prose battery now carries
+  **153** commands and the MCP server **1147**.
+
+### What it does not settle
+
+- **A note is not anchored to text.** The note is a note on the document; it
+  has no caret anchor in a story and no reference run points at it.
+- **The parts are not moved into new notes.** Splitting keeps the parts on
+  the note; nothing creates a note for each part.
+- **Nothing draws a note.** The note's facts are what the front end reads.

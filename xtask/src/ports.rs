@@ -4993,6 +4993,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/swatches.rs",
         section: "§1410",
     },
+    Port {
+        rule: "an annotation note is a note on the document, and a note may be split into parts",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/notes.rs",
+        command: "prose.note.add",
+        test: "crates/craftkit-plugin-prose/tests/annotationnotes.rs",
+        section: "§1411",
+    },
+    Port {
+        rule: "an annotation note is a note on the document, and a note may be split into parts",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-prose",
+        module: "src/notes.rs",
+        command: "prose.note.split",
+        test: "crates/craftkit-plugin-prose/tests/annotationnotes.rs",
+        section: "§1411",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

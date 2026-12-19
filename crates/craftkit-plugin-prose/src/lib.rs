@@ -207,6 +207,7 @@ pub use merge::{
     ProseMergeRecipients, ProseMergeRecipientsRead, ProseMergeRules, ProseMergeRulesRead, ProseMergeRun,
 };
 pub use merges::{ProseTableMerge, ProseTableMerges, ProseTableSplit};
+pub use notes::{ProseNoteAdd, ProseNoteSplit};
 pub use numberformat::ProseNumberFormat;
 pub use numbering::{ProseBlockNumber, ProseBlockNumbering, ProseListAdd};
 pub use numbers::of as number_in_format;
@@ -320,6 +321,26 @@ impl DocumentKind {
             "styles": node.children.iter().filter(|child| child.kind == "prose.style").count(),
             "media": node.children.iter().filter(|child| child.kind == "prose.media").count(),
         }))
+    }
+}
+
+/// An **annotation note**: a note on the document.
+#[derive(NodeKind)]
+#[node_kind(kind = "prose.note", label = "Note", layer = "prose", evaluates)]
+pub struct NoteKind;
+
+impl NoteKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a note **means**: its text, its author and its parts.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(crate::notes::note_facts(node))
     }
 }
 
@@ -1305,6 +1326,7 @@ craftkit_sdk::plugin_anchor!(
     ParagraphKind,
     TableKind,
     EquationKind,
+    NoteKind,
     ReferenceKind,
     StyleKind,
     MediaKind,
@@ -1356,6 +1378,8 @@ craftkit_sdk::plugin_anchor!(
     EndnoteKind,
     ProseEndnoteAdd,
     ProseBlockEndnotes,
+    ProseNoteAdd,
+    ProseNoteSplit,
     ProseBlockCaption,
     ProseDocumentCaptions,
     ProseBlockFieldAdd,
