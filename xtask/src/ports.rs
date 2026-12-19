@@ -4417,6 +4417,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/pitch.rs",
         section: "§1389",
     },
+    Port {
+        rule: "the edit mode is the one that was set; a mode the battery does not know is refused by name",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/editmode.rs",
+        command: "sound.edit.mode.set",
+        test: "crates/craftkit-plugin-sound/tests/editmode.rs",
+        section: "§1390",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

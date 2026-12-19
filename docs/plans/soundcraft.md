@@ -428,6 +428,15 @@ other fact of the clip as it was; a clip that is not warped is refused.
 it. The clip's pitch shift is set back to zero and every other fact of the
 clip is left as it was; a clip that is not shifted is refused.
 
+**Arc 28 has landed (§1390).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/editmode.rs` carries
+`sound.edit.mode.set`, and the new
+`crates/craftkit-plugin-sound/tests/editmode.rs` proves it. The edit mode is
+a name in the session's own settings, reported by `sound.session.set`, the
+five modes are shuffle, slip, spot, grid and relative_grid, and a mode the
+battery does not know is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

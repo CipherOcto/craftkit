@@ -4824,6 +4824,7 @@ so.
 | **the gain of a clip may be rendered into the clip's audio, and the render is the audio that is played** | **built.** `sound.clip.gain.render` renders the clip as it is played — its source, stretch, pitch, processes, level curve and gain — into a new sound in a directory, adds it as a source of the document, and sets the clip to play it at unity with its offset at zero; a clip that is not there, a node that is not a clip, a clip that plays no source, a muted clip, a clip whose gain is bypassed, a clip that is not in the active take, a clip with no length and an empty directory are refused by name, and nothing is written before every check (§1387) | §1387 |
 | **a warp may be removed from a clip, and the clip holds no warped material afterwards** | **built.** `sound.clip.warp.remove` sets the clip's stretch back to one and leaves every other fact of the clip — its source, offset, length, gain, fades, pitch and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not warped are refused by name, and a refused command leaves the clip exactly as it was (§1388) | §1388 |
 | **a pitch shift may be removed from a clip, and the clip holds no shifted material afterwards** | **built.** `sound.clip.pitch.remove` sets the clip's pitch shift back to zero and leaves every other fact of the clip — its source, offset, length, stretch, gain, fades and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not shifted are refused by name, and a refused command leaves the clip exactly as it was (§1389) | §1389 |
+| **an edit mode is a fact of the session, and the session says which mode the edits are made in** | **built.** `sound.edit.mode.set` writes the session's edit mode — `shuffle`, `slip`, `spot`, `grid` or `relative_grid` — into the session's own settings, where `sound.session.set` reports it; a mode the battery does not know is refused by name, and the session keeps the mode it had (§1390) | §1390 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56411,7 +56412,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 187 |
+| sound | 188 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86693,4 +86694,63 @@ a range, shifting it and nudging it.
 - **A clip with a warp is unwarped by its own command.** Removing the
   pitch shift leaves the stretch as it was; removing the stretch is
   `sound.clip.warp.remove`.
+
+## 1390. An edit mode is a fact of the session, and the session says which mode the edits are made in
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/editmode.rs`, with
+  one command: `sound.edit.mode.set`, which names the mode.
+- **A fact of the session**: the session's own settings gain an
+  `edit_mode` — one of `shuffle`, `slip`, `spot`, `grid` or
+  `relative_grid` — written into the document's payload and reported by
+  `sound.session.set` beside the sample rate and the other settings. A
+  document that names no mode, or one the battery does not know, is read
+  as `slip`.
+- **A mode the battery does not know is refused by name**, and the
+  session keeps the mode it had: the refusal names the five modes.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/editmode.rs`,
+  with two tests: the edit mode is the mode that was set, the session and
+  the document both say so, another setting keeps it and every one of the
+  five modes is accepted; and a mode the battery does not know — an
+  automation's `trim`, an empty name — is refused, and the session keeps
+  the mode it had. The studio's sound snapshot grows by one row and the
+  battery's header says a hundred and eighty-eight commands.
+
+### What the port found
+
+- **Five modes, the same five.** The tree's `edit.mode` names shuffle,
+  slip, spot, grid and relative_grid; here the same five are named, and
+  the default a document with no mode is read in is `slip`.
+- **The mode is one name and nothing else.** The tree's `edit.mode` also
+  sets the snap-to-grid flag and, for the grid modes, the relative-grid
+  flag, and refuses shuffle while the shuffle lock is on. Here the mode
+  is one name in the session's settings and nothing else is touched: the
+  grid and its snapping are the session's grid, and the shuffle lock is
+  not part of this arc.
+- **The mode is a name, not a variant.** The kinds and the names of this
+  battery are strings that a document carries and a reader checks, and
+  the edit mode is one of them: a name the battery does not know is read
+  as the default when a file is read, and refused by name when a command
+  is asked for it.
+
+### What it cost
+
+- **One new module** `src/editmode.rs` with one command, one new string
+  field on the session's settings, a new test file with two tests, one
+  snapshot row, one port row, and the battery's header at a hundred and
+  eighty-eight commands; no new published cap and no new dependency. The
+  sound battery now carries **188** commands and the MCP server **1083**.
+
+### What it does not settle
+
+- **The edits do not read the mode yet.** The mode is stored and
+  reported, and the editing commands do not change what they do by it: a
+  shuffle edit and a slip edit are not told apart by this arc.
+- **There is no shuffle lock and no snap flag on the session.** The
+  tree's mode command guards the shuffle lock and sets the snapping; here
+  the mode is the only fact this arc adds.
+- **`sound.session.set` does not take the mode as a parameter.** The
+  mode is set by its own command, and the session's own set command
+  reports it beside its other settings.
 

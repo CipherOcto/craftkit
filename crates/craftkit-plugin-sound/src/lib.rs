@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and eighty-seven commands**, one for each thing a person does to a
+//! - **a hundred and eighty-eight commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -572,6 +572,9 @@ mod time;
 mod timebase;
 mod warp;
 
+// The **edit mode** of the session: how the edits are made.
+mod editmode;
+
 use std::collections::{BTreeMap, HashMap};
 
 pub use automation::SoundSendAutomationCopy;
@@ -591,6 +594,7 @@ use craftkit_sdk::{
     Bool, Canvas, Document, EngineError, Node, NodeRef, Number, Outcome, Plan, PlanItem, Point, Session, Text,
 };
 pub use duplicate::SoundTrackDuplicate;
+pub use editmode::SoundEditModeSet;
 pub use fades::{SoundTrackFade, SoundTrackFadeDelete};
 pub use folder::{FolderKind, SoundTrackFolder};
 pub use freeze::SoundTrackFreeze;
@@ -720,6 +724,13 @@ pub struct SoundSession {
     /// The tree's pre-roll is a length of time the session plays
     /// before a punch or a play, and it is held in samples here.
     pub pre_roll: i64,
+    /// The **edit mode**: how the edits are made — `shuffle`, `slip`,
+    /// `spot`, `grid` or `relative_grid`.
+    ///
+    /// The tree's editor makes its edits in one of five modes, and the
+    /// mode is a fact of the session: a file says which mode the edits
+    /// were made in.
+    pub edit_mode: String,
     /// The **scale** the ruler counts by: `bars` or `seconds`.
     pub ruler: String,
     /// The **format** the counter writes a place in: `bars_beats`,
@@ -766,6 +777,8 @@ pub struct SoundView {
 pub(crate) const SCROLLING_MODES: [&str; 5] = ["none", "after_playback", "page", "continuous", "center"];
 /// The **solo modes**: how a soloed track is heard.
 pub(crate) const SOLO_MODES: [&str; 3] = ["sip", "afl", "pfl"];
+/// The **edit modes**: how the edits are made.
+pub(crate) const EDIT_MODES: [&str; 5] = ["shuffle", "slip", "spot", "grid", "relative_grid"];
 /// The **keyboard focuses**: where typing goes.
 pub(crate) const KEYBOARD_FOCUSES: [&str; 4] = ["commands", "clips", "groups", "none"];
 /// The **column views** an edit window can show, by name.
@@ -818,6 +831,7 @@ impl Default for SoundSession {
             destructive_record: false,
             track_punch: false,
             pre_roll: 0,
+            edit_mode: "slip".to_string(),
             ruler: "bars".to_string(),
             counter: "bars_beats".to_string(),
             scrolling: "none".to_string(),
@@ -956,6 +970,14 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         .and_then(|pre_roll| pre_roll.as_i64())
         .filter(|pre_roll| *pre_roll >= 0)
         .unwrap_or(SoundSession::default().pre_roll);
+    // The **edit mode**: the mode the edits are made in. A mode this
+    // battery does not know is the default one, the way a name this
+    // battery does not know is the default one everywhere here.
+    let edit_mode = name_of(
+        settings.and_then(|settings| settings.get("edit_mode")),
+        &EDIT_MODES,
+        &SoundSession::default().edit_mode,
+    );
     // The **ruler** and the **counter**: how a number is written. A scale
     // or a format that this battery does not know is the default one, the
     // way a layout this tree does not have is the default one.
@@ -1014,6 +1036,7 @@ pub(crate) fn session_of(document: &Document) -> SoundSession {
         destructive_record,
         track_punch,
         pre_roll,
+        edit_mode,
         ruler,
         counter,
         scrolling,
@@ -1082,6 +1105,7 @@ pub(crate) fn set_session(document: &mut Document, session: &SoundSession) {
             "destructive_record": session.destructive_record,
             "track_punch": session.track_punch,
             "pre_roll": session.pre_roll,
+            "edit_mode": session.edit_mode,
             "ruler": session.ruler,
             "counter": session.counter,
             "scrolling": session.scrolling,
@@ -5562,6 +5586,7 @@ commands! {
                     "destructive_record": settings.destructive_record,
                     "track_punch": settings.track_punch,
                     "pre_roll": settings.pre_roll,
+                    "edit_mode": settings.edit_mode,
                     "ruler": settings.ruler,
                     "counter": settings.counter,
                 })))
@@ -8540,7 +8565,8 @@ craftkit_sdk::plugin_anchor!(
     SoundTrackComment,
     SoundTrackColor,
     SoundClipWarpRemove,
-    SoundClipPitchRemove
+    SoundClipPitchRemove,
+    SoundEditModeSet
 );
 
 #[cfg(test)]
