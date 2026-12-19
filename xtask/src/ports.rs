@@ -3572,6 +3572,15 @@ pub const PORTS: &[Port] = &[
         section: "§1284",
     },
     Port {
+        rule: "a spread is duplicated into a new spread whose pages and items are copies, not the same nodes",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/pages.rs",
+        command: "layout.spread.duplicate",
+        test: "crates/craftkit-plugin-layout/tests/spreadduplicate.rs",
+        section: "§1285",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

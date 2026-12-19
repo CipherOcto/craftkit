@@ -4835,6 +4835,7 @@ so.
 | **the transport plays and stops the session, and the transport is a fact about where the playhead is** | **built.** `film.transport.play` and `film.transport.stop` keep the transport as a fact of the sequence beside its playhead: play sets it playing from the playhead where it is or from the frame asked for, stop sets it stopped and leaves the playhead where it was left, and `film.playhead.get` reports whether the sequence plays; a frame that is not a whole number, a frame past the longest, a sequence that is not there and a node that is not a sequence are refused by name, and nothing is written before every check (§1398) | §1398 |
 | **a shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name** | **built.** `sdk.shortcut.bind` binds a key, trimmed, at most sixty-four characters long and holding no control characters, to a command the registry has and keeps the table in the document's payload under `craftkit/shortcuts`; a command the tree does not have, a key bound twice, an empty key, a key over the cap and a command with no name are refused by name, and nothing is written before every check (§1399) | §1399 |
 | **the zoom of the view is the camera's, and the camera fits the whole and fits a selection** | **built.** `sdk.camera.fit` frames the whole document's bounds and `sdk.camera.fit.selection` frames the union of the selected nodes' places, both through `Camera::framing` for a screen of the size asked for or twelve hundred by six hundred, and the session's camera moves to the framing; a document with nothing to fit, an empty selection, a selection whose nodes have no place and a screen with no size are refused by name, and the camera is the session's so the undo does not move it (§1400) | §1400 |
+| **a spread is duplicated into a new spread whose pages and items are copies, not the same nodes** | **built.** `layout.spread.duplicate` copies a spread into a new spread beside its original under the same parent, with new nodes for every page and item, the original's facts carried over, and the copied nodes' relations remapped so an edge inside the copy joins the copy's nodes while an edge to a layer or a story joins the same layer or story; a spread that is not in the document and a node that is not a spread are refused, and nothing is written before every check (§1285) | §1285 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56419,7 +56420,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 73 |
+| layout | 74 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87456,3 +87457,68 @@ a range, shifting it and nudging it.
 - **A partial selection is fitted whole.** A selection that holds a
   part of a node fits the place of the whole node, the way `place_of`
   gives it.
+
+## 1285. A spread is duplicated into a new spread whose pages and items are copies, not the same nodes
+
+### What was built
+
+- **A new command** in `crates/craftkit-plugin-layout/src/pages.rs`:
+  `layout.spread.duplicate`, with the spread to copy and an optional
+  name for the copy (the original's name and " (copy)" when it is not
+  given).
+- **A copy is a copy in full**: the new spread carries the original's
+  kind, rectangle, payload, flags and appearance, and every page and
+  item under it is a new node carrying the original's facts — not the
+  same node twice. The copy stands beside its original, under the same
+  parent.
+- **The relations go with the copied nodes**: an edge whose source is
+  a copied node is copied too; an end inside the copy is remapped to
+  the copy's node, and an end outside it — a layer, a story — is kept,
+  so the copy's items are on the same layers and stories. A reference
+  to a node inside the copy is remapped as well.
+- **The refusals**: a spread that is not in the document and a node
+  that is not a spread are refused by name, an empty name for the copy
+  is refused, and nothing is written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/spreadduplicate.rs`, with two
+  tests: the duplicated spread holds copies whose pages and item are
+  distinct nodes, carry the original's facts and the same layer, and
+  editing the copy leaves the original alone; and a spread that is not
+  in the document and a node that is not a spread are refused. The
+  studio's layout snapshot grows by one row.
+
+### What the port found
+
+- **The tree's spread is a list of pages; here a spread is a node that
+  holds its pages and its items.** The upstream's duplicate spreads
+  inserts copies of the pages into the same document and copies the
+  items onto the new spread. Here a document holds spreads, and a spread
+  holds its pages and items as children, so duplicating a spread is
+  copying that node and its subtree under the same parent.
+- **A copied node's edges have two ends, and they are not the same
+  question.** An edge to another node of the copy must point at the
+  copy's node, and an edge to a layer or story outside the copy must
+  still point at that layer or story. The copy is made from a snapshot
+  of the original and the edges are added after every node has its id,
+  so the map from old to new is complete first.
+- **Nothing is clamped and nothing is half-written.** Every check runs
+  before the document is touched.
+
+### What it cost
+
+- **One command** in the existing `src/pages.rs` module, one new test
+  file with two tests, one studio snapshot row, one port row, one claim
+  row, one plan landing note, and no new dependency and no new published
+  cap. The layout battery now carries **74** commands and the MCP server
+  **1096**.
+
+### What it does not settle
+
+- **The copy is not moved to another place in the document.** The
+  upstream's duplicate can put the copies at an index (`to`) or at the
+  end; here the copy stands beside its original, and moving it is the
+  document's own business.
+- **The items of the copy stay on the same layers.** Copying the layers
+  that hold them is the layer's own duplication, which is another arc.
+- **There is no undo of a half-copy.** The session's own snapshot is the
+  guarantee: the command either writes the whole copy or nothing.

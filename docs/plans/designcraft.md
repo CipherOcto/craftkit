@@ -185,6 +185,16 @@ arcs land in the layout battery, three in the prose battery, two in the
 vector battery, and one each in the PDF, image and text batteries. As in the
 first wave, no arc lands in two crates, so no arc needs two port rows.
 
+**Arc A has landed (§1285).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/pages.rs`
+carries `layout.spread.duplicate`, and the new
+`crates/craftkit-plugin-layout/tests/spreadduplicate.rs` proves it. The copy
+is a new spread beside its original under the same parent, and every page and
+item of it is a node of its own; the relations whose source is a copied node
+are copied with their ends inside the copy remapped and their ends outside it
+kept, so the copy's items are on the same layers and stories; a spread that
+is not in the document and a node that is not a spread are refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
