@@ -99,8 +99,8 @@ pub use guides::{
     LayoutGuideMove, LayoutPageGuideMove, LayoutPageGuides,
 };
 pub use items::{
-    LayoutItemHide, LayoutItemLock, LayoutItemMove, LayoutItemOpacity, LayoutItemRename, LayoutItemRepeat,
-    LayoutItemScale, LayoutItemShow, LayoutItemUnlock,
+    LayoutItemAlt, LayoutItemHide, LayoutItemLock, LayoutItemMove, LayoutItemOpacity, LayoutItemRename,
+    LayoutItemRepeat, LayoutItemScale, LayoutItemShow, LayoutItemUnlock,
 };
 pub use layers::{
     LayoutLayerActive, LayoutLayerDelete, LayoutLayerDuplicate, LayoutLayerHide, LayoutLayerLock,
@@ -447,6 +447,7 @@ macro_rules! item_kind {
                 Some(json!({
                     "shape": node.data.get("shape").cloned().unwrap_or(Json::Null),
                     "rect": node.data.get("rect").cloned().unwrap_or(Json::Null),
+                    "alt": crate::items::alt_of(node).map(|alt| json!(alt)).unwrap_or(Json::Null),
                     "layer": edge_name(document, node.id, craftkit_sdk::layer::ON_LAYER),
                     "story": edge_name(document, node.id, "layout.text"),
                     "opacity": crate::items::opacity_of(node),

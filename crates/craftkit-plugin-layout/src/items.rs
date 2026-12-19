@@ -20,7 +20,9 @@
 //!   a size that would not be a number;
 //! - an item may be **repeated**: copies of it are written along a
 //!   direction, one for each step of the count, and each copy is a node of
-//!   its own.
+//!   its own;
+//! - an item may say what it is: its **alt text** is a fact of the item,
+//!   and an item that says nothing reports none, not an empty string.
 //!
 //! # What the port found
 //!
@@ -86,6 +88,18 @@ pub fn may_edit(session: &Session, item: &Node, command: &str) -> Result<(), Eng
         });
     }
     Ok(())
+}
+
+/// The **alt text** of an item: what it says about itself.
+///
+/// An item that says nothing has no alt text, and the answer is `None`,
+/// not an empty string.
+pub fn alt_of(item: &Node) -> Option<String> {
+    item.data
+        .get("alt")
+        .and_then(|alt| alt.as_str())
+        .map(|alt| alt.to_string())
+        .filter(|alt| !alt.trim().is_empty())
 }
 
 /// The **opacity** of an item, as the fraction it is.
@@ -587,6 +601,49 @@ commands! {
                 "dx": dx,
                 "dy": dy,
             })))
+
+        }
+    }
+
+    /// **Say** what an item is: its alt text.
+    ///
+    /// The text is trimmed; an empty text takes the alt text away, so an
+    /// item that says nothing has none rather than an empty string.
+    layout.item.alt {
+        area: "layout",
+        layer: "layout",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The item.
+            item: NodeRef,
+            /// What the item says it is. An empty text takes the alt text
+            /// away.
+            alt: Text,
+        },
+        run: {
+            let command = "layout.item.alt";
+            let item = self.item.0;
+            let node = item_of(session, command, item)?;
+            may_edit(session, &node, command)?;
+            let alt = self.alt.0.trim().to_string();
+            if let Some(node) = session.document_mut()?.node_mut(item) {
+                if alt.is_empty() {
+                    if let Some(map) = node.data.as_object_mut() {
+                        map.remove("alt");
+                    }
+                } else {
+                    node.data["alt"] = json!(alt);
+                }
+            }
+            let answer = if alt.is_empty() { Json::Null } else { json!(alt) };
+            Ok(Outcome::changed(if alt.is_empty() {
+                format!("the item `{item}` says nothing")
+            } else {
+                format!("the item `{item}` says `{alt}`")
+            })
+            .with_data(json!({ "item": item, "alt": answer })))
 
         }
     }

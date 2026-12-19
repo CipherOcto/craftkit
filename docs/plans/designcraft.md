@@ -263,6 +263,14 @@ it was copied from; a count that is not a whole number above zero, a count
 over the cap of a thousand copies and a repeat with no direction are
 refused; and a locked item refuses the repeat.
 
+**Arc I has landed (§1293).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/items.rs`
+carries `layout.item.alt`, and the new
+`crates/craftkit-plugin-layout/tests/itemalt.rs` proves it. The alt text is
+trimmed and read back from the item's evaluated facts; an empty text takes it
+away and the item reports none, not an empty string; a locked item refuses
+the change and a node that is not an item is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

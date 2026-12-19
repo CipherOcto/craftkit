@@ -3698,6 +3698,15 @@ pub const PORTS: &[Port] = &[
         section: "§1292",
     },
     Port {
+        rule: "an item may say what it is, and the saying is a fact of the item",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/items.rs",
+        command: "layout.item.alt",
+        test: "crates/craftkit-plugin-layout/tests/itemalt.rs",
+        section: "§1293",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",

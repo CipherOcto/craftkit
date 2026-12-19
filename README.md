@@ -4843,6 +4843,7 @@ so.
 | **aligning puts the items on one edge or one centre line of their common box, and distributing spaces them evenly between the first and the last** | **built.** `layout.item.align` puts a set of items on one of `left`, `hcenter`, `right`, `top`, `vcenter` or `bottom` of their common box, keeping every size; `layout.item.distribute` sorts the items along `horizontal` or `vertical`, keeps the first and the last where they are and divides the space between them into equal gaps; a set of one item is refused rather than padded, an unknown edge or axis is refused by name, and a locked item refuses the whole command (§1290) | §1290 |
 | **swapping exchanges the two paint facts of the item** | **built.** `layout.item.paint.swap` exchanges the fill's colour and the stroke's colour, keeping the stroke's weight with the stroke; an item with no stroke is refused rather than given one, an item with no fill gives its stroke colour to the fill and has no stroke afterwards, and a locked item refuses the swap, nothing being written before every check (§1291) | §1291 |
 | **stepping and repeating writes copies of the item along a direction and a count** | **built.** `layout.item.repeat` makes copies of an item one step apart along `dx` and `dy`, one for each step up to the count, each a node of its own under the same parent with the edges of what it was copied from; a count that is not a whole number above zero, a count over the cap of a thousand copies and a repeat with no direction are refused, a locked item refuses the repeat, and nothing is written before every check (§1292) | §1292 |
+| **an item may say what it is, and the saying is a fact of the item** | **built.** `layout.item.alt` trims the alt text and writes it as the item's own fact, and the item's evaluated facts report it; an empty text takes it away and an item with no alt text reports none, not an empty string; a locked item refuses the change, a node that is not an item is refused, and nothing is written before every check (§1293) | §1293 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56427,7 +56428,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 87 |
+| layout | 88 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87977,4 +87978,56 @@ a range, shifting it and nudging it.
 - **A copy's name is the original's name and its step.** The copies are
   called `<name> 1`, `<name> 2`, and so on, and a name is not required to
   be unique in this battery.
+
+## 1293. An item may say what it is, and the saying is a fact of the item
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-layout/src/items.rs`:
+  `layout.item.alt`.
+- **The alt text is the item's own fact**: the text is trimmed and kept on
+  the item. The item's evaluated facts now report it as `alt`, so a reader
+  finds what the item says without reaching into the node.
+- **An empty text takes the alt text away**: an item that says nothing
+  reports none — `null` — and not an empty string. A locked item refuses
+  the change, a node that is not an item is refused, and nothing is
+  written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/itemalt.rs`, with four tests: the
+  alt text is read back as it was set; an item with no alt text reports
+  none, not an empty string, and an empty text takes it away; a locked
+  item refuses the change; and a node that is not an item is refused. The
+  studio's layout snapshot grows by one row.
+
+### What the port found
+
+- **The tree's alt text is on every item and is written by one command
+  over a selection.** Here it is a fact of one item and the command names
+  the item, like every other item fact in this battery.
+- **The prose battery's model is the shape to copy.** Its tables and
+  media keep their alt text as the `alt` fact, trim it, take it away with
+  an empty text, and report `null` when there is none; the layout item's
+  alt text follows the same bargain.
+- **The item's facts report the alt text too.** The evaluator carries the
+  shape, the rectangle, the layer and the story already; `alt` joins them
+  so a front end reads it from the plan rather than the node.
+
+### What it cost
+
+- **One command** in the existing `src/items.rs` module, the item's
+  evaluated facts gaining the `alt` key, one new test file with four
+  tests, one studio snapshot row, one port row, one claim row, one plan
+  landing note, and no new dependency and no new published cap. The
+  layout battery now carries **88** commands and the MCP server **1110**.
+
+### What it does not settle
+
+- **There is no preflight rule that an item must have alt text.** The
+  prose battery's accessibility rules check its tables and media; the
+  layout battery's rules are a later arc of this plan.
+- **The alt text is not written into an export.** There is no tagged-PDF
+  writer for layout items here yet; the fact is on the item for one to
+  read.
+- **A list of items and their alt text is not a command of its own.**
+  The items are read one at a time, or through the evaluator's plan.
 
