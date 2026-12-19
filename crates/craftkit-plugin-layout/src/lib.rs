@@ -85,6 +85,7 @@ mod shadows;
 mod shuffle;
 mod sides;
 mod styles;
+mod swatches;
 mod transform;
 mod typography;
 mod view;
@@ -140,6 +141,7 @@ pub use shadows::LayoutItemShadow;
 pub use shuffle::LayoutSpreadShuffleSet;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
+pub use swatches::{LayoutFontCompositeAdd, LayoutSwatchAdd};
 pub use transform::{LayoutItemFlipSet, LayoutItemShearSet, LayoutItemTransformClear};
 pub use typography::{
     LayoutTextDirectionSet, LayoutTextFeatureSet, LayoutTextKerningSet, LayoutTextVerticalSet,
@@ -190,6 +192,8 @@ impl DocumentKind {
             "zero": crate::view::zero_of(node),
             "preferences": crate::view::preferences_of(node),
             "sections": crate::sections::sections_of(node),
+            "swatches": crate::swatches::swatches_of(node),
+            "fonts": crate::swatches::fonts_of(node),
         }))
     }
 }

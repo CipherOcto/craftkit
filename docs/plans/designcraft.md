@@ -404,6 +404,15 @@ style are names the table refers to, a style the table does not have is
 refused by name, and the table's evaluated facts report `table_style`,
 `styles` and `cell_styles`.
 
+**Arc N10 has landed (§1410).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/swatches.rs` carries `layout.swatch.add`
+and `layout.font.composite.add`, and the new
+`crates/craftkit-plugin-layout/tests/swatches.rs` proves it. The swatches
+and the composite fonts are nodes under the document, the document's
+evaluated facts report them by name, and a second resource of the same
+name is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

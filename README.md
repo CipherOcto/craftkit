@@ -4857,6 +4857,7 @@ so.
 | **the text in a frame may be wrapped in it, fitted to it, laid on a grid, and threaded from one frame to the next** | **built.** `layout.frame.wrap.set` wraps a frame's text at the frame's width in the battery's own measure — a character is one point wide and a line is one point tall — breaking on spaces where there are any and inside a word that is longer than the width where there are not, and a frame that is not wrapped keeps its paragraphs as they are written; `layout.frame.fit.set` fits the frame to its text — `height`, `width` or `both` resize the rectangle so the lines fit and `none` takes the fit fact away without moving the rectangle, refusing a fit the tree does not know and a frame with no rectangle; `layout.frame.grid.set` lays the frame's lines on baselines that are multiples of the grid's increment and keeps each at least a line apart, refusing an increment that is not above zero, and giving no increment takes the grid away; `layout.frame.thread.set` threads a frame's text to the next frame, giving it the same story so the text that does not fit continues there, and giving no next frame breaks the thread; a frame with no text to thread, a frame that would follow itself, a thread that would make a loop and a node that is not a frame are refused, a locked frame is refused, and nothing is written before every check (§1407) | §1407 |
 | **the typography of a run — its kerning, its font features, its vertical writing and its story direction — is a fact of the run** | **built.** a story's text is cut into runs, `story.data["runs"]`, and a story with no runs written is one run of its whole text; `layout.text.kerning.set` kerns a range of characters in points from minus a thousand to a thousand and takes the fact away when no kerning is given; `layout.text.feature.set` turns an OpenType feature of the tree's font on or off for a range — refusing a feature the font does not have by name — and takes it off the run when it is turned off; `layout.text.vertical.set` writes a range of text vertically and takes the fact away when it is false; `layout.text.direction.set` sets the story's direction, one of `left_to_right` or `right_to_left`, refusing a direction the tree does not know; a range counted in characters must be inside the text, a fractional place, an empty range, a range past the end, a kerning out of range and a node that is not a story are refused, the story's evaluated facts report `runs` and `direction`, and nothing is written before every check (§1408) | §1408 |
 | **a cell's style and a table's style are named sets of facts that the table refers to** | **built.** `prose.table.style.set` keeps a named style — a set of facts as an object — on the table and makes it the table's own style, keeping the facts a style already had when the command gives none and taking the table's style away with an empty name; `prose.table.cell.style.set` puts a named style on the cell at a row and a column, refusing a style the table does not have by name and taking the cell's style away with an empty name; a set of facts that is not an object, a row or a column the table does not have and a node that is not a table are refused, the table's evaluated facts report `table_style`, `styles` and `cell_styles`, and nothing is written before every check (§1409) | §1409 |
+| **a colour swatch and a composite font are resources that the document refers to by name** | **built.** `layout.swatch.add` adds a colour swatch — a name and a `#rrggbb` colour — to the document, refusing an empty name, a colour that is not a colour and a second swatch of the same name by name; `layout.font.composite.add` adds a composite font — a name and its entries, each naming the characters it is for and the family it draws them in, the entry with no characters being the base entry — refusing an empty name, entries that are not a list, a list with no entry, an entry that is not an object, an entry with no family, characters that are not text and a second composite font of the same name by name; the document holds its resources as nodes under it and its evaluated facts report `swatches` and `fonts` in the order they were added, and nothing is written before every check (§1410) | §1410 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56441,7 +56442,7 @@ are checked now by asking the tree what it has.
 | prose | 151 |
 | pdf | 148 |
 | film | 127 |
-| layout | 115 |
+| layout | 117 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -88912,3 +88913,60 @@ a range, shifting it and nudging it.
   were taken away.
 - **The styles are not a document list.** A document holds no list of table
   styles; the style is a fact of the table that refers to it.
+
+## 1410. A colour swatch and a composite font are resources that the document refers to by name
+
+### What was built
+
+- **Two commands** in a new `crates/craftkit-plugin-layout/src/swatches.rs`
+  module: `layout.swatch.add` and `layout.font.composite.add`.
+- **A swatch is a name and a colour**: the colour is `#rrggbb` and is kept
+  lower-cased; a colour that is not a colour and an empty name are refused,
+  and a second swatch of the same name is refused by name.
+- **A composite font is a name and its entries**: each entry names the
+  characters it is for and the family it draws them in, and the entry with
+  no characters is the base entry. A list that is not a list, a list with no
+  entry, an entry that is not an object, an entry with no family and
+  characters that are not text are refused, and so is a second composite
+  font of the same name — refused by name.
+- **The document holds its resources as nodes under it**, of the kinds
+  `layout.swatch` and `layout.font`, and its evaluated facts report
+  `swatches` and `fonts` — each resource's id, name and facts — in the order
+  they were added.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/swatches.rs`,
+  with three tests: a swatch and a composite font are read back as they were
+  added and the document refers to them by name; a second resource of the
+  same name is refused; and a bad value is refused. The studio's layout
+  snapshot grows by two rows.
+
+### What the port found
+
+- **The resources are nodes under the document, like stories and assets.**
+  A story and an asset are children of the document node and the document's
+  evaluated facts count them; the swatches and the composite fonts are held
+  the same way and reported with their facts rather than only counted.
+- **A name is unique among its kind.** A swatch and a composite font may
+  share a name with each other, but a second swatch of the same name or a
+  second composite font of the same name is refused by name — two resources
+  that answer to the same name are two resources nobody can tell apart.
+- **The composite font is the tree's own shape.** The tree's composite font
+  is a name and a list of entries mapping characters to a family; the port
+  keeps the same two facts and refuses an entry that does not say which
+  family it draws its characters in.
+
+### What it cost
+
+- **One new module** with two commands, two facts on the document's
+  evaluated result, one new test file with three tests, two studio snapshot
+  rows, two port rows, one claim row, one plan landing note, and no new
+  dependency and no new published cap. The layout battery now carries **117**
+  commands and the MCP server **1145**.
+
+### What it does not settle
+
+- **Nothing applies a swatch or a composite font.** The resources are facts
+  the document holds; no paint and no text draws with them yet.
+- **A swatch is a colour and nothing else.** Tints, gradients and spot
+  colours are not facts of the port's swatch.
+- **A composite font does not resolve a character.** The entries are read
+  back as they were added; nothing looks a character up in them.

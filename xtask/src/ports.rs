@@ -4975,6 +4975,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-prose/tests/tablestyles.rs",
         section: "§1409",
     },
+    Port {
+        rule: "a colour swatch and a composite font are resources that the document refers to by name",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/swatches.rs",
+        command: "layout.swatch.add",
+        test: "crates/craftkit-plugin-layout/tests/swatches.rs",
+        section: "§1410",
+    },
+    Port {
+        rule: "a colour swatch and a composite font are resources that the document refers to by name",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/swatches.rs",
+        command: "layout.font.composite.add",
+        test: "crates/craftkit-plugin-layout/tests/swatches.rs",
+        section: "§1410",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
