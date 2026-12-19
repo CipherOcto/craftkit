@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety-two commands**, one for each thing a person does to a
+//! - **a hundred and ninety-three commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -578,6 +578,9 @@ mod audiomidi;
 // The **edit mode** of the session: how the edits are made.
 mod editmode;
 
+// The **interchange analysis**: what an AAF file holds.
+mod interchange;
+
 // The **performance** of a clip: the notes it first held, and putting them back.
 mod performance;
 
@@ -620,6 +623,7 @@ pub use group::{
 pub use heal::SoundClipHeal;
 pub use inactive::SoundTrackInactive;
 pub use instrument::SoundTrackInstrumentSet;
+pub use interchange::SoundInterchangeAnalyze;
 pub use keys::{KeyKind, SoundKeyRead, SoundKeySet};
 pub use locks::{SoundClipLockEdit, SoundClipLockTime};
 pub use loudness::SoundClipLoudnessRead;
@@ -8612,7 +8616,8 @@ craftkit_sdk::plugin_anchor!(
     SoundTempoCurveSet,
     SoundStepInput,
     SoundPerformanceRestore,
-    SoundAudioToMidi
+    SoundAudioToMidi,
+    SoundInterchangeAnalyze
 );
 
 #[cfg(test)]

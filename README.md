@@ -4829,6 +4829,7 @@ so.
 | **step input writes notes on a grid, and the grid is the session's** | **built.** `sound.step.input` writes a note at a tick of the session's grid, one grid step long and of the given pitch and velocity, into the MIDI clip of the track that holds the tick or ends there, or into a new MIDI clip there; a tick where there is no grid line, a track that is not there, a node that is not a track, and a pitch or velocity out of range are refused by name, and nothing is written before every check (§1392) | §1392 |
 | **a performance may be restored, and restoring it puts the session back as it was when it was taken** | **built.** `sound.performance.restore` puts a MIDI clip's notes and controllers back to the performance it came in with, and gives the clip the length those notes need at the document's tempo; a clip that is not there, a node that is not a clip, a clip that holds no notes and a clip with no performance to restore are refused by name, and nothing is written before every check (§1393) | §1393 |
 | **audio may be read as MIDI, and the notes it gives are the notes the session holds** | **built.** `sound.audio.to.midi` pitch-tracks the sound of an audio clip and writes the notes it hears as a MIDI clip on the track named, at the audio clip's own start or the place asked for, in the kit's ticks through the document's tempo map; a clip that is not there, a node that is not a clip, a clip that plays no sound, a track that is not there, a node that is not a track and a place before the beginning are refused by name, and nothing is written before every check (§1394) | §1394 |
+| **an interchange file is read and analysed, and the analysis says what the file holds** | **built.** `sound.interchange.analyze` reads an AAF compound file's composition — one CompositionMob with timeline slots of SourceClip and Filler resolved through MasterMobs to SourceMobs and WAVE or PCM descriptors — and answers with the composition's name, its tracks, the edits in seconds and the sources with each locator resolved and the WAVE header measured when the file is found, writing nothing to the document; a file that is not there, a file that is not a compound file, a compound file that is not an AAF, an ambiguous composition and every structure outside the subset are refused by name (§1395) | §1395 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56416,7 +56417,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 192 |
+| sound | 193 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -56457,7 +56458,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
-| craftkit-plugin-sound | 4 | 16 |
+| craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56477,7 +56478,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 263 | 241 |
+| the tree | 263 | 249 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -87041,4 +87042,79 @@ a range, shifting it and nudging it.
 - **Nothing is pasted from a clipboard.** The tree puts the reading on
   the clipboard for a later paste; here the clip is written to the track
   named, and the clipboard is not touched.
+
+## 1395. An interchange file is read and analysed, and the analysis says what the file holds
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/interchange.rs`,
+  with one command: `sound.interchange.analyze`. It writes nothing to the
+  document: it answers with the analysis.
+- **A compound-file reader**: the AAF container is a compound file — a
+  small file system in one file — and the module reads its header, its
+  tables of allocation, its directory tree and its streams, with every
+  chain and count bounded.
+- **An AAF object reader**: objects are storages with a class and a
+  properties stream; the reading follows one CompositionMob through its
+  timeline slots — sequences of SourceClip and Filler — through MasterMobs
+  to SourceMobs with a WAVE or PCM descriptor and one external locator.
+- **The analysis**: the composition's name, its timecode start and frame
+  rate, its tracks with each edit's name, source, start, end and offset in
+  seconds, and its sources with the locator resolved, the relative
+  location kept under the file's folder or the `media_dir` asked for, and
+  the WAVE header measured when the file is found. A description or a
+  header that disagrees is a warning; a missing media file is a warning.
+- **A file or structure that cannot be read is refused by name**: a file
+  that is not there, a file that is not a compound file, a compound file
+  that is not an AAF, a composition that is not there or is ambiguous, an
+  unsupported class in the source chain, a component that is not a
+  SourceClip or Filler, a non-local locator, a locator with `..` and a
+  sequence whose declared length is not its components.
+- **A new test file**,
+  `crates/craftkit-plugin-sound/tests/interchange.rs`, with two tests: a
+  compound-file fixture of one composition, one track and one edit over a
+  one-second WAVE is analyzed as the composition, track, edit and source
+  it holds, with the WAVE header measured and nothing written to the
+  document; and a missing file and garbage are refused by name. The
+  studio's sound snapshot grows by one row and the battery's header says
+  a hundred and ninety-three commands.
+
+### What the port found
+
+- **The reading, not the import.** The tree has a preview command and an
+  import command; the plan's arc is the analysis, so the command is a
+  query and writes nothing.
+- **The compound file is the kit's own reader.** The tree uses a
+  compound-file crate; the kit has none that walks a nested directory
+  tree, so the reader is written here from the [MS-CFB] specification and
+  kept inside the module, with the same bounds as the tree's.
+- **The transport of the source is the tree's.** The class ids, property
+  ids, MobID text, rational arithmetic and locator rules are the tree's
+  own, written from the public AAF and SMPTE specifications; the media
+  folder may be named by `media_dir` and falls back to the file's own
+  folder.
+
+### What it cost
+
+- **One new module** `src/interchange.rs` with one command, a compound
+  file reader, the AAF object subset, the WAVE header reader and the
+  locator resolver; a new test file with two tests and its own small
+  compound-file writer, one snapshot row, one port row, and the battery's
+  header at a hundred and ninety-three commands; no new dependency and
+  no new published cap. The sound battery now carries **193** commands
+  and the MCP server **1088**.
+
+### What it does not settle
+
+- **There is no import.** The analysis says what the file holds; a
+  command that turns the plan into tracks and clips is not built here.
+- **The subset is the tree's strict subset.** Clip gain, fades,
+  transitions inside a track (other than the counted length), selectors,
+  nested sequences, embedded essence and non-audio data definitions are
+  not read; a structure that is not understood is refused rather than
+  skipped.
+- **The non-audio tracks are not filtered by their data definition.** The
+  reader does not resolve the file's data-definition dictionary, so a
+  timeline slot is reported as a track whether it carries sound or
+  picture; the tracks are the timeline slots of the composition.
 

@@ -4462,6 +4462,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/audiomidi.rs",
         section: "§1394",
     },
+    Port {
+        rule: "an interchange file is read and analysed, and the analysis says what the file holds",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/interchange.rs",
+        command: "sound.interchange.analyze",
+        test: "crates/craftkit-plugin-sound/tests/interchange.rs",
+        section: "§1395",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

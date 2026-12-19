@@ -470,6 +470,14 @@ the command `sound.audio.to_midi`; the kit's ids have no underscores, so it
 is `sound.audio.to.midi`. The audio of a clip is pitch-tracked and the notes
 it gives become a MIDI clip on the track named.
 
+**Arc 33 has landed (§1395).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/interchange.rs` carries
+`sound.interchange.analyze`, and the new
+`crates/craftkit-plugin-sound/tests/interchange.rs` proves it. An AAF file
+is read through its compound-file layers and the analysis answers with the
+tracks, the edits and the sources it holds, writing nothing.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
