@@ -4820,6 +4820,7 @@ so.
 | **pre-roll is a length of time the session plays before the playhead, and the session says what it is** | **built.** `sound.preroll.set` writes the pre-roll, in samples, into the session's own settings where `sound.session.set` reports it; a negative length, a length past the end of time and a length that is not a number are refused by name, and a refused command leaves the session's pre-roll as it was (§1383) | §1383 |
 | **the volume automation of a clip may be turned into the clip's gain, and the lanes it replaces are gone** | **built.** `sound.automation.to.clip.gain` reads the clip's own volume lane, adds the level it says to the clip's gain and takes the lane away; a clip with no volume automation, a clip with more than one volume lane, a lane with no breakpoints, a lane that changes over the clip, a gain out of range, a node that is not a clip and a clip that is not there are refused by name, and nothing is written before every check (§1384) | §1384 |
 | **a track's timebase is a fact of the track, and the track says what beats it counts in** | **built.** `sound.track.timebase.set` writes the timebase of a track — `samples` or `ticks` — into the track's own payload, where the track's evaluation says it; a timebase the battery does not know, a track that is not there and a node that is not a track are refused by name, and a refused command leaves the track as it was (§1385) | §1385 |
+| **a track preset is a named set of the track's facts, and applying one writes those facts** | **built.** `sound.track.preset.apply` reads a preset file — a table with the `craftkit-track-preset` format marker and a name — and writes the facts it holds (trim, fader, pan, mute, solo-safe, phase, comment, instrument, timebase) into the track while leaving facts it does not hold as they were; a preset that is not there, a file that is not a track preset, an unknown field, a value a fact cannot hold, a track that is not there and a node that is not a track are refused by name, and nothing is written before every check (§1386) | §1386 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56407,7 +56408,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 183 |
+| sound | 184 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -56448,7 +56449,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 7 |
-| craftkit-plugin-sound | 4 | 14 |
+| craftkit-plugin-sound | 4 | 15 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56468,7 +56469,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 263 | 239 |
+| the tree | 263 | 240 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -86393,3 +86394,78 @@ a range, shifting it and nudging it.
 - **Only the two the tree has.** The vocabulary is `samples` and `ticks`;
   another way of counting beats would need another name and an edit that
   understood it.
+
+## 1386. A track preset is a named set of the track's facts, and applying one writes those facts
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-sound/src/preset.rs`, with one
+  command: `sound.track.preset.apply`.
+- **A preset is a file of JSON**: a table with the format marker
+  `craftkit-track-preset`, a name, and any of the track's facts — `trim_db`,
+  `fader_db`, `pan`, `mute`, `solo_safe`, `phase_invert`, `comment`,
+  `instrument` and `timebase`. The file is read within a named size limit
+  of 256 KiB.
+- **`sound.track.preset.apply`** takes the **track** and the **path** of
+  the preset. The facts the preset holds are **written** into the track's
+  payload and the facts it does not hold are left as they were; the
+  outcome names the preset and the fields it wrote.
+- **Every fact is checked before anything is written**: a trim outside its
+  range, a fader outside its range, a pan outside minus one to one, a
+  boolean that is not a boolean, a comment that is not text or null, an
+  instrument the tree does not have, a timebase the battery does not know
+  and a field that is not one of the track's facts are all **refused** by
+  name.
+- **A preset that is not there is refused**: a path that is not there, a
+  file that is not JSON, a file with the wrong format marker, a preset with
+  no name, a track that is not there and a node that is not a track are
+  refused by name, and a refused command leaves the track exactly as it
+  was.
+- **A new test file**, `crates/craftkit-plugin-sound/tests/preset.rs`, with
+  two tests: applying a preset writes the facts it holds and leaves the
+  others as they were; a preset that is not there, a file that is not JSON,
+  a file with another format, a field that is not the track's, a fader out
+  of range and an instrument the tree does not have are refused, and the
+  track keeps the facts it had. The studio's sound snapshot grows by one
+  row and the battery's header says a hundred and eighty-four commands.
+
+### What the port found
+
+- **The tree's preset is a file of its mixer; here it is a file of the
+  track's facts.** The tree's `track.save_preset` writes a JSON file with
+  a format marker, and `track.load_preset` applies it, replacing the
+  track's mixer, inserts, sends and instrument while keeping routing. Here
+  a preset holds the track's own facts — the fields of the track's payload
+  — and applying one writes the facts it holds.
+- **The tree replaces; here applying overlays.** The tree's preset replaces
+  the mixer it holds. Here a preset may hold a subset of the facts, and
+  applying it writes the facts it holds and leaves the rest of the track as
+  it was.
+- **A value a fact cannot hold is refused.** The tree's preset reads its
+  mixer without checking every field; here a trim, a fader and a pan are
+  checked for their ranges, an instrument and a timebase for the names the
+  tree has, and a field that is not the track's is refused by name.
+- **A preset is read, not written.** The tree has `track.save_preset` beside
+  `track.load_preset`; the plan's arc names one command, applying a preset,
+  and saving one is not part of it.
+
+### What it cost
+
+- **One new module** `src/preset.rs` with one command, a new test file with
+  two tests, one snapshot row, one port row, and the battery's header at a
+  hundred and eighty-four commands; no new field on any payload, no new
+  published cap and no new dependency. The sound battery now carries **184**
+  commands and the MCP server **1079**.
+
+### What it does not settle
+
+- **A preset is not saved by a command.** A preset file is written by the
+  caller or by another tool; the battery has no `sound.track.preset.save`
+  yet.
+- **A preset does not carry inserts or sends.** The tree's preset holds the
+  track's mixer, inserts, sends and instrument; here it holds the track's
+  own payload facts, and inserts and sends are separate nodes that a preset
+  does not touch.
+- **A preset is not built in.** There is no catalogue of named presets
+  inside the battery: a preset is a file, and a name the battery does not
+  have a file for is refused as a file that cannot be read.

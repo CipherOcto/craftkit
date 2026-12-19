@@ -395,6 +395,14 @@ a clip becomes the clip's gain and is removed; a curve is refused.
 payload carries the timebase it counts in, the track's evaluation says it,
 and a timebase the battery does not know is refused by name.
 
+**Arc 24 has landed (§1386).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-sound/src/preset.rs` carries
+`sound.track.preset.apply`, and the new
+`crates/craftkit-plugin-sound/tests/preset.rs` proves it. A preset is a
+named file of the track's facts; applying one writes the facts it holds, and
+a preset that is not there is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

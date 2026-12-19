@@ -4381,6 +4381,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/timebase.rs",
         section: "§1385",
     },
+    Port {
+        rule: "applying a preset writes the facts it holds; a preset that is not there is refused",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/preset.rs",
+        command: "sound.track.preset.apply",
+        test: "crates/craftkit-plugin-sound/tests/preset.rs",
+        section: "§1386",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
