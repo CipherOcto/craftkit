@@ -63,6 +63,7 @@ mod articles;
 mod bleed;
 mod bookmarks;
 mod columns;
+mod convert;
 mod effects;
 mod facing;
 mod flex;
@@ -103,6 +104,7 @@ pub use articles::{
 pub use bleed::LayoutDocumentBleed;
 pub use bookmarks::{LayoutBookmarkAdd, LayoutBookmarkDelete, LayoutBookmarkRename, LayoutDocumentBookmarks};
 pub use columns::LayoutPageColumns;
+pub use convert::{LayoutBookBuild, LayoutTextToTable};
 pub use effects::{
     LayoutItemBevelSet, LayoutItemFeatherSet, LayoutItemGlowSet, LayoutItemInnerShadowSet, LayoutItemSatinSet,
 };
@@ -535,6 +537,46 @@ macro_rules! item_kind {
 item_kind!(FrameKind, "layout.item.frame", "Frame");
 item_kind!(GraphicKind, "layout.item.graphic", "Graphic");
 item_kind!(GroupKind, "layout.item.group", "Group");
+
+/// A **table**: the rows of cells a text was converted into.
+#[derive(NodeKind)]
+#[node_kind(kind = "layout.table", label = "Table", layer = "layout", evaluates)]
+pub struct TableKind;
+
+impl TableKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a table **means**: its rows, its columns and its cells.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(crate::convert::table_facts(node))
+    }
+}
+
+/// A **book**: the documents it was built from, in order.
+#[derive(NodeKind)]
+#[node_kind(kind = "layout.book", label = "Book", layer = "layout", evaluates)]
+pub struct BookKind;
+
+impl BookKind {
+    /// Not drawn.
+    fn paint(_node: &Node, _document: &craftkit_sdk::Document, _canvas: &mut dyn craftkit_sdk::Canvas) {}
+
+    /// Not hit.
+    fn hit(_node: &Node, _document: &Document, _point: craftkit_sdk::Point) -> bool {
+        false
+    }
+
+    /// What a book **means**: the documents it holds and how many.
+    fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
+        Some(crate::convert::book_facts(node))
+    }
+}
 
 /// The name of the thing an edge points at.
 fn edge_name(document: &Document, from: u64, kind: &str) -> Json {
@@ -1149,6 +1191,8 @@ craftkit_sdk::plugin_anchor!(
     FrameKind,
     GraphicKind,
     GroupKind,
+    TableKind,
+    BookKind,
     LayoutDocumentAdd,
     LayoutDocumentBleed,
     LayoutSpreadAdd,

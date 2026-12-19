@@ -5083,6 +5083,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/flexanchor.rs",
         section: "§1413",
     },
+    Port {
+        rule: "text may be converted into a table, and a document may be assembled into a book",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/convert.rs",
+        command: "layout.text.to.table",
+        test: "crates/craftkit-plugin-layout/tests/texttotable.rs",
+        section: "§1414",
+    },
+    Port {
+        rule: "text may be converted into a table, and a document may be assembled into a book",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/convert.rs",
+        command: "layout.book.build",
+        test: "crates/craftkit-plugin-layout/tests/texttotable.rs",
+        section: "§1414",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

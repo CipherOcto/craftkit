@@ -442,6 +442,15 @@ of a flex frame are the items inside its rectangle and are placed by the
 row or column rule; an anchored item moves with its frame; and one primary
 text frame at a time is named by the document.
 
+**Arc N14 has landed (§1414).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/convert.rs` carries
+`layout.text.to.table` and `layout.book.build`, with the `layout.table` and
+`layout.book` node kinds, and the new
+`crates/craftkit-plugin-layout/tests/texttotable.rs` proves it. A converted
+table holds the rows the text was divided into, and a book holds the
+documents it was built from in the order they were given.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

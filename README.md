@@ -4861,6 +4861,7 @@ so.
 | **an annotation note is a note on the document, and a note may be split into parts** | **built.** `prose.note.add` adds an annotation note — a node of the note kind under the document, with its trimmed text and its author when one is said — refusing an empty text, a missing document and a node that is not a document; `prose.note.split` divides the note's text into the parts asked for, of nearly equal length counted in characters, and keeps the parts on the note, refusing a split into one part, a number of parts that is not a whole number of at least one, a split into more parts than the note has characters, a node that is not a note and a note that is not there; the note's evaluated facts report `text`, `author` and `parts` — an unsplit note being one part and a note without an author reporting none — and nothing is written before every check (§1411) | §1411 |
 | **visibility, form fields, tagging, preflight rules and object states are rules the document holds and that are evaluated when they are read** | **built.** `layout.rule.visibility.add` adds a visibility rule — a node under the document naming an item and whether the rule holds — refusing a missing item, a node that is not an item and a node that is not a document, and an item with a rule that does not hold is not visible while an item whose rules all hold is visible; `layout.form.field.add` adds a form field — a name, a kind from the closed table `text`, `checkbox`, `radio`, `combo`, `list`, `button` and `signature`, and a value when one is said — refusing an empty name, a second field of the same name, a kind the tree does not know and a node that is not a document; `layout.tag.apply` tags an item, refusing an empty tag, a locked item and a node that is not an item; `layout.preflight.rule.add` adds a preflight rule — a name and a check from the closed table `alt_text`, `hidden`, `overflow` and `tag` — refusing an empty name, a second rule of the same name, a check the tree does not know and a node that is not a document; `layout.item.state.set` puts a multi-state item in a named state, refusing an empty state, a locked item and a node that is not an item; the item's evaluated facts report `visible`, `tag` and `state`, the document's evaluated facts report `form_fields` and the `preflight` report of every broken rule with the items that break it, and nothing is written before every check (§1412) | §1412 |
 | **a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one** | **built.** `layout.frame.flex.set` lays out the items inside a frame's rectangle by a flex rule — a direction of `row` or `column`, a gap in points that is not negative, a justification and an alignment each `start`, `centre` or `end` — refusing a direction, a justification or an alignment the tree does not know, a negative gap, a frame with no rectangle, a frame with no children, children that do not fit in the frame and a locked frame or child, and the frame's evaluated facts report `flex`; `layout.item.anchor.set` anchors an item to a frame, refusing an item anchored to itself, a missing item or frame, a node that is not a frame and a locked item, and moving the frame moves the anchored item by the same distance, refusing a move that would put a locked anchored item off the page while the item's evaluated facts report `anchor` by name; `layout.frame.primary.set` makes a text frame the primary text frame of its document, refusing a frame with no text, a node that is not a frame and a missing frame, and the document's evaluated facts report `primary_frame` while the item's report `primary`, with only one primary frame at a time (§1413) | §1413 |
+| **text may be converted into a table, and a document may be assembled into a book** | **built.** `layout.text.to.table` converts a text into a table — its lines are the rows and its tabs divide the cells — refusing an empty text, rows with a different number of cells, an empty name and a node that is not a document, and the table's evaluated facts report `rows`, `columns` and `cells`; `layout.book.build` builds a book from documents and holds them in the order they were given, refusing a list that is not a list, a list with no document, a document that is not in the tree, a node that is not a document, an empty name and a node that is not a document to build in, and the book's evaluated facts report `documents` and `count`; the table and the book are nodes under the document and nothing is written before every check (§1414) | §1414 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56445,7 +56446,7 @@ are checked now by asking the tree what it has.
 | prose | 153 |
 | pdf | 148 |
 | film | 127 |
-| layout | 125 |
+| layout | 127 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -89168,3 +89169,57 @@ a range, shifting it and nudging it.
   nothing pins an edge of it to an edge of the frame.
 - **The primary frame is a name in a document.** Nothing flows new text into
   the primary frame and no story is split because of it.
+
+## 1414. text may be converted into a table, and a document may be assembled into a book
+
+### What was built
+
+- **Two commands** in a new
+  `crates/craftkit-plugin-layout/src/convert.rs`: `layout.text.to.table` and
+  `layout.book.build`, with the `layout.table` and `layout.book` node kinds
+  reporting their facts.
+- **A text is converted into a table**: the lines of the text are the rows
+  and the tabs divide the cells, and the converted table holds the text that
+  was converted. An empty text, rows with a different number of cells, an
+  empty name and a node that is not a document are refused. The table's
+  evaluated facts report `rows`, `columns` and `cells`.
+- **A book is built from documents**: the book holds the documents it was
+  built from in the order they were given. A list that is not a list, a list
+  with no document, a document that is not in the tree, a node that is not a
+  document, an empty name and a missing document to build in are refused. The
+  book's evaluated facts report `documents` and `count`.
+- **Both rewrite the document's structure**: the table and the book are nodes
+  under the document with their facts derived when they are read.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/texttotable.rs`, with two tests: the
+  converted table holds the text that was converted; and the book holds the
+  documents it was built from, in the order they were given. The studio's
+  layout snapshot grows by two rows.
+
+### What the port found
+
+- **A table made from text is rows and tabs.** The tree converts a selected
+  text into a table with a column separator; here the lines are the rows and
+  the tab divides the cells, and a ragged text is refused rather than padded.
+- **A book is a node that names its documents.** The tree's book is a file of
+  its own that lists the documents; here the book is a node under a document
+  that holds the ids of the documents it was built from, in order.
+- **The two conversions are the same shape**: both add a node under the
+  document and both check their whole input before writing.
+
+### What it cost
+
+- **Two commands** in a new module, two new node kinds with their evaluated
+  facts, one new test file with two tests, two studio snapshot rows, two port
+  rows, one claim row, one plan landing note, and no new dependency and no
+  new published cap. The layout battery now carries **127** commands and the
+  MCP server **1157**.
+
+### What it does not settle
+
+- **The table is not drawn and has no measurements.** A converted table has
+  its rows and cells; nothing sets a column's width or draws the table.
+- **A book does not export or merge its documents.** The book holds the ids
+  of the documents it was built from and nothing writes a combined book.
+- **The table is a layout table and not a prose table.** The prose battery's
+  tables are separate nodes and nothing converts one into the other.
