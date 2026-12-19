@@ -25,6 +25,8 @@ use craftkit_derive::commands;
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{EngineError, NodeRef, Number, Outcome};
 
+use crate::ClipPayload;
+
 /// The **lowest** pitch the detector looks for, in hertz.
 const MIN_HZ: f64 = 20.0;
 
@@ -112,6 +114,79 @@ commands! {
                 // sound was not read, and the answer says so.
                 "truncated": found.truncated,
             })))
+
+        }
+    }
+
+    /// **Remove the pitch shift** from a clip.
+    ///
+    /// The clip's pitch shift is set back to zero and the clip plays its
+    /// source's own note again. Every other fact of the clip — its
+    /// source, its offset, its length, its stretch, its gain, its fades
+    /// and its processes — is left as it was.
+    ///
+    /// The tree's `clip.remove_pitch_shift` re-renders a stretched clip
+    /// with the pitch preserved into a new source; here the shift is a
+    /// field of the clip and the sound is derived from it when it is
+    /// played, so removing the shift is setting the field back to zero.
+    ///
+    /// A clip that is not there, a node that is not a clip, a clip that
+    /// plays no source, a clip whose content is locked and a clip that is
+    /// not shifted are all **refused** by name, and a refused command
+    /// leaves the clip exactly as it was.
+    sound.clip.pitch.remove {
+        area: "sound",
+        layer: "sound",
+        icon: "music",
+        mutates,
+        undoable,
+        menu: ("Clip", "Remove Pitch Shift"),
+        params: {
+            /// The clip whose pitch shift is removed.
+            clip: NodeRef,
+        },
+        run: {
+            let id = "sound.clip.pitch.remove".to_string();
+            let clip = self.clip.0;
+            let Some(node) = session.document().node(clip) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("there is no clip `{clip}`"),
+                });
+            };
+            if node.kind != "sound.clip" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the node `{clip}` is a `{}` and not a clip", node.kind),
+                });
+            }
+            let mut payload = ClipPayload::from_json(&node.data)
+                .map_err(|error| EngineError::Failed { id: id.clone(), message: error })?;
+            if payload.source.is_none() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` plays no source: there is no pitch shift to remove"),
+                });
+            }
+            if crate::locks::edit_is_locked(&payload) {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the clip `{clip}` is locked: its sound is finished"),
+                });
+            }
+            if payload.pitch_semitones.abs() <= f64::EPSILON {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the clip `{clip}` is not shifted: there is no pitch shift to remove"),
+                });
+            }
+            let before = payload.pitch_semitones;
+            payload.pitch_semitones = 0.0;
+            if let Some(node) = session.document_mut()?.node_mut(clip) {
+                node.data = payload.to_json();
+            }
+            Ok(Outcome::changed(format!("removed the pitch shift of the clip `{clip}`"))
+                .with_data(json!({ "clip": clip, "semitones": 0.0, "was": before })))
 
         }
     }

@@ -420,6 +420,14 @@ clip plays the same sound at unity.
 stretch, so removing the warp sets the stretch back to one and leaves every
 other fact of the clip as it was; a clip that is not warped is refused.
 
+**Arc 27 has landed (§1389).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: the existing
+`crates/craftkit-plugin-sound/src/pitch.rs` carries
+`sound.clip.pitch.remove`, and the existing
+`crates/craftkit-plugin-sound/tests/pitch.rs` grows by the tests that prove
+it. The clip's pitch shift is set back to zero and every other fact of the
+clip is left as it was; a clip that is not shifted is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

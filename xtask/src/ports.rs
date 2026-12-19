@@ -4408,6 +4408,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/warp.rs",
         section: "§1388",
     },
+    Port {
+        rule: "the clip holds no shifted material afterwards, and the rest of the clip is as it was",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-sound",
+        module: "src/pitch.rs",
+        command: "sound.clip.pitch.remove",
+        test: "crates/craftkit-plugin-sound/tests/pitch.rs",
+        section: "§1389",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

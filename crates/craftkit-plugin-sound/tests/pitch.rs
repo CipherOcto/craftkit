@@ -273,3 +273,89 @@ fn the_pitch_and_the_stretch_are_two_things() {
     let expected = 48_000.0 / 440.0;
     assert!((period - expected).abs() < expected * 0.03, "the same note: {period} and {expected}");
 }
+
+/// The clip's payload, as the document holds it.
+fn payload_of(session: &Session, clip: u64) -> craftkit_sdk::serde_json::Value {
+    session.document().node(clip).expect("the clip is there").data.clone()
+}
+
+/// **Removing the pitch shift** sets the clip's pitch back to zero and
+/// leaves the rest of the clip as it was: its source, offset, length,
+/// stretch, gain, fades and processes.
+#[test]
+fn removing_a_pitch_shift_restores_the_clip() {
+    let directory = directory("remove");
+    let source_path = format!("{directory}/tone.wav");
+    let output_path = format!("{directory}/out.wav");
+    a_tone(&source_path, 440.0);
+    let mut session = session();
+    let clip = a_clip(&mut session, &source_path);
+    session
+        .execute("sound.clip.pitch", &json!({ "clip": clip, "semitones": 12.0 }))
+        .expect("the pitch is set");
+    session.execute("sound.clip.gain", &json!({ "clips": [clip], "db": -6.0 })).expect("the gain is set");
+    session.execute("sound.render", &json!({ "path": output_path })).expect("the sound is rendered");
+    let shifted = rendered(&output_path);
+    let shifted_period = pitch(&shifted.samples[..shifted.frames as usize]);
+    let octave = 48_000.0 / 880.0;
+    assert!(
+        (shifted_period - octave).abs() < octave * 0.03,
+        "the shifted clip sings an octave up: {shifted_period} and {octave}"
+    );
+    let before = payload_of(&session, clip);
+    let outcome = session
+        .execute("sound.clip.pitch.remove", &json!({ "clip": clip }))
+        .expect("the pitch shift is removed");
+    assert_eq!(outcome.data["semitones"], json!(0.0), "the answer says the pitch is zero");
+    assert_eq!(outcome.data["was"], json!(12.0), "and the shift the clip had");
+    let after = payload_of(&session, clip);
+    assert_eq!(after["pitch_semitones"], json!(0.0), "the clip holds no pitch shift");
+    let mut expected = before.clone();
+    expected["pitch_semitones"] = json!(0.0);
+    assert_eq!(after, expected, "the rest of the clip is as it was");
+    // And the rendered sound is the tone's own note again, as long as it was.
+    session.execute("sound.render", &json!({ "path": output_path })).expect("the sound is rendered again");
+    let restored = rendered(&output_path);
+    assert_eq!(restored.frames, 48_000, "the clip is as long as it says: {}", restored.frames);
+    let restored_period = pitch(&restored.samples[..restored.frames as usize]);
+    let tone = 48_000.0 / 440.0;
+    assert!(
+        (restored_period - tone).abs() < tone * 0.02,
+        "the clip sings the tone as it is: {restored_period} and the tone's {tone}"
+    );
+}
+
+/// A clip that cannot have a pitch shift removed is **refused** by name,
+/// and the clip keeps the pitch it had.
+#[test]
+fn a_clip_with_no_pitch_shift_to_remove_is_refused() {
+    let directory = directory("remove-refused");
+    let source_path = format!("{directory}/tone.wav");
+    a_tone(&source_path, 440.0);
+    let mut session = session();
+    let refused = session
+        .execute("sound.clip.pitch.remove", &json!({ "clip": 99999 }))
+        .expect_err("a clip that is not there has no pitch shift");
+    assert!(refused.to_string().contains("there is no clip"), "the error says why: {refused}");
+    let clip = a_clip(&mut session, &source_path);
+    let track = session.document().node_by_name("drums").expect("the track is there").id;
+    let refused = session
+        .execute("sound.clip.pitch.remove", &json!({ "clip": track }))
+        .expect_err("a track is not a clip");
+    assert!(refused.to_string().contains("not a clip"), "the error says why: {refused}");
+    let refused = session
+        .execute("sound.clip.pitch.remove", &json!({ "clip": clip }))
+        .expect_err("a clip that is not shifted has no pitch shift to remove");
+    assert!(refused.to_string().contains("not shifted"), "the error says why: {refused}");
+    session
+        .execute("sound.clip.pitch", &json!({ "clip": clip, "semitones": 12.0 }))
+        .expect("the pitch is set");
+    session
+        .execute("sound.clip.lock.edit", &json!({ "clip": clip, "locked": true }))
+        .expect("the clip is locked");
+    let refused = session
+        .execute("sound.clip.pitch.remove", &json!({ "clip": clip }))
+        .expect_err("a locked clip is not shifted back");
+    assert!(refused.to_string().contains("locked"), "the error says why: {refused}");
+    assert_eq!(pitch_of(&session, clip), Some(12.0), "the clip keeps its pitch");
+}

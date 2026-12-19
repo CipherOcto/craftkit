@@ -4823,6 +4823,7 @@ so.
 | **a track preset is a named set of the track's facts, and applying one writes those facts** | **built.** `sound.track.preset.apply` reads a preset file — a table with the `craftkit-track-preset` format marker and a name — and writes the facts it holds (trim, fader, pan, mute, solo-safe, phase, comment, instrument, timebase) into the track while leaving facts it does not hold as they were; a preset that is not there, a file that is not a track preset, an unknown field, a value a fact cannot hold, a track that is not there and a node that is not a track are refused by name, and nothing is written before every check (§1386) | §1386 |
 | **the gain of a clip may be rendered into the clip's audio, and the render is the audio that is played** | **built.** `sound.clip.gain.render` renders the clip as it is played — its source, stretch, pitch, processes, level curve and gain — into a new sound in a directory, adds it as a source of the document, and sets the clip to play it at unity with its offset at zero; a clip that is not there, a node that is not a clip, a clip that plays no source, a muted clip, a clip whose gain is bypassed, a clip that is not in the active take, a clip with no length and an empty directory are refused by name, and nothing is written before every check (§1387) | §1387 |
 | **a warp may be removed from a clip, and the clip holds no warped material afterwards** | **built.** `sound.clip.warp.remove` sets the clip's stretch back to one and leaves every other fact of the clip — its source, offset, length, gain, fades, pitch and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not warped are refused by name, and a refused command leaves the clip exactly as it was (§1388) | §1388 |
+| **a pitch shift may be removed from a clip, and the clip holds no shifted material afterwards** | **built.** `sound.clip.pitch.remove` sets the clip's pitch shift back to zero and leaves every other fact of the clip — its source, offset, length, stretch, gain, fades and processes — as it was; a clip that is not there, a node that is not a clip, a clip that plays no source, a clip whose content is locked and a clip that is not shifted are refused by name, and a refused command leaves the clip exactly as it was (§1389) | §1389 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56410,7 +56411,7 @@ are checked now by asking the tree what it has.
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
-| sound | 186 |
+| sound | 187 |
 | vector | 100 |
 
 | crate | published caps | private caps |
@@ -86624,4 +86625,72 @@ a range, shifting it and nudging it.
 - **A clip with a pitch shift is not unwarped by this command.** The
   pitch of a clip is a shift of its own and stays as it was; removing a
   shift is another arc.
+
+## 1389. A pitch shift may be removed from a clip, and the clip holds no shifted material afterwards
+
+### What was built
+
+- **One new command** in the existing
+  `crates/craftkit-plugin-sound/src/pitch.rs`: `sound.clip.pitch.remove`,
+  which names the clip.
+- **The clip's pitch shift is set back to zero**: the clip sings its
+  source's own note again, and every other fact of the clip — its source,
+  its offset, its length, its stretch, its gain, its fades and its
+  processes — is left as it was. The outcome names the clip, the pitch
+  that is now zero and the shift the clip had.
+- **A clip that cannot have a pitch shift removed is refused by name**,
+  and a refused command leaves the clip exactly as it was: a clip that is
+  not there, a node that is not a clip, a clip that plays no source, a
+  clip whose content is locked and a clip that is not shifted (its pitch
+  is already zero).
+- **`crates/craftkit-plugin-sound/tests/pitch.rs` grows by two tests**:
+  removing a pitch shift sets the clip's pitch to zero, leaves the rest
+  of the clip as it was, and brings the rendered sound back from the
+  octave above to the tone's own note; and a clip that cannot have a
+  shift removed — one that is not there, a track, a clip that is not
+  shifted and a locked clip — is refused, and the locked clip keeps its
+  pitch. The studio's sound snapshot grows by one row and the battery's
+  header says a hundred and eighty-seven commands.
+
+### What the port found
+
+- **The tree's remove re-renders a stretched clip; here the shift is one
+  field.** The tree's `clip.remove_pitch_shift` clears the shift's edit
+  state and, for a clip that is stretched, renders the material with the
+  pitch preserved into a new source and sets the stretch to one — the
+  tree's shift was a process whose rendered audio held a drop the shift
+  had put back. Here the pitch shift is a number of semitones on the
+  clip and the sound is derived from it when it is played, so there is
+  no rendered audio to replace and no edit state to clear: removing the
+  shift is setting the number back to zero.
+- **The stretch is not touched.** The tree's remove takes the stretch
+  off as part of the render; here a warp and a pitch shift are two facts
+  of the clip and removing the shift leaves the stretch where it was.
+  Removing a warp is its own command.
+- **A clip that is not shifted is refused.** The tree's remove skips a
+  clip that is not stretched without a word; here a clip whose pitch is
+  already zero is refused by name, because there is nothing to take off
+  and a command that says the shift was removed when there was none is a
+  command that lies.
+
+### What it cost
+
+- **One command** added to an existing module, two tests added to an
+  existing test file, one snapshot row, one port row, and the battery's
+  header at a hundred and eighty-seven commands; no new field on any
+  payload, no new published cap and no new dependency. The sound battery
+  now carries **187** commands and the MCP server **1082**.
+
+### What it does not settle
+
+- **Only one clip is unshifted at a time.** The tree's
+  `clip.remove_pitch_shift` takes a selection of clips; here the command
+  names one clip, and a caller with several clips runs the command once
+  for each.
+- **A shift is not put aside to be put back.** The tree remembers the
+  shift's state in the edit state; here the pitch is a field on the clip
+  and an undo brings the shift back.
+- **A clip with a warp is unwarped by its own command.** Removing the
+  pitch shift leaves the stretch as it was; removing the stretch is
+  `sound.clip.warp.remove`.
 
