@@ -253,6 +253,16 @@ stroke's weight staying with the stroke; an item with no stroke is refused
 rather than given one, an item with no fill gives its stroke colour to the
 fill and has no stroke afterwards, and a locked item refuses the swap.
 
+**Arc H has landed (§1292).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/items.rs`
+carries `layout.item.repeat`, and the new
+`crates/craftkit-plugin-layout/tests/itemrepeat.rs` proves it. The copies
+stand one step apart along the direction the caller gives, one copy for each
+step up to the count; each copy is a node of its own with the edges of what
+it was copied from; a count that is not a whole number above zero, a count
+over the cap of a thousand copies and a repeat with no direction are
+refused; and a locked item refuses the repeat.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

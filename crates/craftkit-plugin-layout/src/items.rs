@@ -17,7 +17,10 @@
 //!   which item and why;
 //! - the **scale** of an item is a factor on the size of its shape, and
 //!   a factor that is not a number above zero is refused — and so is
-//!   a size that would not be a number.
+//!   a size that would not be a number;
+//! - an item may be **repeated**: copies of it are written along a
+//!   direction, one for each step of the count, and each copy is a node of
+//!   its own.
 //!
 //! # What the port found
 //!
@@ -34,7 +37,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Session, Text};
+use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Relation, Session, Text};
 
 /// The **item** a command is about, and whether it is an item.
 pub fn item_of(session: &Session, command: &str, item: u64) -> Result<Node, EngineError> {
@@ -443,6 +446,147 @@ commands! {
             }
             Ok(Outcome::changed(format!("the item `{item}` is called `{name}`"))
                 .with_data(json!({ "item": item, "name": name })))
+
+        }
+    }
+
+    /// **Repeat** an item: copies of it along a direction.
+    ///
+    /// The copies stand one step apart: copy 1 at `dx` and `dy` from the
+    /// item, copy 2 at twice the step, and so on, for the count that was
+    /// asked for. Each copy is a node of its own, with the edges of what
+    /// it was copied from where their ends were copied and the edges that
+    /// point outside kept. A count that is not a whole number above zero,
+    /// a step over the cap of a thousand copies, and a direction that is
+    /// not a step are refused, and nothing is written before every check.
+    layout.item.repeat {
+        area: "layout",
+        layer: "layout",
+        icon: "plus",
+        mutates,
+        undoable,
+        params: {
+            /// The item.
+            item: NodeRef,
+            /// How many copies: a whole number above zero.
+            count: Number,
+            /// How far across a copy stands from the one before it.
+            dx: Option<Number>,
+            /// How far down a copy stands from the one before it.
+            dy: Option<Number>,
+        },
+        run: {
+            let command = "layout.item.repeat";
+            let item = self.item.0;
+            let node = item_of(session, command, item)?;
+            may_edit(session, &node, command)?;
+            let count = self.count.0;
+            if !count.is_finite() || count.fract() != 0.0 || count <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("{count} is not a repeat count: a count is a whole number above zero"),
+                });
+            }
+            if count > crate::grouping::MAX_ITEMS as f64 {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the most copies one command may make is {}", crate::grouping::MAX_ITEMS),
+                });
+            }
+            let count = count as usize;
+            if self.dx.is_none() && self.dy.is_none() {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: "a repeat needs a direction: dx or dy".to_string(),
+                });
+            }
+            let dx = self.dx.as_ref().map(|dx| dx.0).unwrap_or(0.0);
+            let dy = self.dy.as_ref().map(|dy| dy.0).unwrap_or(0.0);
+            if !dx.is_finite() || !dy.is_finite() {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: "a direction is a number".to_string(),
+                });
+            }
+            if dx == 0.0 && dy == 0.0 {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: "a repeat needs a direction: dx or dy is not zero".to_string(),
+                });
+            }
+            let Some(rect) = node.data.get("rect").and_then(|rect| rect.as_object()) else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the item `{}` has no rectangle to repeat", node.name),
+                });
+            };
+            let number = |name: &str| {
+                rect.get(name).and_then(|value| value.as_f64()).filter(|value| value.is_finite())
+            };
+            let (Some(x), Some(y)) = (number("x"), number("y")) else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the item `{}` has no rectangle to repeat", node.name),
+                });
+            };
+            let Some(parent) = session.document().parent_of(item).flatten() else {
+                return Err(EngineError::Failed {
+                    id: command.to_string(),
+                    message: format!("the item `{}` is in nothing", node.name),
+                });
+            };
+            let mut targets = Vec::with_capacity(count);
+            for step in 1..=count {
+                let new_x = x + dx * step as f64;
+                let new_y = y + dy * step as f64;
+                if !new_x.is_finite() || !new_y.is_finite() {
+                    return Err(EngineError::Failed {
+                        id: command.to_string(),
+                        message: format!("the copy at step {step} would not be a number"),
+                    });
+                }
+                targets.push((step, new_x, new_y));
+            }
+            let mut ids = Vec::new();
+            crate::subtree_ids(&node, &mut ids);
+            let relations: Vec<Relation> = session
+                .document()
+                .relations
+                .iter()
+                .filter(|relation| ids.contains(&relation.from))
+                .cloned()
+                .collect();
+            let mut copies = Vec::with_capacity(count);
+            for (step, new_x, new_y) in targets {
+                let name = format!("{} {step}", node.name);
+                let mut map: Vec<(u64, u64)> = Vec::new();
+                let document_now = session.document_mut()?;
+                let copy = crate::copy_tree(document_now, Some(parent), &node, name, &mut map);
+                if let Some(copy_node) = document_now.node_mut(copy)
+                    && let Some(rect) = copy_node.data["rect"].as_object_mut()
+                {
+                    rect.insert("x".to_string(), Json::from(new_x));
+                    rect.insert("y".to_string(), Json::from(new_y));
+                }
+                for relation in &relations {
+                    let Some(new_from) = crate::mapped_id(&map, relation.from) else { continue };
+                    let new_to = crate::mapped_id(&map, relation.to).unwrap_or(relation.to);
+                    document_now.add_relation(Relation::with_payload(
+                        new_from,
+                        new_to,
+                        relation.kind.clone(),
+                        relation.payload.clone(),
+                    ));
+                }
+                copies.push(copy);
+            }
+            Ok(Outcome::changed(format!("made {count} copy(ies) of the item `{item}`")).with_data(json!({
+                "item": item,
+                "copies": copies,
+                "count": count,
+                "dx": dx,
+                "dy": dy,
+            })))
 
         }
     }

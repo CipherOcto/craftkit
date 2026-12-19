@@ -4842,6 +4842,7 @@ so.
 | **an item's rectangle holds its position and its name is its own fact, and both may be changed after the item exists** | **built.** `layout.item.move` writes the position of an item's rectangle in the spread's coordinates, keeping its size, and refuses a position off every page of the spread rather than clamping it; `layout.item.rename` trims the name and refuses a name that is nothing; a locked item refuses both and nothing is written before every check (§1289) | §1289 |
 | **aligning puts the items on one edge or one centre line of their common box, and distributing spaces them evenly between the first and the last** | **built.** `layout.item.align` puts a set of items on one of `left`, `hcenter`, `right`, `top`, `vcenter` or `bottom` of their common box, keeping every size; `layout.item.distribute` sorts the items along `horizontal` or `vertical`, keeps the first and the last where they are and divides the space between them into equal gaps; a set of one item is refused rather than padded, an unknown edge or axis is refused by name, and a locked item refuses the whole command (§1290) | §1290 |
 | **swapping exchanges the two paint facts of the item** | **built.** `layout.item.paint.swap` exchanges the fill's colour and the stroke's colour, keeping the stroke's weight with the stroke; an item with no stroke is refused rather than given one, an item with no fill gives its stroke colour to the fill and has no stroke afterwards, and a locked item refuses the swap, nothing being written before every check (§1291) | §1291 |
+| **stepping and repeating writes copies of the item along a direction and a count** | **built.** `layout.item.repeat` makes copies of an item one step apart along `dx` and `dy`, one for each step up to the count, each a node of its own under the same parent with the edges of what it was copied from; a count that is not a whole number above zero, a count over the cap of a thousand copies and a repeat with no direction are refused, a locked item refuses the repeat, and nothing is written before every check (§1292) | §1292 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56426,7 +56427,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 86 |
+| layout | 87 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87912,4 +87913,68 @@ a range, shifting it and nudging it.
   and it stays.
 - **A swap of a set is not here.** One item per command, the way every
   other paint command of this battery works.
+
+## 1292. Stepping and repeating writes copies of the item along a direction and a count
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-layout/src/items.rs`:
+  `layout.item.repeat`.
+- **The copies stand one step apart**: copy one is at `dx` and `dy` from
+  the item, copy two at twice the step, and so on for the count that was
+  asked for. The original does not move, and every copy keeps the size
+  of the shape it was copied from.
+- **Each copy is a node of its own**: it is copied under the same parent
+  as the item — in the same spread, or in the same group — with a deep
+  copy of what is in it, and the edges of the copied nodes are copied with
+  their ends inside the copy remapped and their ends outside kept. Editing
+  a copy leaves the original and the other copies alone.
+- **The count is a whole number above zero and at most a thousand**: a
+  count of zero or less, a fractional count and a count over the cap are
+  refused, and the cap is the battery's own named cap of items. A repeat
+  needs a direction — `dx` or `dy`, and not both zero — and a direction
+  that is not a number is refused. A locked item refuses the repeat, and
+  nothing is written before every check.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/itemrepeat.rs`, with four tests:
+  the copies are written along the direction and to the count that were
+  asked for; a count of zero or less, a count over the cap and a repeat
+  with no direction are refused; each copy is a node of its own and
+  editing one leaves the others alone; and a locked item refuses the
+  repeat. The studio's layout snapshot grows by one row.
+
+### What the port found
+
+- **The tree's step and repeat offers a grid of rows and columns and a
+  copy cap of a thousand cells.** Here the one direction is the step and
+  the count is the copies; the cap is the battery's own cap of a thousand
+  items, so the copies of one command cannot grow the document without a
+  bound.
+- **A copy's edges are copied with it.** The tree duplicates items inside
+  its document model; here an item's layer, style and story are edges,
+  and a copy that lost them would not be the same kind of thing as the
+  item it was copied from. The shared copy helper remaps the edges whose
+  ends were copied and keeps the edges that point outside the copy.
+- **A direction of nothing is refused.** Two steps of zero would stack
+  copies on one another with nothing saying that was what was asked for;
+  the direction must name a step.
+
+### What it cost
+
+- **One command** in the existing `src/items.rs` module, one new test
+  file with four tests, one studio snapshot row, one port row, one claim
+  row, one plan landing note, and no new dependency and no new published
+  cap. The layout battery now carries **87** commands and the MCP server
+  **1109**.
+
+### What it does not settle
+
+- **The copies are not checked against the pages.** A copy that steps
+  past the page's edge is placed where the direction says it stands; the
+  move command's page check is that command's own rule.
+- **There is no grid of rows and columns.** The tree's step and repeat
+  can lay a grid; this arc is one direction and one count.
+- **A copy's name is the original's name and its step.** The copies are
+  called `<name> 1`, `<name> 2`, and so on, and a name is not required to
+  be unique in this battery.
 

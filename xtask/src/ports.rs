@@ -3689,6 +3689,15 @@ pub const PORTS: &[Port] = &[
         section: "§1291",
     },
     Port {
+        rule: "stepping and repeating writes copies of the item along a direction and a count",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/items.rs",
+        command: "layout.item.repeat",
+        test: "crates/craftkit-plugin-layout/tests/itemrepeat.rs",
+        section: "§1292",
+    },
+    Port {
         rule: "the pages of a document can be extracted into files of their own, and each file holds the page it was made from",
         from: "docs/plans/pdfcraft.md",
         to: "craftkit-plugin-pdf",
