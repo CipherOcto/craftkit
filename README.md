@@ -4845,6 +4845,7 @@ so.
 | **stepping and repeating writes copies of the item along a direction and a count** | **built.** `layout.item.repeat` makes copies of an item one step apart along `dx` and `dy`, one for each step up to the count, each a node of its own under the same parent with the edges of what it was copied from; a count that is not a whole number above zero, a count over the cap of a thousand copies and a repeat with no direction are refused, a locked item refuses the repeat, and nothing is written before every check (§1292) | §1292 |
 | **an item may say what it is, and the saying is a fact of the item** | **built.** `layout.item.alt` trims the alt text and writes it as the item's own fact, and the item's evaluated facts report it; an empty text takes it away and an item with no alt text reports none, not an empty string; a locked item refuses the change, a node that is not an item is refused, and nothing is written before every check (§1293) | §1293 |
 | **a story's text and length are derived, and they are read rather than stored twice** | **built.** `layout.story.get` reads a story's text and its length in characters, derived through the same function the story's kind uses; the same story read twice gives the same answer and the read writes nothing into the document; an empty story reads as empty with no characters, and a node that is not a story and a story that is not there are refused (§1294) | §1294 |
+| **a table's own measurements — a row's height, a column's width, and the even division of the space — are facts of the table** | **built.** `prose.table.row.height` and `prose.table.column.width` keep a row's height and a column's width as facts of the table, read back from its evaluated `row_heights` and `column_widths`; `prose.table.distribute` divides the room the caller gives evenly among the rows or the columns, answers with the even number it divided to, and every row or column is that even; a height, a width or a total of zero or less is refused, and adding or removing a row or a column carries its measurement with it (§1295) | §1295 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56426,7 +56427,7 @@ are checked now by asking the tree what it has.
 | battery | commands |
 |---|---|
 | grid | 280 |
-| prose | 145 |
+| prose | 148 |
 | pdf | 148 |
 | film | 127 |
 | layout | 89 |
@@ -88090,4 +88091,72 @@ a range, shifting it and nudging it.
 - **An item's story edge is not followed.** The command names a story;
   reading the story of an item is the item's own edge and the plan's
   business.
+
+## 1295. A table's own measurements — a row's height, a column's width, and the even division of the space — are facts of the table
+
+### What was built
+
+- **Three commands** in `crates/craftkit-plugin-prose/src/tables.rs`:
+  `prose.table.row.height`, `prose.table.column.width` and
+  `prose.table.distribute`.
+- **A row's height and a column's width are the table's own facts**: a
+  height is set on a row counted from nothing and a width on a column
+  counted from nothing, and the table's evaluated facts report the lists
+  as `row_heights` and `column_widths`. A row or a column that is not
+  there is refused by name, and a height or a width of zero or less is
+  refused.
+- **The even division is stated in one number**: distributing divides the
+  room the caller gives by the count of the rows or the columns, writes
+  every row's height or every column's width to that even number, and
+  answers with the even number it divided to. An axis that is not `rows`
+  or `columns` and a total of zero or less are refused.
+- **The measurements follow the rows and columns**: a row or a column
+  going in gets nothing at its place and pushes the others along, and a
+  row or a column coming out takes its measurement with it.
+- **A new test file**,
+  `crates/craftkit-plugin-prose/tests/tablemeasure.rs`, with four tests:
+  a row height and a column width are read back as they were set; the
+  distribution says the even number it divided to and the rows and the
+  columns are that even; a height or a width of zero or less is refused,
+  with an unknown row, column or axis; and adding and removing rows and
+  columns keeps the measurements aligned. The studio's prose snapshot
+  grows by three rows.
+
+### What the port found
+
+- **The tree's row height and column width are composed measurements on
+  a table that lays out cells.** Here a table is a grid of values and
+  has no typesetting extents; the height and the width are stored as
+  facts the front end reads, and a measurement that was never set is
+  nothing rather than a zero.
+- **The tree preserves the selected rows' composed total.** Without a
+  composed total, the room to divide is a number the caller gives, and
+  the command answers with the even share so the caller sees what it
+  became.
+- **The measurements move with their rows and columns.** The tree's row
+  and column insert and delete move its composed heights and widths; here
+  the two kinds of edit shift the stored lists too, so a height never
+  ends up beside a row it was not set for.
+
+### What it cost
+
+- **Three commands** in the existing `src/tables.rs` module, the table's
+  evaluated facts gaining `row_heights` and `column_widths`, the four
+  row and column insert and remove commands keeping the measurements
+  aligned, one new test file with four tests, three studio snapshot rows,
+  three port rows, one claim row, one plan landing note, and no new
+  dependency and no new published cap. The prose battery now carries
+  **148** commands and the MCP server **1114**.
+
+### What it does not settle
+
+- **There is no cell-level or per-table derived size.** A row's height is
+  a fact that is set, not a composition of what its cells hold; the
+  battery has no text layout to compose one from.
+- **A measurement is not validated against a page or a frame.** There is
+  no layout box on a table here; a height or a width is a positive number
+  and nothing more.
+- **Distributing does not take a selection of rows or columns.** It
+  divides over every row or every column of the table, because the grid
+  is the whole table here.
 

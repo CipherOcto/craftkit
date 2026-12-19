@@ -236,8 +236,8 @@ pub use styles::{
 };
 pub use tables::{
     ProseTableAlt, ProseTableCellGet, ProseTableCellSet, ProseTableColumnAdd, ProseTableColumnRemove,
-    ProseTableFormula, ProseTableFormulaRead, ProseTableHeader, ProseTableRowAdd, ProseTableRowRemove,
-    ProseTableSort, ProseTableStyleRead,
+    ProseTableColumnWidth, ProseTableDistribute, ProseTableFormula, ProseTableFormulaRead, ProseTableHeader,
+    ProseTableRowAdd, ProseTableRowHeight, ProseTableRowRemove, ProseTableSort, ProseTableStyleRead,
 };
 pub use tabstops::{ProseBlockTabsClear, ProseBlockTabsRead, ProseBlockTabsSet};
 pub use theme::ProseDocumentTheme;
@@ -384,6 +384,8 @@ impl TableKind {
             "columns": columns,
             "header": crate::tables::has_a_header(node),
             "alt": crate::tables::alt_of(node).map(|alt| json!(alt)).unwrap_or(Json::Null),
+            "row_heights": crate::tables::row_heights_of(node),
+            "column_widths": crate::tables::column_widths_of(node),
         }))
     }
 }

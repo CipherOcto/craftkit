@@ -7,7 +7,9 @@
 //!
 //! The grid may be **read** a cell at a time, **written** a cell at a
 //! time, and it may be **changed** by a row or a column going in or
-//! coming out.
+//! coming out. A table's own **measurements** — a row's height, a
+//! column's width and the even division of a space — are facts of the
+//! table, and a height or a width of zero or less is refused.
 //!
 //! # What the port found
 //!
@@ -68,6 +70,66 @@ fn order_of(one: &Json, other: &Json) -> std::cmp::Ordering {
         }
         (one, other) => one.to_string().cmp(&other.to_string()),
     }
+}
+
+/// The **width** of a table's grid, in columns.
+fn column_count(node: &Node) -> usize {
+    node.data
+        .get("rows")
+        .and_then(|rows| rows.as_array())
+        .and_then(|rows| rows.first())
+        .and_then(|row| row.as_array())
+        .map(|row| row.len())
+        .unwrap_or(0)
+}
+
+/// The stored **measurements** of a table, padded with nothing to the count.
+fn measurements_of(node: &Node, key: &str, count: usize) -> Vec<Json> {
+    let stored = node.data.get(key).and_then(|values| values.as_array()).cloned().unwrap_or_default();
+    (0..count)
+        .map(|index| {
+            stored
+                .get(index)
+                .filter(|value| value.as_f64().is_some_and(|number| number.is_finite() && number > 0.0))
+                .cloned()
+                .unwrap_or(Json::Null)
+        })
+        .collect()
+}
+
+/// The **heights** of the rows of a table, a row at a time.
+pub fn row_heights_of(node: &Node) -> Vec<Json> {
+    measurements_of(node, "row_heights", row_count(node))
+}
+
+/// The **widths** of the columns of a table, a column at a time.
+pub fn column_widths_of(node: &Node) -> Vec<Json> {
+    measurements_of(node, "column_widths", column_count(node))
+}
+
+/// Write a table's **measurements**: a list of heights or widths, or no
+/// list at all when every one of them is nothing.
+fn write_measurements(
+    session: &mut Session,
+    id: &str,
+    table: u64,
+    key: &str,
+    values: &[Json],
+) -> Result<(), EngineError> {
+    let Some(node) = session.document_mut()?.node_mut(table) else {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: format!("there is no table `{table}`"),
+        });
+    };
+    if values.iter().all(|value| value.is_null()) {
+        if let Some(map) = node.data.as_object_mut() {
+            map.remove(key);
+        }
+    } else {
+        node.data[key] = Json::Array(values.to_vec());
+    }
+    Ok(())
 }
 
 /// The **alt text** of a table: what it says about itself.
@@ -496,11 +558,15 @@ commands! {
             let merges = crate::merges::merges_after_row_added(&crate::merges::merges_of(node), at);
             // The **shapes** of the cells move with the rows.
             let shapes = crate::cellshapes::after_row_added(&crate::cellshapes::shapes_of(node), at);
+            // The **heights** of the rows move with them too.
+            let mut heights = row_heights_of(node);
+            heights.insert(at, Json::Null);
             let empty: Vec<Json> = (0..width).map(|_| Json::Null).collect();
             rows.insert(at, empty);
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
             crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            write_measurements(session, &id, table, "row_heights", &heights)?;
             Ok(Outcome::changed(format!("put a row in the table `{table}`"))
                 .with_data(json!({ "table": table, "at": at, "rows": rows.len() })))
 
@@ -545,10 +611,16 @@ commands! {
             // The **shapes** of the cells move with the rows: the shape
             // of the row that goes goes with it.
             let shapes = crate::cellshapes::after_row_removed(&crate::cellshapes::shapes_of(node), row);
+            // The **height** of the row that goes goes with it.
+            let mut heights = row_heights_of(node);
+            if row < heights.len() {
+                heights.remove(row);
+            }
             rows.remove(row);
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
             crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            write_measurements(session, &id, table, "row_heights", &heights)?;
             Ok(Outcome::changed(format!("took a row out of the table `{table}`"))
                 .with_data(json!({ "table": table, "row": row, "rows": rows.len() })))
 
@@ -589,12 +661,16 @@ commands! {
             let merges = crate::merges::merges_after_column_added(&crate::merges::merges_of(node), at);
             // The **shapes** of the cells move with the columns.
             let shapes = crate::cellshapes::after_column_added(&crate::cellshapes::shapes_of(node), at);
+            // The **widths** of the columns move with them too.
+            let mut widths = column_widths_of(node);
+            widths.insert(at, Json::Null);
             for row in rows.iter_mut() {
                 row.insert(at, Json::Null);
             }
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
             crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            write_measurements(session, &id, table, "column_widths", &widths)?;
             Ok(Outcome::changed(format!("put a column in the table `{table}`"))
                 .with_data(json!({ "table": table, "at": at, "width": width + 1 })))
 
@@ -674,14 +750,184 @@ commands! {
             // The **shapes** of the cells move with the columns: the
             // shape of the column that goes goes with it.
             let shapes = crate::cellshapes::after_column_removed(&crate::cellshapes::shapes_of(node), column);
+            // The **width** of the column that goes goes with it.
+            let mut widths = column_widths_of(node);
+            if column < widths.len() {
+                widths.remove(column);
+            }
             for row in rows.iter_mut() {
                 row.remove(column);
             }
             write_rows(session, &id, table, &rows)?;
             write_merges(session, &id, table, &merges)?;
             crate::cellshapes::write_shapes(session, &id, table, &shapes)?;
+            write_measurements(session, &id, table, "column_widths", &widths)?;
             Ok(Outcome::changed(format!("took a column out of the table `{table}`"))
                 .with_data(json!({ "table": table, "column": column, "width": width - 1 })))
+
+        }
+    }
+    /// **Set** the height of a row of a table.
+    ///
+    /// The row is counted from nothing, and the height is a number above
+    /// zero: a height of zero or less is refused.
+    prose.table.row.height {
+        area: "prose",
+        layer: "prose",
+        icon: "rect",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The row, counting from nothing.
+            row: Number,
+            /// The height: a number above zero.
+            height: Number,
+        },
+        run: {
+            let id = "prose.table.row.height".to_string();
+            let table = self.table.0;
+            let row_index = index_of(&id, self.row, "row")?;
+            let node = the_table(session, &id, table)?;
+            let rows = rows_of(node, &id)?;
+            if row_index >= rows.len() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the table `{table}` has no row `{row_index}`"),
+                });
+            }
+            let height = self.height.0;
+            if !height.is_finite() || height <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a height is a number above zero".to_string(),
+                });
+            }
+            let mut heights = row_heights_of(node);
+            heights[row_index] = json!(height);
+            write_measurements(session, &id, table, "row_heights", &heights)?;
+            Ok(Outcome::changed(format!("the row `{row_index}` of the table `{table}` is {height} high"))
+                .with_data(json!({ "table": table, "row": row_index, "height": height })))
+
+        }
+    }
+
+    /// **Set** the width of a column of a table.
+    ///
+    /// The column is counted from nothing, and the width is a number above
+    /// zero: a width of zero or less is refused.
+    prose.table.column.width {
+        area: "prose",
+        layer: "prose",
+        icon: "rect",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The column, counting from nothing.
+            column: Number,
+            /// The width: a number above zero.
+            width: Number,
+        },
+        run: {
+            let id = "prose.table.column.width".to_string();
+            let table = self.table.0;
+            let column_index = index_of(&id, self.column, "column")?;
+            let node = the_table(session, &id, table)?;
+            let rows = rows_of(node, &id)?;
+            let columns = rows.first().map(|row| row.len()).unwrap_or(0);
+            if column_index >= columns {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the table `{table}` has no column `{column_index}`"),
+                });
+            }
+            let width = self.width.0;
+            if !width.is_finite() || width <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a width is a number above zero".to_string(),
+                });
+            }
+            let mut widths = column_widths_of(node);
+            widths[column_index] = json!(width);
+            write_measurements(session, &id, table, "column_widths", &widths)?;
+            Ok(Outcome::changed(format!("the column `{column_index}` of the table `{table}` is {width} wide"))
+                .with_data(json!({ "table": table, "column": column_index, "width": width })))
+
+        }
+    }
+
+    /// **Distribute** a table's rows or columns evenly.
+    ///
+    /// The room the caller gives is divided by the count of the rows or
+    /// the columns, and every one of them is that even number. The
+    /// distribution answers with the even number it divided to.
+    prose.table.distribute {
+        area: "prose",
+        layer: "prose",
+        icon: "align",
+        mutates,
+        undoable,
+        params: {
+            /// The table.
+            table: NodeRef,
+            /// The axis: `rows` or `columns`.
+            axis: Text,
+            /// The room to divide evenly: a number above zero.
+            total: Number,
+        },
+        run: {
+            let id = "prose.table.distribute".to_string();
+            let table = self.table.0;
+            let node = the_table(session, &id, table)?;
+            let rows = rows_of(node, &id)?;
+            let axis = self.axis.0.trim().to_ascii_lowercase();
+            if axis != "rows" && axis != "columns" {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("`{axis}` is not an axis: it is `rows` or `columns`"),
+                });
+            }
+            let total = self.total.0;
+            if !total.is_finite() || total <= 0.0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "a total is a number above zero".to_string(),
+                });
+            }
+            let (key, count) = if axis == "rows" {
+                ("row_heights", rows.len())
+            } else {
+                ("column_widths", rows.first().map(|row| row.len()).unwrap_or(0))
+            };
+            if count == 0 {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the table `{table}` has no {axis} to distribute"),
+                });
+            }
+            let even = total / count as f64;
+            if !even.is_finite() {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: "the even share would not be a number".to_string(),
+                });
+            }
+            let values = vec![json!(even); count];
+            write_measurements(session, &id, table, key, &values)?;
+            Ok(Outcome::changed(format!(
+                "divided {total} evenly among the {axis} of the table `{table}`: {even} each"
+            ))
+            .with_data(json!({
+                "table": table,
+                "axis": axis,
+                "total": total,
+                "count": count,
+                "even": even,
+            })))
 
         }
     }

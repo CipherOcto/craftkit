@@ -280,6 +280,18 @@ story's kind uses, and the read gives the same answer twice and writes
 nothing; a node that is not a story and a story that is not there are
 refused.
 
+**Arc K has landed (§1295).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-prose/src/tables.rs`
+carries `prose.table.row.height`, `prose.table.column.width` and
+`prose.table.distribute`, and the new
+`crates/craftkit-plugin-prose/tests/tablemeasure.rs` proves them. A row's
+height and a column's width are kept as facts of the table and read back
+from its evaluated facts; a height, a width or a total of zero or less is
+refused; the distribution divides the room by the count of the rows or the
+columns, answers with the even number, and the rows or columns are that
+even; and adding or removing a row or a column carries its measurement with
+it.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
