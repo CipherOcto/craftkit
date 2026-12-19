@@ -26,8 +26,13 @@ use craftkit_sdk::{EngineError, NodeRef, Number, Outcome, Session, Text};
 /// The most frames a playhead may be at.
 const MAX_FRAME: u64 = 1_000_000_000;
 
+/// The most frames a playhead may be at, for the battery's other modules.
+pub(crate) fn max_frame() -> u64 {
+    MAX_FRAME
+}
+
 /// The **sequence** a node is, if it is one.
-fn the_sequence<'a>(
+pub(crate) fn the_sequence<'a>(
     session: &'a Session,
     command: &str,
     node: u64,
@@ -52,9 +57,16 @@ pub(crate) fn playhead_of(node: &craftkit_sdk::Node) -> u64 {
     node.data.get("playhead").and_then(|frame| frame.as_u64()).unwrap_or(0)
 }
 
+/// Whether a sequence is **playing**: the transport's own fact, kept
+/// beside the playhead in the sequence's payload. A sequence that says
+/// nothing is stopped.
+pub(crate) fn playing_of(node: &craftkit_sdk::Node) -> bool {
+    node.data.get("playing").and_then(|playing| playing.as_bool()).unwrap_or(false)
+}
+
 /// The **length** of a sequence in frames: the end of the longest of
 /// its tracks.
-fn length_in_frames(sequence: &craftkit_sdk::Node) -> u64 {
+pub(crate) fn length_in_frames(sequence: &craftkit_sdk::Node) -> u64 {
     sequence
         .children
         .iter()
@@ -144,6 +156,7 @@ commands! {
                 "sequence": sequence,
                 "frame": frame,
                 "frames": frames,
+                "playing": playing_of(node),
             })))
 
         }

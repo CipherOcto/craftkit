@@ -495,6 +495,15 @@ of the main mix and of a track's own strip — peak and root mean square per
 channel, linear and in decibels — are derived from the mix, and a track
 that is not there is refused.
 
+**Arc 36 has landed (§1398).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: the new
+`crates/craftkit-plugin-film/src/transport.rs` carries
+`film.transport.play` and `film.transport.stop`, and the new
+`crates/craftkit-plugin-film/tests/transport.rs` proves them. The transport
+is a fact of the sequence beside its playhead: play sets it playing from the
+playhead where it is or from the frame asked for, stop leaves the playhead
+where it was left, and a refused play or stop writes nothing.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

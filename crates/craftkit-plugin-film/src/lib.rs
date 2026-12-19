@@ -265,6 +265,7 @@ mod trackreading;
 mod trackremoval;
 mod tracks;
 mod transitions;
+mod transport;
 mod trim;
 mod ttml;
 mod workarea;
@@ -348,6 +349,7 @@ pub use tracks::{
     FilmTrackVolume,
 };
 pub use transitions::{FilmTransitionAdd, FilmTransitionRemove, FilmTransitionSet, TransitionKind};
+pub use transport::{FilmTransportPlay, FilmTransportStop};
 pub use trim::FilmClipTrim;
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -1180,6 +1182,8 @@ craftkit_sdk::plugin_anchor!(
     FilmClipRoll,
     FilmCaptionLayout,
     FilmCaptionBurn,
+    FilmTransportPlay,
+    FilmTransportStop,
     TimelineEvaluator,
     FilmPanel
 );

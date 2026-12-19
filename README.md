@@ -4832,6 +4832,7 @@ so.
 | **an interchange file is read and analysed, and the analysis says what the file holds** | **built.** `sound.interchange.analyze` reads an AAF compound file's composition — one CompositionMob with timeline slots of SourceClip and Filler resolved through MasterMobs to SourceMobs and WAVE or PCM descriptors — and answers with the composition's name, its tracks, the edits in seconds and the sources with each locator resolved and the WAVE header measured when the file is found, writing nothing to the document; a file that is not there, a file that is not a compound file, a compound file that is not an AAF, an ambiguous composition and every structure outside the subset are refused by name (§1395) | §1395 |
 | **the setup of the session and the devices it uses are facts of the session, and the session says what they are** | **built.** `sound.setup.set` sets the session's name, its frame rate from the tree's fifteen rate labels, its bit depth from `16`, `24` or `32f`, the output device it plays through and the buffer size it asks of that device (16..=8192, cleared by its own flag), all checked before anything is written; `sound.device.list` lists the devices the session uses — the output device and the instrument of each instrument track, or the devices of one name — and refuses a device that is not there by name, while `sound.session.set` reports the setup beside the session's other settings (§1396) | §1396 |
 | **the metering of the session is read through a command, and the command answers with the levels it read** | **built.** `sound.meter.read` works the mix out from the document and answers with the peak and the root mean square of every channel, linear and in decibels with the meter's floor at minus one hundred and forty-four decibels, of the main mix or of one track's own strip — its clips through its trim, its inserts, its mute, its fader and its VCA master, before its route; a track that is not there and a node that is not a track are refused by name, and a track that is not in the mix reads silence (§1397) | §1397 |
+| **the transport plays and stops the session, and the transport is a fact about where the playhead is** | **built.** `film.transport.play` and `film.transport.stop` keep the transport as a fact of the sequence beside its playhead: play sets it playing from the playhead where it is or from the frame asked for, stop sets it stopped and leaves the playhead where it was left, and `film.playhead.get` reports whether the sequence plays; a frame that is not a whole number, a frame past the longest, a sequence that is not there and a node that is not a sequence are refused by name, and nothing is written before every check (§1398) | §1398 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56415,7 +56416,7 @@ are checked now by asking the tree what it has.
 | grid | 280 |
 | prose | 145 |
 | pdf | 148 |
-| film | 125 |
+| film | 127 |
 | layout | 73 |
 | cad | 77 |
 | fx | 92 |
@@ -87270,3 +87271,65 @@ a range, shifting it and nudging it.
   silences the tracks it holds for another track's solo and leaves a track
   that feeds a bus alone; the meter of a routed track reads the same strip
   the mix carries, so it still reads its level under another track's solo.
+
+## 1398. The transport plays and stops the session, and the transport is a fact about where the playhead is
+
+### What was built
+
+- **A new module**, `crates/craftkit-plugin-film/src/transport.rs`, in
+  the film battery, with two commands: `film.transport.play` and
+  `film.transport.stop`.
+- **The transport as a fact of the sequence**: the sequence's payload
+  carries `playing` beside its `playhead`. Play sets it playing from the
+  playhead where it is, or moves the playhead to the frame asked for
+  first — a frame before the start is the start, the way the playhead's
+  own set takes it, and a frame that is not a whole number or past the
+  longest is refused; stop sets it stopped and leaves the playhead where
+  it was left. Both answer with the sequence, the frame, the sequence's
+  length in frames and whether it plays.
+- **The read says whether it plays**: `film.playhead.get` reports
+  `playing` beside the frame, so the transport is read where the playhead
+  is.
+- **A new test file**, `crates/craftkit-plugin-film/tests/transport.rs`,
+  with two tests: a sequence begins stopped at the start, play from a
+  frame moves the playhead there and says it plays, stop leaves the
+  playhead where it was left and says it stopped, play without a frame
+  plays from the playhead where it is, and a negative frame is the start;
+  and a frame that is not a whole number, a frame past the longest, a
+  sequence that is not there and a node that is not a sequence are refused
+  by name and leave the playhead and the transport exactly as they were.
+  The studio's film snapshot grows by two rows.
+
+### What the port found
+
+- **The tree queues a request for the host; here there is no host.** The
+  tree's `transport.play` and `transport.stop` push a request for its
+  engine and change nothing in the document; the host reports the playhead
+  back as the sound plays. This battery has no sound playing and no engine
+  to ask, so the transport is a fact of the sequence and the playhead is
+  the frame the transport stands at.
+- **The playhead is where the transport is.** The tree's `transport.play`
+  takes a place to play from; here that place is the sequence's playhead,
+  and playing from a frame moves it there in the same way
+  `film.playhead.set` does.
+- **A failure writes nothing.** Every check runs before the sequence is
+  written, so a refused play or stop leaves the playhead and the transport
+  exactly as they were.
+
+### What it cost
+
+- **One new module** `src/transport.rs` with two commands, the `playing`
+  fact read by `film.playhead.get`, one new test file with two tests, two
+  snapshot rows, two port rows, and no new dependency and no new published
+  cap. The film battery now carries **127** commands and the MCP server
+  **1093**.
+
+### What it does not settle
+
+- **Nothing plays.** There is no engine, no clock and no sound: the
+  transport says whether the sequence plays and where its playhead is,
+  and the playhead does not move by itself.
+- **There is no record, pause or toggle.** The tree has them; the plan's
+  arc is the play and the stop of the session.
+- **The tree's half speed and play selection are not here.** Only the
+  two commands the plan names are built.

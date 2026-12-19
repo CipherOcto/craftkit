@@ -4498,6 +4498,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/meter.rs",
         section: "§1397",
     },
+    Port {
+        rule: "the transport plays and stops the session, and the transport is a fact about where the playhead is",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-film",
+        module: "src/transport.rs",
+        command: "film.transport.play",
+        test: "crates/craftkit-plugin-film/tests/transport.rs",
+        section: "§1398",
+    },
+    Port {
+        rule: "the transport plays and stops the session, and the transport is a fact about where the playhead is",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-plugin-film",
+        module: "src/transport.rs",
+        command: "film.transport.stop",
+        test: "crates/craftkit-plugin-film/tests/transport.rs",
+        section: "§1398",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
