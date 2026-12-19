@@ -33,7 +33,10 @@
 //! draw, and gives it the wheel. Two canvases that share a camera scroll
 //! together, and two that do not, do not.
 
+use craftkit_derive::Command;
+
 use crate::document::{Point, Rect};
+use crate::{EngineError, Number, Outcome, Session};
 
 /// A camera: a zoom and an offset.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -212,6 +215,127 @@ impl Camera {
         let visible = self.visible(half_width, half_height);
         visible.intersects(rect)
     }
+}
+
+/// The width of the screen a fit is worked out for when none is given.
+const FIT_WIDTH: f64 = 1200.0;
+
+/// The height of the screen a fit is worked out for when none is given.
+const FIT_HEIGHT: f64 = 600.0;
+
+/// **Fit** the camera to the whole document: the view shows all of it.
+///
+/// The camera is worked out by [`Camera::framing`] from the document's
+/// bounds — the bounds the kinds give, so a derived place is fitted too —
+/// and the size of the screen. The camera is the **session's** state and
+/// the undo does not move it. A document with nothing to show is refused,
+/// and a screen with no size is refused rather than clamped.
+#[derive(Command)]
+#[command(id = "sdk.camera.fit", area = "sdk", icon = "camera", menu("View"))]
+pub struct FitCamera {
+    /// How wide the screen is, in screen units.
+    pub width: Option<Number>,
+    /// How tall the screen is, in screen units.
+    pub height: Option<Number>,
+}
+
+impl FitCamera {
+    fn run(&self, session: &mut Session) -> Result<Outcome, EngineError> {
+        let id = "sdk.camera.fit";
+        let (width, height) = screen_of(id, self.width, self.height)?;
+        let Some(bounds) = session.bounds() else {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "the document has nothing to fit".to_string(),
+            });
+        };
+        Ok(frame_onto(session, bounds, width, height))
+    }
+}
+
+/// **Fit** the camera to the selection: the view shows the selected nodes.
+///
+/// The bounds are the union of the places of the selected nodes, asked of
+/// the kinds the way the document's bounds are. A selection that is empty
+/// is refused, and a selection whose nodes have no place is refused too.
+#[derive(Command)]
+#[command(id = "sdk.camera.fit.selection", area = "sdk", icon = "camera", menu("View"))]
+pub struct FitSelection {
+    /// How wide the screen is, in screen units.
+    pub width: Option<Number>,
+    /// How tall the screen is, in screen units.
+    pub height: Option<Number>,
+}
+
+impl FitSelection {
+    fn run(&self, session: &mut Session) -> Result<Outcome, EngineError> {
+        let id = "sdk.camera.fit.selection";
+        let (width, height) = screen_of(id, self.width, self.height)?;
+        if session.selected_ids().is_empty() {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "nothing is selected".to_string(),
+            });
+        }
+        let mut bounds: Option<Rect> = None;
+        for node in session.selected_nodes() {
+            let Some(rect) = session.place_of(node) else { continue };
+            bounds = Some(match bounds {
+                None => rect,
+                Some(current) => union(current, rect),
+            });
+        }
+        let Some(bounds) = bounds else {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "the selection has no place to fit".to_string(),
+            });
+        };
+        Ok(frame_onto(session, bounds, width, height))
+    }
+}
+
+/// The screen a fit is worked out for: the size asked for, or the default.
+///
+/// A size the camera cannot work with is refused; it is not clamped.
+fn screen_of(id: &str, width: Option<Number>, height: Option<Number>) -> Result<(f64, f64), EngineError> {
+    let width = width.map_or(FIT_WIDTH, |width| width.0);
+    let height = height.map_or(FIT_HEIGHT, |height| height.0);
+    if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+        return Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "the screen has no size".to_string(),
+        });
+    }
+    Ok((width, height))
+}
+
+/// Two rectangles, and the smallest one that holds both.
+fn union(a: Rect, b: Rect) -> Rect {
+    Rect::new(
+        a.x.min(b.x),
+        a.y.min(b.y),
+        (a.x + a.w).max(b.x + b.w) - a.x.min(b.x),
+        (a.y + a.h).max(b.y + b.h) - a.y.min(b.y),
+    )
+}
+
+/// Put the session's camera on a rectangle, framed for a screen.
+///
+/// The camera is the session's own: the undo does not move it, and the
+/// answer says where it was put.
+fn frame_onto(session: &mut Session, bounds: Rect, width: f64, height: f64) -> Outcome {
+    let camera = Camera::framing(bounds, width, height);
+    session.camera_mut().set_zoom(camera.zoom());
+    session.camera_mut().look_at(camera.offset());
+    let camera = *session.camera();
+    Outcome::new(format!("the camera fits {} at {}", bounds.w, camera.zoom())).with_data(
+        crate::serde_json::json!({
+            "zoom": camera.zoom(),
+            "offset": { "x": camera.offset().x, "y": camera.offset().y },
+            "bounds": { "x": bounds.x, "y": bounds.y, "w": bounds.w, "h": bounds.h },
+        }),
+    )
 }
 
 /// The zoom, within the caps.

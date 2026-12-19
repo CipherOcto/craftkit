@@ -514,6 +514,16 @@ under `craftkit/shortcuts`. A command the tree does not have is refused by
 that name, a key bound twice is refused naming the command that holds it, and
 nothing is written before every check.
 
+**Arc 38 has landed (§1400).** The plan's **crate**, **module**, **test** and
+**section** were right: `crates/craftkit-sdk/src/camera.rs` carries the two
+fits and the new `crates/craftkit-sdk/tests/camera.rs` proves them. The plan's
+second command name, `sdk.camera.fit_selection`, has an underscore and the
+kit's ids are dotted lowercase, so it lands as `sdk.camera.fit.selection`; the
+fit frames the whole document's bounds and the fit to a selection frames the
+union of the selected nodes' places, both through `Camera::framing`, and an
+empty selection, a document with nothing to fit and a screen with no size are
+refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

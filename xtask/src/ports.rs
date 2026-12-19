@@ -4525,6 +4525,24 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-sdk/tests/shortcut.rs",
         section: "§1399",
     },
+    Port {
+        rule: "the zoom of the view is the camera's, and the camera fits the whole and fits a selection",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-sdk",
+        module: "src/camera.rs",
+        command: "craftkit-sdk::camera::FitCamera",
+        test: "crates/craftkit-sdk/tests/camera.rs",
+        section: "§1400",
+    },
+    Port {
+        rule: "the zoom of the view is the camera's, and the camera fits the whole and fits a selection",
+        from: "docs/plans/soundcraft.md",
+        to: "craftkit-sdk",
+        module: "src/camera.rs",
+        command: "craftkit-sdk::camera::FitSelection",
+        test: "crates/craftkit-sdk/tests/camera.rs",
+        section: "§1400",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

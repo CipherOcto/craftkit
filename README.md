@@ -4834,6 +4834,7 @@ so.
 | **the metering of the session is read through a command, and the command answers with the levels it read** | **built.** `sound.meter.read` works the mix out from the document and answers with the peak and the root mean square of every channel, linear and in decibels with the meter's floor at minus one hundred and forty-four decibels, of the main mix or of one track's own strip — its clips through its trim, its inserts, its mute, its fader and its VCA master, before its route; a track that is not there and a node that is not a track are refused by name, and a track that is not in the mix reads silence (§1397) | §1397 |
 | **the transport plays and stops the session, and the transport is a fact about where the playhead is** | **built.** `film.transport.play` and `film.transport.stop` keep the transport as a fact of the sequence beside its playhead: play sets it playing from the playhead where it is or from the frame asked for, stop sets it stopped and leaves the playhead where it was left, and `film.playhead.get` reports whether the sequence plays; a frame that is not a whole number, a frame past the longest, a sequence that is not there and a node that is not a sequence are refused by name, and nothing is written before every check (§1398) | §1398 |
 | **a shortcut names a command, and a shortcut that names a command the tree does not have is refused by that name** | **built.** `sdk.shortcut.bind` binds a key, trimmed, at most sixty-four characters long and holding no control characters, to a command the registry has and keeps the table in the document's payload under `craftkit/shortcuts`; a command the tree does not have, a key bound twice, an empty key, a key over the cap and a command with no name are refused by name, and nothing is written before every check (§1399) | §1399 |
+| **the zoom of the view is the camera's, and the camera fits the whole and fits a selection** | **built.** `sdk.camera.fit` frames the whole document's bounds and `sdk.camera.fit.selection` frames the union of the selected nodes' places, both through `Camera::framing` for a screen of the size asked for or twelve hundred by six hundred, and the session's camera moves to the framing; a document with nothing to fit, an empty selection, a selection whose nodes have no place and a screen with no size are refused by name, and the camera is the session's so the undo does not move it (§1400) | §1400 |
 
 ### The list of things that are honestly not there: empty
 
@@ -87394,3 +87395,64 @@ a range, shifting it and nudging it.
   front end that uses it is another arc.
 - **The registry's own default keys are untouched.** A binding made here
   is the session's own and is not written into the registry.
+
+## 1400. The zoom of the view is the camera's, and the camera fits the whole and fits a selection
+
+### What was built
+
+- **Two commands** in `crates/craftkit-sdk/src/camera.rs`:
+  `sdk.camera.fit` and `sdk.camera.fit.selection`, both with the
+  screen's `width` and `height` as optional numbers defaulting to
+  twelve hundred and six hundred.
+- **Both go through one framing**: `Camera::framing(rect, width,
+  height)` works out the zoom and the middle, and the session's camera
+  is moved there with `set_zoom` and `look_at`. The camera is the
+  session's state, so neither command mutates the document and the undo
+  does not move it. Both answer with the zoom, the offset and the bounds
+  that were fitted.
+- **The whole** is the document's bounds, the way `Session::bounds`
+  asks the kinds for them; a document with nothing to fit is refused.
+  **The selection** is the union of the places of the selected nodes
+  (`selected_nodes` and `place_of`); an empty selection is refused with
+  "nothing is selected", and a selection whose nodes have no place is
+  refused too. A screen with no size is refused rather than clamped.
+- **A new test file**, `crates/craftkit-sdk/tests/camera.rs`, with four
+  tests: the fit shows every corner of the whole document's bounds; the
+  fit to a selection shows the selection and not the node that is not
+  selected; an empty selection is refused; and a document with nothing
+  to fit and a screen with no size are refused.
+
+### What the port found
+
+- **The plan's second command name has an underscore; the tree's ids
+  are dotted.** The plan's row names `sdk.camera.fit_selection`, and
+  the kit's rule is that a command id is dotted lowercase with no
+  underscores — the derive refuses the name — so the command lands as
+  `sdk.camera.fit.selection`, the same words with dots, as arc 22 did.
+- **The tree's fit is the camera's, not a timeline's own zoom.** The
+  upstream fits a sample-based zoom with a scroll; here the tree has
+  one camera with its own caps and `Camera::framing` already works out
+  a camera from a rectangle and a screen, so the two commands only
+  choose the rectangle — the document's bounds or the selection's — and
+  let the camera frame it.
+- **A fit needs a screen.** The framing asks how big the screen is; the
+  parameter is optional with the upstream's own defaults, and a size
+  the camera cannot work with is refused rather than clamped.
+
+### What it cost
+
+- **Two commands** in the existing `src/camera.rs` module, a new test
+  file with four tests, two port rows, one claim row, one plan landing
+  note, and no new dependency and no new published cap. The MCP server
+  now carries **1095** commands.
+
+### What it does not settle
+
+- **There is no zoom by a factor, no scroll and no zoom-to-previous.**
+  The tree's camera has its own controls; the plan's arc is the two
+  fits.
+- **The fit does not animate or remember the view.** It moves the
+  session's camera once; saving the view is `view.save`'s business.
+- **A partial selection is fitted whole.** A selection that holds a
+  part of a node fits the place of the whole node, the way `place_of`
+  gives it.
