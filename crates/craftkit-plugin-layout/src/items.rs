@@ -2,8 +2,12 @@
 //!
 //! An item is a frame, a graphic or a group, and it has **facts** of
 //! its own: how **solid** it is, whether it is **hidden**, whether it
-//! is **locked**, and how **big** it is.
+//! is **locked**, how **big** it is, where it **stands** and what it is
+//! **called**.
 //!
+//! - the **rectangle** holds the item's **position** and its size, and
+//!   the position may be moved after the item exists; a position that is
+//!   off every page of the item's spread is refused, not clamped;
 //! - the **opacity** is a percentage, the way the vector battery's is,
 //!   and it is kept as the fraction it is;
 //! - an item may be **hidden**: it is not drawn, and that is the kit's
@@ -30,7 +34,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Session};
+use craftkit_sdk::{EngineError, Node, NodeRef, Number, Outcome, Session, Text};
 
 /// The **item** a command is about, and whether it is an item.
 pub fn item_of(session: &Session, command: &str, item: u64) -> Result<Node, EngineError> {
@@ -88,6 +92,48 @@ pub fn opacity_of(item: &Node) -> f64 {
         .and_then(|opacity| opacity.as_f64())
         .filter(|opacity| opacity.is_finite() && (0.0..=1.0).contains(opacity))
         .unwrap_or(1.0)
+}
+
+/// The **spread** an item is in, found by walking up from the item.
+fn spread_of(session: &Session, item: u64) -> Option<Node> {
+    let mut current = session.document().parent_of(item).flatten();
+    while let Some(id) = current {
+        let node = session.document().node(id)?;
+        if node.kind == "layout.spread" {
+            return Some(node.clone());
+        }
+        current = session.document().parent_of(id).flatten();
+    }
+    None
+}
+
+/// Whether a **position** lies on a page of a spread: the pages stand in
+/// a row, and a position is on one when it is from its left edge to just
+/// short of its right edge and from its top to just short of its bottom.
+fn on_a_page(spread: &Node, x: f64, y: f64) -> bool {
+    let mut place = 0.0;
+    for child in spread.children.iter() {
+        if child.kind != "layout.page" {
+            continue;
+        }
+        let width = child
+            .data
+            .get("width")
+            .and_then(|width| width.as_f64())
+            .filter(|width| width.is_finite())
+            .unwrap_or(0.0);
+        let height = child
+            .data
+            .get("height")
+            .and_then(|height| height.as_f64())
+            .filter(|height| height.is_finite())
+            .unwrap_or(0.0);
+        if x >= place && x < place + width && y >= 0.0 && y < height {
+            return true;
+        }
+        place += width;
+    }
+    false
 }
 
 commands! {
@@ -289,6 +335,114 @@ commands! {
             }
             Ok(Outcome::changed(format!("the item `{item}` is scaled by {factor}"))
                 .with_data(json!({ "item": item, "factor": factor, "width": new_width, "height": new_height })))
+
+        }
+    }
+
+    /// **Move** an item: the position of its rectangle.
+    ///
+    /// The position is in the spread's own coordinates, the way the
+    /// rectangle's x and y are; the size of the shape does not change.
+    /// A position that is off every page of the item's spread is
+    /// refused, not clamped.
+    layout.item.move {
+        area: "layout",
+        layer: "layout",
+        icon: "arrows",
+        mutates,
+        undoable,
+        params: {
+            /// The item.
+            item: NodeRef,
+            /// Where it goes, across the spread.
+            x: Number,
+            /// Where it goes, down the page.
+            y: Number,
+        },
+        run: {
+            let id = "layout.item.move".to_string();
+            let item = self.item.0;
+            let node = item_of(session, &id, item)?;
+            may_edit(session, &node, &id)?;
+            let x = self.x.0;
+            let y = self.y.0;
+            if !x.is_finite() || !y.is_finite() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("({x}, {y}) is not a position: a position is a number"),
+                });
+            }
+            let Some(rect) = node.data.get("rect").and_then(|rect| rect.as_object()) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` has no rectangle to move", node.name),
+                });
+            };
+            let number = |name: &str| {
+                rect.get(name).and_then(|value| value.as_f64()).filter(|value| value.is_finite())
+            };
+            if number("x").is_none() || number("y").is_none() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` has no rectangle to move", node.name),
+                });
+            }
+            let Some(spread) = spread_of(session, item) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!("the item `{}` is not in a spread", node.name),
+                });
+            };
+            if !on_a_page(&spread, x, y) {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "the position ({x}, {y}) is off the page: the spread `{}` has no page there",
+                        spread.name
+                    ),
+                });
+            }
+            let mut new_rect = rect.clone();
+            new_rect.insert("x".to_string(), Json::from(x));
+            new_rect.insert("y".to_string(), Json::from(y));
+            if let Some(node) = session.document_mut()?.node_mut(item) {
+                node.data["rect"] = Json::Object(new_rect);
+            }
+            Ok(Outcome::changed(format!("the item `{item}` is at ({x}, {y})"))
+                .with_data(json!({ "item": item, "x": x, "y": y })))
+
+        }
+    }
+
+    /// **Rename** an item.
+    ///
+    /// The name is the item's own; a name that is nothing is refused.
+    layout.item.rename {
+        area: "layout",
+        layer: "layout",
+        icon: "pencil",
+        mutates,
+        undoable,
+        params: {
+            /// The item.
+            item: NodeRef,
+            /// What to call it.
+            name: Text,
+        },
+        run: {
+            let id = "layout.item.rename".to_string();
+            let item = self.item.0;
+            let node = item_of(session, &id, item)?;
+            may_edit(session, &node, &id)?;
+            let name = self.name.0.trim().to_string();
+            if name.is_empty() {
+                return Err(EngineError::Failed { id, message: "an item has a name".to_string() });
+            }
+            if let Some(node) = session.document_mut()?.node_mut(item) {
+                node.name = name.clone();
+            }
+            Ok(Outcome::changed(format!("the item `{item}` is called `{name}`"))
+                .with_data(json!({ "item": item, "name": name })))
 
         }
     }

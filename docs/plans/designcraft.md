@@ -226,6 +226,15 @@ moved on a page is found by its index among that page's guides, is moved to
 the position asked for in spread coordinates, and a place at which the page
 has no guide — or a guide that is locked or hidden — is refused.
 
+**Arc E has landed (§1289).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `crates/craftkit-plugin-layout/src/items.rs`
+carries `layout.item.move` and `layout.item.rename`, and the new
+`crates/craftkit-plugin-layout/tests/itemfacts.rs` proves them. A move writes
+the position of the item's rectangle in spread coordinates and keeps its
+size; a position that lies off every page of the item's spread is refused,
+not clamped; a rename trims the name and refuses a name that is nothing; and
+a locked item refuses both.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

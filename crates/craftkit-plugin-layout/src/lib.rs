@@ -99,7 +99,8 @@ pub use guides::{
     LayoutGuideMove, LayoutPageGuideMove, LayoutPageGuides,
 };
 pub use items::{
-    LayoutItemHide, LayoutItemLock, LayoutItemOpacity, LayoutItemScale, LayoutItemShow, LayoutItemUnlock,
+    LayoutItemHide, LayoutItemLock, LayoutItemMove, LayoutItemOpacity, LayoutItemRename, LayoutItemScale,
+    LayoutItemShow, LayoutItemUnlock,
 };
 pub use layers::{
     LayoutLayerActive, LayoutLayerDelete, LayoutLayerDuplicate, LayoutLayerHide, LayoutLayerLock,

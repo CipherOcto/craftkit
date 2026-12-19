@@ -4839,6 +4839,7 @@ so.
 | **a page's own facts — the index it sits at in its spread and its width and height — may be changed after the fact, and an index outside the spread is refused** | **built.** `layout.page.insert` puts a page at a place among the pages of its spread, from zero to the count of the pages, and the pages after it move along, while a place outside that range is refused and not clamped; `layout.page.set` sets a page's width and height after the fact, refusing a width or a height of zero or less and keeping the side that is not said; a page or spread that is not there and a node that is not one are refused by name, and nothing is written before every check (§1286) | §1286 |
 | **a layer's own facts — its name, its colour, its copies and which one is active — are facts of the layer and may be changed** | **built.** `layout.layer.set` sets a layer's name and colour after the fact, keeping the name unique among the document's layers and clearing the colour with an empty one; `layout.layer.duplicate` makes a new layer in the document carrying copies of the items that were on the original, with each copy's layer edge moved to the copy and the other edges remapped; `layout.layer.active` makes the layer named active and every other layer of the document not, and the layer's kind reports whether it is active; a layer that is not in the document, a node that is not a layer and a name already taken are refused by name, and nothing is written before every check (§1287) | §1287 |
 | **the guides of a spread are readable, and a column guide is a guide on a page, so moving it is a guide move with a page** | **built.** `layout.guide.list` answers with every guide of every page of a spread, in page order and guide order, each with the page it is on, its index on that page, its orientation, its position and whether it is a spread or liquid guide; `layout.page.guide.move` moves the guide at an index on a page to a position in spread coordinates, keeping its orientation, and refuses a place at which the page has no guide, a guide that is locked or hidden, a fractional or negative index and a node that is not a page, naming every refusal; nothing is written before every check (§1288) | §1288 |
+| **an item's rectangle holds its position and its name is its own fact, and both may be changed after the item exists** | **built.** `layout.item.move` writes the position of an item's rectangle in the spread's coordinates, keeping its size, and refuses a position off every page of the spread rather than clamping it; `layout.item.rename` trims the name and refuses a name that is nothing; a locked item refuses both and nothing is written before every check (§1289) | §1289 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56423,7 +56424,7 @@ are checked now by asking the tree what it has.
 | prose | 145 |
 | pdf | 148 |
 | film | 127 |
-| layout | 81 |
+| layout | 83 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -87720,3 +87721,68 @@ a range, shifting it and nudging it.
   arc does not add it.
 - **The list has no selection marks.** A guide's selected state is the
   session's, not the document's, and the list reads the spread.
+
+## 1289. An item's rectangle holds its position and its name is its own fact, and both may be changed after the item exists
+
+### What was built
+
+- **Two commands** in `crates/craftkit-plugin-layout/src/items.rs`:
+  `layout.item.move` and `layout.item.rename`.
+- **The position is a fact of the rectangle**: a move writes the x and y
+  the caller asks for in the spread's own coordinates and keeps the
+  width and height the shape had. A position that is off every page of
+  the item's spread — before the first page, past the last, above the
+  top or below the bottom — is refused, not clamped, and nothing is
+  written before every check.
+- **The name is the item's own**: a rename trims the name, refuses a
+  name that is nothing, and writes the name the item is called. An item
+  that is locked, or that stands on a locked layer, refuses the move and
+  the rename.
+- **A new test file**,
+  `crates/craftkit-plugin-layout/tests/itemfacts.rs`, with four tests:
+  the rectangle is the rectangle that was written and keeps its size; the
+  name is the name that was set and a name that is nothing is refused; a
+  move to a position off the page is refused rather than clamped; and a
+  locked item refuses the move and the rename. The studio's layout
+  snapshot grows by two rows.
+
+### What the port found
+
+- **The tree's move is a displacement; here the position is written.**
+  The upstream's `transform.move` takes a dx and a dy and moves a
+  selection; this port takes one item and the position it goes to,
+  because the item's rectangle is where its position is kept and a
+  command that names the place it writes is the command a test can read
+  back.
+- **Off the page is refused against the spread's pages.** The item has
+  no page edge of its own: the pages of its spread stand in a row, and
+  a position is on a page when it lies from the left edge to just short
+  of the right edge and from the top to just short of the bottom. A
+  position that is on no page is refused by name.
+- **A rename is not a uniqueness check.** The upstream renames an
+  object without requiring the name to be unique, and `layout.item.add`
+  never required it either; the name is the item's fact, and only an
+  empty name is refused.
+
+### What it cost
+
+- **Two commands** in the existing `src/items.rs` module, one new test
+  file with four tests, two studio snapshot rows, two port rows, one
+  claim row, one plan landing note, and no new dependency and no new
+  published cap. The layout battery now carries **83** commands and the
+  MCP server **1105**.
+
+### What it does not settle
+
+- **The whole rectangle is not kept on the page.** The position is
+  checked against the pages; a shape whose width or height runs past the
+  page's edge from a position on the page is allowed, because the move
+  names the position and not the size, and `layout.item.scale` keeps its
+  own rule.
+- **A move does not change the item's container or its page.** An item
+  that is in a group stays in the group, and an item moved onto another
+  page of the spread stays in the same spread.
+- **The return shape has no name in the answer.** The rename answers
+  with the name that was written; the node that holds it is the item
+  the caller named.
+
