@@ -65,6 +65,7 @@ mod bookmarks;
 mod columns;
 mod effects;
 mod facing;
+mod flex;
 mod frametext;
 mod grouping;
 mod guides;
@@ -106,6 +107,7 @@ pub use effects::{
     LayoutItemBevelSet, LayoutItemFeatherSet, LayoutItemGlowSet, LayoutItemInnerShadowSet, LayoutItemSatinSet,
 };
 pub use facing::LayoutPageFacing;
+pub use flex::{LayoutFrameFlexSet, LayoutFramePrimarySet, LayoutItemAnchorSet};
 pub use frametext::{LayoutFrameFitSet, LayoutFrameGridSet, LayoutFrameThreadSet, LayoutFrameWrapSet};
 pub use grouping::{LayoutItemGroup, LayoutItemUngroup};
 pub use guides::{
@@ -200,6 +202,7 @@ impl DocumentKind {
             "fonts": crate::swatches::fonts_of(node),
             "form_fields": crate::rules::form_fields_of(node),
             "preflight": crate::rules::preflight_report(document),
+            "primary_frame": crate::flex::primary_frame_of(node),
         }))
     }
 }
@@ -515,6 +518,9 @@ macro_rules! item_kind {
                     "capacity": crate::frametext::capacity_of(node),
                     "overflow": crate::frametext::overflow_of(document, node),
                     "next": crate::frametext::next_of(node),
+                    "flex": crate::flex::flex_of(node),
+                    "anchor": crate::flex::anchor_of(document, node.id),
+                    "primary": crate::flex::is_primary(document, node),
                     "visible": crate::rules::visible_of(document, node),
                     "tag": crate::rules::tag_of(node),
                     "state": crate::rules::state_of(node),

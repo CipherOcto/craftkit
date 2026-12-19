@@ -5056,6 +5056,33 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/ruleset.rs",
         section: "§1412",
     },
+    Port {
+        rule: "a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/flex.rs",
+        command: "layout.frame.flex.set",
+        test: "crates/craftkit-plugin-layout/tests/flexanchor.rs",
+        section: "§1413",
+    },
+    Port {
+        rule: "a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/flex.rs",
+        command: "layout.item.anchor.set",
+        test: "crates/craftkit-plugin-layout/tests/flexanchor.rs",
+        section: "§1413",
+    },
+    Port {
+        rule: "a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/flex.rs",
+        command: "layout.frame.primary.set",
+        test: "crates/craftkit-plugin-layout/tests/flexanchor.rs",
+        section: "§1413",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

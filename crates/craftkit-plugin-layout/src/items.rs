@@ -434,11 +434,55 @@ commands! {
                     ),
                 });
             }
+            let old_x = number("x").unwrap_or(0.0);
+            let old_y = number("y").unwrap_or(0.0);
+            let dx = x - old_x;
+            let dy = y - old_y;
+            // The **anchored items** move with the item they are anchored to.
+            let anchored: Vec<(u64, f64, f64)> = {
+                let document = session.document();
+                let mut anchored: Vec<(u64, f64, f64)> = Vec::new();
+                for relation in &document.relations {
+                    if relation.kind != crate::flex::ANCHORED_TO || relation.to != item {
+                        continue;
+                    }
+                    let Some(other) = document.node(relation.from) else { continue };
+                    may_edit(session, other, &id)?;
+                    let Some(other_rect) = other.data.get("rect").and_then(|rect| rect.as_object()) else {
+                        continue;
+                    };
+                    let ox = other_rect.get("x").and_then(Json::as_f64).unwrap_or(0.0);
+                    let oy = other_rect.get("y").and_then(Json::as_f64).unwrap_or(0.0);
+                    if !on_a_page(&spread, ox + dx, oy + dy) {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: format!(
+                                "the anchored item `{}` would be off the page at ({}, {})",
+                                other.name,
+                                ox + dx,
+                                oy + dy
+                            ),
+                        });
+                    }
+                    anchored.push((other.id, ox, oy));
+                }
+                anchored
+            };
             let mut new_rect = rect.clone();
             new_rect.insert("x".to_string(), Json::from(x));
             new_rect.insert("y".to_string(), Json::from(y));
-            if let Some(node) = session.document_mut()?.node_mut(item) {
+            let document = session.document_mut()?;
+            if let Some(node) = document.node_mut(item) {
                 node.data["rect"] = Json::Object(new_rect);
+            }
+            for (other_id, ox, oy) in anchored {
+                if let Some(other) = document.node_mut(other_id) {
+                    let mut other_rect =
+                        other.data.get("rect").and_then(|rect| rect.as_object()).cloned().unwrap_or_default();
+                    other_rect.insert("x".to_string(), Json::from(ox + dx));
+                    other_rect.insert("y".to_string(), Json::from(oy + dy));
+                    other.data["rect"] = Json::Object(other_rect);
+                }
             }
             Ok(Outcome::changed(format!("the item `{item}` is at ({x}, {y})"))
                 .with_data(json!({ "item": item, "x": x, "y": y })))

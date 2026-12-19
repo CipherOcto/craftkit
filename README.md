@@ -4860,6 +4860,7 @@ so.
 | **a colour swatch and a composite font are resources that the document refers to by name** | **built.** `layout.swatch.add` adds a colour swatch — a name and a `#rrggbb` colour — to the document, refusing an empty name, a colour that is not a colour and a second swatch of the same name by name; `layout.font.composite.add` adds a composite font — a name and its entries, each naming the characters it is for and the family it draws them in, the entry with no characters being the base entry — refusing an empty name, entries that are not a list, a list with no entry, an entry that is not an object, an entry with no family, characters that are not text and a second composite font of the same name by name; the document holds its resources as nodes under it and its evaluated facts report `swatches` and `fonts` in the order they were added, and nothing is written before every check (§1410) | §1410 |
 | **an annotation note is a note on the document, and a note may be split into parts** | **built.** `prose.note.add` adds an annotation note — a node of the note kind under the document, with its trimmed text and its author when one is said — refusing an empty text, a missing document and a node that is not a document; `prose.note.split` divides the note's text into the parts asked for, of nearly equal length counted in characters, and keeps the parts on the note, refusing a split into one part, a number of parts that is not a whole number of at least one, a split into more parts than the note has characters, a node that is not a note and a note that is not there; the note's evaluated facts report `text`, `author` and `parts` — an unsplit note being one part and a note without an author reporting none — and nothing is written before every check (§1411) | §1411 |
 | **visibility, form fields, tagging, preflight rules and object states are rules the document holds and that are evaluated when they are read** | **built.** `layout.rule.visibility.add` adds a visibility rule — a node under the document naming an item and whether the rule holds — refusing a missing item, a node that is not an item and a node that is not a document, and an item with a rule that does not hold is not visible while an item whose rules all hold is visible; `layout.form.field.add` adds a form field — a name, a kind from the closed table `text`, `checkbox`, `radio`, `combo`, `list`, `button` and `signature`, and a value when one is said — refusing an empty name, a second field of the same name, a kind the tree does not know and a node that is not a document; `layout.tag.apply` tags an item, refusing an empty tag, a locked item and a node that is not an item; `layout.preflight.rule.add` adds a preflight rule — a name and a check from the closed table `alt_text`, `hidden`, `overflow` and `tag` — refusing an empty name, a second rule of the same name, a check the tree does not know and a node that is not a document; `layout.item.state.set` puts a multi-state item in a named state, refusing an empty state, a locked item and a node that is not an item; the item's evaluated facts report `visible`, `tag` and `state`, the document's evaluated facts report `form_fields` and the `preflight` report of every broken rule with the items that break it, and nothing is written before every check (§1412) | §1412 |
+| **a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one** | **built.** `layout.frame.flex.set` lays out the items inside a frame's rectangle by a flex rule — a direction of `row` or `column`, a gap in points that is not negative, a justification and an alignment each `start`, `centre` or `end` — refusing a direction, a justification or an alignment the tree does not know, a negative gap, a frame with no rectangle, a frame with no children, children that do not fit in the frame and a locked frame or child, and the frame's evaluated facts report `flex`; `layout.item.anchor.set` anchors an item to a frame, refusing an item anchored to itself, a missing item or frame, a node that is not a frame and a locked item, and moving the frame moves the anchored item by the same distance, refusing a move that would put a locked anchored item off the page while the item's evaluated facts report `anchor` by name; `layout.frame.primary.set` makes a text frame the primary text frame of its document, refusing a frame with no text, a node that is not a frame and a missing frame, and the document's evaluated facts report `primary_frame` while the item's report `primary`, with only one primary frame at a time (§1413) | §1413 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56444,7 +56445,7 @@ are checked now by asking the tree what it has.
 | prose | 153 |
 | pdf | 148 |
 | film | 127 |
-| layout | 122 |
+| layout | 125 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -89102,3 +89103,68 @@ a range, shifting it and nudging it.
   states of a multi-state object or hides the states that are not shown.
 - **Nothing reads the tags into XML.** A tag is a fact of the item; no
   export writes it out.
+
+## 1413. a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one
+
+### What was built
+
+- **Three commands** in a new
+  `crates/craftkit-plugin-layout/src/flex.rs`: `layout.frame.flex.set`,
+  `layout.item.anchor.set` and `layout.frame.primary.set`.
+- **A frame may lay out its children by flex**: the children are the items
+  inside the frame's rectangle, and `layout.frame.flex.set` places them in
+  a `row` or a `column` with a gap in points, a justification along the
+  direction and an alignment across it, each `start`, `centre` or `end`.
+  Their rectangles are written, the frame's evaluated facts report `flex`,
+  and a direction, a justification or an alignment the tree does not know, a
+  negative gap, a frame with no rectangle, a frame with no children, children
+  that do not fit in the frame and a locked frame or child are refused.
+- **An item may be anchored to a frame**: `layout.item.anchor.set` records
+  the anchoring relation, the item's evaluated facts report the frame's name
+  as `anchor`, and moving the frame moves the anchored item by the same
+  distance, keeping its offset and its size. An item anchored to itself, a
+  missing item or frame, a node that is not a frame and a locked item are
+  refused, and a move that would put a locked anchored item off the page or
+  an anchored item off the page is refused before anything is written.
+- **One text frame is the primary one**: `layout.frame.primary.set` makes a
+  frame with a story the primary text frame of its document, so the
+  document's evaluated facts report `primary_frame` and the item's report
+  `primary`; setting a second frame primary clears the first. A frame with
+  no text, a node that is not a frame and a missing frame are refused.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/flexanchor.rs`,
+  with three tests: the children of a flex frame are placed as the flex rule
+  says; an anchored item stays with the frame it is anchored to; and the
+  primary text frame is the one that was made primary, and only one is. The
+  studio's layout snapshot grows by three rows.
+
+### What the port found
+
+- **The children of a frame are the items inside its rectangle.** The tree
+  has a frame as a container; here items live in a spread, so the frame's
+  children are the items whose rectangles lie inside the frame's own.
+- **Anchoring is a relation, and the move carries the anchored items.** The
+  anchoring is an edge from the item to the frame, and `layout.item.move`
+  moves every anchored item by the same distance after checking that each
+  anchored item may be moved and stays on a page.
+- **A primary frame is one slot on the document.** The document holds which
+  frame is primary, so there cannot be two; the item derives its `primary`
+  fact by walking up to its document.
+
+### What it cost
+
+- **Three commands** in a new module, one fact on an item's evaluated
+  result and three more (the anchor, the flex rule and the primary flag),
+  one fact on a document's evaluated result, a new test file with three
+  tests, three studio snapshot rows, three port rows, one claim row, one
+  plan landing note, and no new dependency and no new published cap. The
+  layout battery now carries **125** commands and the MCP server **1155**.
+
+### What it does not settle
+
+- **Flex layout reads the children only when the rule is set.** Changing a
+  child's size or adding a child does not lay the frame out again; the
+  command places the children as they are at the moment it runs.
+- **Anchoring has no constraints.** An anchored item keeps its offset and
+  nothing pins an edge of it to an edge of the frame.
+- **The primary frame is a name in a document.** Nothing flows new text into
+  the primary frame and no story is split because of it.

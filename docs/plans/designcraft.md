@@ -433,6 +433,15 @@ an item; and the document's preflight report names every rule that is broken
 with the items that break it. A rule that names something that is not in the
 document is refused.
 
+**Arc N13 has landed (§1413).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/flex.rs` carries `layout.frame.flex.set`,
+`layout.item.anchor.set` and `layout.frame.primary.set`, and the new
+`crates/craftkit-plugin-layout/tests/flexanchor.rs` proves it. The children
+of a flex frame are the items inside its rectangle and are placed by the
+row or column rule; an anchored item moves with its frame; and one primary
+text frame at a time is named by the document.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
