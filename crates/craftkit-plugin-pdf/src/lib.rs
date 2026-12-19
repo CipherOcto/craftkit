@@ -260,7 +260,7 @@ pub use combobox::PdfFieldComboAdd;
 pub use comments::{PdfCommentAdd, PdfCommentInfo, PdfCommentRead};
 pub use commentstatus::{PdfCommentLock, PdfCommentReply, PdfCommentStatus};
 pub use compare::{PdfCompare, PdfCompareMark};
-pub use convert::PdfConvert;
+pub use convert::{PdfConvert, PdfDocumentExport};
 pub use customstampadd::PdfAnnotCustomstampAdd;
 pub use datefield::PdfFieldDateAdd;
 pub use destinations::PdfDestsRead;
@@ -2476,6 +2476,7 @@ craftkit_sdk::plugin_anchor!(
     PdfFonts,
     PdfTrailerRead,
     PdfConvert,
+    PdfDocumentExport,
     PdfFindText,
     PdfLinksAdd,
     PdfLinksDelete,

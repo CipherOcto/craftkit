@@ -451,6 +451,13 @@ text frame at a time is named by the document.
 table holds the rows the text was divided into, and a book holds the
 documents it was built from in the order they were given.
 
+**Arc N15 has landed (§1415).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: `pdf.document.export` sits
+in `crates/craftkit-plugin-pdf/src/convert.rs`, and the new
+`crates/craftkit-plugin-pdf/tests/documentexport.rs` proves it. The format
+is asked for by name and is the format written, the export holds the text of
+the document's pages, and a format the tree cannot write is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -42,7 +42,7 @@ use craftkit_sdk::{EngineError, Outcome, Session, Text};
 const COMMAND: &str = "pdf.export";
 
 /// The **formats** the tree writes.
-const FORMATS: [&str; 2] = ["md", "html"];
+pub(crate) const FORMATS: [&str; 2] = ["md", "html"];
 
 /// The **format** a path names: the extension of it.
 fn format_of(path: &str) -> Option<String> {
@@ -55,7 +55,7 @@ fn format_of(path: &str) -> Option<String> {
 
 /// The **Markdown** of the pages: the text of each page, and the pages
 /// separated by a rule.
-fn markdown_of(pages: &[(u64, crate::pagetext::PageText)]) -> String {
+pub(crate) fn markdown_of(pages: &[(u64, crate::pagetext::PageText)]) -> String {
     let mut out = String::new();
     for (at, (number, text)) in pages.iter().enumerate() {
         if at > 0 {
@@ -76,7 +76,7 @@ fn markdown_of(pages: &[(u64, crate::pagetext::PageText)]) -> String {
 /// The tree's own rule: the page's own space is the space of the
 /// document, and the **top** of a page is its **height** — the way up
 /// from the bottom the page is measured from.
-fn html_of(pages: &[(u64, crate::pagetext::PageText)], heights: &[f64]) -> String {
+pub(crate) fn html_of(pages: &[(u64, crate::pagetext::PageText)], heights: &[f64]) -> String {
     let mut out = String::new();
     out.push_str("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n");
     out.push_str("<title>The document</title>\n<style>\n");
@@ -127,7 +127,7 @@ fn escape_of(text: &str) -> String {
 ///
 /// The tree's own rule: the media box of a page is the one it has, or
 /// the one it inherits.
-fn height_of(session: &Session, page: u64) -> f64 {
+pub(crate) fn height_of(session: &Session, page: u64) -> f64 {
     let Some(value) = crate::pageorder::the_value_of_the_page(session.document(), page, "MediaBox") else {
         return 0.0;
     };

@@ -5101,6 +5101,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/texttotable.rs",
         section: "§1414",
     },
+    Port {
+        rule: "a document may be exported to another format",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/convert.rs",
+        command: "pdf.document.export",
+        test: "crates/craftkit-plugin-pdf/tests/documentexport.rs",
+        section: "§1415",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

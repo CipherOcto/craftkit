@@ -305,3 +305,85 @@ commands! {
         }
     }
 }
+
+commands! {
+    /// **Export** a document to a named document format.
+    ///
+    /// The format is asked for by name — `md` for Markdown and `html` for
+    /// HTML — and the format asked for is the format written, whatever the
+    /// path's extension says. A format the tree cannot write is refused by
+    /// name, and a page that cannot be read stops the export with nothing
+    /// written.
+    pdf.document.export {
+        area: "pdf",
+        layer: "pdf",
+        icon: "file",
+        params: {
+            /// Where the export is written.
+            path: Text,
+            /// The format to write: `md` or `html`.
+            format: Text,
+        },
+        run: {
+            let id = "pdf.document.export".to_string();
+            let path = self.path.0.trim().to_string();
+            if path.is_empty() {
+                return Err(EngineError::Failed { id, message: "an export has a path".to_string() });
+            }
+            let format = self.format.0.trim().to_ascii_lowercase();
+            if !crate::export::FORMATS.contains(&format.as_str()) {
+                return Err(EngineError::Failed {
+                    id,
+                    message: format!(
+                        "`{format}` is not a format the tree writes: the formats are {}",
+                        crate::export::FORMATS.join(", ")
+                    ),
+                });
+            }
+            let Some(tree) = crate::pageorder::the_tree(session.document()) else {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the document has no tree of pages, and there is nothing to export".to_string(),
+                });
+            };
+            if tree.truncated {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the tree of pages is deeper than the reader reads".to_string(),
+                });
+            }
+            let mut pages: Vec<(u64, crate::pagetext::PageText)> = Vec::with_capacity(tree.pages.len());
+            let mut heights: Vec<f64> = Vec::with_capacity(tree.pages.len());
+            let mut characters = 0usize;
+            for page in &tree.pages {
+                let number = crate::pageorder::the_number_of_the_page(session.document(), *page).unwrap_or(0);
+                let text = crate::pagetext::text_of_page(session.document(), *page).map_err(|error| {
+                    EngineError::Failed {
+                        id: id.clone(),
+                        message: format!("the page {number} cannot be read: {error:?}"),
+                    }
+                })?;
+                characters += text.joined().chars().count();
+                heights.push(crate::export::height_of(session, *page));
+                pages.push((number, text));
+            }
+            let content = match format.as_str() {
+                "md" => crate::export::markdown_of(&pages),
+                _ => crate::export::html_of(&pages, &heights),
+            };
+            std::fs::write(&path, content.as_bytes()).map_err(|error| EngineError::Failed {
+                id: id.clone(),
+                message: format!("the export cannot be written to `{path}`: {error}"),
+            })?;
+            Ok(Outcome::new(format!("exported {} page(s) to `{path}` as `{format}`", pages.len())).with_data(
+                json!({
+                    "path": path,
+                    "format": format,
+                    "pages": pages.len(),
+                    "characters": characters,
+                    "bytes": content.len(),
+                }),
+            ))
+        }
+    }
+}

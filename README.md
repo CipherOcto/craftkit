@@ -4862,6 +4862,7 @@ so.
 | **visibility, form fields, tagging, preflight rules and object states are rules the document holds and that are evaluated when they are read** | **built.** `layout.rule.visibility.add` adds a visibility rule — a node under the document naming an item and whether the rule holds — refusing a missing item, a node that is not an item and a node that is not a document, and an item with a rule that does not hold is not visible while an item whose rules all hold is visible; `layout.form.field.add` adds a form field — a name, a kind from the closed table `text`, `checkbox`, `radio`, `combo`, `list`, `button` and `signature`, and a value when one is said — refusing an empty name, a second field of the same name, a kind the tree does not know and a node that is not a document; `layout.tag.apply` tags an item, refusing an empty tag, a locked item and a node that is not an item; `layout.preflight.rule.add` adds a preflight rule — a name and a check from the closed table `alt_text`, `hidden`, `overflow` and `tag` — refusing an empty name, a second rule of the same name, a check the tree does not know and a node that is not a document; `layout.item.state.set` puts a multi-state item in a named state, refusing an empty state, a locked item and a node that is not an item; the item's evaluated facts report `visible`, `tag` and `state`, the document's evaluated facts report `form_fields` and the `preflight` report of every broken rule with the items that break it, and nothing is written before every check (§1412) | §1412 |
 | **a frame may lay its children out by flex, an item may be anchored to a frame, and one text frame is the primary one** | **built.** `layout.frame.flex.set` lays out the items inside a frame's rectangle by a flex rule — a direction of `row` or `column`, a gap in points that is not negative, a justification and an alignment each `start`, `centre` or `end` — refusing a direction, a justification or an alignment the tree does not know, a negative gap, a frame with no rectangle, a frame with no children, children that do not fit in the frame and a locked frame or child, and the frame's evaluated facts report `flex`; `layout.item.anchor.set` anchors an item to a frame, refusing an item anchored to itself, a missing item or frame, a node that is not a frame and a locked item, and moving the frame moves the anchored item by the same distance, refusing a move that would put a locked anchored item off the page while the item's evaluated facts report `anchor` by name; `layout.frame.primary.set` makes a text frame the primary text frame of its document, refusing a frame with no text, a node that is not a frame and a missing frame, and the document's evaluated facts report `primary_frame` while the item's report `primary`, with only one primary frame at a time (§1413) | §1413 |
 | **text may be converted into a table, and a document may be assembled into a book** | **built.** `layout.text.to.table` converts a text into a table — its lines are the rows and its tabs divide the cells — refusing an empty text, rows with a different number of cells, an empty name and a node that is not a document, and the table's evaluated facts report `rows`, `columns` and `cells`; `layout.book.build` builds a book from documents and holds them in the order they were given, refusing a list that is not a list, a list with no document, a document that is not in the tree, a node that is not a document, an empty name and a node that is not a document to build in, and the book's evaluated facts report `documents` and `count`; the table and the book are nodes under the document and nothing is written before every check (§1414) | §1414 |
+| **a document may be exported to another format** | **built.** `pdf.document.export` exports a loaded document to a format asked for by name — `md` for Markdown or `html` for HTML — and writes the format that was asked for whatever the path's extension says, refusing an empty path, a format the tree cannot write by name, a document with no tree of pages and a page that cannot be read with nothing written; the export holds the text of every page, and its answer reports the path, the format, the number of pages, the characters and the bytes (§1415) | §1415 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56444,7 +56445,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 153 |
-| pdf | 148 |
+| pdf | 149 |
 | film | 127 |
 | layout | 127 |
 | cad | 77 |
@@ -89223,3 +89224,51 @@ a range, shifting it and nudging it.
   of the documents it was built from and nothing writes a combined book.
 - **The table is a layout table and not a prose table.** The prose battery's
   tables are separate nodes and nothing converts one into the other.
+
+## 1415. a document may be exported to another format
+
+### What was built
+
+- **One command** in `crates/craftkit-plugin-pdf/src/convert.rs`:
+  `pdf.document.export`. It takes the path to write and the format to
+  write, and it writes the format that was asked for — `md` for Markdown or
+  `html` for HTML — whatever the extension of the path says.
+- **The export holds the document that was exported**: the text of every
+  page, read with the tree's own rule, is written in the format asked for.
+  Its answer reports the path, the format, the number of pages, the
+  characters and the bytes.
+- **An empty path, a format the tree cannot write, a document with no tree
+  of pages and a page that cannot be read are refused**, the format by name,
+  and nothing is written when the export is refused.
+- **A new test file**,
+  `crates/craftkit-plugin-pdf/tests/documentexport.rs`, with two tests: the
+  exported document is the document that was exported and the format asked
+  for; and a format the tree cannot write is refused by name. The studio's
+  pdf snapshot grows by one row.
+
+### What the port found
+
+- **The tree names the format in the command and not in the path.** The
+  tree's `pdf.export` asks the extension of the path to name the format; the
+  plan's `pdf.document.export` is given the format by name, and the name it
+  is given is the format it writes, whatever the extension says.
+- **The pages are read the same way.** The text of each page is read with
+  the tree's own rule and a page that cannot be read stops the whole export,
+  so an export with a page missing is refused rather than written.
+
+### What it cost
+
+- **One command** in an existing module, one new test file with two tests,
+  one studio snapshot row, one port row, one claim row, one plan landing
+  note, and no new dependency and no new published cap. The pdf battery now
+  carries **149** commands and the MCP server **1158**.
+
+### What it does not settle
+
+- **The formats are Markdown and HTML.** Word, PowerPoint, RTF and EPUB are
+  formats the tree cannot write, and they are refused by name.
+- **The export writes a file of the text only.** Tables, images and the
+  place of the text are not carried by the Markdown, and the HTML holds the
+  place the tree's pages gave the text.
+- **Nothing is returned in the document.** The export is a file on disk; no
+  node is added to the document.
