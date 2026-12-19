@@ -4813,6 +4813,33 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-layout/tests/shufflespread.rs",
         section: "§1404",
     },
+    Port {
+        rule: "an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/transform.rs",
+        command: "layout.item.shear.set",
+        test: "crates/craftkit-plugin-layout/tests/transforms.rs",
+        section: "§1405",
+    },
+    Port {
+        rule: "an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/transform.rs",
+        command: "layout.item.flip.set",
+        test: "crates/craftkit-plugin-layout/tests/transforms.rs",
+        section: "§1405",
+    },
+    Port {
+        rule: "an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-layout",
+        module: "src/transform.rs",
+        command: "layout.item.transform.clear",
+        test: "crates/craftkit-plugin-layout/tests/transforms.rs",
+        section: "§1405",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

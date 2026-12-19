@@ -351,6 +351,16 @@ the spread and reported from its evaluated facts; and a rule that names a
 page that is not in the spread, that names one twice or that leaves one out
 is refused.
 
+**Arc N5 has landed (§1405).** The plan's **crate**, **module**,
+**commands**, **test** and **section** were right: a new
+`crates/craftkit-plugin-layout/src/transform.rs` carries
+`layout.item.shear.set`, `layout.item.flip.set` and
+`layout.item.transform.clear`, and the new
+`crates/craftkit-plugin-layout/tests/transforms.rs` proves it. The shear
+and the flip are read back from the item's evaluated facts as they were
+set, and clearing takes the rotation, the shear and the flip away rather
+than writing them down as none.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

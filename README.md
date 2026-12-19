@@ -4852,6 +4852,7 @@ so.
 | **a section is a range of pages that carries a number of its own** | **built.** `layout.section.add` adds a section of the document's pages — a first page and a last page counted from one in the order the document holds its pages, and the number it carries — refusing a range that runs backwards rather than reordering it, a range that overlaps a section that is there, a page that is not the document's and a number outside one to ninety-nine thousand nine hundred and ninety-nine; `layout.section.number.set` sets the number of a section counted from one and leaves its range as it was; the document's evaluated facts report `sections`, and nothing is written before every check (§1402) | §1402 |
 | **a layout may change with the page it is on, and the page says which layout it takes** | **built.** `layout.alternate.set` sets the alternate layout a page or a spread takes — one of portrait, landscape or square — and an empty layout takes the saying away; `layout.liquid.set` sets the liquid rule a page or a spread follows — one of off, scale, recenter, guide_based, object_based or controlled_by_parent — and an empty rule takes the saying away; a page's evaluated facts report the layout and liquid rule it takes, derived as the page's own or the spread's when the page says nothing; a layout or a rule the tree does not know is refused by name, a node that is not a page or a spread is refused, and nothing is written before every check (§1403) | §1403 |
 | **the pages of a spread may be arranged by a rule that holds over whole spreads** | **built.** `layout.spread.shuffle.set` puts the pages of a spread in the order a rule gives — a list of the spread's own pages, one for each of them — and keeps the rule on the spread, where the spread's evaluated facts report it as `shuffle`; a rule that names a page that is not in the spread, that names a page twice, that leaves a page out, that is not a list and that names something that is not a page are refused by name, a node that is not a spread is refused, and nothing is written or moved before every check (§1404) | §1404 |
+| **an item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared** | **built.** `layout.item.shear.set` shears an item by an angle in degrees from minus eighty-five to eighty-five, refusing a shear outside that range and a shear that is not a number; `layout.item.flip.set` flips an item horizontally, vertically or both, a side that is not said keeping the flip it had and a flip that says neither side refused; `layout.item.transform.clear` takes away the rotation, the shear and the flip rather than writing them down as none, so the derived facts read no turn, no shear and neither flip; the item's evaluated facts report `shear` and `flip`, a locked item and a node that is not an item are refused, and nothing is written before every check (§1405) | §1405 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56436,7 +56437,7 @@ are checked now by asking the tree what it has.
 | prose | 149 |
 | pdf | 148 |
 | film | 127 |
-| layout | 99 |
+| layout | 102 |
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
@@ -56476,7 +56477,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 3 | 0 |
-| craftkit-plugin-layout | 5 | 8 |
+| craftkit-plugin-layout | 5 | 9 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
@@ -56500,7 +56501,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 251 |
+| the tree | 264 | 252 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -88553,3 +88554,66 @@ a range, shifting it and nudging it.
   has its own rule, and a rule names only that spread's pages.
 - **Nothing draws a shuffled spread differently.** The order is the
   spread's children's order, and the front end reads it.
+
+## 1405. An item's shear, its flip and its stack of transformations are facts of the item, and the stack may be cleared
+
+### What was built
+
+- **Three commands** in a new `crates/craftkit-plugin-layout/src/transform.rs`
+  module: `layout.item.shear.set`, `layout.item.flip.set` and
+  `layout.item.transform.clear`.
+- **A shear is an angle of an item**: `layout.item.shear.set` writes the
+  slant of an item's shape in degrees, from minus eighty-five to
+  eighty-five, and the item's evaluated facts report it as `shear`. A
+  shear outside that range and a shear that is not a number are refused
+  rather than clamped.
+- **A flip is one or both sides**: `layout.item.flip.set` flips an item
+  horizontally and/or vertically about its middle. A side that is not
+  said keeps the flip it had, so the command merges into the flip that is
+  there; a flip that says neither side is refused as nothing to change.
+  The item's evaluated facts report `flip` as `{horizontal, vertical}`.
+- **The stack may be cleared**: `layout.item.transform.clear` takes the
+  rotation, the shear and the flip away — the keys are removed from the
+  item's data rather than written down as none, and the derived facts
+  then read no turn, no shear and neither flip. The answer reports the
+  cleared stack.
+- **A locked item and a node that is not an item are refused** by every
+  one of the commands, and a refused command writes nothing.
+- **A new test file**, `crates/craftkit-plugin-layout/tests/transforms.rs`,
+  with five tests: the shear and the flip are read back as they were
+  set; clearing the transformations leaves the item with none and with
+  none written; a shear outside the range and an empty flip are refused;
+  a locked item may not be transformed; and a node that is not an item
+  is refused. The studio's layout snapshot grows by three rows.
+
+### What the port found
+
+- **The tree's clear writes the stack empty; here the facts are taken
+  away.** The tree's `transform.clear` resets the transformations to
+  their neutral values; the plan's rule says the cleared item has none
+  rather than none written, so the command removes the keys and the
+  derived facts still report the neutral values.
+- **A flip is kept as one fact with two sides.** Writing one side keeps
+  the other, so flipping horizontally and then vertically leaves the
+  item flipped both ways rather than replacing the first flip.
+- **The shear has a bound.** A slant past eighty-five degrees is not a
+  shear of a shape, and it is refused by name rather than clamped.
+
+### What it cost
+
+- **One new module** with three commands, two facts on the item's
+  evaluated result, one new test file with five tests, three studio
+  snapshot rows, three port rows, one claim row, one plan landing note,
+  and no new dependency and no new published cap. The layout battery now
+  carries **102** commands and the MCP server **1128**.
+
+### What it does not settle
+
+- **Nothing draws a sheared or flipped item differently.** The fence,
+  the fill and the stroke are drawn by the rasteriser from the facts;
+  the shear and the flip are facts the front end reads.
+- **The flip is not in the stack order.** The transformations are three
+  facts rather than an ordered list of operations; clearing takes all
+  three and the order in which a front end applies them is its own.
+- **A shear is not reflected in the item's box.** The item's rectangle
+  is where it was; the shear is the slant of the shape within it.

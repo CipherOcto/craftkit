@@ -83,6 +83,7 @@ mod shadows;
 mod shuffle;
 mod sides;
 mod styles;
+mod transform;
 mod view;
 
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
@@ -132,6 +133,7 @@ pub use shadows::LayoutItemShadow;
 pub use shuffle::LayoutSpreadShuffleSet;
 pub use sides::LayoutPageSide;
 pub use styles::{LayoutItemStyle, LayoutStyleAdd, LayoutStyleFill, LayoutStyleStroke};
+pub use transform::{LayoutItemFlipSet, LayoutItemShearSet, LayoutItemTransformClear};
 pub use view::{LayoutPreferenceSet, LayoutRulerSet, LayoutViewZeroSet};
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -468,6 +470,8 @@ macro_rules! item_kind {
                     "rotation": crate::rotation::rotation_of(node),
                     "radians": crate::rotation::radians_of(node),
                     "turned": crate::rotation::turned_json(node),
+                    "shear": crate::transform::shear_of(node),
+                    "flip": crate::transform::flip_json(node),
                     "fill": crate::styles::effective_paint(document, node).0,
                     "stroke": crate::styles::effective_paint(document, node).1,
                     "own_fill": crate::paint::fill_of(node),
