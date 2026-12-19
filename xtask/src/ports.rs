@@ -5119,6 +5119,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-image/tests/inkseparations.rs",
         section: "§1416",
     },
+    Port {
+        rule: "the colour of a path may be converted between colour spaces",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/colour.rs",
+        command: "vector.colour.convert",
+        test: "crates/craftkit-plugin-vector/tests/colourconvert.rs",
+        section: "§1417",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

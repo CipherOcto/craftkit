@@ -467,6 +467,13 @@ proves it. The ink drawings are grouped by colour into separations, each a
 node of its own holding the drawings of its colour, and ink of one colour
 divides into one separation and no more.
 
+**Arc N17 has landed (§1417).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: `vector.colour.convert`
+sits in `crates/craftkit-plugin-vector/src/colour.rs`, and the new
+`crates/craftkit-plugin-vector/tests/colourconvert.rs` proves it. The
+converted colour is the source under the target space, over the eight spaces
+the tree knows, and a space it does not know is refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

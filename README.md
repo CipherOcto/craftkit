@@ -4864,6 +4864,7 @@ so.
 | **text may be converted into a table, and a document may be assembled into a book** | **built.** `layout.text.to.table` converts a text into a table — its lines are the rows and its tabs divide the cells — refusing an empty text, rows with a different number of cells, an empty name and a node that is not a document, and the table's evaluated facts report `rows`, `columns` and `cells`; `layout.book.build` builds a book from documents and holds them in the order they were given, refusing a list that is not a list, a list with no document, a document that is not in the tree, a node that is not a document, an empty name and a node that is not a document to build in, and the book's evaluated facts report `documents` and `count`; the table and the book are nodes under the document and nothing is written before every check (§1414) | §1414 |
 | **a document may be exported to another format** | **built.** `pdf.document.export` exports a loaded document to a format asked for by name — `md` for Markdown or `html` for HTML — and writes the format that was asked for whatever the path's extension says, refusing an empty path, a format the tree cannot write by name, a document with no tree of pages and a page that cannot be read with nothing written; the export holds the text of every page, and its answer reports the path, the format, the number of pages, the characters and the bytes (§1415) | §1415 |
 | **ink may be separated into its separations** | **built.** `image.ink.separate` divides the ink drawings of the document into the separations of their colours — the drawings named, or every ink drawing of the document — and each separation is a node of its own, a picture of that colour holding the drawings of the colour and the box they fill; ink of one colour divides into one separation and no more; an empty list, a list that is not a list, a drawing that is not there, a node that is not an ink drawing and ink that is not there are refused, and each separation's evaluated facts report its colour, its drawings and their count (§1416) | §1416 |
+| **the colour of a path may be converted between colour spaces** | **built.** `vector.colour.convert` carries a `#rrggbb` colour from one space into another over the book's eight spaces — `srgb`, `display-p3`, `adobe-rgb-compat`, `prophoto-compat`, `linear-srgb`, `rec2020`, `gray-gamma-2.2` and `sgray` — undoing the first space's tone curve, multiplying its primaries, adapting the white with Bradford and doing the second in reverse, refusing a space the tree does not know by name, a colour that is not a colour and a colour that falls outside the target space; the answer reports the converted colour, the source and target spaces and the CIE L\*a\*b\* difference, so grey 808080 in sRGB is about 0.21586 linear and 373737 in linear is about 0.50196 in sRGB (§1417) | §1417 |
 
 ### The list of things that are honestly not there: empty
 
@@ -89323,3 +89324,50 @@ a range, shifting it and nudging it.
   spot colour is a fact of the ink or of a separation.
 - **A separation is not removed or updated.** Calling the command again adds
   the separations again; there is no command to take them away.
+
+## 1417. the colour of a path may be converted between colour spaces
+
+### What was built
+
+- **One proof and one claim** for the command `vector.colour.convert` in
+  `crates/craftkit-plugin-vector/src/colour.rs`, which already existed in
+  the tree: the command carries a `#rrggbb` colour from one space into
+  another over the eight spaces the tree knows — `srgb`, `display-p3`,
+  `adobe-rgb-compat`, `prophoto-compat`, `linear-srgb`, `rec2020`,
+  `gray-gamma-2.2` and `sgray` — undoing the first space's tone curve,
+  multiplying its primaries, adapting the white with Bradford and doing the
+  second in reverse.
+- **The answer** reports the converted colour, the source and target spaces
+  and the CIE L\*a\*b\* difference between the colour before and after.
+- **A new test file**,
+  `crates/craftkit-plugin-vector/tests/colourconvert.rs`, with two tests:
+  grey `#808080` in sRGB is about 0.21586 in linear sRGB, `#373737` in
+  linear is about 0.50196 in sRGB, white is white in Display P3 and black
+  is black in linear sRGB; and a space the tree does not know — `cmyk` as
+  the target, `lab` as the source — is refused by name, as are a text that
+  is not a colour and a colour outside the space it is put into.
+
+### What the port found
+
+- **The conversion was already the tree's own.** The command was built
+  with the colour-space work the vector battery carries; the arc is the
+  proof that the converted colour is the source under the target space and
+  the refusal of a space the tree does not know.
+- **The spaces are eight, not the infinite set of colour spaces.** A space
+  outside the table is refused by name rather than guessed at.
+
+### What it cost
+
+- **One test file** with two tests, one port row, one claim row, one plan
+  landing note, and no new command, no new dependency and no new published
+  cap.
+
+### What it does not settle
+
+- **The conversion is between eight named spaces only.** CMYK, Lab and LCH
+  are not spaces this tree carries.
+- **The colour is a `#rrggbb` text.** The conversion does not take a colour
+  of a node or write the converted colour back to one.
+- **The gamut is a separate command.** `vector.colour.gamut` says whether a
+  colour is inside the gamut of a space; the conversion itself refuses a
+  colour outside the space it is put into.
