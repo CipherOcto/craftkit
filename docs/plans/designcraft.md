@@ -474,6 +474,13 @@ sits in `crates/craftkit-plugin-vector/src/colour.rs`, and the new
 converted colour is the source under the target space, over the eight spaces
 the tree knows, and a space it does not know is refused by name.
 
+**Arc N18 has landed (§1418).** The plan's **crate**, **module**,
+**command**, **test** and **section** were right: `vector.path.set` sits in
+`crates/craftkit-plugin-vector/src/pathcreate.rs`, beside `vector.path.create`,
+and the `crates/craftkit-plugin-vector/tests/paths.rs` proves it. A path's
+points are the points it was given, its evaluated facts report its points and
+whether it is closed, and a path of fewer than two points is refused.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

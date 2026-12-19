@@ -21,11 +21,12 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{Bool, EngineError, Outcome, Path, Text};
+use craftkit_sdk::{Bool, EngineError, NodeRef, Outcome, Path, Text};
 
 use crate::add_path;
 use crate::anchors::{contour, read_anchors};
 use crate::svgimport::read_path;
+use crate::{vector_of, write_back};
 
 commands! {
     /// Put a path in the document, made by hand.
@@ -91,6 +92,52 @@ commands! {
             };
             let node = add_path(session, name, path, self.fill.as_ref())?;
             Ok(Outcome::changed(format!("added a path `{node}`")).with_data(json!({ "id": node })))
+
+        }
+    }
+
+    /// **Set** the points of a path that is already there.
+    ///
+    /// The path's contour becomes the one the points make: each point is
+    /// `{x, y}` with an optional `in` and `out` handle, as the anchors of
+    /// `vector.path.create` are. Fewer than two points are refused: a
+    /// path is a run of at least two points.
+    vector.path.set {
+        area: "vector",
+        layer: "vector",
+        icon: "path",
+        mutates,
+        undoable,
+        menu: ("Path"),
+        params: {
+            /// The path.
+            path: NodeRef,
+            /// The points of the path: a list of `{x, y}`, each with an
+            /// optional `in` and `out` handle, each a pair of numbers.
+            points: Json,
+            /// Whether the path is closed; without it the path keeps
+            /// whether its first contour was closed.
+            closed: Option<Bool>,
+        },
+        run: {
+            let id = "vector.path.set".to_string();
+            let anchors = read_anchors(&self.points, 0)
+                .map_err(|message| EngineError::Failed { id: id.clone(), message })?;
+            if anchors.len() < 2 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "a path needs at least two points".to_string(),
+                });
+            }
+            let mut vector = vector_of(session, self.path.0)?;
+            let closed = match self.closed {
+                Some(closed) => closed.0,
+                None => vector.path.subpaths.first().map(|contour| contour.closed).unwrap_or(false),
+            };
+            vector.path = Path { subpaths: vec![contour(&anchors, closed)], rule: vector.path.rule };
+            write_back(session, self.path.0, &vector)?;
+            Ok(Outcome::changed(format!("the points of `{}` are set", self.path.0))
+                .with_data(json!({ "id": self.path.0, "points": anchors.len(), "closed": closed })))
 
         }
     }

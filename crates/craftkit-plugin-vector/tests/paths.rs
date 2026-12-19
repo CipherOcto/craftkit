@@ -224,3 +224,73 @@ fn a_path_with_no_modifiers_is_the_path_it_holds() {
     assert_eq!(segments.len(), 1, "the drawn path has one side");
     assert_eq!(end_of(&segments[0]), (100.0, 0.0), "and it is the whole path");
 }
+
+/// The **facts** of a path, as the plan reports them.
+fn facts_of(session: &mut Session, path: u64) -> Json {
+    let plan = session.evaluate();
+    let entry = plan.items.iter().find(|entry| entry.node == path).expect("the path is in the plan");
+    entry.value.clone()
+}
+
+/// The **points** of a path are the points it was given, and its facts are
+/// read back as they were set.
+#[test]
+fn the_points_of_a_path_are_the_points_it_was_given() {
+    let mut session = session();
+    let added =
+        session.execute("vector.path.create", &json!({ "anchors": a_line() })).expect("the path is added");
+    let path = added.data["id"].as_u64().expect("the path has an id");
+    let points = json!([
+        { "x": 2.0, "y": 3.0 },
+        { "x": 12.0, "y": 3.0 },
+        { "x": 12.0, "y": 9.0 }
+    ]);
+    session
+        .execute("vector.path.set", &json!({ "path": path, "points": points, "closed": true }))
+        .expect("the points are set");
+    let facts = facts_of(&mut session, path);
+    let read: Vec<(f64, f64)> = facts["points"]
+        .as_array()
+        .expect("the facts have points")
+        .iter()
+        .map(|point| (point["x"].as_f64().expect("across"), point["y"].as_f64().expect("down")))
+        .collect();
+    assert_eq!(read, vec![(2.0, 3.0), (12.0, 3.0), (12.0, 9.0)], "the points are the points given");
+    assert_eq!(facts["closed"], json!(true), "and the path is closed as it was set");
+    assert_eq!(facts["contours"], json!(1), "the path has one contour");
+    assert_eq!(facts["segments"], json!(3), "and three sides");
+    // The drawn path is the path the points make.
+    let drawn = drawn(&mut session);
+    let contour = &drawn["subpaths"][0];
+    assert_eq!(contour["start"]["x"], json!(2.0), "it starts at the first point");
+    assert_eq!(contour["start"]["y"], json!(3.0), "across and down");
+}
+
+/// A path of **fewer than two points** is refused, and nothing is written.
+#[test]
+fn a_path_with_fewer_than_two_points_is_refused() {
+    let mut session = session();
+    let added =
+        session.execute("vector.path.create", &json!({ "anchors": a_line() })).expect("the path is added");
+    let path = added.data["id"].as_u64().expect("the path has an id");
+    let refused = session
+        .execute("vector.path.set", &json!({ "path": path, "points": [{ "x": 1.0, "y": 2.0 }] }))
+        .expect_err("a path of one point is refused");
+    assert!(refused.to_string().contains("at least two points"), "the refusal says: {refused}");
+    let refused = session
+        .execute("vector.path.set", &json!({ "path": path, "points": [] }))
+        .expect_err("a path of no points is refused");
+    assert!(refused.to_string().contains("at least two points"), "the refusal says: {refused}");
+    let refused = session
+        .execute("vector.path.set", &json!({ "path": path, "points": "not a list" }))
+        .expect_err("points that are not a list are refused");
+    assert!(refused.to_string().contains("not a list"), "the refusal says: {refused}");
+    let facts = facts_of(&mut session, path);
+    let read: Vec<(f64, f64)> = facts["points"]
+        .as_array()
+        .expect("the facts have points")
+        .iter()
+        .map(|point| (point["x"].as_f64().expect("across"), point["y"].as_f64().expect("down")))
+        .collect();
+    assert_eq!(read, vec![(0.0, 0.0), (100.0, 0.0)], "the path is the line it was");
+}

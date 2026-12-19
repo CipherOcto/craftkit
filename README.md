@@ -4865,6 +4865,7 @@ so.
 | **a document may be exported to another format** | **built.** `pdf.document.export` exports a loaded document to a format asked for by name — `md` for Markdown or `html` for HTML — and writes the format that was asked for whatever the path's extension says, refusing an empty path, a format the tree cannot write by name, a document with no tree of pages and a page that cannot be read with nothing written; the export holds the text of every page, and its answer reports the path, the format, the number of pages, the characters and the bytes (§1415) | §1415 |
 | **ink may be separated into its separations** | **built.** `image.ink.separate` divides the ink drawings of the document into the separations of their colours — the drawings named, or every ink drawing of the document — and each separation is a node of its own, a picture of that colour holding the drawings of the colour and the box they fill; ink of one colour divides into one separation and no more; an empty list, a list that is not a list, a drawing that is not there, a node that is not an ink drawing and ink that is not there are refused, and each separation's evaluated facts report its colour, its drawings and their count (§1416) | §1416 |
 | **the colour of a path may be converted between colour spaces** | **built.** `vector.colour.convert` carries a `#rrggbb` colour from one space into another over the book's eight spaces — `srgb`, `display-p3`, `adobe-rgb-compat`, `prophoto-compat`, `linear-srgb`, `rec2020`, `gray-gamma-2.2` and `sgray` — undoing the first space's tone curve, multiplying its primaries, adapting the white with Bradford and doing the second in reverse, refusing a space the tree does not know by name, a colour that is not a colour and a colour that falls outside the target space; the answer reports the converted colour, the source and target spaces and the CIE L\*a\*b\* difference, so grey 808080 in sRGB is about 0.21586 linear and 373737 in linear is about 0.50196 in sRGB (§1417) | §1417 |
+| **a path is a shape of its own, and the facts of a path are facts of the path** | **built.** `vector.path.create` makes a path from its path data or its anchors, and `vector.path.set` sets the points of a path that is already there — each point `{x, y}` with an optional `in` and `out` handle — refusing fewer than two points, points that are not a list, a malformed point and a node that is not a path, and keeping whether the path was closed when no closed is said; the path's evaluated facts report `points` and `closed` alongside its area, segments and contours, so the points are the points it was given and its facts are read back as they were set (§1418) | §1418 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56453,7 +56454,7 @@ are checked now by asking the tree what it has.
 | cad | 77 |
 | fx | 92 |
 | sound | 196 |
-| vector | 100 |
+| vector | 101 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -89371,3 +89372,52 @@ a range, shifting it and nudging it.
 - **The gamut is a separate command.** `vector.colour.gamut` says whether a
   colour is inside the gamut of a space; the conversion itself refuses a
   colour outside the space it is put into.
+
+## 1418. a path is a shape of its own, and the facts of a path are facts of the path
+
+### What was built
+
+- **One command** in
+  `crates/craftkit-plugin-vector/src/pathcreate.rs`: `vector.path.set` sets
+  the points of a path that is already there. Each point is `{x, y}` with an
+  optional `in` and `out` handle, as the anchors of `vector.path.create` are,
+  and the path's contour becomes the one the points make.
+- **The path's facts report its points**: the evaluated facts of a
+  `vector.path` node now include `points` — the anchors the path was given —
+  and `closed`, alongside the area, segments and contours they already
+  reported, so the points are the points it was given and its facts are read
+  back as they were set.
+- **Fewer than two points are refused**, as are points that are not a list
+  and a malformed point, with nothing written; without a closed flag the
+  path keeps whether its first contour was closed.
+- **Two new tests** in `crates/craftkit-plugin-vector/tests/paths.rs`: the
+  points of a path are the points it was given, with the facts reporting the
+  points, the closed flag and the sides the drawn path is made of; and a path
+  with fewer than two points is refused with the path left as it was. The
+  studio's vector snapshot grows by one row.
+
+### What the port found
+
+- **The points are the anchors.** A path holds segments rather than a list of
+  points; the command reads the points through the battery's own anchor
+  reader so that a handle that is not given is the point itself, and the
+  evaluated facts read the anchors back out of the segments.
+- **A closed contour comes home to its first point.** The closing side is not
+  a point of its own, so the facts leave it out and report the points as they
+  were given.
+
+### What it cost
+
+- **One command** in an existing module, one new pair of facts on the path
+  kind, two new tests, one studio snapshot row, one port row, one claim row,
+  one plan landing note, and no new dependency and no new published cap. The
+  vector battery now carries **101** commands and the MCP server **1159**.
+
+### What it does not settle
+
+- **A path set has one contour.** The points replace the whole path with one
+  contour; a path of several contours is set with `vector.path.anchors.set`.
+- **The path data is not set.** `vector.path.set` takes points; a `d` text is
+  the business of `vector.path.create`.
+- **A locked layer is not checked.** The vector battery's own path commands
+  do not ask a layer's lock; this command follows the battery's own rule.

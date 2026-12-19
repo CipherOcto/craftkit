@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **one hundred commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **one hundred and one commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -30,7 +30,8 @@
 //!   `vector.wordart.add` makes **decorative text** in one of the tree's
 //!   own styles;
 //!   `vector.path.create` makes a path out of path data or
-//!   out of anchors, `vector.path.spline` makes one that curves
+//!   out of anchors, `vector.path.set` sets the points of a path that is
+//!   already there, `vector.path.spline` makes one that curves
 //!   through a list of points, and `vector.path.anchors.set` sets the
 //!   anchors of a path that is already there, `vector.path.anchors.middle`
 //!   puts a point in the middle of every side of it,
@@ -545,10 +546,33 @@ impl VectorPathKind {
     fn evaluate(node: &Node, _document: &Document) -> Option<Json> {
         let vector = VectorNode::from_json(&node.data).ok()?;
         let segments: usize = vector.path.subpaths.iter().map(|subpath| subpath.segments.len()).sum();
+        // The **points** of the path are the anchors it was given: where
+        // each contour starts, and where each side ends — without the
+        // closing side of a closed contour, which comes back to the
+        // first point.
+        let mut points: Vec<Json> = Vec::new();
+        for subpath in &vector.path.subpaths {
+            points.push(serde_json::json!({ "x": subpath.start.x, "y": subpath.start.y }));
+            let sides = subpath.segments.len();
+            for (at, segment) in subpath.segments.iter().enumerate() {
+                let to = segment.end();
+                let closes = subpath.closed
+                    && at + 1 == sides
+                    && (to.x - subpath.start.x).abs() < 1e-9
+                    && (to.y - subpath.start.y).abs() < 1e-9;
+                if closes {
+                    continue;
+                }
+                points.push(serde_json::json!({ "x": to.x, "y": to.y }));
+            }
+        }
+        let closed = vector.path.subpaths.first().map(|subpath| subpath.closed).unwrap_or(false);
         Some(serde_json::json!({
             "area": geom::area(&vector.placed()),
             "segments": segments,
             "contours": vector.path.subpaths.len(),
+            "points": points,
+            "closed": closed,
             "dash": vector.dash.as_ref().map(|dash| serde_json::json!({
                 "pattern": dash.pattern.clone(),
                 "offset": dash.offset,

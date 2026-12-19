@@ -5128,6 +5128,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/colourconvert.rs",
         section: "§1417",
     },
+    Port {
+        rule: "a path is a shape of its own, and the facts of a path are facts of the path",
+        from: "docs/plans/designcraft.md",
+        to: "craftkit-plugin-vector",
+        module: "src/pathcreate.rs",
+        command: "vector.path.set",
+        test: "crates/craftkit-plugin-vector/tests/paths.rs",
+        section: "§1418",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
