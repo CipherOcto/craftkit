@@ -4436,6 +4436,15 @@ pub const PORTS: &[Port] = &[
         section: "§1361",
     },
     Port {
+        rule: "a sketch profile's constraints are solved, and the geometry moves to satisfy them",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-solid",
+        module: "src/sketch.rs",
+        command: "solid.sketch.solve",
+        test: "crates/craftkit-plugin-solid/tests/sketch.rs",
+        section: "§1362",
+    },
+    Port {
         rule: "the mesh containers that need a package or a markup are read into the same neutral mesh model",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-mesh",

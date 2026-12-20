@@ -300,7 +300,7 @@ fn features_of(document: &Node) -> Json {
 }
 
 /// The **document** a command is about: a node that is a solid document.
-fn document_of(session: &Session, command: &str, document: u64) -> Result<Node, EngineError> {
+pub(super) fn document_of(session: &Session, command: &str, document: u64) -> Result<Node, EngineError> {
     let Some(node) = session.document().node(document) else {
         return Err(EngineError::Failed {
             id: command.to_string(),
@@ -343,6 +343,7 @@ impl SolidDocumentKind {
         };
         Some(json!({
             "features": features_of(node),
+            "sketches": crate::sketch::sketches_of(node),
             "body": held,
             "error": error,
         }))

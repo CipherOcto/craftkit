@@ -7,14 +7,20 @@
 //! model's first piece: a **document** holding a **feature list**, and a
 //! **body** the list rebuilds.
 //!
-//! - a **solid document** — a node whose children are its features;
+//! - a **solid document** — a node whose children are its features and its
+//!   sketches;
 //! - a **feature** — a node of a closed table of kinds: a `box` and a
 //!   `cylinder`, each with its values and an optional place;
 //! - the **solid** a feature makes — its volume, its surface area and its
 //!   bounds, **derived** from the values;
 //! - the **body** — the solids of the feature list, their volume and
 //!   surface area summed, and the union of their bounds, **derived** every
-//!   time it is asked for and never stored as a shape.
+//!   time it is asked for and never stored as a shape;
+//! - a **sketch** — a profile of named points and the constraints that hold
+//!   them, from the closed table `fix`, `coincident`, `horizontal`,
+//!   `vertical`, `distance`, `distance_x` and `distance_y`;
+//! - the **solved** sketch — the geometry moved until every constraint holds
+//!   together, or the sketch refused and its geometry left where it was.
 //!
 //! # The rules
 //!
@@ -26,11 +32,16 @@
 //! - a **length** is a finite number above zero and a **place** is a finite
 //!   number — a value that is neither is refused, not clamped;
 //! - the body is a **compound body**: the solids of its features are not
-//!   merged into one shape, and their volumes are summed.
+//!   merged into one shape, and their volumes are summed;
+//! - a sketch whose constraints **cannot all hold** is refused, and the
+//!   solver does not move the geometry to satisfy some of them and drop the
+//!   rest.
 //!
-//! - **four commands**: `solid.document.add` makes a solid document,
-//!   `solid.feature.add` and `solid.feature.set` keep the feature list, and
-//!   `solid.body.rebuild` rebuilds the body from the list.
+//! - **six commands**: `solid.document.add` makes a solid document,
+//!   `solid.feature.add` and `solid.feature.set` keep the feature list,
+//!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
+//!   puts a sketch of points and constraints in the document, and
+//!   `solid.sketch.solve` moves the geometry until its constraints hold.
 
 #![deny(
     clippy::unwrap_used,
@@ -43,11 +54,13 @@
 #![forbid(unsafe_code)]
 
 mod body;
+mod sketch;
 
 pub use body::{
     DOCUMENT_KIND, FEATURE_KIND, KINDS, SolidBodyRebuild, SolidDocumentAdd, SolidDocumentKind,
     SolidFeatureAdd, SolidFeatureKind, SolidFeatureSet,
 };
+pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
 
 use craftkit_derive::Layer;
 
@@ -63,8 +76,11 @@ craftkit_sdk::plugin_anchor!(
     SolidLayer,
     SolidDocumentKind,
     SolidFeatureKind,
+    SolidSketchKind,
     SolidDocumentAdd,
     SolidFeatureAdd,
     SolidFeatureSet,
-    SolidBodyRebuild
+    SolidBodyRebuild,
+    SolidSketchAdd,
+    SolidSketchSolve
 );

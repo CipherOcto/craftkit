@@ -168,6 +168,17 @@ list that rebuilds: the same list rebuilds the same body, a changed feature
 changes the body, a list that cannot be built is refused whole, and the body
 is never stored as a shape.
 
+**Arc D has landed (§1362).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.sketch.solve` in `src/sketch.rs`, beside `solid.sketch.add`, with the
+`solid.sketch` node kind and the closed constraint table `fix`, `coincident`,
+`horizontal`, `vertical`, `distance`, `distance_x` and `distance_y`, and the
+new `crates/craftkit-plugin-solid/tests/sketch.rs` proves it. A sketch whose
+constraints hold is solved to the geometry they describe — damped least
+squares moving every point until all residuals reach zero together — and a
+sketch whose constraints cannot all hold is refused by name with its geometry
+left exactly where it was.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

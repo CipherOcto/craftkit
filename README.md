@@ -4869,6 +4869,7 @@ so.
 | **text may be typed at the caret** | **built.** `text.caret.type` types the text into a paragraph's text at the caret, writing over what was picked out, so the typed text is the text that was typed, the caret stands after what was typed and the paragraph's name follows its words; an empty text, a paragraph with no caret, a caret that belongs to another paragraph and a paragraph that is not in the document are refused with nothing written (§1419) | §1419 |
 | **a font the document refers to is a resource of the document, and a run's font is a fact of the run** | **built.** `prose.font.add` adds a font to a document — a node of the font kind under it holding the name and the family it draws in — refusing an empty name, an empty family, a second font of the same name by name and a node that is not a document; `prose.run.font.set` sets the font of a range of text, counted in characters and cut out of the runs it crosses, refusing a font the document does not hold by name, a range outside the text, a tracked change and a node that is not a block; the document's evaluated facts report its `fonts` in the order they were added, the font's facts report its name and family, a paragraph's facts report each run's `font`, and a run set raw through `prose.block.runs` to a font the document does not hold is refused by name (§1420) | §1420 |
 | **a body is the result of a list of features, rebuilt from that list and not stored as a shape** | **built.** `solid.document.add` makes a solid document, `solid.feature.add` and `solid.feature.set` keep its feature list — a feature of the closed kinds `box` and `cylinder` with its values and an optional place — and `solid.body.rebuild` rebuilds the body from the list: the solids of the features, the sums of their volumes and surface areas and the union of their bounds, derived every time and never stored; the same list rebuilds the same body and changing a feature changes the body; an unknown kind, an unknown value, a missing value, a value out of range, a second feature of the same name, a node that is not a document or a feature and an empty or unbuildable feature list are refused, the list whole and not half-built, and the document's evaluated facts report its features and the body the list rebuilds (§1361) | §1361 |
+| **a sketch profile's constraints are solved, and the geometry moves to satisfy them** | **built.** `solid.sketch.add` puts a sketch in a solid document — a list of named points `{ name, x, y }` and a list of constraints from the closed table `fix`, `coincident`, `horizontal`, `vertical`, `distance`, `distance_x` and `distance_y` — refusing an empty name, a second sketch of the same name, a point whose name is empty or repeated, a coordinate that is not a finite number, an unknown point value, an unknown constraint kind, a constraint that names a point the sketch does not hold, a constraint between one point and itself, a dimension that is not a finite length above zero and a node that is not a document; `solid.sketch.solve` moves the geometry until every constraint holds together, writes the solved points back into the sketch and reports its steps and largest residual, and a sketch whose constraints cannot all hold is refused by name with its geometry left exactly where it was; the sketch's evaluated facts report its points, its constraint count, whether the constraints hold and the largest residual, and the document's facts report its sketches (§1362) | §1362 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56497,7 +56498,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 1 |
+| craftkit-plugin-solid | 0 | 4 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56518,7 +56519,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 257 |
+| the tree | 264 | 260 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89581,3 +89582,73 @@ a range, shifting it and nudging it.
   solids, not one shape cut and joined.
 - **No shape travels out of the battery.** The body's facts are its level
   of detail; writing a body as STEP or IGES is the later arcs' work.
+
+## 1362. a sketch profile's constraints are solved, and the geometry moves to satisfy them
+
+### What was built
+
+- **A sketch in the solid battery**: the new `src/sketch.rs` module holds a
+  sketch — a node under a solid document carrying a list of named points and
+  a list of constraints — and the new sketch node kind, whose evaluated
+  facts report its points, its constraint count, whether its constraints
+  hold as the geometry stands and the largest residual.
+- **Two commands**: `solid.sketch.add` puts a sketch in a solid document
+  and `solid.sketch.solve` solves its constraints and writes the solved
+  points back into the sketch. The constraint table is the closed one:
+  `fix` holds a point where it stands, `coincident` puts two points in one
+  place, `horizontal` and `vertical` put two points in a row or a column,
+  and `distance`, `distance_x` and `distance_y` are driving dimensions whose
+  value is a finite length above zero.
+- **The solver** drives every constraint's residual to zero together by
+  damped least squares: a sketch whose constraints hold is solved to the
+  geometry they describe, the solved points are written back, and solving
+  again changes nothing. A sketch whose constraints cannot all hold is
+  refused by name, and the solver does not move the geometry to satisfy
+  some of them and drop the rest. A sketch may have at most sixty-four
+  points and two hundred and fifty-six constraints and a solve at most one
+  hundred steps; a longer list is refused by name.
+- **The refusals** are by name: an empty or repeated point name, a
+  coordinate that is not a finite number, an unknown or missing value, an
+  unknown constraint kind, an unknown field of a constraint, a constraint
+  that names a point the sketch does not hold, a constraint between one point and
+  itself, a dimension that is not a finite length above zero, an empty
+  sketch name, a second sketch of the same name, a node that is not a
+  document, a node that is not a sketch and a sketch that is not there.
+  Nothing is written before every check.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/sketch.rs`, with
+  two tests: a sketch whose constraints hold is solved to the geometry it
+  describes; and a sketch whose constraints cannot all hold is refused and
+  its geometry does not move.
+
+### What the port found
+
+- **A constraint solver is a system of residuals, not a sequence of moves.**
+  Each constraint is a residual over the points' coordinates, and the solve
+  is the places where all of them reach zero together — so a conflict is
+  refused whole rather than resolved in some constraint's favour.
+- **The geometry is the sketch's stored state and the hold is derived.** The
+  points live in the sketch node's payload and are written back only after
+  the solve succeeds; whether the constraints hold is computed from that
+  geometry every time the facts are read.
+- **A sketch is not a feature.** The body rebuild reads the feature list's
+  own kind and ignores sketches, so a document holding only sketches has no
+  body.
+
+### What it cost
+
+- **One new module** in the solid battery, two commands, one node kind, two
+  new tests, one document fact added to the solid document, one port row,
+  one claim row, one plan landing note, and no new dependency and no new
+  published cap. The solid battery now carries **six** commands.
+
+### What it does not settle
+
+- **The solver's points are points only.** A sketch has no lines, arcs or
+  circles as entities of their own, so tangent, parallel and perpendicular
+  constraints are not kinds of the table; a line is two points.
+- **The placed geometry is not tied to a profile.** Extruding a solved
+  sketch into a feature is a later arc's work: the body still rebuilds from
+  a feature list of boxes and cylinders.
+- **A fixed point is held where it stands.** There is no pinned coordinate
+  of its own; `fix` holds a point at the place it had when the sketch was
+  last solved.
