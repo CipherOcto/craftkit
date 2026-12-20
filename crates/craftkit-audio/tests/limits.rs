@@ -116,9 +116,9 @@ fn a_sound_within_the_frames_is_read_whole() {
 ///
 /// A meter asked for more channels than the bound has is a meter of the
 /// bound's channels: the sound of the channels past the bound is not
-/// heard. The sound battery never reaches this bound — its own reader
-/// refuses more than eight channels — so this test says what the
-/// library does.
+/// heard. The bound is the sound reader's own number — eight channels —
+/// and the battery's guard refuses a material with more rather than
+/// measuring it with fewer.
 #[test]
 fn a_meter_holds_state_for_its_own_channels() {
     let mut heard = LoudnessMeter::new(48_000.0, MAX_CHANNELS);

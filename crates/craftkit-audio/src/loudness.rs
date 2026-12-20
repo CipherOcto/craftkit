@@ -32,7 +32,12 @@ use std::f64::consts::PI;
 pub const MIN_DB: f32 = -144.0;
 
 /// The **most** channels a meter will hold state for.
-pub const MAX_CHANNELS: usize = 64;
+///
+/// The tree's own reader of a sound refuses more than eight channels, and
+/// the meter holds state for the same number: the one bound is the bound
+/// of both, and a meter asked for more channels than the bound clamps to
+/// it.
+pub const MAX_CHANNELS: usize = 8;
 
 /// The **blocks** of a tenth of a second that are kept.
 const SUB_BLOCKS: usize = 30;

@@ -4883,6 +4883,7 @@ so.
 | **a board file is read into the cad battery's board** | **built.** `cad.board.import` reads a KiCad PCB file — its bytes bounded before they are read, its tokens, list nesting, numbers, strings and items all capped — and writes a board at the top level of the document, named for its file's stem or the name given: the file's thickness, layer table and nets, the closed contours of the Edge Cuts layer (ends within 0.01 mm joined as one corner, an open contour dropped with a warning), footprints with their fields and pads (position, turn, size, layers and drill), track segments and arcs drawn as polylines, vias and the filled polygons of zones, all in the file's own frame; the board's facts report what it holds with the counts of outlines, footprints, pads, tracks, vias and zones and the bounds over its outline (or over its placed items when it has none) derived and never stored; a file that is not a board, a malformed item, a number that is not finite or past its bound, a missing position or size, an empty path, a file that cannot be read and a second board of the same name are refused by name, and nothing is written before every check (§1372) | §1372 |
 | **a session refuses a command of a layer it does not know** | **built.** a session made by hand knows every layer that is linked in — the layers come from the same inventory as the commands and the kinds, and the core is always among them — and refuses to run a command whose layer it does not know with the same refusal a command that joins in a missing layer gets; a session made from an ecosystem keeps that ecosystem's layers and the check holds for a command that was already in the registry the session was built over (§1421) | §1421 |
 | **the pdf battery's image pixel cap is published, named, and says when it stops** | **built.** the pdf battery publishes `MAX_PDF_IMAGE_PIXELS` — sixty-four million pixels — and the samples of an image past it are not read; `pdf.page.enhance` refuses such a picture by name with the limit's number, `pdf.images.export` lists it among the skipped with the reason naming the pixels and the limit, and `pdf.redact.drawings` takes it away whole and counts it in `too_many_pixels`; three tests beside the battery reach the bound, one for each command, and name the cap in code (§1422) | §1422 |
+| **the loudness meter's channel bound is the sound reader's bound** | **built.** `craftkit-audio`'s published `MAX_CHANNELS` is now eight — the number of channels the tree's own reader of a sound allows — and a meter asked for more clamps to it; the meter's test beside the audio crate builds a meter of the bound and one of the bound plus one and proves the last channel within the bound is heard and the one past it is not; the sound battery's guard names that bound and refuses a material with more channels (§1423) | §1423 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90593,3 +90594,54 @@ a range, shifting it and nudging it.
   gray image and a 64-megapixel cyan-magenta-yellow-black image count the
   same, and the bytes actually held are bounded separately by the
   battery's decoded bytes limit.
+
+## 1423. the loudness meter's channel bound is the sound reader's bound
+
+### What was built
+
+- **One bound for the meter and the reader.** `craftkit-audio`'s
+  `MAX_CHANNELS` was sixty-four and the tree's own reader of a sound
+  refuses more than eight: the meter's bound could not be reached by a
+  sound the tree reads, and nothing said which number was the right one.
+  The meter now holds state for **eight** channels, the reader's own
+  bound, and a meter asked for more clamps to it.
+- **The meter's own test names the bound and reaches it.** The test
+  beside the audio crate builds a meter of `MAX_CHANNELS` channels and
+  one of `MAX_CHANNELS + 1`, and proves the last channel within the
+  bound is heard and the one past it is not.
+- **The notes are corrected.** `KNOWN-GAPS.md` says the two bounds are
+  the same number now and which one was chosen; and the older note about
+  the prose battery's `MAX_SPACE` and `MAX_LINE_SPACING` is corrected too
+  — those caps were named apart by §1149 and the rule of §1160 holds
+  every cap to one name and one number.
+
+### What the port found
+
+- **A library's generous bound is not the tree's bound.** Sixty-four
+  channels is a reasonable thing for a general loudness library to hold
+  state for; the tree's reader of a WAV file is the only way a sound
+  reaches the sound battery, and it refuses more than eight channels, so
+  the sound battery's guard against a material with too many channels
+  was consistent with a meter that could never see the difference.
+- **The reader's number was already the tree's promise.** The peak table
+  and the sound battery's import are written around a sound of at most
+  eight channels; the meter was the one place that said another number.
+
+### What it cost
+
+- **One published cap's value** in `craftkit-audio`, one comment in the
+  test beside it, one note corrected in `KNOWN-GAPS.md`, README section
+  1423 and its claim row. No new command, kind, cap or dependency, and
+  the counted block is unchanged.
+
+### What it does not settle
+
+- **The sound reader's control of channels is a field of its limits.**
+  A caller of `craftkit-wav` may pass a limit of its own with more
+  channels; the meter will still hold eight, and the sound battery's
+  guard still refuses a material with more channels rather than
+  measuring it with fewer.
+- **The meter still clamps rather than refuses.** Its constructor has no
+  error to return, so a meter asked for more channels than the bound is
+  a meter of the bound's channels; the binder is the sound battery's
+  guard, which refuses the material with a message naming the bound.

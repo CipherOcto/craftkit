@@ -312,13 +312,16 @@ These are the README's own honest notes, and they are still true of the tree:
   period of such a tone; the search sees it now and refuses it, which
   is what the crate's own words say ("a frame that cannot carry a
   pitch has no pitch rather than a wrong one").
-- **A bound that cannot be reached** (§1151): the loudness meter holds
-  state for sixty-four channels and the tree's own reader of a sound
-  refuses more than **eight** channels, so the meter's bound cannot be
-  reached through the tree. The sound battery refuses a material with
-  too many channels rather than measuring it with fewer, and the guard
-  is there for a reader that is less strict. Nothing says which of the
-  two bounds is the right one.
+- **A bound that could not be reached is settled** (§1423): the
+  loudness meter held state for sixty-four channels while the tree's own
+  reader of a sound refuses more than **eight**, so the meter's bound
+  could not be reached through the tree, and nothing said which of the
+  two bounds was the right one. The meter now holds state for eight
+  channels — the reader's own bound — and its own test proves the bound
+  with a meter of eight and one of nine. The sound battery still refuses
+  a material with too many channels rather than measuring it with fewer;
+  a caller of the sound reader with a limit of its own still meets the
+  meter's bound of eight.
 - **A cap that no test can reach** (§1151): the pitch detector reads
   two million frames of two thousand samples each, and the sound it
   would take to reach that is larger than the machine that runs the
@@ -410,16 +413,14 @@ These are the README's own honest notes, and they are still true of the tree:
   are `MAX_CELL_TEXT` and `MAX_WORDS_TEXT` now, and the prose
   battery's private `MAX_LINE_SPACING` is `MAX_EDIT_LINE_SPACING`
   (§1149).
-- **The same name means two different numbers** (§1143): the prose
-  battery keeps `MAX_SPACE` — ten thousand points in the paragraph and
-  three hundred in the columns — and `MAX_LINE_SPACING`, a hundred in
-  the paragraph and fifteen hundred and eighty-four in the editing. The
-  kit's own bound registry refuses two crates publishing one name,
-  because a reader would have no way to say which is which; the
-  batteries' caps are private and the registry never sees them, so the
-  confusion is still there. A test that names `MAX_SPACE` does not say
-  which limit it means, and nothing in the tree holds a battery to one
-  name, one number.
+- **The same name means two different numbers — named apart** (§1143,
+  §1149, §1160): the prose battery once kept `MAX_SPACE` for ten thousand
+  points above a paragraph and three hundred between columns, and
+  `MAX_LINE_SPACING` for a hundred in the paragraph and fifteen hundred
+  and eighty-four in the editing. The caps are named apart now —
+  `MAX_PARAGRAPH_SPACE` and `MAX_COLUMN_SPACE`, `MAX_LINE_SPACING` and
+  `MAX_EDIT_LINE_SPACING` — and the rule of §1160 holds every cap of a
+  crate, published or private, to one name and one number.
 - **The tree clamps in two places, and both are deliberate** (§1142,
   §1145): the art battery **clamps** a rate outside the domain's bounds,
   and the sound battery **clamps** a repeat count into its bounds. The
