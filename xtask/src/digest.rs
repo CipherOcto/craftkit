@@ -133,11 +133,62 @@ pub const HOUSE: &[Item] = &[
 
 /// The four headings a README section has.
 ///
-/// **The house's four**, and the README's last section is where they are
-/// checked: a section that has three headings is a section that has
-/// forgotten one.
+/// **The house's four**, and every section from [`FIRST_HOUSE_SECTION`]
+/// on is where they are checked: a section that has three headings is a
+/// section that has forgotten one.
 pub const SECTION_HEADINGS: &[&str] =
     &["What was built", "What the port found", "What it cost", "What it does not settle"];
+
+/// The first README section that has the house's four headings.
+///
+/// The sections before it are the old tree's: the four headings came with
+/// §62 and the digest does not go back for them.
+pub const FIRST_HOUSE_SECTION: usize = 115;
+
+/// A README section: its number, its heading and its `###` headings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Section {
+    /// The number in `## N. …`, or `None` for a heading that has none.
+    pub number: Option<usize>,
+    /// The whole `## ` line, trimmed.
+    pub title: String,
+    /// The `### ` headings under it, in the order they are written.
+    pub headings: Vec<String>,
+}
+
+/// The number at the start of a heading's text, as in `1424. the check`.
+fn number_of(heading: &str) -> Option<usize> {
+    let digits: String = heading.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        return None;
+    }
+    let rest = heading.strip_prefix(&digits)?;
+    if !rest.starts_with('.') {
+        return None;
+    }
+    digits.parse().ok()
+}
+
+/// The README's sections, in the order they are written.
+pub fn the_sections(readme: &str) -> Vec<Section> {
+    let mut sections: Vec<Section> = Vec::new();
+    for line in readme.lines() {
+        if let Some(rest) = line.strip_prefix("## ") {
+            sections.push(Section {
+                number: number_of(rest),
+                title: line.trim().to_string(),
+                headings: Vec::new(),
+            });
+            continue;
+        }
+        if let Some(heading) = line.strip_prefix("### ")
+            && let Some(section) = sections.last_mut()
+        {
+            section.headings.push(heading.trim().to_string());
+        }
+    }
+    sections
+}
 
 /// The house digest, and the rules that have gone.
 ///
@@ -180,18 +231,32 @@ pub fn house_of(root: &Path, items: &[Item]) -> Result<String, String> {
                     missing.push("**The headings of a section** — README.md could not be read".to_string());
                     continue;
                 };
-                let headings = the_last_headings(&contents);
-                let missing_one: Vec<&str> =
-                    SECTION_HEADINGS.iter().filter(|h| !headings.contains(&h.to_string())).copied().collect();
-                if !missing_one.is_empty() {
-                    missing.push(format!(
-                        "**The headings of a section** — the README's last section has no {}",
-                        missing_one.join(", no ")
-                    ));
+                let bad: Vec<String> = the_sections(&contents)
+                    .into_iter()
+                    .filter(|section| section.number.is_some_and(|number| number >= FIRST_HOUSE_SECTION))
+                    .filter_map(|section| {
+                        let missing_one: Vec<&str> = SECTION_HEADINGS
+                            .iter()
+                            .filter(|heading| !section.headings.iter().any(|found| found == *heading))
+                            .copied()
+                            .collect();
+                        if missing_one.is_empty() {
+                            return None;
+                        }
+                        let number = section.number.unwrap_or_default();
+                        Some(format!(
+                            "**The headings of a section** — §{number} ({}) has no {}",
+                            section.title,
+                            missing_one.join(", no ")
+                        ))
+                    })
+                    .collect();
+                if !bad.is_empty() {
+                    missing.extend(bad);
                     continue;
                 }
                 text.push_str("   The headings of a README section\n");
-                text.push_str("     README.md, the last section\n");
+                text.push_str(&format!("     README.md, every section from §{FIRST_HOUSE_SECTION} on\n"));
                 for heading in SECTION_HEADINGS {
                     text.push_str(&format!("       {heading}\n"));
                 }

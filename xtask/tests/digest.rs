@@ -80,15 +80,68 @@ fn a_rule_that_is_there_is_not_a_failure() {
     assert!(digest.contains("A rule that is there"), "{digest}");
 }
 
-/// A section without the four headings is a failure.
+/// A newer section without the four headings is a failure.
 #[test]
 fn a_section_without_the_four_headings_is_a_failure() {
     let tree = a_tree("digest-headings");
-    std::fs::write(tree.join("README.md"), "# The tree\n\n## 1. The first section\n\n### What was built\n")
-        .expect("the file is written");
+    let readme = "# The tree\n\n## 115. The first house section\n\n### What was built\n";
+    std::fs::write(tree.join("README.md"), readme).expect("the file is written");
     let items = [Item::SectionHeadings];
     let error = digest::house_of(&tree, &items).expect_err("the headings have gone");
     assert!(error.contains("have gone"), "{error}");
+    assert!(error.contains("§115"), "{error}");
+}
+
+/// A newer section in the middle of the README is checked too.
+#[test]
+fn a_middle_section_without_the_four_headings_is_a_failure() {
+    let tree = a_tree("digest-middle");
+    let readme = "# The tree\n\n\
+        ## 115. The first house section\n\n\
+        ### What was built\n\n### What the port found\n\n### What it cost\n\n### What it does not settle\n\n\
+        ## 116. The broken one\n\n### What was built\n\n\
+        ## 117. The last one\n\n\
+        ### What was built\n\n### What the port found\n\n### What it cost\n\n### What it does not settle\n";
+    std::fs::write(tree.join("README.md"), readme).expect("the file is written");
+    let items = [Item::SectionHeadings];
+    let error = digest::house_of(&tree, &items).expect_err("the middle section has no headings");
+    assert!(error.contains("§116"), "{error}");
+    assert!(!error.contains("§115"), "{error}");
+    assert!(!error.contains("§117"), "{error}");
+}
+
+/// An old section without the four headings is not a failure.
+#[test]
+fn an_old_section_without_the_four_headings_is_not_a_failure() {
+    let tree = a_tree("digest-old");
+    let readme = "# The tree\n\n\
+        ## 114. An old section\n\n### What was built\n\n\
+        ## 115. The first house section\n\n\
+        ### What was built\n\n### What the port found\n\n### What it cost\n\n### What it does not settle\n";
+    std::fs::write(tree.join("README.md"), readme).expect("the file is written");
+    let items = [Item::SectionHeadings];
+    let _ = digest::house_of(&tree, &items).expect("the old section is not held to the four headings");
+}
+
+/// Every section from the first house section on has the four headings.
+#[test]
+fn every_newer_section_has_the_four_headings() {
+    let readme = std::fs::read_to_string(root().join("README.md")).expect("the README is there");
+    let sections: Vec<digest::Section> = digest::the_sections(&readme)
+        .into_iter()
+        .filter(|section| section.number.is_some_and(|number| number >= digest::FIRST_HOUSE_SECTION))
+        .collect();
+    assert!(!sections.is_empty(), "the README has no newer sections");
+    for section in sections {
+        for heading in SECTION_HEADINGS {
+            assert!(
+                section.headings.iter().any(|found| found == heading),
+                "§{:?} has no {heading}: {:?}",
+                section.number,
+                section.headings
+            );
+        }
+    }
 }
 
 /// The README's last section has the four headings.

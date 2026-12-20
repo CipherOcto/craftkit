@@ -75,12 +75,14 @@ itself, and it has four honest limits:
 - **The deny attribute is a lint, not a proof.** `forbid(unsafe_code)` holds
   the code; a `no_mangle` that the platform looks up by name is the one
   exception, and it is named, in one list, with one marked place each.
-- **The digest checks the README's last section.** The house's four
-  headings came with §62, and every section from §115 on has all four of
-  them; the fifteen sections before that are the old tree's, and the
-  digest does not go back for them. A section written in the middle of
-  the README would not be checked either — and sections are written at
-  the end.
+- **The digest checks every newer section's headings, not only the last.**
+  The house's four headings came with §62, and every section from §115 on
+  has all four of them; the fifteen sections before that are the old
+  tree's, and the digest does not go back for them. Every section from
+  §115 on is checked now (§1424): a section written in the middle of the
+  README with a heading missing is a finding as surely as the last one
+  is, and the digest names the section's number and the headings it has
+  not.
 
 ---
 
@@ -769,7 +771,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1421.
+  §1424.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

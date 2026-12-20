@@ -4884,6 +4884,7 @@ so.
 | **a session refuses a command of a layer it does not know** | **built.** a session made by hand knows every layer that is linked in — the layers come from the same inventory as the commands and the kinds, and the core is always among them — and refuses to run a command whose layer it does not know with the same refusal a command that joins in a missing layer gets; a session made from an ecosystem keeps that ecosystem's layers and the check holds for a command that was already in the registry the session was built over (§1421) | §1421 |
 | **the pdf battery's image pixel cap is published, named, and says when it stops** | **built.** the pdf battery publishes `MAX_PDF_IMAGE_PIXELS` — sixty-four million pixels — and the samples of an image past it are not read; `pdf.page.enhance` refuses such a picture by name with the limit's number, `pdf.images.export` lists it among the skipped with the reason naming the pixels and the limit, and `pdf.redact.drawings` takes it away whole and counts it in `too_many_pixels`; three tests beside the battery reach the bound, one for each command, and name the cap in code (§1422) | §1422 |
 | **the loudness meter's channel bound is the sound reader's bound** | **built.** `craftkit-audio`'s published `MAX_CHANNELS` is now eight — the number of channels the tree's own reader of a sound allows — and a meter asked for more clamps to it; the meter's test beside the audio crate builds a meter of the bound and one of the bound plus one and proves the last channel within the bound is heard and the one past it is not; the sound battery's guard names that bound and refuses a material with more channels (§1423) | §1423 |
+| **the digest checks every newer section's headings, not only the last** | **built.** the house digest checks the four headings of every README section from §115 on, not only the last one; a section missing one is a finding that names its number and the headings it has not, whether it sits in the middle of the README or at its end, and the fifteen sections before §115 are still the old tree's and not held to the four (§1424) | §1424 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90645,3 +90646,46 @@ a range, shifting it and nudging it.
   error to return, so a meter asked for more channels than the bound is
   a meter of the bound's channels; the binder is the sound battery's
   guard, which refuses the material with a message naming the bound.
+
+## 1424. the digest checks every newer section's headings, not only the last
+
+### What was built
+
+- **Every newer section's headings are checked.** The house digest read
+  only the README's last section when it checked the four headings. It
+  now reads the whole README and checks every section numbered §115 or
+  more, naming the section's number and the headings it does not have
+  when one is missing.
+- **The old sections are still the old tree's.** The fifteen sections
+  before §115 came before the four headings did, and the digest does not
+  hold them to it; a section before that line with three headings is not
+  a finding.
+
+### What the port found
+
+- **A malformed section in the middle was invisible.** A section written
+  anywhere but at the end could lose one of the four headings and the
+  digest would still be green, because the headings were read from the
+  last section alone. The gate now holds the whole log to the same shape.
+- **The line between the old and new sections was already named.** The
+  tree's own note says every section from §115 on has all four headings
+  and the earlier ones do not, so the digest uses that same line rather
+  than a new rule.
+
+### What it cost
+
+- **One section list and one check** in the digest, three new tests beside
+  it — a middle section missing a heading is a failure that names its
+  number, an old section missing one is not, and every section of the
+  README from §115 on has them all — one note corrected in `KNOWN-GAPS.md`,
+  README section 1424 and its claim row. No new command, kind, cap or
+  dependency, and the counted block is unchanged.
+
+### What it does not settle
+
+- **The four headings are checked, not their contents.** The digest says a
+  section has the headings; it does not say what is under them, and a
+  heading with an empty body is still a heading.
+- **A section with no number is not held to the four.** A `## ` heading
+  without a number at its start is outside the house's numbered sections
+  and the digest does not check it.
