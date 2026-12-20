@@ -4879,6 +4879,7 @@ so.
 | **a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline** | **built.** `solid.sheet.add` puts a folded sheet in a solid document — a node of the sheet kind holding a thickness, a width, a K-factor and a chain of panels whose first panel has no bend and whose later panels each carry a bend from the closed table `up` and `down`, refusing a thickness, a width, a panel length, a bend radius or a bend angle that is not above zero, a bend angle above 180 degrees, a K-factor outside zero to one, an empty panel list, a first panel with a bend, a panel without a bend, an unknown field, an empty name and a second sheet of the same name; `solid.sheet.unfold` lays the sheet out as its flat pattern — a node of the pattern kind holding the thickness, the K-factor, the outline and the bends with their stations, with no derived value stored — whose evaluated facts derive the outline with its length, width, area and corners, the bend table naming every bend with its angle, radius, direction, allowance and station, and the folded body, and which refuses a station that leaves no room for a panel, a station out of order, an outline too short for its bends and a stored allowance by name; `solid.sheet.fold` rebuilds the panels and bends from the outline and the bend table and writes a sheet whose folded body is the body the pattern was cut for (§1368) | §1368 |
 | **a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table** | **built.** `cad.drawing.project` reads a solid document's derived body from the evaluator's facts and writes a drawing in the cad battery — a node of the drawing kind with one block per view the drawing names, and in each block the outline of every solid as lines or circles the drawing already knows: a box projects to the rectangle its bounds cover in every view, a cylinder along z to a rectangle in the four side views and its circle in the top and bottom views, and the six principal views `front`, `back`, `top`, `bottom`, `left` and `right` are the closed table; it refuses a body that is not there, a node that is not a solid document, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a drawing with an empty name or a second drawing of the same name, views that are not a list, no view, more views than the table, an unknown view and a view named twice; `cad.dimension.add` on a projected view measures the projected line or circle, which is the body at 1:1, and the drawing holds no stored copy of the body (§1369) | §1369 |
 | **a render workspace is a scene and a light over a body, and a picture is the image battery's** | **built.** `image.scene.add` adds a render workspace — a node of the scene kind at the top level holding the bodies `{ body, material }` and the lights `{ direction }` — refusing an empty name, a second scene of the same name, a body list that is not a list, no body, more than 64 bodies, a body that is not an object, an unknown body or light field by name, a body that is not a node of the solid document kind, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a cylinder whose cross-section is not a circle, a material name that is empty or not an appearance of the appearance library, a light list that is not a list, no light, more than 8 lights, a light that is not an object and a direction that is not three finite numbers or is zero; `image.render.export` renders a scene into a PNG file — projecting its bodies with one orthographic camera, culling the faces turned away, sorting the visible faces far to near, shading each face by the ambient share and the lights, writing the picture to the path given and adding a node of the picture kind beside the scene that points at the file and holds its size and format — and refuses a node that is not a scene, a scene that is not there, a width or height that is not a whole number of pixels from 1 to 8192, more than 16777216 pixels, an empty path and a scene that shows no face to the camera, with nothing written and no picture added when it refuses (§1370) | §1370 |
+| **a six-degree camera is beside the planar one, and both are one camera type with its own caps** | **built.** `camera.sixdof.orbit` puts the session's camera on a six-degree orbit — a target `{ x, y, z }`, a yaw about the reference frame's up, a pitch above its plane, a roll about the view direction and a distance from the target to the eye — and the eye is derived from those numbers every time it is asked for; a rotation needs a reference frame `{ x, y, z }` and a rotation without one is refused, a reference frame that is zero is refused, a pitch past straight up is refused, and the distance is held to the six-degree camera's own caps (`SIXDOF_MIN_DISTANCE` and `SIXDOF_MAX_DISTANCE`), a distance past them being refused rather than clamped; an orbit that asks for nothing is refused, and a refused orbit moves nothing; the camera is one type, so the planar camera's zoom, offset, screen-to-world and fit keep their behaviour and the planar zoom still clamps at its own caps, and a fit keeps the orbit it finds (§1371) | §1371 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90294,4 +90295,92 @@ a range, shifting it and nudging it.
 - **The picture is written as a stored-deflate PNG.** It is a readable PNG
   and not a compressed one, and there is no JPEG or TIFF export and no scene
   file of its own.
+
+## 1371. a six-degree camera is beside the planar one, and both are one camera type with its own caps
+
+### What was built
+
+- **A six-degree camera beside the planar one**: `Camera` gains an optional
+  orbit, the new public `SixDof` type — a target `{ x, y, z }`, a yaw, a
+  pitch, a roll, a distance and the reference frame the turns are measured
+  in. The eye is **derived** from those numbers every time it is asked for,
+  and it is never stored. The planar camera is `Camera::new()`, the
+  six-degree camera is `Camera::sixdof()`, and `is_sixdof`, `orbit` and
+  `set_orbit` read and set the orbit on the one type.
+- **Its own caps**: `SIXDOF_MIN_DISTANCE` (0.001), `SIXDOF_MAX_DISTANCE`
+  (10 000 000) and `SIXDOF_MAX_PITCH` (a quarter turn) are the six-degree
+  camera's own, beside the planar camera's `MIN_ZOOM` and `MAX_ZOOM`. The
+  distance is **refused** past its caps rather than clamped, the pitch past
+  straight up is refused, and an angle that is not finite is refused; the
+  planar zoom still **clamps** at its own caps and says when it was held.
+- **The command** `camera.sixdof.orbit` takes the reference frame
+  `{ x, y, z }`, the yaw, pitch and roll in radians, the distance and the
+  target `{ x, y, z }`, each optional and each keeping the camera's current
+  value when it is not given. A **rotation** — a yaw, a pitch or a roll —
+  needs a reference frame and a rotation without one is refused; a reference
+  frame that is zero is refused by name; an unknown field of the reference
+  frame or the target is refused by name; an orbit that asks for nothing is
+  refused; and every check runs before anything is written, so a refused
+  orbit moves nothing. The answer reports the turns, the distance, the
+  target, the reference frame and the derived eye.
+- **One camera type, the planar behaviour kept**: the orbit does not touch
+  the planar zoom or offset; `set_zoom` still clamps at the planar caps and
+  reports when it was held; `to_screen` and `to_world` are still the way back
+  from each other; and `sdk.camera.fit` still frames the document and keeps
+  the orbit the camera had.
+- **Three new tests** in `crates/craftkit-sdk/tests/camera.rs`: the
+  six-degree camera orbits its target — the eye is the distance from the
+  target, raised by the pitch, and a quarter turn moves it to the other
+  side, with an omitted distance or target kept; the six-degree camera holds
+  its own caps and refuses a distance past them rather than clamping it,
+  moving nothing on a refusal, while the planar camera keeps its clamp, its
+  screen-to-world round trip and its fit; and a rotation with no reference
+  frame is refused, a zero reference frame is refused, a distance alone is
+  accepted with the world's up as its frame, and a rotation with a reference
+  turns the eye.
+
+### What the port found
+
+- **The planar camera and the six-degree camera can share one type without
+  sharing their caps.** The planar zoom clamps because a wheel can send any
+  factor and a camera that refuses to move feels broken; the six-degree
+  camera's distance is refused past its caps because a caller that asks for
+  a distance past them is asking for a camera that cannot see. The caps are
+  the camera's own, and which behaviour applies is the question asked, not
+  the type.
+- **The eye is derived, and the reference frame is what a rotation turns
+  about.** A yaw with no up direction has no axis to turn about, so it is
+  refused rather than defaulted silently; a distance or a target alone needs
+  no rotation and keeps the world's up.
+- **The planar projection is still the planar camera's.** A six-degree
+  camera keeps its zoom, offset and screen-to-world as they were, so a front
+  end that draws the plan view and a six-degree view through one camera does
+  not lose the plan's framing.
+
+### What it cost
+
+- **One module extended** in the SDK, one new command, one new public type,
+  three new tests in the existing camera test file, three new public caps on
+  the camera type (none of them counted in the README's cap block), one port
+  row, one claim row and one plan landing note. No new dependency.
+- **The port row names the command's struct** (`craftkit-sdk::camera::OrbitSixDof`),
+  because the port manifest indexes the batteries' commands and the SDK is
+  not a battery — the SDK's other camera rows name their structs the same
+  way.
+
+### What it does not settle
+
+- **The six-degree camera has no projection of its own.** The eye and the
+  turns are derived, but there is no perspective or view matrix, no field of
+  view, no near or far plane and no screen projection from the orbit; the
+  rasteriser still draws through the planar camera.
+- **A roll is stored and read back, and the eye does not use it.** There is
+  no rolled view basis, and no camera animation or interpolation between two
+  orbits.
+- **There are no standard views and no pivot orbit.** Front, top, iso and
+  the other named views stay in the drawing battery, and an orbit turns
+  about the target it is given rather than about a picked pivot.
+- **The six-degree camera cannot be cleared back to planar.** Once a camera
+  has an orbit it keeps it; there is no command or method that returns it to
+  a planar camera.
 

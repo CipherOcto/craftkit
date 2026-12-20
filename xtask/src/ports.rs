@@ -4571,6 +4571,15 @@ pub const PORTS: &[Port] = &[
         section: "§1370",
     },
     Port {
+        rule: "a six-degree camera is beside the planar one, and both are one camera type with its own caps",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-sdk",
+        module: "src/camera.rs",
+        command: "craftkit-sdk::camera::OrbitSixDof",
+        test: "crates/craftkit-sdk/tests/camera.rs",
+        section: "§1371",
+    },
+    Port {
         rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
         from: "docs/plans/a2ui-spec.md",
         to: "craftkit-a2ui",

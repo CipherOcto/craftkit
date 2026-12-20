@@ -263,6 +263,14 @@ image battery and the body is read through the evaluator's facts; the solid
 battery is a **dev** dependency for the test only, and the rasteriser —
 already at L3 — is now a shipping dependency of the image battery.
 
+**Arc M has landed (§1371).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-sdk` carries
+`camera.sixdof.orbit` in `src/camera.rs`, and the new tests in
+`crates/craftkit-sdk/tests/camera.rs` prove them. The six-degree camera is
+beside the planar one on the one `Camera` type, with its own distance and
+pitch caps that refuse rather than clamp, a rotation that needs a reference
+frame, and the planar camera's zoom, offset and fit kept where the two agree.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -110,7 +110,7 @@ pub mod xml;
 pub use anchor::{Anchored, PluginAnchor};
 pub use appearance::{AddAppearance, AppearanceKind, SetAppearance};
 pub use bundle::{Bundle, File};
-pub use camera::Camera;
+pub use camera::{Camera, OrbitSixDof, SixDof};
 pub use command::{CommandRun, CommandSpec, DynamicRun};
 pub use contribution::{CatalogEntry, Contribution, Registration, Registry, RegistryError};
 pub use document::{
