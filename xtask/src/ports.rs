@@ -4463,6 +4463,15 @@ pub const PORTS: &[Port] = &[
         section: "§1363",
     },
     Port {
+        rule: "a parameter carries its unit, and a configuration is a set of parameters applied in order",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-solid",
+        module: "src/params.rs",
+        command: "solid.config.evaluate",
+        test: "crates/craftkit-plugin-solid/tests/params.rs",
+        section: "§1363",
+    },
+    Port {
         rule: "the Alembic container is read into the same neutral mesh model",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-mesh",

@@ -179,6 +179,16 @@ squares moving every point until all residuals reach zero together — and a
 sketch whose constraints cannot all hold is refused by name with its geometry
 left exactly where it was.
 
+**Arc E has landed (§1363).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.config.evaluate` in `src/params.rs`, beside `solid.config.add`, with the
+`solid.config` node kind, and the new
+`crates/craftkit-plugin-solid/tests/params.rs` proves it. A parameter carries
+a unit from the closed table, an expression with units carried through the
+arithmetic and optional bounds; a configuration applies its settings in order
+so the last setting of a parameter holds; units of different kinds, cycles and
+values outside their bounds are refused by name rather than clamped.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

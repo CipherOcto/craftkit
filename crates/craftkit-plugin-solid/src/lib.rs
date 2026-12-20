@@ -7,8 +7,8 @@
 //! model's first piece: a **document** holding a **feature list**, and a
 //! **body** the list rebuilds.
 //!
-//! - a **solid document** — a node whose children are its features and its
-//!   sketches;
+//! - a **solid document** — a node whose children are its features, its
+//!   sketches and its configurations;
 //! - a **feature** — a node of a closed table of kinds: a `box` and a
 //!   `cylinder`, each with its values and an optional place;
 //! - the **solid** a feature makes — its volume, its surface area and its
@@ -20,7 +20,11 @@
 //!   them, from the closed table `fix`, `coincident`, `horizontal`,
 //!   `vertical`, `distance`, `distance_x` and `distance_y`;
 //! - the **solved** sketch — the geometry moved until every constraint holds
-//!   together, or the sketch refused and its geometry left where it was.
+//!   together, or the sketch refused and its geometry left where it was;
+//! - a **configuration** — parameters that each carry a unit, an expression
+//!   and bounds, and settings applied in order so the last setting of a
+//!   parameter holds; an expression with units of different kinds, a cycle
+//!   and a parameter out of its bounds are refused rather than clamped.
 //!
 //! # The rules
 //!
@@ -37,11 +41,13 @@
 //!   solver does not move the geometry to satisfy some of them and drop the
 //!   rest.
 //!
-//! - **six commands**: `solid.document.add` makes a solid document,
+//! - **eight commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
-//!   puts a sketch of points and constraints in the document, and
-//!   `solid.sketch.solve` moves the geometry until its constraints hold.
+//!   puts a sketch of points and constraints in the document,
+//!   `solid.sketch.solve` moves the geometry until its constraints hold,
+//!   `solid.config.add` puts a configuration of parameters and settings in
+//!   the document, and `solid.config.evaluate` evaluates it.
 
 #![deny(
     clippy::unwrap_used,
@@ -54,12 +60,14 @@
 #![forbid(unsafe_code)]
 
 mod body;
+mod params;
 mod sketch;
 
 pub use body::{
     DOCUMENT_KIND, FEATURE_KIND, KINDS, SolidBodyRebuild, SolidDocumentAdd, SolidDocumentKind,
     SolidFeatureAdd, SolidFeatureKind, SolidFeatureSet,
 };
+pub use params::{CONFIG_KIND, SolidConfigAdd, SolidConfigEvaluate, SolidConfigKind, UNITS};
 pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
 
 use craftkit_derive::Layer;
@@ -77,10 +85,13 @@ craftkit_sdk::plugin_anchor!(
     SolidDocumentKind,
     SolidFeatureKind,
     SolidSketchKind,
+    SolidConfigKind,
     SolidDocumentAdd,
     SolidFeatureAdd,
     SolidFeatureSet,
     SolidBodyRebuild,
     SolidSketchAdd,
-    SolidSketchSolve
+    SolidSketchSolve,
+    SolidConfigAdd,
+    SolidConfigEvaluate
 );

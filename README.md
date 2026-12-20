@@ -4870,6 +4870,7 @@ so.
 | **a font the document refers to is a resource of the document, and a run's font is a fact of the run** | **built.** `prose.font.add` adds a font to a document — a node of the font kind under it holding the name and the family it draws in — refusing an empty name, an empty family, a second font of the same name by name and a node that is not a document; `prose.run.font.set` sets the font of a range of text, counted in characters and cut out of the runs it crosses, refusing a font the document does not hold by name, a range outside the text, a tracked change and a node that is not a block; the document's evaluated facts report its `fonts` in the order they were added, the font's facts report its name and family, a paragraph's facts report each run's `font`, and a run set raw through `prose.block.runs` to a font the document does not hold is refused by name (§1420) | §1420 |
 | **a body is the result of a list of features, rebuilt from that list and not stored as a shape** | **built.** `solid.document.add` makes a solid document, `solid.feature.add` and `solid.feature.set` keep its feature list — a feature of the closed kinds `box` and `cylinder` with its values and an optional place — and `solid.body.rebuild` rebuilds the body from the list: the solids of the features, the sums of their volumes and surface areas and the union of their bounds, derived every time and never stored; the same list rebuilds the same body and changing a feature changes the body; an unknown kind, an unknown value, a missing value, a value out of range, a second feature of the same name, a node that is not a document or a feature and an empty or unbuildable feature list are refused, the list whole and not half-built, and the document's evaluated facts report its features and the body the list rebuilds (§1361) | §1361 |
 | **a sketch profile's constraints are solved, and the geometry moves to satisfy them** | **built.** `solid.sketch.add` puts a sketch in a solid document — a list of named points `{ name, x, y }` and a list of constraints from the closed table `fix`, `coincident`, `horizontal`, `vertical`, `distance`, `distance_x` and `distance_y` — refusing an empty name, a second sketch of the same name, a point whose name is empty or repeated, a coordinate that is not a finite number, an unknown point value, an unknown constraint kind, a constraint that names a point the sketch does not hold, a constraint between one point and itself, a dimension that is not a finite length above zero and a node that is not a document; `solid.sketch.solve` moves the geometry until every constraint holds together, writes the solved points back into the sketch and reports its steps and largest residual, and a sketch whose constraints cannot all hold is refused by name with its geometry left exactly where it was; the sketch's evaluated facts report its points, its constraint count, whether the constraints hold and the largest residual, and the document's facts report its sketches (§1362) | §1362 |
+| **a parameter carries its unit, and a configuration is a set of parameters applied in order** | **built.** `solid.config.add` puts a configuration in a solid document — parameters that each carry a name, a `unit` from the closed table `mm`, `cm`, `m`, `in`, `ft`, `deg`, `rad` and `none`, an expression and optional `min` and `max` bounds in the parameter's own unit, and settings of a parameter and an expression applied in order — refusing an empty name, a second configuration of the same name, a repeated parameter name, a name that is not a parameter name, an unknown unit by name, missing or unknown values, bounds that run backwards and a setting naming an unknown parameter; `solid.config.evaluate` applies the settings in order so the last setting of a parameter is the one that holds, resolves every expression with its units carried through the arithmetic — a unit-less number read in the dimensioned value's unit — and reports each parameter's value in its own unit and the overrides that held; an expression with units of different kinds, a cycle, an unknown parameter, a division by zero, a malformed expression and a parameter outside its bounds are refused by name rather than clamped, and the configuration's facts report its definitions, its values or the reason they cannot hold (§1363) | §1363 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56498,7 +56499,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 4 |
+| craftkit-plugin-solid | 0 | 8 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56519,7 +56520,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 260 |
+| the tree | 264 | 264 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89652,3 +89653,74 @@ a range, shifting it and nudging it.
 - **A fixed point is held where it stands.** There is no pinned coordinate
   of its own; `fix` holds a point at the place it had when the sketch was
   last solved.
+
+## 1363. a parameter carries its unit, and a configuration is a set of parameters applied in order
+
+### What was built
+
+- **A configuration in the solid battery**: the new `src/params.rs` module
+  holds a configuration — a node under a solid document with a list of
+  parameters and a list of settings — and the new configuration node kind,
+  whose evaluated facts report its parameter definitions, its setting count,
+  the values its expressions work out to and the settings that held, or the
+  reason they cannot.
+- **Two commands**: `solid.config.add` puts a configuration in a solid
+  document, and `solid.config.evaluate` applies its settings in order and
+  resolves every parameter. A parameter carries a unique name, a `unit` from
+  the closed table `mm`, `cm`, `m`, `in`, `ft`, `deg`, `rad` and `none`, an
+  expression, and optional `min` and `max` bounds in the parameter's own
+  unit.
+- **Expressions with units**: arithmetic over numbers with units,
+  parentheses and other parameters. The units carry through the arithmetic —
+  a length times a number is a length, a length divided by a length is a
+  number — and a unit-less number added to a dimensioned value is read in
+  that value's unit; a unit-less final result of a parameter that carries a
+  unit is read in the parameter's own unit. An expression with units of
+  different kinds is refused by name, and so is a malformed expression,
+  an unknown unit, an unknown parameter and a cycle.
+- **Settings applied in order**: the last setting that names a parameter is
+  the expression that holds for it, and the parameters that depend on it
+  follow; the answer reports the overrides that held and each parameter's
+  value in its own unit.
+- **Bounds are refused, not clamped**: a parameter whose value falls outside
+  its bounds — from its own expression or from a setting — is refused by
+  name, and the refusal names the value and the bound.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/params.rs`, with
+  two tests: a parameter carries its unit and a configuration applies its
+  settings in order; and a parameter out of its bound or with units of
+  different kinds is refused.
+
+### What the port found
+
+- **A unit is a kind and a factor, and the arithmetic carries them.** The
+  expression language is small: numbers with units, parameter names, the four
+  operations, unary signs and parentheses. That is enough for a parameter to
+  carry its unit through an expression, to refuse a length added to an angle,
+  and to let a bare number mean the unit of what it is added to.
+- **A configuration's values are derived.** The parameters' expressions and
+  the settings are the stored model; the values, the rows and the overrides
+  are worked out every time the configuration is asked for, and the refusal
+  of an unworkable configuration is a fact on the configuration rather than
+  a recorded answer.
+- **A configuration is neither a feature nor a sketch.** The body rebuild
+  ignores it, and the document's facts report its configurations beside its
+  features and sketches.
+
+### What it cost
+
+- **One new module** in the solid battery, two commands, one node kind, two
+  new tests, one document fact added to the solid document, one port row,
+  one claim row, one plan landing note, and no new dependency and no new
+  published cap. The solid battery now carries **eight** commands.
+
+### What it does not settle
+
+- **There are no functions or constants.** The expression language has no
+  trigonometric functions, no square root and no named constants; it is
+  arithmetic over numbers with units and the configuration's parameters.
+- **A configuration drives no feature yet.** Its parameters are not
+  substituted into a feature's values or a sketch's constraints; a later arc
+  joins the parameter table to the model.
+- **Compound units are not carried.** A length multiplied by a length and a
+  number divided by a length are refused; the language knows a number, a
+  length and an angle.

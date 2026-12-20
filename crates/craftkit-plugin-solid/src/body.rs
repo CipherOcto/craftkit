@@ -344,6 +344,7 @@ impl SolidDocumentKind {
         Some(json!({
             "features": features_of(node),
             "sketches": crate::sketch::sketches_of(node),
+            "configs": crate::params::configs_of(node),
             "body": held,
             "error": error,
         }))
