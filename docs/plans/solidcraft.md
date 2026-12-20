@@ -198,6 +198,16 @@ an ISO 10303-21 Part 21 file of CSG primitives — `BLOCK` and
 the same body; a STEP file that is not a body is refused by name, and an
 export that cannot represent the body is refused and writes nothing.
 
+**Arc G has landed (§1365).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.iges.export` and `solid.iges.import` in `src/iges.rs`, and the new
+`crates/craftkit-plugin-solid/tests/iges.rs` proves them. A body is written as
+an IGES 5.3 fixed-format file of CSG primitives — a Block (150) and a Right
+Circular Cylinder (154) with a Name property (406, form 15) — and reads back
+as the same body; a file of another version or another unit is refused by
+name, and an export that cannot represent the body is refused and writes
+nothing.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

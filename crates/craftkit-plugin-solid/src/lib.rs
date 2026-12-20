@@ -28,7 +28,10 @@
 //! - the **STEP exchange** — a body written as a Part 21 file of CSG
 //!   primitives and read back as the same body, with a file that is not a
 //!   body refused by name and an export that cannot represent the body
-//!   writing nothing.
+//!   writing nothing;
+//! - the **IGES 5.3 exchange** — a body written as an IGES 5.3 fixed-format
+//!   file of CSG primitives and read back as the same body, with a file of
+//!   another version or another unit refused by name.
 //!
 //! # The rules
 //!
@@ -45,15 +48,16 @@
 //!   solver does not move the geometry to satisfy some of them and drop the
 //!   rest.
 //!
-//! - **ten commands**: `solid.document.add` makes a solid document,
+//! - **twelve commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
 //!   puts a sketch of points and constraints in the document,
 //!   `solid.sketch.solve` moves the geometry until its constraints hold,
 //!   `solid.config.add` puts a configuration of parameters and settings in
-//!   the document, `solid.config.evaluate` evaluates it, and
-//!   `solid.step.export` and `solid.step.import` write a body as STEP and
-//!   read it back.
+//!   the document, `solid.config.evaluate` evaluates it, `solid.step.export`
+//!   and `solid.step.import` write a body as STEP and read it back, and
+//!   `solid.iges.export` and `solid.iges.import` write a body as IGES 5.3
+//!   and read it back.
 
 #![deny(
     clippy::unwrap_used,
@@ -66,6 +70,7 @@
 #![forbid(unsafe_code)]
 
 mod body;
+mod iges;
 mod params;
 mod sketch;
 mod step;
@@ -74,6 +79,7 @@ pub use body::{
     DOCUMENT_KIND, FEATURE_KIND, KINDS, SolidBodyRebuild, SolidDocumentAdd, SolidDocumentKind,
     SolidFeatureAdd, SolidFeatureKind, SolidFeatureSet,
 };
+pub use iges::{SolidIgesExport, SolidIgesImport};
 pub use params::{CONFIG_KIND, SolidConfigAdd, SolidConfigEvaluate, SolidConfigKind, UNITS};
 pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
 pub use step::{SolidStepExport, SolidStepImport};
@@ -103,5 +109,7 @@ craftkit_sdk::plugin_anchor!(
     SolidConfigAdd,
     SolidConfigEvaluate,
     SolidStepExport,
-    SolidStepImport
+    SolidStepImport,
+    SolidIgesExport,
+    SolidIgesImport
 );
