@@ -95,12 +95,16 @@ pub const SESSION_DOCUMENTS: usize =
 
 /// The layers a session made by hand knows.
 ///
-/// The **core** and nothing else: the core is the layer every other
-/// layer may depend on, and it is always linked in. A session made
-/// from an ecosystem knows that ecosystem's layers instead.
-fn core_layers() -> Registry<LayerSpec> {
-    let mut layers = Registry::new();
-    let _ = layers.register(CORE_LAYER);
+/// Every layer that was **linked in** — the same way the commands and
+/// the kinds are, from the inventory — and the **core** is always among
+/// them: it is the layer every other layer may depend on, and it is in
+/// the binary whether anything else is or not. A session made from an
+/// ecosystem knows that ecosystem's layers instead.
+fn linked_layers() -> Registry<LayerSpec> {
+    let mut layers = Registry::<LayerSpec>::from_inventory().unwrap_or_else(|_| Registry::new());
+    if layers.get(CORE_LAYER.id).is_none() {
+        let _ = layers.register(CORE_LAYER);
+    }
     layers
 }
 
@@ -216,7 +220,7 @@ impl Session {
             formats: Registry::new(),
             migrations: Registry::new(),
             evaluators: Registry::new(),
-            layers: core_layers(),
+            layers: linked_layers(),
             document: Document::new("untitled"),
             selection: Vec::new(),
             history: History::new(Document::new("untitled")),
@@ -308,14 +312,13 @@ impl Session {
 
     /// The session, with the **layers** of an ecosystem.
     ///
-    /// A session made by hand knows the **core** layer and nothing else:
-    /// the core is always linked in. A session made from an ecosystem
-    /// knows that ecosystem's layers, and a command in a layer that is
-    /// not there is refused.
-    ///
-    /// The **core** is always among them: it is the layer every other
-    /// layer may depend on, and it is in the binary whether anything
-    /// else is or not.
+    /// A session made by hand knows every layer that is linked in — the
+    /// same way it knows the commands and the kinds — and the core is
+    /// always among them: it is the layer every other layer may depend
+    /// on, and it is in the binary whether anything else is or not. A
+    /// session made from an ecosystem knows that ecosystem's layers, and
+    /// a command in a layer that is not there is refused, both when it
+    /// joins the session and when it is asked to run.
     pub fn with_layers(mut self, layers: Registry<LayerSpec>) -> Self {
         let mut layers = layers;
         if layers.get(CORE_LAYER.id).is_none() {
@@ -981,6 +984,17 @@ impl Session {
             self.note(format!("{id}: refused ({error})"));
             return Err(error);
         };
+        // A command whose layer is not linked in is a command this
+        // session does not know, whether it joined while the program ran
+        // or was already in the registry the session was built over.
+        if self.layers.get(spec.layer).is_none() {
+            let error = EngineError::Failed {
+                id: id.to_string(),
+                message: format!("there is no layer called `{}`", spec.layer),
+            };
+            self.note(format!("{id}: refused ({error})"));
+            return Err(error);
+        }
         if !(spec.enabled)(self) {
             let error = EngineError::Disabled {
                 id: id.to_string(),

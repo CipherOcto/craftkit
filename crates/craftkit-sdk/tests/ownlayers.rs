@@ -10,8 +10,15 @@
 //! These tests say what the ecosystem does with such a panel, and what
 //! it does with a panel that stays inside its own layer.
 
+use craftkit_derive::Layer;
 use craftkit_sdk::command::CommandRun;
-use craftkit_sdk::{CommandSpec, Ecosystem, LayerSpec, Outcome, PanelSpec, Registry, ToolSpec};
+use craftkit_sdk::serde_json::json;
+use craftkit_sdk::{CommandSpec, Ecosystem, LayerSpec, Outcome, PanelSpec, Registry, Session, ToolSpec};
+
+/// A layer linked into this test binary: a session made by hand knows it.
+#[derive(Layer)]
+#[layer(id = "ownlayers", name = "Own layers", requires("core"))]
+pub struct OwnLayers;
 
 /// A layer.
 fn layer(id: &'static str, requires: &'static [&'static str]) -> LayerSpec {
@@ -132,4 +139,33 @@ fn a_tool_that_runs_its_own_layers_command_is_accepted() {
         })
         .expect("the tool is registered");
     ecosystem.validate().expect("the ecosystem is fine");
+}
+
+/// A session made by hand refuses a command whose layer is not linked in.
+///
+/// The registry is a value and a session can be built over any registry.
+/// The rule is the ecosystem's: a command in a layer that is not there is
+/// refused — and it is refused when it is asked to run, not only when it
+/// joins the session.
+#[test]
+fn a_hand_built_session_refuses_a_command_of_a_layer_it_does_not_know() {
+    let mut commands = Registry::new();
+    commands.register(command("art.project.add", "art")).expect("the command is registered");
+    let mut session = Session::new(commands, Registry::new());
+    let error = session
+        .execute("art.project.add", &json!({}))
+        .expect_err("the layer is not linked in, and the command is refused");
+    assert!(error.to_string().contains("there is no layer called `art`"), "{error}");
+    assert!(session.document().nodes.is_empty(), "nothing was written");
+}
+
+/// A session made by hand knows the layers that are linked in.
+#[test]
+fn a_hand_built_session_knows_the_layers_that_are_linked_in() {
+    let mut commands = Registry::new();
+    commands.register(command("ownlayers.project.add", "ownlayers")).expect("the command is registered");
+    let mut session = Session::new(commands, Registry::new());
+    assert!(session.layers().get("ownlayers").is_some(), "the linked layer is known");
+    let outcome = session.execute("ownlayers.project.add", &json!({})).expect("the command runs");
+    assert_eq!(outcome.message, "nothing");
 }

@@ -4881,6 +4881,7 @@ so.
 | **a render workspace is a scene and a light over a body, and a picture is the image battery's** | **built.** `image.scene.add` adds a render workspace — a node of the scene kind at the top level holding the bodies `{ body, material }` and the lights `{ direction }` — refusing an empty name, a second scene of the same name, a body list that is not a list, no body, more than 64 bodies, a body that is not an object, an unknown body or light field by name, a body that is not a node of the solid document kind, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a cylinder whose cross-section is not a circle, a material name that is empty or not an appearance of the appearance library, a light list that is not a list, no light, more than 8 lights, a light that is not an object and a direction that is not three finite numbers or is zero; `image.render.export` renders a scene into a PNG file — projecting its bodies with one orthographic camera, culling the faces turned away, sorting the visible faces far to near, shading each face by the ambient share and the lights, writing the picture to the path given and adding a node of the picture kind beside the scene that points at the file and holds its size and format — and refuses a node that is not a scene, a scene that is not there, a width or height that is not a whole number of pixels from 1 to 8192, more than 16777216 pixels, an empty path and a scene that shows no face to the camera, with nothing written and no picture added when it refuses (§1370) | §1370 |
 | **a six-degree camera is beside the planar one, and both are one camera type with its own caps** | **built.** `camera.sixdof.orbit` puts the session's camera on a six-degree orbit — a target `{ x, y, z }`, a yaw about the reference frame's up, a pitch above its plane, a roll about the view direction and a distance from the target to the eye — and the eye is derived from those numbers every time it is asked for; a rotation needs a reference frame `{ x, y, z }` and a rotation without one is refused, a reference frame that is zero is refused, a pitch past straight up is refused, and the distance is held to the six-degree camera's own caps (`SIXDOF_MIN_DISTANCE` and `SIXDOF_MAX_DISTANCE`), a distance past them being refused rather than clamped; an orbit that asks for nothing is refused, and a refused orbit moves nothing; the camera is one type, so the planar camera's zoom, offset, screen-to-world and fit keep their behaviour and the planar zoom still clamps at its own caps, and a fit keeps the orbit it finds (§1371) | §1371 |
 | **a board file is read into the cad battery's board** | **built.** `cad.board.import` reads a KiCad PCB file — its bytes bounded before they are read, its tokens, list nesting, numbers, strings and items all capped — and writes a board at the top level of the document, named for its file's stem or the name given: the file's thickness, layer table and nets, the closed contours of the Edge Cuts layer (ends within 0.01 mm joined as one corner, an open contour dropped with a warning), footprints with their fields and pads (position, turn, size, layers and drill), track segments and arcs drawn as polylines, vias and the filled polygons of zones, all in the file's own frame; the board's facts report what it holds with the counts of outlines, footprints, pads, tracks, vias and zones and the bounds over its outline (or over its placed items when it has none) derived and never stored; a file that is not a board, a malformed item, a number that is not finite or past its bound, a missing position or size, an empty path, a file that cannot be read and a second board of the same name are refused by name, and nothing is written before every check (§1372) | §1372 |
+| **a session refuses a command of a layer it does not know** | **built.** a session made by hand knows every layer that is linked in — the layers come from the same inventory as the commands and the kinds, and the core is always among them — and refuses to run a command whose layer it does not know with the same refusal a command that joins in a missing layer gets; a session made from an ecosystem keeps that ecosystem's layers and the check holds for a command that was already in the registry the session was built over (§1421) | §1421 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90473,3 +90474,65 @@ a range, shifting it and nudging it.
   filled polygon are not taken apart, so a zone with holes carries the bridge
   edges the file wrote; and a board with no filled polygon keeps no zone.
 
+
+## 1421. a session refuses a command of a layer it does not know
+
+### What was built
+
+- **A session made by hand knows the layers that are linked in.** The
+  layers of a session built over a registry are read from the same
+  inventory the commands and the kinds are, and the core is always among
+  them: a template bench that declares a layer with the derive has that
+  layer in its session without naming it. A session made from an
+  ecosystem keeps the ecosystem's own layers as before.
+- **The session checks the layer of a command when it runs it.** A
+  command that was already in the registry a session was built over —
+  not one that joined later through the register call — now has its
+  layer checked against the session's layers, and a command in a layer
+  that is not there is refused by name with the same words a command
+  that joins in a missing layer gets. Nothing is written, and the
+  document is as it was.
+- **Two tests** in `crates/craftkit-sdk/tests/ownlayers.rs`: a session
+  made by hand refuses a command of a layer that is not linked in, and
+  says which layer is missing; and a session made by hand knows the
+  layer that is linked into its binary and runs a command of it.
+- **The notes are brought up to date.** `KNOWN-GAPS.md` records the
+  owner's decision that the zip and sound caps stay where they are
+  (a zip part at `MAX_ZIP_PART`, a package at `MAX_TOTAL`, a sound at
+  256 MiB of samples), that the outline's items say when they stopped
+  while the image's pixels are still a private cap that does not, that
+  the hand-built session's layer gap is closed, and that every one of
+  the plans' two hundred and thirty-six reserved sections has landed.
+
+### What the port found
+
+- **The gap was in the constructor and not only in the check.** The
+  register call already refused a command whose layer was not linked
+  in, and every door asked the ecosystem for its session — so the hole
+  was a session built by hand over a registry: it began with the core
+  alone, and a command of any other layer ran because nothing looked at
+  its layer when it was run.
+- **The layers were already in the inventory.** The layer derive submits
+  each layer to the same link-time registry the commands and the kinds
+  use, so a session built by hand could know the layers that are linked
+  in without a new door or a new parameter.
+
+### What it cost
+
+- **One helper in the session**, one layer check in the run path, two
+  tests in an existing file, and four notes corrected in
+  `KNOWN-GAPS.md`. No new command, no new node kind, no new cap and no
+  new dependency; the command counts are unchanged.
+
+### What it does not settle
+
+- **The layer is checked for being named, not for its requirements.**
+  The check is that the command's layer is in the session's table; that
+  a layer's `requires` are all present is the ecosystem's validation,
+  and a session assembled layer by layer with the builder is not
+  validated that way.
+- **A duplicated layer in the inventory falls back to the core alone.**
+  The session is built without an error, and a registration that cannot
+  be made is the gate's finding and not the session's — a tree that
+  linked one layer's id twice is refused by the tree's own gate before
+  any session is asked to run.

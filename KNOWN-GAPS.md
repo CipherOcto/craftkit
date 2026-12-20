@@ -390,8 +390,9 @@ These are the README's own honest notes, and they are still true of the tree:
   JavaScript in the list of what it skipped, the other five in a
   `truncated` field of their answer. The flag is a flag and not a note:
   it says that the reader stopped and not *what* was not read. The
-  image's pixels and the outline's items are caps that skip silently and
-  have not been looked at.
+  outline's items said what they did not read (§1166); the image's
+  pixels are still a private cap — sixty-four million of them — that
+  takes an image past it away without saying the bound was hit.
 - **One name, one number** (§1144): the `lists` phase reads the caps
   of every crate and says a name that is declared with two different
   numbers — the same rule the kit's own bound registry holds between
@@ -523,12 +524,15 @@ These are the README's own honest notes, and they are still true of the tree:
   a kind the tree has. A kind declared in a way the reader does not see is
   a kind the gate cannot hold to account, and the gate's own tests are the
   only thing that says the reader sees what it says it sees.
-- **A session built by hand is not filtered by layer.** `Session::register`
-  refuses a command whose layer is not linked in, and every door builds its
-  session with the ecosystem's layers — but a session made from a registry
-  holds what it was given, and nothing checks the layer of a command that
-  was already there when the session was built. The doors do not do this:
-  they ask the ecosystem for the session.
+- **A session built by hand is filtered by layer now** (§1421): a session
+  made from a registry knows every layer that is linked in — the same way
+  it knows the commands and the kinds — and refuses to run a command whose
+  layer it does not know, with the same refusal `Session::register` gives
+  when a command arrives in a missing layer. What was wrong: `Session::register`
+  refused a command whose layer was not linked in, and every door builds
+  its session with the ecosystem's layers, but a session made from a
+  registry held what it was given and nothing checked the layer of a
+  command that was already there when the session was built.
 - **The `Either` is a compromise.** One parameter with two spellings of
   different kinds cannot be a single typed value, so the command is handed
   whichever half arrived and decides what to do with it.
@@ -675,7 +679,11 @@ These are the README's own honest notes, and they are still true of the tree:
   is read up to `MAX_ZIP_PART` (512 MiB) and a package up to
   `MAX_TOTAL` (1 GiB), and a **sound** is read up to 256 MiB of samples,
   which is about half a gigabyte of memory once the samples are split
-  into their channels.
+  into their channels. **The owner has decided that the caps stay**: they
+  are the tree's stated bounds for a package and a recording, a reader
+  past one refuses the file by name rather than reading part of it, and
+  they are not lowered to the picture's bound. The decision is recorded
+  rather than reversed, and a change to either number is a new decision.
 
 ---
 
@@ -748,17 +756,18 @@ comes to the tree cold:
   README's counted block, which the gate checks (§1180). The row was
   corrected in place; the history of the claim is not in the README.
 
-- **"The README's sections stop at §1180."** They did, and the **plans**
-  reserve the ones after it: `docs/plans/` holds one plan per project in
-  the family tree, and between them they reserve **§1185 to §1420** for
-  **236 arcs** that have **not been built**. The reservation is a promise
-  about numbering, not a claim that the work exists — the README has no
-  such sections yet, and the port manifest has no rows for them either.
-  A plan that is not worked becomes a plan that is wrong, and the
-  numbering it holds is the thing to give up first. **One plan was
-  withdrawn** — the vector project's proof of concept — and its two
-  sections went with it: §1272 and §1273 are the sound plan's first two
-  arcs, and a section that no plan holds is a section nobody will fill.
+- **"The README's sections stop at §1180."** They did when §1181 wrote
+  it, and the **plans** reserved the ones after it: `docs/plans/` holds
+  one plan per project in the family tree, and between them they reserved
+  **§1185 to §1420** for **236 arcs**. **Every one of those arcs has
+  landed** (§1372 and §1420 were the last two): each section has been
+  written, each arc has its row in the port manifest and its row in the
+  claim table, and the reservation is filled. **One plan was withdrawn**
+  — the vector project's proof of concept — and its two sections went
+  with it: §1272 and §1273 are the sound plan's first two arcs, and a
+  section that no plan holds is a section nobody will fill. What remains
+  open in the tree is the list in this file, and the next section is
+  §1421.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
