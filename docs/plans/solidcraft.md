@@ -98,7 +98,7 @@ written and lets it be kept or discarded.
 | E | a parameter carries its unit, and a configuration is a set of parameters applied in order | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/params.rs` | `solid.config.evaluate` | `crates/craftkit-plugin-solid/tests/params.rs` | §1363 |
 | F | a body is written as STEP and read back as STEP | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/step.rs` | `solid.step.import`, `solid.step.export` | `crates/craftkit-plugin-solid/tests/step.rs` | §1364 |
 | G | a body is written as IGES 5.3 and read back as IGES 5.3 | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/iges.rs` | `solid.iges.import`, `solid.iges.export` | `crates/craftkit-plugin-solid/tests/iges.rs` | §1365 |
-| H | the mesh containers are read into one neutral mesh model, and the solid battery reads that model | `docs/plans/solidcraft.md` | `craftkit-mesh` | `src/lib.rs` | `mesh.container.read` | `crates/craftkit-mesh/tests/mesh.rs` | §1366 |
+| H | the mesh containers are read into one neutral mesh model, and the solid battery reads that model | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/kernel.rs` | `mesh.container.read` | `crates/craftkit-plugin-solid/tests/kernel.rs` | §1366 |
 | H | a closed mesh is turned back into a body that a feature list can rebuild | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/kernel.rs` | `solid.mesh.reconstruct` | `crates/craftkit-plugin-solid/tests/kernel.rs` | §1366 |
 | I | an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/assembly.rs` | `solid.assembly.build` | `crates/craftkit-plugin-solid/tests/assembly.rs` | §1367 |
 | J | a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/sheet.rs` | `solid.sheet.unfold` | `crates/craftkit-plugin-solid/tests/sheet.rs` | §1368 |
@@ -207,6 +207,16 @@ Circular Cylinder (154) with a Name property (406, form 15) — and reads back
 as the same body; a file of another version or another unit is refused by
 name, and an export that cannot represent the body is refused and writes
 nothing.
+
+**Arc H has landed (§1366).** The plan's first row was **amended forward**:
+`craftkit-mesh` sits at L2 beside `craftkit-sdk` and cannot depend on it, so
+the command that reads a container into the neutral model lives in the solid
+battery beside the kernel, in `craftkit-plugin-solid`'s `src/kernel.rs`. The
+second row was right: `solid.mesh.reconstruct` turns a closed mesh back into
+a solid document whose feature list rebuilds its body — a box, a cylinder or
+a faceted solid — and `crates/craftkit-plugin-solid/tests/kernel.rs` proves
+it. A triangle derivation that named each face's own corners was fixed in
+`craftkit-mesh`, with a regression test in `crates/craftkit-mesh/tests/mesh.rs`.
 
 ## 3. The order, and what each arc ships
 

@@ -572,6 +572,18 @@ fn a_file_is_read_by_its_shape() {
     assert!(Mesh::read(&a_text_ply()).is_ok(), "and so is the scan one");
 }
 
+/// The triangles of a part are the part's corners, not each face's own.
+#[test]
+fn the_triangles_of_a_part_are_its_own_corners() {
+    let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 1 1 1\nf 1 2 3\nf 4 5 6\n";
+    let scene = Mesh::read(text.as_bytes()).expect("the file is read");
+    let mesh = &scene.meshes[0];
+    let triangles = mesh.triangles(0).expect("the faces are triangulated");
+    assert_eq!(triangles, vec![[0, 1, 2], [3, 4, 5]], "the second face is the part's second triangle");
+    let positions = mesh.triangle_positions(0).expect("the positions are derived");
+    assert_eq!(positions[3], [0.0, 0.0, 1.0], "and the second triangle's first point is the fourth");
+}
+
 /// A file that is **not** a mesh is refused by name.
 #[test]
 fn a_file_that_is_not_a_mesh_is_refused() {

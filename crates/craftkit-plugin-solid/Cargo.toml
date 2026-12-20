@@ -11,9 +11,15 @@ license.workspace = true
 # declaration, the reader and the registration.
 craftkit-sdk = { workspace = true }
 craftkit-derive = { workspace = true }
+# The **neutral mesh model**: a mesh container is read into the one model the
+# tree speaks, and the kernel reads the model back.
+craftkit-mesh = { workspace = true }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken
 # back when the thread that asked for it ends. A **dev** dependency:
 # nothing that ships links it.
 craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }
+# The **package reader**, for the tests only: a 3MF mesh is a ZIP archive, and
+# a test that builds one needs its checksum.
+craftkit-zip = { workspace = true }

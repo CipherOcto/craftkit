@@ -50,6 +50,22 @@ impl Gltf {
         bytes.len() >= 4 && bytes[..4] == *b"glTF"
     }
 
+    /// Whether the bytes are the **JSON** form of the web container.
+    ///
+    /// The JSON form has no magic: it is found by its opening brace and the
+    /// `asset` member every glTF document carries.
+    pub fn is_json(bytes: &[u8]) -> bool {
+        let mut at = 0usize;
+        while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+            at += 1;
+        }
+        if bytes.get(at) != Some(&b'{') {
+            return false;
+        }
+        let Ok(text) = std::str::from_utf8(&bytes[at..]) else { return false };
+        text.contains("\"asset\"")
+    }
+
     /// Read the container, whichever form it is in.
     pub fn read(bytes: &[u8]) -> Result<Scene, Error> {
         if bytes.len() > MAX_MESH_FILE_BYTES {

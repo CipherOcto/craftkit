@@ -31,7 +31,10 @@
 //!   writing nothing;
 //! - the **IGES 5.3 exchange** — a body written as an IGES 5.3 fixed-format
 //!   file of CSG primitives and read back as the same body, with a file of
-//!   another version or another unit refused by name.
+//!   another version or another unit refused by name;
+//! - a **mesh** — a container read into the tree's one neutral mesh model,
+//!   and a closed mesh turned back into a body a feature list rebuilds: a
+//!   box, a cylinder or a faceted solid.
 //!
 //! # The rules
 //!
@@ -48,7 +51,7 @@
 //!   solver does not move the geometry to satisfy some of them and drop the
 //!   rest.
 //!
-//! - **twelve commands**: `solid.document.add` makes a solid document,
+//! - **fourteen commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
 //!   puts a sketch of points and constraints in the document,
@@ -57,7 +60,9 @@
 //!   the document, `solid.config.evaluate` evaluates it, `solid.step.export`
 //!   and `solid.step.import` write a body as STEP and read it back, and
 //!   `solid.iges.export` and `solid.iges.import` write a body as IGES 5.3
-//!   and read it back.
+//!   and read it back, `mesh.container.read` reads a mesh container into
+//!   the neutral model, and `solid.mesh.reconstruct` turns a closed mesh
+//!   back into a body.
 
 #![deny(
     clippy::unwrap_used,
@@ -71,6 +76,7 @@
 
 mod body;
 mod iges;
+mod kernel;
 mod params;
 mod sketch;
 mod step;
@@ -80,6 +86,7 @@ pub use body::{
     SolidFeatureAdd, SolidFeatureKind, SolidFeatureSet,
 };
 pub use iges::{SolidIgesExport, SolidIgesImport};
+pub use kernel::{MESH_KIND, MeshContainerRead, MeshModelKind, SolidMeshReconstruct};
 pub use params::{CONFIG_KIND, SolidConfigAdd, SolidConfigEvaluate, SolidConfigKind, UNITS};
 pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
 pub use step::{SolidStepExport, SolidStepImport};
@@ -111,5 +118,8 @@ craftkit_sdk::plugin_anchor!(
     SolidStepExport,
     SolidStepImport,
     SolidIgesExport,
-    SolidIgesImport
+    SolidIgesImport,
+    MeshModelKind,
+    MeshContainerRead,
+    SolidMeshReconstruct
 );

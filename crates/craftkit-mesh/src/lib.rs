@@ -285,6 +285,49 @@ pub struct Mesh {
     pub parts: Vec<Part>,
 }
 
+/// The **container** of the bytes, by its name, or `None` when the bytes are
+/// not one this crate reads.
+///
+/// The name is the format's own: `STL`, `OBJ`, `PLY`, `glTF`, `GLB`, `3MF`,
+/// `COLLADA`, `FBX` or `Alembic`.
+pub fn container_of(bytes: &[u8]) -> Option<&'static str> {
+    if bytes.len() > MAX_MESH_FILE_BYTES {
+        return None;
+    }
+    if Gltf::is_gltf(bytes) {
+        Some("GLB")
+    } else if Gltf::is_json(bytes) {
+        Some("glTF")
+    } else if Ply::is_ply(bytes) {
+        Some("PLY")
+    } else if Obj::is_obj(bytes) {
+        Some("OBJ")
+    } else if Dae::is_dae(bytes) {
+        Some("COLLADA")
+    } else if ThreeMf::is_3mf(bytes) {
+        Some("3MF")
+    } else if Fbx::is_fbx(bytes) {
+        Some("FBX")
+    } else if Abc::is_abc(bytes) {
+        Some("Alembic")
+    } else if Stl::is_binary(bytes) || starts_with_solid(bytes) {
+        Some("STL")
+    } else {
+        None
+    }
+}
+
+/// Whether the bytes begin with the word `solid`, which is how the text form
+/// of the printing container begins.
+fn starts_with_solid(bytes: &[u8]) -> bool {
+    let mut at = 0usize;
+    while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+        at += 1;
+    }
+    let bytes = bytes.get(at..).unwrap_or(&[]);
+    bytes.len() >= 5 && bytes[..5].eq_ignore_ascii_case(b"solid")
+}
+
 impl Mesh {
     /// Read **any** mesh container, and say which one it was.
     ///
@@ -297,7 +340,7 @@ impl Mesh {
         if bytes.len() > MAX_MESH_FILE_BYTES {
             return Err(Error::TooLarge { what: "bytes", limit: MAX_MESH_FILE_BYTES });
         }
-        if Gltf::is_gltf(bytes) {
+        if Gltf::is_gltf(bytes) || Gltf::is_json(bytes) {
             return Gltf::read(bytes);
         }
         if Ply::is_ply(bytes) {
@@ -333,11 +376,27 @@ impl Mesh {
             .get(part)
             .ok_or_else(|| Error::Missing(format!("the mesh has no part number {part}")))?;
         let mut out = Vec::new();
+        // The corner indices a face derives are its own; they are moved to
+        // the part's corners by the corner the face begins at.
+        let mut start = 0usize;
         for index in 0..part.face_count() {
             let corners = part
                 .face(index)
                 .ok_or_else(|| Error::Malformed(format!("the face number {index} has no corners")))?;
-            out.extend(triangulate::polygon(&self.positions, corners)?);
+            let base = u32::try_from(start)
+                .map_err(|_| Error::TooLarge { what: "corners", limit: u32::MAX as usize })?;
+            for triangle in triangulate::polygon(&self.positions, corners)? {
+                let [a, b, c] = triangle;
+                out.push([
+                    a.checked_add(base)
+                        .ok_or(Error::TooLarge { what: "corners", limit: u32::MAX as usize })?,
+                    b.checked_add(base)
+                        .ok_or(Error::TooLarge { what: "corners", limit: u32::MAX as usize })?,
+                    c.checked_add(base)
+                        .ok_or(Error::TooLarge { what: "corners", limit: u32::MAX as usize })?,
+                ]);
+            }
+            start += corners.len();
         }
         Ok(out)
     }

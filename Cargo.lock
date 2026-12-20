@@ -834,8 +834,10 @@ name = "craftkit-plugin-solid"
 version = "0.2.0"
 dependencies = [
  "craftkit-derive",
+ "craftkit-mesh",
  "craftkit-scratch",
  "craftkit-sdk",
+ "craftkit-zip",
 ]
 
 [[package]]

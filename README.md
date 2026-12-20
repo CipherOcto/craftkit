@@ -4873,6 +4873,8 @@ so.
 | **a parameter carries its unit, and a configuration is a set of parameters applied in order** | **built.** `solid.config.add` puts a configuration in a solid document — parameters that each carry a name, a `unit` from the closed table `mm`, `cm`, `m`, `in`, `ft`, `deg`, `rad` and `none`, an expression and optional `min` and `max` bounds in the parameter's own unit, and settings of a parameter and an expression applied in order — refusing an empty name, a second configuration of the same name, a repeated parameter name, a name that is not a parameter name, an unknown unit by name, missing or unknown values, bounds that run backwards and a setting naming an unknown parameter; `solid.config.evaluate` applies the settings in order so the last setting of a parameter is the one that holds, resolves every expression with its units carried through the arithmetic — a unit-less number read in the dimensioned value's unit — and reports each parameter's value in its own unit and the overrides that held; an expression with units of different kinds, a cycle, an unknown parameter, a division by zero, a malformed expression and a parameter outside its bounds are refused by name rather than clamped, and the configuration's facts report its definitions, its values or the reason they cannot hold (§1363) | §1363 |
 | **a body is written as STEP and read back as STEP** | **built.** `solid.step.export` writes a solid document's body as an ISO 10303-21 Part 21 file — a `HEADER` section and a `DATA` section holding each solid as a CSG primitive, a `BLOCK` for a box and a `RIGHT_CIRCULAR_CYLINDER` for a cylinder, placed by an `AXIS2_PLACEMENT_3D` at a `CARTESIAN_POINT` along `x`, `y` and `z` — refusing a document with no body or a feature list that cannot be built and writing nothing to the file, leaving a file that is already there whole; `solid.step.import` reads the file back into a new solid document whose features rebuild the same body, naming it from the file's stem when no name is given, and refusing by name a file that does not begin with `ISO-10303-21;` or end with `END-ISO-10303-21;`, a file with no `DATA` section, an entity the reader does not build, a rotated placement, a repeated entity number, a missing reference, a solid whose name is empty or repeated, whose lengths are not above zero, a file with no solid and a file that cannot be read (§1364) | §1364 |
 | **a body is written as IGES 5.3 and read back as IGES 5.3** | **built.** `solid.iges.export` writes a solid document's body as an IGES 5.3 fixed-format file in eighty-column lines — the Start, Global, Directory Entry, Parameter Data and Terminate sections, with each solid a CSG primitive, a Block (type 150) for a box and a Right Circular Cylinder (type 154) for a cylinder, and its name carried by a Name property (type 406, form 15) — its Global section naming version `11`, units millimetres and a model scale of one, refusing a document with no body or a feature list that cannot be built and writing nothing to the file, leaving a file that is already there whole; `solid.iges.import` reads the file back into a new solid document whose features rebuild the same body, naming it from the file's stem when no name is given, and refusing by name a file that is not IGES 5.3, an IGES file of another version or another unit or another scale, a binary or compressed file, an unknown section letter or a section out of order, a line that is not eighty columns, a parameter line that belongs to another entity, an entity the reader does not build, a solid whose axes are rotated, whose name is empty or repeated and whose lengths are not above zero, a file with no solid and a file that cannot be read (§1365) | §1365 |
+| **the mesh containers are read into one neutral mesh model, and the solid battery reads that model** | **built.** `mesh.container.read` reads a mesh file through `craftkit-mesh` — its bytes bounded before they are read — names the container by the file's own shape or words (`STL` in its binary or text form, `OBJ`, `PLY`, `glTF`, `GLB`, `3MF`, `COLLADA`, `FBX` or `Alembic`), and keeps the positions and the faces whole in a node of the mesh model kind named by the caller or after the file's stem, whose facts report its container, its positions, faces and derived triangles, its bounds, whether it is closed and, when it is, its volume and area; `craftkit_mesh::container_of` names the container, a file that is not a mesh container or cannot be read or whose mesh is larger than a body takes is refused by name, and an empty path is refused (§1366) | §1366 |
+| **a closed mesh is turned back into a body that a feature list can rebuild** | **built.** `solid.mesh.reconstruct` reads a node of the mesh model kind back into the neutral model, derives its triangles through the ear-clipping, welds its points within the tolerance and refuses by name an open mesh, a mesh whose triangles disagree on a direction, a triangle of no area and a mesh that is inside out; a closed, outward-facing mesh becomes a new solid document with one feature — a `box` when every point lies on the boundary of its bounds and its volume and area are the box's, a `cylinder` when every point lies on its wall or on its caps and its volume and area are the cylinder's within the fit tolerance, and a `faceted` solid of its positions and triangles otherwise — and the body's closed table now holds `box`, `cylinder` and `faceted`, whose derived volume, area and bounds come from its closed triangles; a node that is not a mesh, a mesh that is not there and every refused reconstruction write no document (§1366) | §1366 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56501,7 +56503,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 11 |
+| craftkit-plugin-solid | 0 | 13 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56522,7 +56524,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 267 |
+| the tree | 264 | 269 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89854,3 +89856,87 @@ a range, shifting it and nudging it.
   converted.
 - **There is no assembly or colour in the exchange.** A file carries the
   body's solids and their places and nothing else.
+
+## 1366. the mesh containers are read into one neutral mesh model, and a closed mesh is turned back into a body
+
+### What was built
+
+- **A mesh door and a mesh-to-solid kernel in the solid battery**: the new
+  `src/kernel.rs` module holds both, the battery gains `mesh.container.read`
+  and `solid.mesh.reconstruct`, and a new node kind `mesh.model` holds the
+  neutral mesh model.
+- **`mesh.container.read`** reads a mesh file through `craftkit-mesh` — its
+  bytes bounded before they are read — names the container by the file's own
+  shape or words (`STL` in its binary or text form, `OBJ`, `PLY`, `glTF`,
+  `GLB`, `3MF`, `COLLADA`, `FBX` or `Alembic`), and keeps the positions and
+  the faces whole in a `mesh.model` node, named by the caller or after the
+  file's stem. The mesh facts report its container, its counts of positions,
+  faces and derived triangles, its bounds, whether it is a closed solid, and
+  its volume and area when it is. A file that is not a mesh container, a file
+  that cannot be read, an empty path and a mesh larger than a body takes are
+  refused by name.
+- **The neutral model learns what container bytes are in**:
+  `craftkit_mesh::container_of` names the container, and the JSON form of
+  glTF is read by the reader of any mesh beside its binary GLB form.
+- **`solid.mesh.reconstruct`** reads the model back from a `mesh.model` node,
+  derives its triangles through the neutral model's ear-clipping, welds its
+  points within the tolerance, and refuses an open mesh, a mesh whose
+  triangles disagree on a direction, a triangle of no area and a mesh that is
+  inside out. A closed, outward-facing mesh becomes a new solid document with
+  one feature: a `box` when every point lies on the boundary of its bounds
+  and its volume and area are the box's; a `cylinder` when every point lies
+  on its wall or on its caps and its volume and area are the cylinder's
+  within the fit tolerance; and a `faceted` solid of its triangles otherwise.
+- **A faceted feature kind** joins the body's closed table `box`, `cylinder`,
+  `faceted`: its values are a list of positions and a list of triangles over
+  them, and the body derives its volume, area and bounds from those closed
+  triangles. The STEP and IGES writers still refuse a faceted feature by
+  name.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/kernel.rs`, with
+  two tests: every mesh container the upstream names is read into the one
+  neutral mesh model with the same shape; and a closed mesh reconstructs to
+  a body whose feature list rebuilds it while an open mesh, a wound mesh and
+  an inside-out mesh are refused. A new test in `crates/craftkit-mesh` proves
+  a part's triangles are the part's own corners.
+
+### What the port found
+
+- **A library at the SDK's own layer contributes no command.** The plan's row
+  for `mesh.container.read` named `craftkit-mesh`, which sits at L2 beside
+  `craftkit-sdk` and cannot depend on it, so the command lands in the solid
+  battery — the crate that reads the model — and the plan's row is amended
+  forward.
+- **A printing container gives a point per corner.** A binary or text STL
+  names its three corners for every facet, so the topology of the mesh is not
+  in the positions until they are welded within the tolerance; without that
+  weld an edge belongs to one triangle per facet and never to two.
+- **The triangle derivation named each face's own corners.** `Mesh::triangles`
+  returned corner indices relative to the face, so a part of many faces
+  named the first face's corners; the offset by the face's starting corner is
+  fixed in `craftkit-mesh` with a regression test.
+- **A meshed cylinder is not the exact cylinder.** The fit tolerance admits a
+  cylinder meshed with about thirty facets and no fewer; a coarser mesh is
+  rebuilt as the faceted solid of its triangles rather than passed off as a
+  cylinder.
+
+### What it cost
+
+- **One new module** in the solid battery, two commands, one node kind, a
+  new dependency on `craftkit-mesh` and a new dev-dependency on
+  `craftkit-zip`, a fix and a test in `craftkit-mesh`, the plan's row amended
+  forward, two port rows, two claim rows, one plan landing note, two new
+  private caps, and no new published cap. The solid battery now carries
+  **fourteen** commands.
+
+### What it does not settle
+
+- **Only a box, a cylinder along the `z` axis and a faceted solid are
+  reconstructed.** A prismatic part that is a cylinder on another axis, or
+  one whose section is more complex than a circle, is rebuilt as the faceted
+  solid its triangles describe, not as analytic faces.
+- **The reconstructed faceted solid is not written to STEP or IGES.** The two
+  writers carry CSG primitives and refuse a faceted feature by name.
+- **A mesh node keeps its positions and its faces whole, and nothing else.**
+  Normals, texture coordinates, materials and warnings are reported by the
+  read command and are not stored in the node; a mesh that needs a file
+  beside it is still refused by the mesh crate's reader.
