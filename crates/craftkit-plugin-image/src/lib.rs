@@ -14,7 +14,9 @@
 //!   pixels;
 //! - the **aspect ratio** and the **pixel count** — derived;
 //! - an **ink drawing** — a node whose payload holds the points of a
-//!   stroke and the width of the line that joins them.
+//!   stroke and the width of the line that joins them;
+//! - a **render scene** — a node whose payload holds the bodies and the
+//!   lights of a scene, and the picture the image battery exports from it.
 //!
 //! # The three things the port found
 //!
@@ -44,10 +46,12 @@
 
 mod edit;
 mod ink;
+mod render;
 mod separations;
 
 pub use edit::{REMOVE_BACKGROUND, REMOVE_WATERMARK, RemoveBackground, RemoveWatermark};
 pub use ink::{INK_DRAW, INK_KIND, InkDraw, InkKind, InkNode, MAX_INK_POINTS, MAX_INK_WIDTH};
+pub use render::{AddScene, RENDER_SCENE_KIND, RenderExport, RenderSceneKind};
 pub use separations::{INK_SEPARATE, InkSeparate, SEPARATION_KIND, SeparationKind};
 
 use craftkit_derive::{Command, Layer, NodeKind, Panel};
@@ -416,5 +420,8 @@ craftkit_sdk::plugin_anchor!(
     SeparationKind,
     InkSeparate,
     RemoveBackground,
-    RemoveWatermark
+    RemoveWatermark,
+    RenderSceneKind,
+    AddScene,
+    RenderExport
 );

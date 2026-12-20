@@ -4878,6 +4878,7 @@ so.
 | **an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties** | **built.** `solid.assembly.build` puts an assembly in a solid document — a new node of the assembly kind holding occurrences `{ name, component, x, y, z }` that each place a solid document component at a place, joints from the closed table `fixed` and `prismatic` that join two occurrences of the assembly and never one to itself, and motion studies `{ name, joint, value }` that move a prismatic joint to a value — refusing an empty name, a second assembly of the same name, an unknown field, a component that is not there or is not a solid document or whose body cannot be built, a joint naming an occurrence the assembly does not hold, a joint kind not in the table, a fixed joint with an axis or a value, a prismatic joint with an unknown axis, two prismatic joints that move the same occurrence along the same axis, a study on a fixed joint and a study naming a joint the assembly does not hold; the assembly's evaluated facts derive its placed occurrences with their volume, area, mass, centre and bounds, its joints, each study's poses, its contacts (pairs of placed boxes touching on one axis and overlapping on the other two, with their shared area), its interference (pairs overlapping in volume, with the overlap's volume and bounds) and its mass properties (summed volume, area and mass at unit density, volume-weighted centre and union of bounds), none of them stored (§1367) | §1367 |
 | **a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline** | **built.** `solid.sheet.add` puts a folded sheet in a solid document — a node of the sheet kind holding a thickness, a width, a K-factor and a chain of panels whose first panel has no bend and whose later panels each carry a bend from the closed table `up` and `down`, refusing a thickness, a width, a panel length, a bend radius or a bend angle that is not above zero, a bend angle above 180 degrees, a K-factor outside zero to one, an empty panel list, a first panel with a bend, a panel without a bend, an unknown field, an empty name and a second sheet of the same name; `solid.sheet.unfold` lays the sheet out as its flat pattern — a node of the pattern kind holding the thickness, the K-factor, the outline and the bends with their stations, with no derived value stored — whose evaluated facts derive the outline with its length, width, area and corners, the bend table naming every bend with its angle, radius, direction, allowance and station, and the folded body, and which refuses a station that leaves no room for a panel, a station out of order, an outline too short for its bends and a stored allowance by name; `solid.sheet.fold` rebuilds the panels and bends from the outline and the bend table and writes a sheet whose folded body is the body the pattern was cut for (§1368) | §1368 |
 | **a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table** | **built.** `cad.drawing.project` reads a solid document's derived body from the evaluator's facts and writes a drawing in the cad battery — a node of the drawing kind with one block per view the drawing names, and in each block the outline of every solid as lines or circles the drawing already knows: a box projects to the rectangle its bounds cover in every view, a cylinder along z to a rectangle in the four side views and its circle in the top and bottom views, and the six principal views `front`, `back`, `top`, `bottom`, `left` and `right` are the closed table; it refuses a body that is not there, a node that is not a solid document, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a drawing with an empty name or a second drawing of the same name, views that are not a list, no view, more views than the table, an unknown view and a view named twice; `cad.dimension.add` on a projected view measures the projected line or circle, which is the body at 1:1, and the drawing holds no stored copy of the body (§1369) | §1369 |
+| **a render workspace is a scene and a light over a body, and a picture is the image battery's** | **built.** `image.scene.add` adds a render workspace — a node of the scene kind at the top level holding the bodies `{ body, material }` and the lights `{ direction }` — refusing an empty name, a second scene of the same name, a body list that is not a list, no body, more than 64 bodies, a body that is not an object, an unknown body or light field by name, a body that is not a node of the solid document kind, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a cylinder whose cross-section is not a circle, a material name that is empty or not an appearance of the appearance library, a light list that is not a list, no light, more than 8 lights, a light that is not an object and a direction that is not three finite numbers or is zero; `image.render.export` renders a scene into a PNG file — projecting its bodies with one orthographic camera, culling the faces turned away, sorting the visible faces far to near, shading each face by the ambient share and the lights, writing the picture to the path given and adding a node of the picture kind beside the scene that points at the file and holds its size and format — and refuses a node that is not a scene, a scene that is not there, a width or height that is not a whole number of pixels from 1 to 8192, more than 16777216 pixels, an empty path and a scene that shows no face to the camera, with nothing written and no picture added when it refuses (§1370) | §1370 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56501,7 +56502,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
-| craftkit-plugin-image | 3 | 0 |
+| craftkit-plugin-image | 3 | 2 |
 | craftkit-plugin-layout | 5 | 13 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
@@ -56527,7 +56528,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 273 |
+| the tree | 264 | 275 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90199,3 +90200,98 @@ a range, shifting it and nudging it.
 - **The table is not filled.** The cad battery has tables, and a drawing from
   a solid often carries a BOM table and balloons; the projection fills
   neither and does not write a title block.
+
+## 1370. a render workspace is a scene and a light over a body, and a picture is the image battery's
+
+### What was built
+
+- **A render workspace in the image battery**: the new `src/render.rs`
+  module adds `image.scene.add` and `image.render.export`, and one node kind,
+  the **render scene**. The image battery is not a counted battery, so its
+  commands are declared with the derive.
+- **A scene** holds its bodies and its lights at the top level: each body is
+  `{ body, material }`, a node of the solid document kind and the name of an
+  appearance in the appearance library, and each light is
+  `{ direction: { x, y, z } }`, a finite non-zero direction the light travels
+  in. An empty name, a second scene of the same name, a body list that is not
+  a list, no body, more than 64 bodies, a body that is not an object, an
+  unknown field of a body or a light by name, a body that is not there or is
+  not a solid document, a body that cannot be built or holds no solid, a
+  faceted solid whose bounds are not its silhouette, a cylinder whose
+  cross-section is not a circle, a material name that is empty or is not in
+  the appearance library, a transparent appearance, a light list that is not
+  a list, no light, more than 8 lights and a direction that is not three
+  finite numbers or is zero are all refused by name, and nothing is written
+  before every check.
+- **The scene's facts** report its bodies with their materials' colours, its
+  lights, and the two counts — the colours are read from the appearance
+  library's nodes every time and none is stored.
+- **The picture** is exported by `image.render.export`: the bodies' solid
+  facts are turned into triangles (a box from its bounds, a cylinder along
+  `z` from its bounds and its circle with 24 segments round), projected with
+  one fixed orthographic camera, culled by the face's normal against the eye,
+  sorted far to near and shaded flat by the ambient share of 0.15 and the
+  sum of the lights' Lambert terms. The triangles are rasterised into a white
+  RGBA picture through the rasteriser's own `Image` and `BlendMode::Normal`,
+  and written as the PNG the rasteriser's writer makes. The document gains an
+  `image.picture` node beside the scene, placed at its pixel size, holding
+  its width, height and format and pointing at the file.
+- **The picture refusals**: a node that is not a scene, a scene that is not
+  there, a width or height that is not a whole number of pixels from 1 to
+  8192, a picture of more than 16777216 pixels, an empty path, a scene that
+  shows no face to the camera and a file that cannot be written are refused
+  by name, and a refused export writes no file and adds no picture node.
+- **A new test file**, `crates/craftkit-plugin-image/tests/render.rs`, with
+  two tests: a scene holds its bodies and its lights and its exported PNG is
+  the picture of that scene — the blue material's picture is blue, the red
+  material's picture is red, the faces are shaded differently, the picture
+  node points at the file and no name takes the file's stem; and a scene with
+  no light, a material not in the appearance library, a faceted body and the
+  rest of the refusals are refused by name with nothing written.
+
+### What the port found
+
+- **The rasteriser is below the plugin, not above it.** `craftkit-raster`
+  sits at L3 and the image battery at L4, so the rasteriser is a shipping
+  dependency of the image battery — the film, grid, pdf and vector batteries
+  already ship-depend on it — and its `Image` and PNG writer are what the
+  exported picture is made of. The battery keeps its stream discipline: the
+  file is written beside the document and the document holds only the size
+  and the path.
+- **The body's facts are its solids' kinds and bounds, and a cylinder has
+  no faces in them.** A box becomes six faces from its bounds; a cylinder
+  along `z` becomes a 24-segment wall and two caps from its bounds; a faceted
+  solid has no analytic faces and is refused by name rather than drawn as its
+  bounding box.
+- **A scene with no light is refused rather than rendered black.** The
+  ambient share keeps a face no light reaches dark but not black, and the
+  absence of every light is a scene that cannot be lit.
+- **The material is a reference, not a copy.** A material names an appearance
+  node in the document; the colour is read from that node each time the
+  scene is evaluated or rendered, and changing the appearance changes the
+  picture. A name the appearance library does not hold is refused by name.
+
+### What it cost
+
+- **One new module** in the image battery, two commands, one node kind, two
+  new tests, a dev-dependency on the solid battery for the tests only, the
+  rasteriser moved from a dev dependency to a shipping one, one port row, one
+  claim row, one plan landing note and two new private caps, and no new
+  published cap.
+
+### What it does not settle
+
+- **One fixed orthographic camera.** There is no orbit, zoom or perspective
+  camera in the export, and no view named by the caller; the camera looks
+  down one fixed eye.
+- **Flat shading and a painter's sort.** There is no anti-aliasing, no
+  z-buffer, no shadow, no texture, no transparency and no reflection; a
+  triangle's depth is the average of its corners, so two large triangles that
+  overlap in depth can be drawn in the wrong order.
+- **Only a box and a cylinder along `z` are drawn.** A cylinder on another
+  axis and a faceted solid are refused, and a compound body is drawn solid
+  over solid without a boolean union.
+- **The picture is written as a stored-deflate PNG.** It is a readable PNG
+  and not a compressed one, and there is no JPEG or TIFF export and no scene
+  file of its own.
+

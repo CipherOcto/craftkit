@@ -758,6 +758,7 @@ dependencies = [
  "craftkit-derive",
  "craftkit-image",
  "craftkit-jpeg",
+ "craftkit-plugin-solid",
  "craftkit-png",
  "craftkit-raster",
  "craftkit-scratch",

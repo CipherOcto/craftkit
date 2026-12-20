@@ -21,12 +21,17 @@ craftkit-jpeg = { workspace = true }
 # written by one library. A **library**, and the linker does not wire
 # it in.
 craftkit-tiff = { workspace = true }
+# The **rasteriser**: the buffer of RGBA pixels and the PNG writer the
+# exported picture is made of. A **library**, and the linker does not
+# wire it in.
+craftkit-raster = { path = "../craftkit-raster", version = "0.2.0" }
 
 [dev-dependencies]
 # The **scratch**: the file or the directory a test works in, taken
 # back when the thread that asked for it ends. A **dev** dependency:
 # nothing that ships links it.
 craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }
-# The **rasteriser**, and only for the tests: it writes the PNG the
-# tests draw. Nothing that ships links it.
-craftkit-raster = { path = "../craftkit-raster", version = "0.2.0" }
+# The **solid battery**, and only for the tests: a scene lights a body, and
+# the body is the solid battery's. A **dev** dependency: nothing that ships
+# links another plugin.
+craftkit-plugin-solid = { path = "../craftkit-plugin-solid", version = "0.2.0" }

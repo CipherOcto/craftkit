@@ -250,6 +250,19 @@ written as the cad battery's own drawing, one block per named view, its
 outlines lines and circles that a dimension measures. The cad battery takes
 `craftkit-plugin-solid` as a **dev** dependency for the test only.
 
+**Arc L has landed (§1370).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-image` carries
+`image.scene.add` and `image.render.export` in `src/render.rs`, and the new
+`crates/craftkit-plugin-image/tests/render.rs` proves them. A scene holds its
+bodies and its lights, a material names an appearance in the appearance
+library, and a scene with no light or a faceted body is refused by name. The
+export builds the picture from the solid facts with one orthographic camera,
+a painter's sort and flat shading, writes it as a PNG through the rasteriser
+and adds a picture node that points at the file. The palette lives in the
+image battery and the body is read through the evaluator's facts; the solid
+battery is a **dev** dependency for the test only, and the rasteriser —
+already at L3 — is now a shipping dependency of the image battery.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
