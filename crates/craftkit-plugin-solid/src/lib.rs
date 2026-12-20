@@ -24,7 +24,11 @@
 //! - a **configuration** — parameters that each carry a unit, an expression
 //!   and bounds, and settings applied in order so the last setting of a
 //!   parameter holds; an expression with units of different kinds, a cycle
-//!   and a parameter out of its bounds are refused rather than clamped.
+//!   and a parameter out of its bounds are refused rather than clamped;
+//! - the **STEP exchange** — a body written as a Part 21 file of CSG
+//!   primitives and read back as the same body, with a file that is not a
+//!   body refused by name and an export that cannot represent the body
+//!   writing nothing.
 //!
 //! # The rules
 //!
@@ -41,13 +45,15 @@
 //!   solver does not move the geometry to satisfy some of them and drop the
 //!   rest.
 //!
-//! - **eight commands**: `solid.document.add` makes a solid document,
+//! - **ten commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
 //!   puts a sketch of points and constraints in the document,
 //!   `solid.sketch.solve` moves the geometry until its constraints hold,
 //!   `solid.config.add` puts a configuration of parameters and settings in
-//!   the document, and `solid.config.evaluate` evaluates it.
+//!   the document, `solid.config.evaluate` evaluates it, and
+//!   `solid.step.export` and `solid.step.import` write a body as STEP and
+//!   read it back.
 
 #![deny(
     clippy::unwrap_used,
@@ -62,6 +68,7 @@
 mod body;
 mod params;
 mod sketch;
+mod step;
 
 pub use body::{
     DOCUMENT_KIND, FEATURE_KIND, KINDS, SolidBodyRebuild, SolidDocumentAdd, SolidDocumentKind,
@@ -69,6 +76,7 @@ pub use body::{
 };
 pub use params::{CONFIG_KIND, SolidConfigAdd, SolidConfigEvaluate, SolidConfigKind, UNITS};
 pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
+pub use step::{SolidStepExport, SolidStepImport};
 
 use craftkit_derive::Layer;
 
@@ -93,5 +101,7 @@ craftkit_sdk::plugin_anchor!(
     SolidSketchAdd,
     SolidSketchSolve,
     SolidConfigAdd,
-    SolidConfigEvaluate
+    SolidConfigEvaluate,
+    SolidStepExport,
+    SolidStepImport
 );

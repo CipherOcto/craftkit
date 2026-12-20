@@ -4871,6 +4871,7 @@ so.
 | **a body is the result of a list of features, rebuilt from that list and not stored as a shape** | **built.** `solid.document.add` makes a solid document, `solid.feature.add` and `solid.feature.set` keep its feature list — a feature of the closed kinds `box` and `cylinder` with its values and an optional place — and `solid.body.rebuild` rebuilds the body from the list: the solids of the features, the sums of their volumes and surface areas and the union of their bounds, derived every time and never stored; the same list rebuilds the same body and changing a feature changes the body; an unknown kind, an unknown value, a missing value, a value out of range, a second feature of the same name, a node that is not a document or a feature and an empty or unbuildable feature list are refused, the list whole and not half-built, and the document's evaluated facts report its features and the body the list rebuilds (§1361) | §1361 |
 | **a sketch profile's constraints are solved, and the geometry moves to satisfy them** | **built.** `solid.sketch.add` puts a sketch in a solid document — a list of named points `{ name, x, y }` and a list of constraints from the closed table `fix`, `coincident`, `horizontal`, `vertical`, `distance`, `distance_x` and `distance_y` — refusing an empty name, a second sketch of the same name, a point whose name is empty or repeated, a coordinate that is not a finite number, an unknown point value, an unknown constraint kind, a constraint that names a point the sketch does not hold, a constraint between one point and itself, a dimension that is not a finite length above zero and a node that is not a document; `solid.sketch.solve` moves the geometry until every constraint holds together, writes the solved points back into the sketch and reports its steps and largest residual, and a sketch whose constraints cannot all hold is refused by name with its geometry left exactly where it was; the sketch's evaluated facts report its points, its constraint count, whether the constraints hold and the largest residual, and the document's facts report its sketches (§1362) | §1362 |
 | **a parameter carries its unit, and a configuration is a set of parameters applied in order** | **built.** `solid.config.add` puts a configuration in a solid document — parameters that each carry a name, a `unit` from the closed table `mm`, `cm`, `m`, `in`, `ft`, `deg`, `rad` and `none`, an expression and optional `min` and `max` bounds in the parameter's own unit, and settings of a parameter and an expression applied in order — refusing an empty name, a second configuration of the same name, a repeated parameter name, a name that is not a parameter name, an unknown unit by name, missing or unknown values, bounds that run backwards and a setting naming an unknown parameter; `solid.config.evaluate` applies the settings in order so the last setting of a parameter is the one that holds, resolves every expression with its units carried through the arithmetic — a unit-less number read in the dimensioned value's unit — and reports each parameter's value in its own unit and the overrides that held; an expression with units of different kinds, a cycle, an unknown parameter, a division by zero, a malformed expression and a parameter outside its bounds are refused by name rather than clamped, and the configuration's facts report its definitions, its values or the reason they cannot hold (§1363) | §1363 |
+| **a body is written as STEP and read back as STEP** | **built.** `solid.step.export` writes a solid document's body as an ISO 10303-21 Part 21 file — a `HEADER` section and a `DATA` section holding each solid as a CSG primitive, a `BLOCK` for a box and a `RIGHT_CIRCULAR_CYLINDER` for a cylinder, placed by an `AXIS2_PLACEMENT_3D` at a `CARTESIAN_POINT` along `x`, `y` and `z` — refusing a document with no body or a feature list that cannot be built and writing nothing to the file, leaving a file that is already there whole; `solid.step.import` reads the file back into a new solid document whose features rebuild the same body, naming it from the file's stem when no name is given, and refusing by name a file that does not begin with `ISO-10303-21;` or end with `END-ISO-10303-21;`, a file with no `DATA` section, an entity the reader does not build, a rotated placement, a repeated entity number, a missing reference, a solid whose name is empty or repeated, whose lengths are not above zero, a file with no solid and a file that cannot be read (§1364) | §1364 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56499,7 +56500,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 8 |
+| craftkit-plugin-solid | 0 | 9 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56520,7 +56521,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 264 |
+| the tree | 264 | 265 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89724,3 +89725,64 @@ a range, shifting it and nudging it.
 - **Compound units are not carried.** A length multiplied by a length and a
   number divided by a length are refused; the language knows a number, a
   length and an angle.
+
+## 1364. a body is written as STEP and read back as STEP
+
+### What was built
+
+- **A STEP exchange in the solid battery**: the new `src/step.rs` module
+  holds the writer and the reader, and the battery gains
+  `solid.step.export` and `solid.step.import`.
+- **The file** is an ISO 10303-21 exchange file — it begins with
+  `ISO-10303-21;`, holds a `HEADER` section and a `DATA` section, and ends
+  with `END-ISO-10303-21;`. Each solid of the body is a CSG primitive: a
+  `BLOCK` for a box and a `RIGHT_CIRCULAR_CYLINDER` for a cylinder, placed
+  by an `AXIS2_PLACEMENT_3D` at a `CARTESIAN_POINT` with its axes along `x`,
+  `y` and `z`. The same body writes the same file, byte for byte.
+- **The export refuses rather than writing a hole**: a document with no body
+  or a feature list that cannot be built is refused and nothing is written;
+  a file that is already there is left whole.
+- **The import** reads the solids back as the features of a new solid
+  document — named by the caller or after the file's stem — and refuses by
+  name every entity it does not build, a rotated placement, a repeated
+  entity number, a missing reference, a solid whose name is empty or
+  repeated and whose lengths are not above zero, a STEP file with no solid,
+  a file that does not begin or end as Part 21, and a file with no `DATA`
+  section. A place at the origin is read as no place at all.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/step.rs`, with
+  two tests: a body written as STEP reads back as the same body; and a STEP
+  file that is not a body is refused and an export that cannot represent the
+  body writes nothing.
+
+### What the port found
+
+- **The body is small enough to write as CSG primitives.** A box is a
+  STEP `BLOCK` and a cylinder a `RIGHT_CIRCULAR_CYLINDER`; both take a
+  placement and their lengths, which is exactly what a feature holds. The
+  reader refuses a rotated placement because a feature has a place and no
+  rotation, so nothing is dropped silently.
+- **A zero place is no place.** The writer always writes the placement it
+  built; the reader leaves the place out of the values when it is the
+  origin, which is the model's own meaning of an absent place.
+- **A closed reader is the truthful one.** This tree has no B-rep kernel,
+  so the reader builds the entities it knows and refuses every other entity
+  by name, rather than skipping what it does not understand.
+
+### What it cost
+
+- **One new module** in the solid battery, two commands, two new tests, one
+  dev-dependency on the scratch, two port rows, one claim row, one plan
+  landing note, two new private caps, and no new dependency that ships and no
+  new published cap. The solid battery now carries **ten** commands.
+
+### What it does not settle
+
+- **There is no B-rep in the file.** The body is written as CSG primitives
+  with a place, not as faces, edges and their topology; a STEP file holding
+  an advanced B-rep from another tool is refused by entity name.
+- **The schema is this battery's own.** The file names its schema
+  `CRAFTKIT_SOLID_1`; it is a Part 21 exchange file of the CSG entities this
+  battery reads, not a claim of conformance to a particular application
+  protocol.
+- **There is no assembly or colour in the exchange.** A file carries the
+  body's solids and their places and nothing else.

@@ -189,6 +189,15 @@ arithmetic and optional bounds; a configuration applies its settings in order
 so the last setting of a parameter holds; units of different kinds, cycles and
 values outside their bounds are refused by name rather than clamped.
 
+**Arc F has landed (§1364).** The plan's **crate**, **module**, **commands**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.step.export` and `solid.step.import` in `src/step.rs`, and the new
+`crates/craftkit-plugin-solid/tests/step.rs` proves them. A body is written as
+an ISO 10303-21 Part 21 file of CSG primitives — `BLOCK` and
+`RIGHT_CIRCULAR_CYLINDER` placed by `AXIS2_PLACEMENT_3D` — and reads back as
+the same body; a STEP file that is not a body is refused by name, and an
+export that cannot represent the body is refused and writes nothing.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

@@ -46,7 +46,7 @@ pub const KINDS: [&str; 2] = ["box", "cylinder"];
 ///
 /// The bound is this battery's: a feature list of a million features is a
 /// document nobody can open, and a caller that wants one is refused by name.
-const MAX_FEATURES: usize = 10_000;
+pub(super) const MAX_FEATURES: usize = 10_000;
 
 /// A **feature's kind**, by name.
 fn kind_of(text: &str, id: &str) -> Result<&'static str, EngineError> {
@@ -75,7 +75,7 @@ fn keys_of(kind: &str) -> Option<(&'static [&'static str], &'static [&'static st
 /// name, a value that is not a number is refused, and a length that is not
 /// finite and above zero is refused rather than clamped. The values that come
 /// back are the ones given, in the table's own order.
-fn checked_values(kind: &str, values: &Json, id: &str) -> Result<Json, EngineError> {
+pub(super) fn checked_values(kind: &str, values: &Json, id: &str) -> Result<Json, EngineError> {
     let Some((required, optional)) = keys_of(kind) else {
         return Err(EngineError::Failed {
             id: id.to_string(),
@@ -243,7 +243,7 @@ fn feature_solid(node: &Node) -> Result<Solid, String> {
 /// Every feature is rebuilt before anything is answered: a feature list that
 /// cannot be built is refused **whole**, and no part of it is answered as a
 /// body.
-fn body_of(document: &Node) -> Result<Json, String> {
+pub(super) fn body_of(document: &Node) -> Result<Json, String> {
     let features: Vec<&Node> =
         document.children.iter().filter(|child| child.kind == FEATURE_KIND).map(|child| &**child).collect();
     if features.is_empty() {
