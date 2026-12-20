@@ -4535,6 +4535,15 @@ pub const PORTS: &[Port] = &[
         section: "§1366",
     },
     Port {
+        rule: "an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-solid",
+        module: "src/assembly.rs",
+        command: "solid.assembly.build",
+        test: "crates/craftkit-plugin-solid/tests/assembly.rs",
+        section: "§1367",
+    },
+    Port {
         rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
         from: "docs/plans/a2ui-spec.md",
         to: "craftkit-a2ui",

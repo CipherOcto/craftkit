@@ -218,6 +218,16 @@ a faceted solid — and `crates/craftkit-plugin-solid/tests/kernel.rs` proves
 it. A triangle derivation that named each face's own corners was fixed in
 `craftkit-mesh`, with a regression test in `crates/craftkit-mesh/tests/mesh.rs`.
 
+**Arc I has landed (§1367).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.assembly.build` in `src/assembly.rs`, and the new
+`crates/craftkit-plugin-solid/tests/assembly.rs` proves it. An assembly holds
+its occurrences of component documents, its `fixed` and `prismatic` joints
+and its motion studies, and its evaluated facts derive its contacts, its
+interference and its mass properties. A joint naming an occurrence the
+assembly does not hold, a joint to itself, a fixed joint with a value and two
+prismatic joints on one axis are refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

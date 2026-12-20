@@ -34,7 +34,9 @@
 //!   another version or another unit refused by name;
 //! - a **mesh** — a container read into the tree's one neutral mesh model,
 //!   and a closed mesh turned back into a body a feature list rebuilds: a
-//!   box, a cylinder or a faceted solid.
+//!   box, a cylinder or a faceted solid;
+//! - an **assembly** — occurrences of components held by joints, moved by
+//!   studies, with contacts, interference and mass properties derived.
 //!
 //! # The rules
 //!
@@ -51,7 +53,7 @@
 //!   solver does not move the geometry to satisfy some of them and drop the
 //!   rest.
 //!
-//! - **fourteen commands**: `solid.document.add` makes a solid document,
+//! - **fifteen commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
 //!   puts a sketch of points and constraints in the document,
@@ -61,8 +63,9 @@
 //!   and `solid.step.import` write a body as STEP and read it back, and
 //!   `solid.iges.export` and `solid.iges.import` write a body as IGES 5.3
 //!   and read it back, `mesh.container.read` reads a mesh container into
-//!   the neutral model, and `solid.mesh.reconstruct` turns a closed mesh
-//!   back into a body.
+//!   the neutral model, `solid.mesh.reconstruct` turns a closed mesh back
+//!   into a body, and `solid.assembly.build` assembles components with
+//!   their joints and studies.
 
 #![deny(
     clippy::unwrap_used,
@@ -74,6 +77,7 @@
 )]
 #![forbid(unsafe_code)]
 
+mod assembly;
 mod body;
 mod iges;
 mod kernel;
@@ -81,6 +85,7 @@ mod params;
 mod sketch;
 mod step;
 
+pub use assembly::{ASSEMBLY_KIND, JOINT_KINDS, SolidAssemblyBuild, SolidAssemblyKind};
 pub use body::{
     DOCUMENT_KIND, FEATURE_KIND, KINDS, SolidBodyRebuild, SolidDocumentAdd, SolidDocumentKind,
     SolidFeatureAdd, SolidFeatureKind, SolidFeatureSet,
@@ -121,5 +126,7 @@ craftkit_sdk::plugin_anchor!(
     SolidIgesImport,
     MeshModelKind,
     MeshContainerRead,
-    SolidMeshReconstruct
+    SolidMeshReconstruct,
+    SolidAssemblyKind,
+    SolidAssemblyBuild
 );

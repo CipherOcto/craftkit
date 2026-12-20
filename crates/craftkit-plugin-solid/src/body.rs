@@ -598,6 +598,85 @@ pub(super) fn body_of(document: &Node) -> Result<Json, String> {
     }))
 }
 
+/// The **centre** of a faceted solid: the volume-weighted centre of the
+/// tetrahedra its triangles make with the origin.
+fn faceted_centre(positions: &[[f64; 3]], triangles: &[[u32; 3]]) -> Result<[f64; 3], String> {
+    let mut weight = 0.0f64;
+    let mut moment = [0.0f64; 3];
+    for triangle in triangles {
+        let [a, b, c] = *triangle;
+        let (Some(pa), Some(pb), Some(pc)) =
+            (positions.get(a as usize), positions.get(b as usize), positions.get(c as usize))
+        else {
+            return Err("a triangle of the faceted solid names a position it does not hold".to_string());
+        };
+        let cross =
+            [pb[1] * pc[2] - pb[2] * pc[1], pb[2] * pc[0] - pb[0] * pc[2], pb[0] * pc[1] - pb[1] * pc[0]];
+        let w = pa[0] * cross[0] + pa[1] * cross[1] + pa[2] * cross[2];
+        weight += w;
+        for slot in 0..3 {
+            moment[slot] += w * (pa[slot] + pb[slot] + pc[slot]) / 4.0;
+        }
+    }
+    if !weight.is_finite() || weight == 0.0 {
+        return Err("the faceted solid encloses no volume".to_string());
+    }
+    Ok([moment[0] / weight, moment[1] / weight, moment[2] / weight])
+}
+
+/// The **volume** and the **centre** of the body a document's feature list
+/// builds, for an assembly's mass properties.
+pub(super) fn body_centre(document: &Node) -> Result<(f64, [f64; 3]), String> {
+    let features: Vec<&Node> =
+        document.children.iter().filter(|child| child.kind == FEATURE_KIND).map(|child| &**child).collect();
+    if features.is_empty() {
+        return Err("a body needs at least one feature".to_string());
+    }
+    if features.len() > MAX_FEATURES {
+        return Err(format!("a body may have at most {MAX_FEATURES} features"));
+    }
+    let mut total = 0.0f64;
+    let mut moment = [0.0f64; 3];
+    for feature in features {
+        let Some(kind_text) = feature.data.get("kind").and_then(|kind| kind.as_str()) else {
+            return Err("the feature has no kind".to_string());
+        };
+        let Some(kind) = KINDS.iter().find(|kind| **kind == kind_text).copied() else {
+            return Err(format!("`{kind_text}` is not a kind of feature: it is one of {}", KINDS.join(", ")));
+        };
+        let Some(values) = feature.data.get("values") else {
+            return Err("the feature has no values".to_string());
+        };
+        let checked =
+            checked_values(kind, values, "solid.body.rebuild").map_err(|error| error.to_string())?;
+        let (volume, _area, min, max) = solid_of(kind, &checked)?;
+        let centre = match kind {
+            "box" => {
+                let (length, width, height, origin) = box_values(&checked)?;
+                [origin[0] + length / 2.0, origin[1] + width / 2.0, origin[2] + height / 2.0]
+            }
+            "cylinder" => {
+                let (_radius, height, origin) = cylinder_values(&checked)?;
+                [origin[0], origin[1], origin[2] + height / 2.0]
+            }
+            "faceted" => {
+                let (positions, triangles) = mesh_arrays(&checked)?;
+                closed_mesh(&positions, &triangles)?;
+                faceted_centre(&positions, &triangles)?
+            }
+            _ => [(min[0] + max[0]) / 2.0, (min[1] + max[1]) / 2.0, (min[2] + max[2]) / 2.0],
+        };
+        total += volume;
+        for slot in 0..3 {
+            moment[slot] += volume * centre[slot];
+        }
+    }
+    if !total.is_finite() || total <= 0.0 {
+        return Err("the body encloses no volume".to_string());
+    }
+    Ok((total, [moment[0] / total, moment[1] / total, moment[2] / total]))
+}
+
 /// The **features** of a document, as the facts report them: each one's id,
 /// name, kind and values, in the order they were added.
 fn features_of(document: &Node) -> Json {

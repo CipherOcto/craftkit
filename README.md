@@ -4875,6 +4875,7 @@ so.
 | **a body is written as IGES 5.3 and read back as IGES 5.3** | **built.** `solid.iges.export` writes a solid document's body as an IGES 5.3 fixed-format file in eighty-column lines — the Start, Global, Directory Entry, Parameter Data and Terminate sections, with each solid a CSG primitive, a Block (type 150) for a box and a Right Circular Cylinder (type 154) for a cylinder, and its name carried by a Name property (type 406, form 15) — its Global section naming version `11`, units millimetres and a model scale of one, refusing a document with no body or a feature list that cannot be built and writing nothing to the file, leaving a file that is already there whole; `solid.iges.import` reads the file back into a new solid document whose features rebuild the same body, naming it from the file's stem when no name is given, and refusing by name a file that is not IGES 5.3, an IGES file of another version or another unit or another scale, a binary or compressed file, an unknown section letter or a section out of order, a line that is not eighty columns, a parameter line that belongs to another entity, an entity the reader does not build, a solid whose axes are rotated, whose name is empty or repeated and whose lengths are not above zero, a file with no solid and a file that cannot be read (§1365) | §1365 |
 | **the mesh containers are read into one neutral mesh model, and the solid battery reads that model** | **built.** `mesh.container.read` reads a mesh file through `craftkit-mesh` — its bytes bounded before they are read — names the container by the file's own shape or words (`STL` in its binary or text form, `OBJ`, `PLY`, `glTF`, `GLB`, `3MF`, `COLLADA`, `FBX` or `Alembic`), and keeps the positions and the faces whole in a node of the mesh model kind named by the caller or after the file's stem, whose facts report its container, its positions, faces and derived triangles, its bounds, whether it is closed and, when it is, its volume and area; `craftkit_mesh::container_of` names the container, a file that is not a mesh container or cannot be read or whose mesh is larger than a body takes is refused by name, and an empty path is refused (§1366) | §1366 |
 | **a closed mesh is turned back into a body that a feature list can rebuild** | **built.** `solid.mesh.reconstruct` reads a node of the mesh model kind back into the neutral model, derives its triangles through the ear-clipping, welds its points within the tolerance and refuses by name an open mesh, a mesh whose triangles disagree on a direction, a triangle of no area and a mesh that is inside out; a closed, outward-facing mesh becomes a new solid document with one feature — a `box` when every point lies on the boundary of its bounds and its volume and area are the box's, a `cylinder` when every point lies on its wall or on its caps and its volume and area are the cylinder's within the fit tolerance, and a `faceted` solid of its positions and triangles otherwise — and the body's closed table now holds `box`, `cylinder` and `faceted`, whose derived volume, area and bounds come from its closed triangles; a node that is not a mesh, a mesh that is not there and every refused reconstruction write no document (§1366) | §1366 |
+| **an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties** | **built.** `solid.assembly.build` puts an assembly in a solid document — a new node of the assembly kind holding occurrences `{ name, component, x, y, z }` that each place a solid document component at a place, joints from the closed table `fixed` and `prismatic` that join two occurrences of the assembly and never one to itself, and motion studies `{ name, joint, value }` that move a prismatic joint to a value — refusing an empty name, a second assembly of the same name, an unknown field, a component that is not there or is not a solid document or whose body cannot be built, a joint naming an occurrence the assembly does not hold, a joint kind not in the table, a fixed joint with an axis or a value, a prismatic joint with an unknown axis, two prismatic joints that move the same occurrence along the same axis, a study on a fixed joint and a study naming a joint the assembly does not hold; the assembly's evaluated facts derive its placed occurrences with their volume, area, mass, centre and bounds, its joints, each study's poses, its contacts (pairs of placed boxes touching on one axis and overlapping on the other two, with their shared area), its interference (pairs overlapping in volume, with the overlap's volume and bounds) and its mass properties (summed volume, area and mass at unit density, volume-weighted centre and union of bounds), none of them stored (§1367) | §1367 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56503,7 +56504,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 13 |
+| craftkit-plugin-solid | 0 | 16 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56524,7 +56525,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 269 |
+| the tree | 264 | 272 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89940,3 +89941,85 @@ a range, shifting it and nudging it.
   Normals, texture coordinates, materials and warnings are reported by the
   read command and are not stored in the node; a mesh that needs a file
   beside it is still refused by the mesh crate's reader.
+
+## 1367. an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties
+
+### What was built
+
+- **An assembly in the solid battery**: the new `src/assembly.rs` module
+  holds the assembly, the battery gains `solid.assembly.build`, and a new
+  node kind `solid.assembly` holds it under a solid document.
+- **Occurrences**: each occurrence places a component — another solid
+  document — at a place `{ x, y, z }` of the assembly. An occurrence names a
+  component that is a solid document whose body builds, no two occurrences
+  share a name, and an unknown field, an unknown component and a component
+  that is no solid document are refused by name. A second assembly of the
+  same name in one document is refused.
+- **Joints**: a joint joins two occurrences of the assembly — never one to
+  itself — and its kind is from the closed table `fixed` or `prismatic`. A
+  fixed joint holds its occurrences in place and has no axis and no value; a
+  prismatic joint moves its `to` occurrence along one axis — `x`, `y` or `z`
+  — by a finite value, and two prismatic joints that move the same
+  occurrence along the same axis cannot both hold and are refused. A joint
+  naming an occurrence the assembly does not hold and a joint kind not in
+  the table are refused by name.
+- **Motion studies**: a study names a prismatic joint and a value; the
+  assembly's facts report, for each study, the place of every occurrence
+  with that joint set to the study's value. A study naming a fixed joint is
+  refused because a fixed joint cannot be moved, and a study naming a joint
+  the assembly does not hold is refused by name.
+- **Derived facts**: the assembly's facts report its placed occurrences —
+  each one's component, place, volume, area, mass, centre and placed bounds
+  — its joints and studies, its **contacts** (pairs of placed boxes touching
+  on one axis and overlapping on the other two, with their shared area), its
+  **interference** (pairs of placed boxes overlapping in volume, with the
+  overlap's volume and bounds), and its **mass properties** (the summed
+  volume, area and mass at unit density, the volume-weighted centre and the
+  union of the bounds). Every one of them is derived every time the assembly
+  is asked for and never stored.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/assembly.rs`,
+  with two tests: an assembly holds its occurrences and its joints and a
+  study moves the occurrences it names; and the interference check reports
+  a real overlap, a contact reports a touch, the mass properties match the
+  geometry, and a joint that cannot be satisfied is refused.
+
+### What the port found
+
+- **A fixed joint is the one with no freedom.** A fixed joint names its two
+  occurrences and nothing else; giving it a value or an axis is refused
+  rather than ignored, and a study cannot move it.
+- **Two prismatic joints on one axis are an unsatisfiable pair.** The
+  assembly refuses a second prismatic joint that moves the same occurrence
+  along the same axis before it is stored, because two values for one axis
+  cannot both hold.
+- **A contact is a touch and an interference is a volume.** The two are the
+  same pair check read for a zero extent on one axis or a positive extent on
+  all three; the placed boxes decide it, and the overlap's own box is what
+  the interference reports.
+- **The mass properties are derived from the placed bodies.** Each body's
+  volume and centre are derived from its feature list — a box's and a
+  cylinder's centre from the solid's own middle, a faceted solid's from the
+  tetrahedra its triangles make with the origin — and the assembly's centre
+  is the volume-weighted sum of them.
+
+### What it cost
+
+- **One new module** in the solid battery, one command, one node kind, two
+  new tests, a body helper for a component's centre, one port row, one claim
+  row, one plan landing note, three new private caps, and no new dependency
+  that ships and no new published cap. The solid battery now carries
+  **fifteen** commands.
+
+### What it does not settle
+
+- **There is no rotation.** An occurrence has a place and no orientation, so
+  the only joints are a fixed one and a prismatic slide along an axis; a
+  revolute joint, a planar joint and any joint that turns an occurrence are
+  refused by name.
+- **The interference is the overlap of the placed boxes.** Two bodies are
+  reported as interfering when their axis-aligned bounds overlap in volume;
+  a concave body whose bounds overlap but whose material does not is
+  reported by its bounds and not by a boolean of its solids.
+- **A motion study is one joint at one value.** There is no sequence of
+  steps, no animation and no collision along the path; a study reports the
+  places at its value.
