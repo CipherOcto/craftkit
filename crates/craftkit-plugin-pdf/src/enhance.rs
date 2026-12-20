@@ -208,24 +208,26 @@ fn deskewed(gray: &[u8], width: usize, height: usize, angle: f64) -> Vec<u8> {
 
 /// The **gray** samples of a picture, and its size.
 ///
-/// `None` when the picture cannot be read: the tree does not enhance a
-/// picture it has not read.
-fn gray_picture(document: &Document, id: u64) -> Option<(Vec<u8>, usize, usize)> {
-    let node = document.node(id)?;
+/// `Err` when the picture cannot be read: the tree does not enhance a
+/// picture it has not read, and the error says why.
+fn gray_picture(document: &Document, id: u64) -> Result<(Vec<u8>, usize, usize), crate::image::Unreadable> {
+    use crate::image::Unreadable;
+    let node = document.node(id).ok_or(Unreadable::Other)?;
     let (bytes, width, height, row, total, mask) = crate::image::samples_of(document, node)?;
     let entries = crate::entries_of(&node.data);
     let (space, components) = if mask {
         (crate::image::Space::Gray, 1usize)
     } else {
-        let (space, components) = crate::image::space_of(document, &entries)?;
+        let (space, components) = crate::image::space_of(document, &entries).ok_or(Unreadable::Other)?;
         if space == crate::image::Space::Other {
-            return None;
+            return Err(Unreadable::Other);
         }
         (space, components)
     };
-    let bits = total.checked_div(components)?;
-    let samples = crate::image::expanded_samples(&bytes, width, height, row, bits, components)?;
-    Some((gray_of(space, &samples, components), width, height))
+    let bits = total.checked_div(components).ok_or(Unreadable::Other)?;
+    let samples = crate::image::expanded_samples(&bytes, width, height, row, bits, components)
+        .ok_or(Unreadable::Other)?;
+    Ok((gray_of(space, &samples, components), width, height))
 }
 
 commands! {
@@ -293,11 +295,17 @@ commands! {
             let mut changed = 0usize;
             let mut angles: Vec<f64> = Vec::new();
             for picture in &pictures {
-                let Some((gray, width, height)) = gray_picture(session.document(), *picture) else {
-                    return Err(EngineError::Failed {
-                        id: id.clone(),
-                        message: "a picture of the page cannot be read".to_string(),
-                    });
+                let (gray, width, height) = match gray_picture(session.document(), *picture) {
+                    Ok(picture) => picture,
+                    Err(why) => {
+                        return Err(EngineError::Failed {
+                            id: id.clone(),
+                            message: format!(
+                                "a picture of the page cannot be read: {}",
+                                why.message()
+                            ),
+                        });
+                    }
                 };
                 let enhanced = match what.as_str() {
                     "deskew" => {

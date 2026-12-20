@@ -5,6 +5,7 @@
 //! under a new name — the object the pages share is untouched. That is
 //! the tree's own rule.
 
+use craftkit_plugin_pdf::MAX_PDF_IMAGE_PIXELS;
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -81,12 +82,61 @@ fn a_file() -> Vec<u8> {
     file
 }
 
+/// A file whose page draws an **image** that claims more pixels than
+/// the battery reads: the image has no stream, and the bound refuses it
+/// before any samples are asked for.
+fn a_file_over_the_pixel_bound() -> Vec<u8> {
+    let width = 8192u64;
+    let height = MAX_PDF_IMAGE_PIXELS / width + 1;
+    let mut file: Vec<u8> = Vec::new();
+    file.extend_from_slice(b"%PDF-1.7\n");
+    let mut offsets: Vec<usize> = Vec::new();
+    let content = "q 100 0 0 100 0 0 cm /Im1 Do Q";
+    for (number, body) in [
+        (1, "<< /Type /Catalog /Pages 2 0 R >>".to_string()),
+        (2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string()),
+        (
+            3,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R \
+             /Resources << /XObject << /Im1 5 0 R >> >> >>"
+                .to_string(),
+        ),
+        (4, format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len())),
+        (
+            5,
+            format!(
+                "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} \
+                 /ColorSpace /DeviceGray /BitsPerComponent 8 >>"
+            ),
+        ),
+    ] {
+        offsets.push(file.len());
+        file.extend_from_slice(format!("{number} 0 obj\n{body}\nendobj\n").as_bytes());
+    }
+    let table_at = file.len();
+    file.extend_from_slice(b"xref\n0 6\n");
+    file.extend_from_slice(b"0000000000 65535 f\r\n");
+    for offset in &offsets {
+        file.extend_from_slice(format!("{offset:010} 00000 n\r\n").as_bytes());
+    }
+    file.extend_from_slice(b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n");
+    file.extend_from_slice(table_at.to_string().as_bytes());
+    file.extend_from_slice(b"\n%%EOF\n");
+    file
+}
+
 /// Load a file into the document, and give the **page** it holds and
 /// the folder it came from.
 fn load(session: &mut Session, name: &str) -> (u64, String) {
+    load_with(session, name, a_file())
+}
+
+/// Load **these** bytes into the document, and give the page and the
+/// folder they came from.
+fn load_with(session: &mut Session, name: &str, file: Vec<u8>) -> (u64, String) {
     let directory = directory(name);
     let path = format!("{directory}/file.pdf");
-    std::fs::write(&path, a_file()).expect("the file is written");
+    std::fs::write(&path, file).expect("the file is written");
     let into = format!("{directory}/streams");
     session.execute("pdf.file.load", &json!({ "path": path, "into": into })).expect("the file is loaded");
     let page = session
@@ -207,4 +257,22 @@ fn the_object_the_file_had_is_untouched() {
         .map(|(_, bytes)| bytes.clone())
         .expect("the original image is there");
     assert_eq!(original, vec![0xff; 16], "and it is as it was: {original:?}");
+}
+
+/// An image past the pixel bound is taken away, and the answer says
+/// that the bound was hit.
+#[test]
+fn an_image_over_the_pixel_bound_is_taken_away_and_says_so() {
+    let mut session = session();
+    let (page, _directory) = load_with(&mut session, "over", a_file_over_the_pixel_bound());
+    let outcome = session
+        .execute("pdf.redact.drawings", &json!({ "page": page, "rect": [0, 0, 50, 50] }))
+        .expect("the image is taken away");
+    assert_eq!(outcome.data["images"], json!(1), "the image is taken away: {outcome:?}");
+    assert_eq!(outcome.data["cleared"], json!(0), "and nothing is cleared: {outcome:?}");
+    assert_eq!(
+        outcome.data["too_many_pixels"],
+        json!(1),
+        "and the answer says the pixel bound was hit: {outcome:?}"
+    );
 }

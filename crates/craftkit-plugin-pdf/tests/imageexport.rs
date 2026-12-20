@@ -5,6 +5,7 @@
 //! as a PNG, and an image whose samples are not colours is not exported
 //! at all: the tree does not write a picture it has not read.
 
+use craftkit_plugin_pdf::MAX_PDF_IMAGE_PIXELS;
 use craftkit_sdk::serde_json::json;
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -280,4 +281,86 @@ fn every_page_is_exported_when_no_page_is_named() {
     assert_eq!(exported.len(), 4, "four images are exported: {outcome:?}");
     let pages: Vec<i64> = exported.iter().filter_map(|entry| entry["page"].as_i64()).collect();
     assert_eq!(pages, vec![1, 1, 1, 2], "and they are of both pages: {pages:?}");
+}
+
+/// A file whose page draws an **image** that claims more pixels than
+/// the battery reads.
+fn a_file_over_the_pixel_bound() -> Vec<u8> {
+    let width = 8192u64;
+    let height = MAX_PDF_IMAGE_PIXELS / width + 1;
+    let mut file: Vec<u8> = Vec::new();
+    file.extend_from_slice(b"%PDF-1.7\n");
+    let mut offsets: Vec<usize> = Vec::new();
+    let content = "q 100 0 0 100 0 0 cm /Im1 Do Q";
+    for (number, body) in [
+        (1, "<< /Type /Catalog /Pages 2 0 R >>".to_string()),
+        (2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string()),
+        (
+            3,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R \
+             /Resources << /XObject << /Im1 5 0 R >> >> >>"
+                .to_string(),
+        ),
+        (4, format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len())),
+        (
+            5,
+            format!(
+                "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} \
+                 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\nx\nendstream"
+            ),
+        ),
+    ] {
+        offsets.push(file.len());
+        file.extend_from_slice(format!("{number} 0 obj\n{body}\nendobj\n").as_bytes());
+    }
+    let table_at = file.len();
+    file.extend_from_slice(b"xref\n0 6\n");
+    file.extend_from_slice(b"0000000000 65535 f\r\n");
+    for offset in &offsets {
+        file.extend_from_slice(format!("{offset:010} 00000 n\r\n").as_bytes());
+    }
+    file.extend_from_slice(b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n");
+    file.extend_from_slice(table_at.to_string().as_bytes());
+    file.extend_from_slice(b"\n%%EOF\n");
+    file
+}
+
+/// An image past the pixel bound is **not exported**, and the report
+/// names the bound.
+#[test]
+fn an_image_over_the_pixel_bound_is_not_exported_and_says_so() {
+    let mut session = session();
+    let directory = directory("overpixels");
+    let path = format!("{directory}/file.pdf");
+    std::fs::write(&path, a_file_over_the_pixel_bound()).expect("the file is written");
+    let into = format!("{directory}/streams");
+    session.execute("pdf.file.load", &json!({ "path": path, "into": into })).expect("the file is loaded");
+    let page = session
+        .document()
+        .walk()
+        .find(|node| {
+            node.data["entries"]
+                .as_array()
+                .map(|entries| {
+                    entries.iter().any(|entry| {
+                        let Some(pair) = entry.as_array() else { return false };
+                        pair.first().and_then(|key| key.as_str()) == Some("Type")
+                            && pair.get(1).and_then(|value| value.as_str()) == Some("Page")
+                    })
+                })
+                .unwrap_or(false)
+        })
+        .map(|node| node.id)
+        .expect("the page is there");
+    let out = format!("{directory}/out");
+    let outcome = session
+        .execute("pdf.images.export", &json!({ "page": page, "directory": out }))
+        .expect("the images are exported");
+    let exported = outcome.data["exported"].as_array().expect("the images are listed");
+    assert!(exported.is_empty(), "nothing is exported: {outcome:?}");
+    let skipped = outcome.data["skipped"].as_array().expect("the images are listed");
+    assert_eq!(skipped.len(), 1, "one image is not exported: {outcome:?}");
+    let reason = skipped[0]["reason"].as_str().unwrap_or_default();
+    assert!(reason.contains("pixels"), "the report names the bound: {reason}");
+    assert!(reason.contains(&MAX_PDF_IMAGE_PIXELS.to_string()), "and the limit's number: {reason}");
 }

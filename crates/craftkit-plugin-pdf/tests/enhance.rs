@@ -207,6 +207,86 @@ fn a_deskewed_picture_is_straight() {
     assert!((angle.abs() - 3.6).abs() < 1.2, "and the angle is the one that makes it straight: {angle}");
 }
 
+/// A file with **one page** that draws an image claiming more pixels
+/// than the battery reads.
+fn a_file_over_the_pixel_bound() -> Vec<u8> {
+    let width = 8192u64;
+    let height = craftkit_plugin_pdf::MAX_PDF_IMAGE_PIXELS / width + 1;
+    let mut file: Vec<u8> = Vec::new();
+    file.extend_from_slice(b"%PDF-1.7\n");
+    let mut offsets: Vec<usize> = Vec::new();
+    let content = "q 100 0 0 100 0 0 cm /Im1 Do Q";
+    for (number, body) in [
+        (1, "<< /Type /Catalog /Pages 2 0 R >>".to_string()),
+        (2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string()),
+        (
+            3,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R \
+             /Resources << /XObject << /Im1 5 0 R >> >> >>"
+                .to_string(),
+        ),
+        (4, format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len())),
+        (
+            5,
+            format!(
+                "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} \
+                 /ColorSpace /DeviceGray /BitsPerComponent 8 >>"
+            ),
+        ),
+    ] {
+        offsets.push(file.len());
+        file.extend_from_slice(format!("{number} 0 obj\n{body}\nendobj\n").as_bytes());
+    }
+    let table_at = file.len();
+    file.extend_from_slice(b"xref\n0 6\n");
+    file.extend_from_slice(b"0000000000 65535 f\r\n");
+    for offset in &offsets {
+        file.extend_from_slice(format!("{offset:010} 00000 n\r\n").as_bytes());
+    }
+    file.extend_from_slice(b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n");
+    file.extend_from_slice(table_at.to_string().as_bytes());
+    file.extend_from_slice(b"\n%%EOF\n");
+    file
+}
+
+/// A picture past the pixel bound cannot be enhanced, and the refusal
+/// names the bound.
+#[test]
+fn a_picture_over_the_pixel_bound_is_refused_by_name() {
+    let mut session = a_session();
+    let directory = directory("overpixels");
+    let path = format!("{directory}/file.pdf");
+    std::fs::write(&path, a_file_over_the_pixel_bound()).expect("the file is written");
+    let into = format!("{directory}/streams");
+    session.execute("pdf.file.load", &json!({ "path": path, "into": into })).expect("the file is loaded");
+    let page = session
+        .document()
+        .walk()
+        .find(|node| {
+            node.data["entries"]
+                .as_array()
+                .map(|entries| {
+                    entries.iter().any(|entry| {
+                        let Some(pair) = entry.as_array() else { return false };
+                        pair.first().and_then(|key| key.as_str()) == Some("Type")
+                            && pair.get(1).and_then(|value| value.as_str()) == Some("Page")
+                    })
+                })
+                .unwrap_or(false)
+        })
+        .map(|node| node.id)
+        .expect("the page is there");
+    let error = session
+        .execute("pdf.page.enhance", &json!({ "page": page, "what": "denoise" }))
+        .expect_err("the picture is refused");
+    let message = error.to_string();
+    assert!(message.contains("pixels"), "the refusal names the bound: {message}");
+    assert!(
+        message.contains(&craftkit_plugin_pdf::MAX_PDF_IMAGE_PIXELS.to_string()),
+        "and the limit's number: {message}"
+    );
+}
+
 /// A page with no picture cannot be enhanced, and it is refused.
 #[test]
 fn a_page_with_no_picture_cannot_be_enhanced() {

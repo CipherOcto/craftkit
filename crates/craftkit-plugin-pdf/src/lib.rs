@@ -309,7 +309,10 @@ pub use scriptrun::PdfScriptsRun;
 ///
 /// The outline of a file is read to a depth and to a number of items,
 /// and the reader says that it stopped: the file holds bookmarks that
-/// are not in the answer.
+/// are not in the answer. The samples of an image are read up to
+/// `MAX_PDF_IMAGE_PIXELS` pixels, and an image past it is not read: the
+/// reader says that the bound was hit.
+pub use image::MAX_PDF_IMAGE_PIXELS;
 pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
 pub use links::{PdfLinksAdd, PdfLinksDelete, PdfLinksEdit, PdfLinksList};

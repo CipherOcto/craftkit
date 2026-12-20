@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4882,6 +4882,7 @@ so.
 | **a six-degree camera is beside the planar one, and both are one camera type with its own caps** | **built.** `camera.sixdof.orbit` puts the session's camera on a six-degree orbit — a target `{ x, y, z }`, a yaw about the reference frame's up, a pitch above its plane, a roll about the view direction and a distance from the target to the eye — and the eye is derived from those numbers every time it is asked for; a rotation needs a reference frame `{ x, y, z }` and a rotation without one is refused, a reference frame that is zero is refused, a pitch past straight up is refused, and the distance is held to the six-degree camera's own caps (`SIXDOF_MIN_DISTANCE` and `SIXDOF_MAX_DISTANCE`), a distance past them being refused rather than clamped; an orbit that asks for nothing is refused, and a refused orbit moves nothing; the camera is one type, so the planar camera's zoom, offset, screen-to-world and fit keep their behaviour and the planar zoom still clamps at its own caps, and a fit keeps the orbit it finds (§1371) | §1371 |
 | **a board file is read into the cad battery's board** | **built.** `cad.board.import` reads a KiCad PCB file — its bytes bounded before they are read, its tokens, list nesting, numbers, strings and items all capped — and writes a board at the top level of the document, named for its file's stem or the name given: the file's thickness, layer table and nets, the closed contours of the Edge Cuts layer (ends within 0.01 mm joined as one corner, an open contour dropped with a warning), footprints with their fields and pads (position, turn, size, layers and drill), track segments and arcs drawn as polylines, vias and the filled polygons of zones, all in the file's own frame; the board's facts report what it holds with the counts of outlines, footprints, pads, tracks, vias and zones and the bounds over its outline (or over its placed items when it has none) derived and never stored; a file that is not a board, a malformed item, a number that is not finite or past its bound, a missing position or size, an empty path, a file that cannot be read and a second board of the same name are refused by name, and nothing is written before every check (§1372) | §1372 |
 | **a session refuses a command of a layer it does not know** | **built.** a session made by hand knows every layer that is linked in — the layers come from the same inventory as the commands and the kinds, and the core is always among them — and refuses to run a command whose layer it does not know with the same refusal a command that joins in a missing layer gets; a session made from an ecosystem keeps that ecosystem's layers and the check holds for a command that was already in the registry the session was built over (§1421) | §1421 |
+| **the pdf battery's image pixel cap is published, named, and says when it stops** | **built.** the pdf battery publishes `MAX_PDF_IMAGE_PIXELS` — sixty-four million pixels — and the samples of an image past it are not read; `pdf.page.enhance` refuses such a picture by name with the limit's number, `pdf.images.export` lists it among the skipped with the reason naming the pixels and the limit, and `pdf.redact.drawings` takes it away whole and counts it in `too_many_pixels`; three tests beside the battery reach the bound, one for each command, and name the cap in code (§1422) | §1422 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56508,7 +56509,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 3 | 2 |
 | craftkit-plugin-layout | 5 | 13 |
 | craftkit-plugin-maths | 1 | 0 |
-| craftkit-plugin-pdf | 3 | 18 |
+| craftkit-plugin-pdf | 4 | 17 |
 | craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-solid | 0 | 17 |
 | craftkit-plugin-sound | 4 | 24 |
@@ -56531,7 +56532,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 290 |
+| the tree | 265 | 289 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90536,3 +90537,59 @@ a range, shifting it and nudging it.
   be made is the gate's finding and not the session's — a tree that
   linked one layer's id twice is refused by the tree's own gate before
   any session is asked to run.
+
+## 1422. the pdf battery's image pixel cap is named and says when it bites
+
+### What was built
+
+- **The cap is published.** `MAX_PDF_IMAGE_PIXELS` — sixty-four million
+  pixels — is at the pdf battery's root, with the battery's other caps,
+  and it is named in code by the tests beside the battery.
+- **The reader says why an image could not be read.** The samples of an
+  image are read through a result that names the bound when the image
+  has more pixels than `MAX_PDF_IMAGE_PIXELS`, instead of hiding behind a
+  bare "cannot be read".
+- **Three commands carry the reason.**
+  `pdf.page.enhance` refuses a picture over the bound by name with the
+  limit's number; `pdf.images.export` lists an image over the bound among
+  the skipped, with the bound in the reason; and `pdf.redact.drawings`
+  takes the image away whole, as it did, and counts it in the answer's
+  `too_many_pixels`.
+- **Three tests**, one in each existing file: an image over the bound is
+  taken away by redaction and counted, is not exported and its reason
+  names the bound, and cannot be enhanced with the refusal naming the
+  bound — each computes an image larger than the published cap from the
+  cap itself.
+- **The notes are corrected.** `KNOWN-GAPS.md` says the pdf image's
+  pixels now say the bound was hit, and the tree's counted block and the
+  claim table state the new number of published caps.
+
+### What the port found
+
+- **The cap was private and the readers did not say it was the reason.**
+  The number lived as a private constant in a module of the battery, and
+  the one failure it produced was indistinguishable from an image whose
+  bytes could not be decoded.
+- **The name was already taken.** `craftkit-raster` publishes
+  `MAX_IMAGE_PIXELS` for its own picture bound — sixteen million and some
+  pixels — and the tree's rule is one name and one number. The pdf
+  battery's cap is `MAX_PDF_IMAGE_PIXELS`, at its different number.
+
+### What it cost
+
+- **One published cap** at the pdf battery's root (the tree's published
+  caps go from 264 to 265 and its private caps from 290 to 289), three
+  call sites that now pass the reason on, three tests added to existing
+  files, README section 1422 and its claim row, and no new command, kind
+  or dependency.
+
+### What it does not settle
+
+- **The pixel cap is not the byte cap.** An image within the pixel bound
+  can still be refused because the battery's filter limits will not
+  decode its bytes, and that refusal says the samples cannot be read and
+  not which filter bound stopped it.
+- **The bound is one number for every colour space.** A 64-megapixel
+  gray image and a 64-megapixel cyan-magenta-yellow-black image count the
+  same, and the bytes actually held are bounded separately by the
+  battery's decoded bytes limit.

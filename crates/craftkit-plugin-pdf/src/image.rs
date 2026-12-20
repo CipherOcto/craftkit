@@ -19,8 +19,9 @@
 //! - **An image the kit cannot decode is taken away whole.** The tree's
 //!   own rule, and it is fail-closed: an image that cannot be read is
 //!   not left on the page with the text under it still in it.
-//! - **The pixels are bounded.** An image with more pixels than the
-//!   bound has is not cleared, and it is taken away instead.
+//! - **The pixels are bounded.** An image with more pixels than
+//!   [`MAX_PDF_IMAGE_PIXELS`] has is not read: it is not cleared, and it is
+//!   taken away instead, and the reader says that the bound was hit.
 //!
 //! # What it does not do
 //!
@@ -33,8 +34,34 @@ use craftkit_sdk::{Document, Node};
 
 use crate::content::Matrix;
 
-/// The most **pixels** an image may have to be cleared in place.
-const MAX_PIXELS: u64 = 64 << 20;
+/// The most **pixels** an image may have to be read: the samples of a
+/// file whose image is larger than this are not read, and the reader
+/// says that the bound was hit.
+pub const MAX_PDF_IMAGE_PIXELS: u64 = 64 << 20;
+
+/// Why the **samples** of an image could not be read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Unreadable {
+    /// The image has more pixels than [`MAX_PDF_IMAGE_PIXELS`].
+    TooManyPixels {
+        /// How many pixels the image claims.
+        pixels: u64,
+    },
+    /// Some other part of the image cannot be read.
+    Other,
+}
+
+impl Unreadable {
+    /// What the reader says about it.
+    pub(crate) fn message(&self) -> String {
+        match self {
+            Unreadable::TooManyPixels { pixels } => {
+                format!("the image has {pixels} pixels, and the limit is {MAX_PDF_IMAGE_PIXELS} pixels")
+            }
+            Unreadable::Other => "the samples of the image cannot be read".to_string(),
+        }
+    }
+}
 
 /// The name of the command, in the messages.
 const COMMAND: &str = "pdf.redact.drawings";
@@ -232,20 +259,22 @@ pub(crate) fn is_a_form(document: &Document, xobject: u64) -> bool {
 }
 
 /// The **samples** of an image: the bytes of them, and the shape they
+/// have — width, height, a row, the bits a pixel, and whether it is a
+/// mask.
+pub(crate) type Samples = (Vec<u8>, usize, usize, usize, usize, bool);
+
+/// The **samples** of an image: the bytes of them, and the shape they
 /// have.
 ///
-/// `None` when the image cannot be read, and the tree's own rule for
-/// an image it cannot read is to take it away.
-pub(crate) fn samples_of(
-    document: &Document,
-    node: &Node,
-) -> Option<(Vec<u8>, usize, usize, usize, usize, bool)> {
+/// `Err` says why the image cannot be read — and the tree's own rule
+/// for an image it cannot read is to take it away.
+pub(crate) fn samples_of(document: &Document, node: &Node) -> Result<Samples, Unreadable> {
     let entries = crate::entries_of(&node.data);
     // The **codec** of the image: the ones the kit cannot undo are not
     // undone.
     if let Some(names) = crate::filters::filter_of(&entries) {
         for name in &names {
-            crate::filters::Filter::by_name(name)?;
+            crate::filters::Filter::by_name(name).ok_or(Unreadable::Other)?;
         }
     }
     // The numbers of the file are held as they were written, and a
@@ -258,38 +287,51 @@ pub(crate) fn samples_of(
             .filter(|value| value.is_finite() && value.fract() == 0.0)
             .map(|value| value as i64)
     };
-    let width = number("Width")?;
-    let height = number("Height")?;
-    if width <= 0 || height <= 0 || (width as u64) * (height as u64) > MAX_PIXELS {
-        return None;
+    let width = number("Width").ok_or(Unreadable::Other)?;
+    let height = number("Height").ok_or(Unreadable::Other)?;
+    if width <= 0 || height <= 0 {
+        return Err(Unreadable::Other);
+    }
+    let pixels = (width as u64).saturating_mul(height as u64);
+    if pixels > MAX_PDF_IMAGE_PIXELS {
+        return Err(Unreadable::TooManyPixels { pixels });
     }
     let mask = entries.iter().any(|(key, value)| key == "ImageMask" && value.as_bool() == Some(true));
     let (components, bits) = if mask {
         (1usize, 1usize)
     } else {
-        (components(document, &entries)?, number("BitsPerComponent")? as usize)
+        (
+            components(document, &entries).ok_or(Unreadable::Other)?,
+            number("BitsPerComponent").ok_or(Unreadable::Other)? as usize,
+        )
     };
     if !matches!(bits, 1 | 2 | 4 | 8 | 16) {
-        return None;
+        return Err(Unreadable::Other);
     }
     // The **bytes** of the samples: the filter and the predictor are
     // undone.
-    let decoded = crate::decoded_bytes(node, None, None, false, COMMAND).ok()?;
+    let decoded = crate::decoded_bytes(node, None, None, false, COMMAND).map_err(|_| Unreadable::Other)?;
     let row = (width as usize * components * bits).div_ceil(8);
     if decoded.bytes.len() < row * height as usize {
-        return None;
+        return Err(Unreadable::Other);
     }
     let mut bytes = decoded.bytes;
     bytes.truncate(row * height as usize);
-    Some((bytes, width as usize, height as usize, row, components * bits, mask))
+    Ok((bytes, width as usize, height as usize, row, components * bits, mask))
 }
 
 /// The **covered pixels** of an image are cleared.
 ///
-/// - `None` when the image cannot be read: it is taken away.
-/// - `Some(None)` when no pixel of it is covered: it is left as it is.
-/// - `Some(Some(bytes))` when the samples are cleared.
-pub fn clear(document: &Document, node: &Node, ctm: &Matrix, rects: &[[f64; 4]]) -> Option<Option<Vec<u8>>> {
+/// - `Err` when the image cannot be read: it is taken away, and the
+///   error says why.
+/// - `Ok(None)` when no pixel of it is covered: it is left as it is.
+/// - `Ok(Some(bytes))` when the samples are cleared.
+pub fn clear(
+    document: &Document,
+    node: &Node,
+    ctm: &Matrix,
+    rects: &[[f64; 4]],
+) -> Result<Option<Vec<u8>>, Unreadable> {
     let (mut data, width, height, row, bits_per_pixel, mask) = samples_of(document, node)?;
     let entries = crate::entries_of(&node.data);
     // An image mask paints with the sample **zero**, unless the decode
@@ -339,9 +381,9 @@ pub fn clear(document: &Document, node: &Node, ctm: &Matrix, rects: &[[f64; 4]])
         }
     }
     if cleared == 0 {
-        return Some(None);
+        return Ok(None);
     }
-    Some(Some(data))
+    Ok(Some(data))
 }
 
 /// The **entries** of the dictionary of an image, without the ones that

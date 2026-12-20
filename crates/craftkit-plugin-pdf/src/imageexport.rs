@@ -236,10 +236,11 @@ fn file_of(document: &Document, id: u64) -> Result<(Format, Vec<u8>), String> {
         // The bytes are a JPEG, and they are written as they are.
         return Ok((format, bytes));
     }
-    // The **samples**: the tree's own rule for reading them.
-    let Some((raw, width, height, row, total, mask)) = crate::image::samples_of(document, node) else {
-        return Err("the samples of the image cannot be read".to_string());
-    };
+    // The **samples**: the tree's own rule for reading them, and the
+    // reason it gives when the image cannot be read — a bound that
+    // stopped it is named.
+    let (raw, width, height, row, total, mask) =
+        crate::image::samples_of(document, node).map_err(|why| why.message())?;
     let (space, components) = if mask {
         (crate::image::Space::Gray, 1usize)
     } else {

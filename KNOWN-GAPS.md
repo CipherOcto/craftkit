@@ -390,9 +390,10 @@ These are the README's own honest notes, and they are still true of the tree:
   JavaScript in the list of what it skipped, the other five in a
   `truncated` field of their answer. The flag is a flag and not a note:
   it says that the reader stopped and not *what* was not read. The
-  outline's items said what they did not read (§1166); the image's
-  pixels are still a private cap — sixty-four million of them — that
-  takes an image past it away without saying the bound was hit.
+  outline's items said what they did not read (§1166), and the pdf
+  battery's image pixels say the bound was hit (§1422): the cap is
+  published as `MAX_PDF_IMAGE_PIXELS` and the three commands that read
+  the samples of an image name the bound when it stops them.
 - **One name, one number** (§1144): the `lists` phase reads the caps
   of every crate and says a name that is declared with two different
   numbers — the same rule the kit's own bound registry holds between

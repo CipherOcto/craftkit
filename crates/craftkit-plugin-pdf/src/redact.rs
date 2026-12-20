@@ -690,6 +690,9 @@ commands! {
             let drawn = images_drawn(&content.operations, &images, document);
             let mut doomed: Vec<String> = Vec::new();
             let mut fresh: Vec<Fresh> = Vec::new();
+            // The images taken away because they have more pixels than
+            // `MAX_IMAGE_PIXELS`: the answer says that the bound was hit.
+            let mut pixels_over = 0usize;
             for (name, id, ctm) in &drawn {
                 let bounds = ctm.bbox([0.0, 0.0, 1.0, 1.0]);
                 if !overlaps(region, bounds) {
@@ -706,13 +709,19 @@ commands! {
                 match crate::image::clear(document, node, ctm, &[region]) {
                     // The **pixels** of the image are cleared: it is written
                     // again, as a new object.
-                    Some(Some(bytes)) => {
+                    Ok(Some(bytes)) => {
                         fresh.push((name.clone(), bytes, crate::image::entries_of_an_image(node)))
                     }
                     // No pixel of it is covered: it is left as it is.
-                    Some(None) => {}
-                    // The kit cannot read it: it is taken away whole.
-                    None => doomed.push(name.clone()),
+                    Ok(None) => {}
+                    // The kit cannot read it: it is taken away whole, and a
+                    // bound that stopped it is counted.
+                    Err(why) => {
+                        if matches!(why, crate::image::Unreadable::TooManyPixels { .. }) {
+                            pixels_over += 1;
+                        }
+                        doomed.push(name.clone());
+                    }
                 }
             }
             // The **forms** the region hits: their content is rewritten, and
@@ -790,13 +799,19 @@ commands! {
                     match crate::image::clear(document, node, &placed, &[region]) {
                         // The **pixels** of the image are cleared: it is
                         // written again, as a new object.
-                        Some(Some(bytes)) => {
+                        Ok(Some(bytes)) => {
                             fresh.push((held.clone(), bytes, crate::image::entries_of_an_image(node)))
                         }
                         // No pixel of it is covered: it is left as it is.
-                        Some(None) => {}
-                        // The kit cannot read it: it is taken away whole.
-                        None => doomed.push(held.clone()),
+                        Ok(None) => {}
+                        // The kit cannot read it: it is taken away whole, and
+                        // a bound that stopped it is counted.
+                        Err(why) => {
+                            if matches!(why, crate::image::Unreadable::TooManyPixels { .. }) {
+                                pixels_over += 1;
+                            }
+                            doomed.push(held.clone());
+                        }
                     }
                 }
                 let drawings = drawings_under(&operations, region, &doomed, &[], *placed);
@@ -959,6 +974,7 @@ commands! {
                         "region": json!(region),
                         "images": 0,
                         "cleared": 0,
+                        "too_many_pixels": 0,
                         "forms": 0,
                         "paths": 0,
                         "shadings": 0,
@@ -976,6 +992,7 @@ commands! {
                 "region": json!(region),
                 "images": drawings.images,
                 "cleared": cleared,
+                "too_many_pixels": pixels_over,
                 "forms": forms_written,
                 "paths": drawings.paths,
                 "shadings": drawings.shadings,
