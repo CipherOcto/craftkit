@@ -687,6 +687,7 @@ version = "0.2.0"
 dependencies = [
  "craftkit-derive",
  "craftkit-pdf-writer",
+ "craftkit-plugin-solid",
  "craftkit-scratch",
  "craftkit-sdk",
 ]

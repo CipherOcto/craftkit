@@ -21,3 +21,7 @@ craftkit-pdf-writer = { workspace = true }
 # back when the thread that asked for it ends. A **dev** dependency:
 # nothing that ships links it.
 craftkit-scratch = { path = "../craftkit-scratch", version = "0.2.0" }
+# The **solid battery**, for the tests only: a projection needs a body, and
+# the body is a solid document's derived facts. A **dev** dependency: nothing
+# that ships links it, and no plugin depends on another.
+craftkit-plugin-solid = { path = "../craftkit-plugin-solid", version = "0.2.0" }

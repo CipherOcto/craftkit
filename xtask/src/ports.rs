@@ -4553,6 +4553,15 @@ pub const PORTS: &[Port] = &[
         section: "§1368",
     },
     Port {
+        rule: "a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/projection.rs",
+        command: "cad.drawing.project",
+        test: "crates/craftkit-plugin-cad/tests/projection.rs",
+        section: "§1369",
+    },
+    Port {
         rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
         from: "docs/plans/a2ui-spec.md",
         to: "craftkit-a2ui",

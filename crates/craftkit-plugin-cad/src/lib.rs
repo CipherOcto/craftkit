@@ -43,6 +43,8 @@
 //!   how far apart, and every one of them **derived** (the module
 //!   `measurements`);
 //! - the **geometry** — the entity's payload, in the world's units;
+//! - the **projection** of a body onto a drawing — the six principal views,
+//!   each in its own block of the drawing (the module `projection`);
 //! - the **extents** — derived, every time, by the evaluator.
 //!
 //! # The three things the port found
@@ -103,6 +105,7 @@ mod offset;
 mod order;
 mod pdfexport;
 mod polygons;
+mod projection;
 mod regions;
 mod splines;
 mod svgexport;
@@ -143,6 +146,7 @@ pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
 pub use pdfexport::CadExportPdf;
 pub use polygons::CadEntityPolygonAdd;
+pub use projection::CadDrawingProject;
 pub use regions::{CadRegionAdd, CadRegionBoolean};
 pub use splines::CadEntitySplineAdd;
 pub use svgexport::CadExportSvg;
@@ -1368,6 +1372,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityRectAdd,
     CadEntityPolygonAdd,
     CadEntityArcAdd,
+    CadDrawingProject,
     CadEntityCopy,
     CadEntityMirror,
     CadAudit,

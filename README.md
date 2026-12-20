@@ -4877,6 +4877,7 @@ so.
 | **a closed mesh is turned back into a body that a feature list can rebuild** | **built.** `solid.mesh.reconstruct` reads a node of the mesh model kind back into the neutral model, derives its triangles through the ear-clipping, welds its points within the tolerance and refuses by name an open mesh, a mesh whose triangles disagree on a direction, a triangle of no area and a mesh that is inside out; a closed, outward-facing mesh becomes a new solid document with one feature — a `box` when every point lies on the boundary of its bounds and its volume and area are the box's, a `cylinder` when every point lies on its wall or on its caps and its volume and area are the cylinder's within the fit tolerance, and a `faceted` solid of its positions and triangles otherwise — and the body's closed table now holds `box`, `cylinder` and `faceted`, whose derived volume, area and bounds come from its closed triangles; a node that is not a mesh, a mesh that is not there and every refused reconstruction write no document (§1366) | §1366 |
 | **an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties** | **built.** `solid.assembly.build` puts an assembly in a solid document — a new node of the assembly kind holding occurrences `{ name, component, x, y, z }` that each place a solid document component at a place, joints from the closed table `fixed` and `prismatic` that join two occurrences of the assembly and never one to itself, and motion studies `{ name, joint, value }` that move a prismatic joint to a value — refusing an empty name, a second assembly of the same name, an unknown field, a component that is not there or is not a solid document or whose body cannot be built, a joint naming an occurrence the assembly does not hold, a joint kind not in the table, a fixed joint with an axis or a value, a prismatic joint with an unknown axis, two prismatic joints that move the same occurrence along the same axis, a study on a fixed joint and a study naming a joint the assembly does not hold; the assembly's evaluated facts derive its placed occurrences with their volume, area, mass, centre and bounds, its joints, each study's poses, its contacts (pairs of placed boxes touching on one axis and overlapping on the other two, with their shared area), its interference (pairs overlapping in volume, with the overlap's volume and bounds) and its mass properties (summed volume, area and mass at unit density, volume-weighted centre and union of bounds), none of them stored (§1367) | §1367 |
 | **a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline** | **built.** `solid.sheet.add` puts a folded sheet in a solid document — a node of the sheet kind holding a thickness, a width, a K-factor and a chain of panels whose first panel has no bend and whose later panels each carry a bend from the closed table `up` and `down`, refusing a thickness, a width, a panel length, a bend radius or a bend angle that is not above zero, a bend angle above 180 degrees, a K-factor outside zero to one, an empty panel list, a first panel with a bend, a panel without a bend, an unknown field, an empty name and a second sheet of the same name; `solid.sheet.unfold` lays the sheet out as its flat pattern — a node of the pattern kind holding the thickness, the K-factor, the outline and the bends with their stations, with no derived value stored — whose evaluated facts derive the outline with its length, width, area and corners, the bend table naming every bend with its angle, radius, direction, allowance and station, and the folded body, and which refuses a station that leaves no room for a panel, a station out of order, an outline too short for its bends and a stored allowance by name; `solid.sheet.fold` rebuilds the panels and bends from the outline and the bend table and writes a sheet whose folded body is the body the pattern was cut for (§1368) | §1368 |
+| **a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table** | **built.** `cad.drawing.project` reads a solid document's derived body from the evaluator's facts and writes a drawing in the cad battery — a node of the drawing kind with one block per view the drawing names, and in each block the outline of every solid as lines or circles the drawing already knows: a box projects to the rectangle its bounds cover in every view, a cylinder along z to a rectangle in the four side views and its circle in the top and bottom views, and the six principal views `front`, `back`, `top`, `bottom`, `left` and `right` are the closed table; it refuses a body that is not there, a node that is not a solid document, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a drawing with an empty name or a second drawing of the same name, views that are not a list, no view, more views than the table, an unknown view and a view named twice; `cad.dimension.add` on a projected view measures the projected line or circle, which is the body at 1:1, and the drawing holds no stored copy of the body (§1369) | §1369 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56462,7 +56463,7 @@ are checked now by asking the tree what it has.
 | pdf | 149 |
 | film | 127 |
 | layout | 127 |
-| cad | 77 |
+| cad | 78 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -90115,3 +90116,86 @@ a range, shifting it and nudging it.
 - **The K-factor is one number for the whole sheet.** A different K-factor
   per bend, or one derived from material and bend direction, is not in the
   model.
+
+
+## 1369. a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table
+
+### What was built
+
+- **A projection in the cad battery**: the new `src/projection.rs` module adds
+  `cad.drawing.project` (the plan's `solid.drawing.project` amended forward,
+  because a counted battery's commands are in its own area); the battery needs
+  no new node kind, because the
+  projection is a `cad.drawing` with a `cad.block` per view and the battery's
+  own line and circle entities in them.
+- **The body it reads**: a solid document's derived facts from the evaluator —
+  each solid with its kind and its bounds. A node that is not there, a node
+  that is not a solid document, a body that cannot be built, a body with no
+  solid, a faceted solid (whose bounds are not its silhouette) and a cylinder
+  whose cross-section is not a circle are refused by name.
+- **The six principal views**: `front`, `back`, `top`, `bottom`, `left` and
+  `right`, in the world's own axes, each named once and at least one — a view
+  that is not in the table, a view named twice, no view at all and more views
+  than the table are refused by name. A box projects to the rectangle its
+  bounds cover in every view; a cylinder along `z` projects to a rectangle in
+  the four side views and to its circle in the top and bottom views.
+- **The drawing is the cad battery's own**: one block named for each view,
+  under the drawing, and in each block one outline per solid — four lines for
+  a rectangle, one circle for a circular view. An empty name and a second
+  drawing of the same name are refused by name, and every view is worked out
+  before anything is written, so a refused projection writes no drawing, no
+  block and no entity.
+- **A dimension measures the body through the projection**: the projected line
+  or circle is the body's edge at 1:1, so `cad.dimension.add` on it reports
+  the body's length, width, height, diameter or circumference, and the facts
+  of the dimension name the entity it measures and say the measurement. The
+  drawing holds no stored copy of the body.
+- **A new test file**, `crates/craftkit-plugin-cad/tests/projection.rs`, with
+  two tests: a box projects onto a drawing as the views it names and a
+  dimension on the front view measures the body; and a cylinder projects to
+  its circle, with a faceted solid and every other refusal refused by name
+  and no refusal writing a node.
+
+### What the port found
+
+- **The body's facts are its solids' kinds and bounds, not its faces.** The
+  solid battery's evaluator reports each solid as its kind, volume, area and
+  bounds; a box and a cylinder along `z` are fully described by that, so they
+  project exactly. A faceted solid is not — its bounds are a box around a
+  shape that is not one — so it is refused by name instead of passed off as
+  its bounding box.
+- **The cad battery cannot depend on the solid battery.** A plugin may not
+  depend on another plugin, so the projection reads the body through the
+  evaluator's JSON facts and takes the solid battery only as a **dev**
+  dependency for its test.
+- **The upstream's views are much larger than the port's.** The upstream has
+  ten named views with exact bases, first- and third-angle projection, scale,
+  view frames, alignment, sections, details and auxiliary views; the port
+  takes the six principal views in the world's axes, each in a block of its
+  own, at 1:1, and does not place them on a sheet.
+- **A dimension on the projection measures the projected entity.** The
+  upstream resolves a dimension's edge back through the view to the model;
+  here the projection is the cad battery's own line or circle at 1:1, so the
+  dimension measures it directly and still measures the body, because the
+  projection has no scale or placement of its own.
+
+### What it cost
+
+- **One new module** in the cad battery, one command, no new node kind, two
+  new tests, a dev-dependency on the solid battery for the tests only, one
+  port row, one claim row, one plan landing note and no new cap, private or
+  published. The cad battery now carries **78** commands.
+
+### What it does not settle
+
+- **There is no hidden-line removal.** A view draws each solid's silhouette
+  as its own outline; an edge behind another solid is not taken away, and a
+  compound body is drawn solid over solid without a boolean union.
+- **There are only the six principal views, at 1:1.** There is no isometric
+  or auxiliary view, no section or detail view, no scale, no sheet placement
+  or view alignment, and no view label or centre mark.
+- **Only a box and a cylinder along `z` project.** A cylinder on another axis,
+  and any faceted solid, are refused by name.
+- **The table is not filled.** The cad battery has tables, and a drawing from
+  a solid often carries a BOM table and balloons; the projection fills
+  neither and does not write a title block.

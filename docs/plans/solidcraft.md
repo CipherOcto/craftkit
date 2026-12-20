@@ -102,7 +102,7 @@ written and lets it be kept or discarded.
 | H | a closed mesh is turned back into a body that a feature list can rebuild | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/kernel.rs` | `solid.mesh.reconstruct` | `crates/craftkit-plugin-solid/tests/kernel.rs` | §1366 |
 | I | an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/assembly.rs` | `solid.assembly.build` | `crates/craftkit-plugin-solid/tests/assembly.rs` | §1367 |
 | J | a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline | `docs/plans/solidcraft.md` | `craftkit-plugin-solid` | `src/sheet.rs` | `solid.sheet.unfold` | `crates/craftkit-plugin-solid/tests/sheet.rs` | §1368 |
-| K | a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table | `docs/plans/solidcraft.md` | `craftkit-plugin-cad` | `src/projection.rs` | `solid.drawing.project` | `crates/craftkit-plugin-cad/tests/projection.rs` | §1369 |
+| K | a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table | `docs/plans/solidcraft.md` | `craftkit-plugin-cad` | `src/projection.rs` | `cad.drawing.project` | `crates/craftkit-plugin-cad/tests/projection.rs` | §1369 |
 | L | a render workspace is a scene and a light over a body, and a picture is the image battery's | `docs/plans/solidcraft.md` | `craftkit-plugin-image` | `src/render.rs` | `image.render.export` | `crates/craftkit-plugin-image/tests/render.rs` | §1370 |
 | M | a six-degree camera is beside the planar one, and both are one camera type with its own caps | `docs/plans/solidcraft.md` | `craftkit-sdk` | `src/camera.rs` | `camera.sixdof.orbit` | `crates/craftkit-sdk/tests/camera.rs` | §1371 |
 | N | a board file is read into the cad battery's board | `docs/plans/solidcraft.md` | `craftkit-plugin-cad` | `src/board.rs` | `cad.board.import` | `crates/craftkit-plugin-cad/tests/board.rs` | §1372 |
@@ -237,6 +237,18 @@ whose outline and bend table carry no derived value, the table names every
 bend and its allowance, and the pattern folds back into the same folded body.
 A sheet that cannot hold and a pattern whose allowance, stations or outline
 are tampered with are refused by name.
+
+**Arc K has landed (§1369).** The plan's **crate**, **module**, **test** and
+**section** were right, and its **command** was **amended forward**:
+`craftkit-plugin-cad` is a counted battery and its commands must be in its own
+`cad` area, so the projection is `cad.drawing.project` in `src/projection.rs`
+rather than `solid.drawing.project`, and the new
+`crates/craftkit-plugin-cad/tests/projection.rs` proves it. The body arrives
+through the evaluator's facts — a box and a cylinder along `z` project exactly
+from their bounds, a faceted solid is refused by name — and the projection is
+written as the cad battery's own drawing, one block per named view, its
+outlines lines and circles that a dimension measures. The cad battery takes
+`craftkit-plugin-solid` as a **dev** dependency for the test only.
 
 ## 3. The order, and what each arc ships
 
