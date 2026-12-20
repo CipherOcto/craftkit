@@ -4868,6 +4868,7 @@ so.
 | **a path is a shape of its own, and the facts of a path are facts of the path** | **built.** `vector.path.create` makes a path from its path data or its anchors, and `vector.path.set` sets the points of a path that is already there — each point `{x, y}` with an optional `in` and `out` handle — refusing fewer than two points, points that are not a list, a malformed point and a node that is not a path, and keeping whether the path was closed when no closed is said; the path's evaluated facts report `points` and `closed` alongside its area, segments and contours, so the points are the points it was given and its facts are read back as they were set (§1418) | §1418 |
 | **text may be typed at the caret** | **built.** `text.caret.type` types the text into a paragraph's text at the caret, writing over what was picked out, so the typed text is the text that was typed, the caret stands after what was typed and the paragraph's name follows its words; an empty text, a paragraph with no caret, a caret that belongs to another paragraph and a paragraph that is not in the document are refused with nothing written (§1419) | §1419 |
 | **a font the document refers to is a resource of the document, and a run's font is a fact of the run** | **built.** `prose.font.add` adds a font to a document — a node of the font kind under it holding the name and the family it draws in — refusing an empty name, an empty family, a second font of the same name by name and a node that is not a document; `prose.run.font.set` sets the font of a range of text, counted in characters and cut out of the runs it crosses, refusing a font the document does not hold by name, a range outside the text, a tracked change and a node that is not a block; the document's evaluated facts report its `fonts` in the order they were added, the font's facts report its name and family, a paragraph's facts report each run's `font`, and a run set raw through `prose.block.runs` to a font the document does not hold is refused by name (§1420) | §1420 |
+| **a body is the result of a list of features, rebuilt from that list and not stored as a shape** | **built.** `solid.document.add` makes a solid document, `solid.feature.add` and `solid.feature.set` keep its feature list — a feature of the closed kinds `box` and `cylinder` with its values and an optional place — and `solid.body.rebuild` rebuilds the body from the list: the solids of the features, the sums of their volumes and surface areas and the union of their bounds, derived every time and never stored; the same list rebuilds the same body and changing a feature changes the body; an unknown kind, an unknown value, a missing value, a value out of range, a second feature of the same name, a node that is not a document or a feature and an empty or unbuildable feature list are refused, the list whole and not half-built, and the document's evaluated facts report its features and the body the list rebuilds (§1361) | §1361 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56496,6 +56497,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
+| craftkit-plugin-solid | 0 | 1 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56516,7 +56518,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 256 |
+| the tree | 264 | 257 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -89521,3 +89523,61 @@ a range, shifting it and nudging it.
   refused.
 - **No bold or italic face is kept.** The font is a name and a family; the
   facts of a face are not facts of this font.
+
+## 1361. a body is the result of a list of features, rebuilt from that list and not stored as a shape
+
+### What was built
+
+- **A new battery**, `craftkit-plugin-solid`, with a layer of its own and
+  the new `src/body.rs` module, holding the solid model's first piece: a
+  solid document, its feature list, and the body the list rebuilds.
+- **Four commands**: `solid.document.add` makes a solid document,
+  `solid.feature.add` and `solid.feature.set` keep the feature list, and
+  `solid.body.rebuild` rebuilds the body from the list. A feature is a node
+  of the closed table of kinds — `box` and `cylinder` — with its values and
+  an optional place; an unknown kind, an unknown value, a missing value, a
+  value that is not a number, a length that is not finite and above zero, a
+  second feature of the same name and a node that is not a document or a
+  feature are all refused by name, with nothing written.
+- **The body is derived every time it is asked for**: the solids of the
+  features, the sums of their volumes and their surface areas, and the
+  union of their bounds. The same list rebuilds the same body, a changed
+  feature changes the body, a list that cannot be built is refused whole
+  and not half-built, and the body is never stored as a shape — the
+  document holds no body and a feature holds only its kind and its values.
+- **The `solid.document` and `solid.feature` node kinds**: the document's
+  evaluated facts report its features and the body the list rebuilds (or
+  none and the reason), and a feature's facts report its kind, its values
+  and the solid it makes.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/body.rs`, with
+  two tests: the body is rebuilt from its feature list and changing a
+  feature changes it; and a feature list that cannot be built is refused.
+
+### What the port found
+
+- **The body is a compound body.** The features make solids of their own
+  and the body is those solids: their volumes and surface areas are summed
+  and their bounds united. Merging overlapping solids into one shape is a
+  kernel's operation and is not pretended here.
+- **A feature is the model's unit of change.** The feature list is the
+  document's own; changing a value changes the body because the body is
+  worked out from the list, not kept beside it.
+
+### What it cost
+
+- **A new battery**: a crate with a layer, the new `src/body.rs` module,
+  four commands, two node kinds, one test file with two tests, one layer
+  table row in the tree's gate and the outer gate, one architecture row,
+  one line in the battery recipe, one studio feature, one port row, one
+  claim row, one plan landing note, and no new dependency and no new
+  published cap.
+
+### What it does not settle
+
+- **There are two feature kinds.** A box and a cylinder are the model's
+  first features; a profile that is extruded or revolved, a boolean
+  operation and a fillet are not yet kinds of this battery.
+- **The solids are not merged.** The body is the compound of its features'
+  solids, not one shape cut and joined.
+- **No shape travels out of the battery.** The body's facts are its level
+  of detail; writing a body as STEP or IGES is the later arcs' work.

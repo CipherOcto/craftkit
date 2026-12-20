@@ -224,6 +224,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("craftkit-plugin-shapes", Class::Layer(4)),
     ("craftkit-plugin-text", Class::Layer(4)),
     ("craftkit-plugin-shared", Class::Layer(4)),
+    // The solid battery: a feature list and a body rebuilt from it.
+    ("craftkit-plugin-solid", Class::Layer(4)),
     ("craftkit-plugin-sound", Class::Layer(4)),
     ("craftkit-plugin-vector", Class::Layer(4)),
     ("craftkit-plugin-vst3", Class::Layer(4)),

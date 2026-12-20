@@ -4427,6 +4427,15 @@ pub const PORTS: &[Port] = &[
         section: "§1361",
     },
     Port {
+        rule: "a body is the result of a list of features, rebuilt from that list and not stored as a shape",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-solid",
+        module: "src/body.rs",
+        command: "solid.body.rebuild",
+        test: "crates/craftkit-plugin-solid/tests/body.rs",
+        section: "§1361",
+    },
+    Port {
         rule: "the mesh containers that need a package or a markup are read into the same neutral mesh model",
         from: "docs/plans/craft-libs.md",
         to: "craftkit-mesh",

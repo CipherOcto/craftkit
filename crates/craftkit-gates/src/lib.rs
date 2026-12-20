@@ -339,6 +339,10 @@ pub const LAYERS: &[(&str, u8)] = &[
     ("craftkit-plugin-shapes", 4),
     ("craftkit-plugin-text", 4),
     ("craftkit-plugin-shared", 4),
+    // The **solid battery**: a feature list and a body rebuilt from it. It
+    // is a battery like the rest: a node kind, a feature list and the
+    // commands that keep it.
+    ("craftkit-plugin-solid", 4),
     ("craftkit-plugin-sound", 4),
     ("craftkit-plugin-vector", 4),
     ("craftkit-plugin-vst3", 4),

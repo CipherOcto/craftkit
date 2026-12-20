@@ -1,0 +1,13 @@
+[package]
+name = "craftkit-plugin-solid"
+description = "The document model of a solid: a list of features, and a body rebuilt from it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# The SDK is the whole surface a plugin needs, and the macro writes the
+# declaration, the reader and the registration.
+craftkit-sdk = { workspace = true }
+craftkit-derive = { workspace = true }

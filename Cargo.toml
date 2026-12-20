@@ -177,6 +177,9 @@ craftkit-image = { path = "crates/craftkit-image", version = "0.2.0" }
 # The **image battery**: a picture is a size and a file. It is optional,
 # like the others.
 craftkit-plugin-image = { path = "crates/craftkit-plugin-image", version = "0.2.0" }
+# The **solid battery**: a solid is a list of features, and a body rebuilt
+# from the list. It is optional, like the others.
+craftkit-plugin-solid = { path = "crates/craftkit-plugin-solid", version = "0.2.0" }
 # The **rasteriser**: a canvas that draws a document into a picture. A
 # **library**, not a plugin: it contributes nothing to the registry and
 # the linker does not wire it in.

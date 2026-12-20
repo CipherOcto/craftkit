@@ -2456,7 +2456,7 @@ mod tests {
         assert_eq!(formats.len(), 10, "the kit has ten formats: {formats:?}");
         assert_eq!(evaluators.len(), 1, "the kit has one evaluator of its own: {evaluators:?}");
         let index = crate::index::build(&root).expect("the tree is indexed");
-        assert_eq!(index.layers.len(), 18, "the batteries have eighteen layers");
+        assert_eq!(index.layers.len(), 19, "the batteries have nineteen layers");
         assert_eq!(index.evaluators.len(), 17, "the batteries have seventeen evaluators");
     }
 

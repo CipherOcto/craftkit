@@ -37,4 +37,5 @@ craftkit-studio = { path = "../craftkit-studio", version = "0.2.0", features = [
     "image",
     "clap",
     "vst3",
+    "solid",
 ] }

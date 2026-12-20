@@ -158,6 +158,16 @@ and does not stop the listing. A folder that does not exist has no copies.
 The discard takes one copy away, leaving the others untouched, and refuses
 a path that is not a saved copy by name.
 
+**Arc C has landed (§1361).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: a new battery,
+`craftkit-plugin-solid`, carries `solid.body.rebuild` in `src/body.rs`,
+beside `solid.document.add`, `solid.feature.add` and `solid.feature.set`,
+with the `solid.document` and `solid.feature` node kinds, and the new
+`crates/craftkit-plugin-solid/tests/body.rs` proves it. A body is a feature
+list that rebuilds: the same list rebuilds the same body, a changed feature
+changes the body, a list that cannot be built is refused whole, and the body
+is never stored as a shape.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |
