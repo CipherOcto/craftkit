@@ -4580,6 +4580,15 @@ pub const PORTS: &[Port] = &[
         section: "§1371",
     },
     Port {
+        rule: "a board file is read into the cad battery's board",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-cad",
+        module: "src/board.rs",
+        command: "cad.board.import",
+        test: "crates/craftkit-plugin-cad/tests/board.rs",
+        section: "§1372",
+    },
+    Port {
         rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
         from: "docs/plans/a2ui-spec.md",
         to: "craftkit-a2ui",

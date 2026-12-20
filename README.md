@@ -4880,6 +4880,7 @@ so.
 | **a drawing is a projection of a body onto a sheet, and the cad battery holds the drawing, the dimension and the table** | **built.** `cad.drawing.project` reads a solid document's derived body from the evaluator's facts and writes a drawing in the cad battery — a node of the drawing kind with one block per view the drawing names, and in each block the outline of every solid as lines or circles the drawing already knows: a box projects to the rectangle its bounds cover in every view, a cylinder along z to a rectangle in the four side views and its circle in the top and bottom views, and the six principal views `front`, `back`, `top`, `bottom`, `left` and `right` are the closed table; it refuses a body that is not there, a node that is not a solid document, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a drawing with an empty name or a second drawing of the same name, views that are not a list, no view, more views than the table, an unknown view and a view named twice; `cad.dimension.add` on a projected view measures the projected line or circle, which is the body at 1:1, and the drawing holds no stored copy of the body (§1369) | §1369 |
 | **a render workspace is a scene and a light over a body, and a picture is the image battery's** | **built.** `image.scene.add` adds a render workspace — a node of the scene kind at the top level holding the bodies `{ body, material }` and the lights `{ direction }` — refusing an empty name, a second scene of the same name, a body list that is not a list, no body, more than 64 bodies, a body that is not an object, an unknown body or light field by name, a body that is not a node of the solid document kind, a body that cannot be built or holds no solid, a faceted solid whose bounds are not its silhouette, a cylinder whose cross-section is not a circle, a material name that is empty or not an appearance of the appearance library, a light list that is not a list, no light, more than 8 lights, a light that is not an object and a direction that is not three finite numbers or is zero; `image.render.export` renders a scene into a PNG file — projecting its bodies with one orthographic camera, culling the faces turned away, sorting the visible faces far to near, shading each face by the ambient share and the lights, writing the picture to the path given and adding a node of the picture kind beside the scene that points at the file and holds its size and format — and refuses a node that is not a scene, a scene that is not there, a width or height that is not a whole number of pixels from 1 to 8192, more than 16777216 pixels, an empty path and a scene that shows no face to the camera, with nothing written and no picture added when it refuses (§1370) | §1370 |
 | **a six-degree camera is beside the planar one, and both are one camera type with its own caps** | **built.** `camera.sixdof.orbit` puts the session's camera on a six-degree orbit — a target `{ x, y, z }`, a yaw about the reference frame's up, a pitch above its plane, a roll about the view direction and a distance from the target to the eye — and the eye is derived from those numbers every time it is asked for; a rotation needs a reference frame `{ x, y, z }` and a rotation without one is refused, a reference frame that is zero is refused, a pitch past straight up is refused, and the distance is held to the six-degree camera's own caps (`SIXDOF_MIN_DISTANCE` and `SIXDOF_MAX_DISTANCE`), a distance past them being refused rather than clamped; an orbit that asks for nothing is refused, and a refused orbit moves nothing; the camera is one type, so the planar camera's zoom, offset, screen-to-world and fit keep their behaviour and the planar zoom still clamps at its own caps, and a fit keeps the orbit it finds (§1371) | §1371 |
+| **a board file is read into the cad battery's board** | **built.** `cad.board.import` reads a KiCad PCB file — its bytes bounded before they are read, its tokens, list nesting, numbers, strings and items all capped — and writes a board at the top level of the document, named for its file's stem or the name given: the file's thickness, layer table and nets, the closed contours of the Edge Cuts layer (ends within 0.01 mm joined as one corner, an open contour dropped with a warning), footprints with their fields and pads (position, turn, size, layers and drill), track segments and arcs drawn as polylines, vias and the filled polygons of zones, all in the file's own frame; the board's facts report what it holds with the counts of outlines, footprints, pads, tracks, vias and zones and the bounds over its outline (or over its placed items when it has none) derived and never stored; a file that is not a board, a malformed item, a number that is not finite or past its bound, a missing position or size, an empty path, a file that cannot be read and a second board of the same name are refused by name, and nothing is written before every check (§1372) | §1372 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56465,7 +56466,7 @@ are checked now by asking the tree what it has.
 | pdf | 149 |
 | film | 127 |
 | layout | 127 |
-| cad | 78 |
+| cad | 79 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -56498,7 +56499,7 @@ are checked now by asking the tree what it has.
 | craftkit-pdf-writer | 0 | 5 |
 | craftkit-plugin-a2ui | 1 | 0 |
 | craftkit-plugin-art | 1 | 0 |
-| craftkit-plugin-cad | 0 | 7 |
+| craftkit-plugin-cad | 0 | 22 |
 | craftkit-plugin-clap | 0 | 2 |
 | craftkit-plugin-film | 6 | 40 |
 | craftkit-plugin-fx | 6 | 13 |
@@ -56529,7 +56530,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 275 |
+| the tree | 264 | 290 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90383,4 +90384,92 @@ a range, shifting it and nudging it.
 - **The six-degree camera cannot be cleared back to planar.** Once a camera
   has an orbit it keeps it; there is no command or method that returns it to
   a planar camera.
+
+## 1372. a board file is read into the cad battery's board
+
+### What was built
+
+- **A board reader in the cad battery**: the new `src/board.rs` module adds
+  `cad.board.import` and one node kind, the **board**. A board is written at
+  the top level of the document, named for the caller or for the file's stem,
+  and a second board of the same name is refused by name.
+- **What is read**: the KiCad PCB s-expression file, rooted at `kicad_pcb` —
+  its thickness, its layer table, its nets, the closed contours of
+  `Edge.Cuts` (lines, rectangles, arcs, circles, polygons and curves, drawn as
+  polylines within 0.02 mm; ends within 0.01 mm joined as one corner, the way
+  KiCad's own STEP export joins them), its footprints with their fields and
+  pads, its track segments and arcs, its vias and the filled polygons of its
+  zones. Coordinates are kept in the file's own frame (X right, Y down) and the
+  facts say so with `"frame": "kicad"`.
+- **What the facts derive**: the counts of outlines, footprints, pads, tracks,
+  vias and zones, and the bounds over the outline when the board has one and
+  over its placed items otherwise. Nothing derived is stored; the node holds
+  only what the file said.
+- **The bounds of the reader**: the bytes read (64 MiB), the tokens
+  (2 000 000), the list nesting (64), the magnitude of every number (10⁹), the
+  length of a string (16 384), the footprints (10 000), the pads (100 000), the
+  tracks (100 000), the vias (50 000), the zones (10 000), the points
+  (500 000), the fields of a footprint (64), the warnings (64), the thickness
+  (0.01 to 1 000 mm) and the segments of a curve (4 096). Passing a cap is
+  refused by name rather than clamped.
+- **The refusals**: a file that is not an s-expression or whose root is not
+  `kicad_pcb`, trailing data after the root, a closing bracket with no
+  opening one, a list that ends in the middle, too-deep nesting, a thickness
+  out of range, a footprint or pad with no position, a pad whose size is not
+  above zero, a number that is not a number or is out of range, a track with
+  no layer, a net or layer number that is not a whole number, an empty path, a
+  file that cannot be read and a second board of the same name are all refused
+  by name, and nothing is written before every check.
+- **A new test file**, `crates/craftkit-plugin-cad/tests/board.rs`, with two
+  tests: a board with an outline, two footprints and three pads, a track, an
+  arc, a via and a zone is read into the board and reads back as itself when
+  the same bytes are read again; and a file that is not a board and every
+  malformed or out-of-range item is refused by name with nothing written,
+  while a rectangular outline reads as a rectangle and an open contour is
+  dropped with a warning.
+
+### What the port found
+
+- **The upstream's reader is a whole importer; this is the board itself.** The
+  upstream builds the substrate as a solid, places 3D models and tessellates
+  them; the cad battery has no solid kernel, and the plan's row is a reader
+  into the cad battery's board, so the board's own data is what is read and
+  kept.
+- **The file is untrusted input at every layer.** A token stream that is
+  parsed by recursion is a stack overflow waiting to happen on a crafted file,
+  so the nesting is capped; and an atom that parses as a float is not yet a
+  number — it must be finite and within its bound.
+- **A contour closes by joining its ends, not by trusting the file.** KiCad
+  leaves nanometres between the end of one outline line and the start of the
+  next, and its own STEP export joins ends up to 0.01 mm apart; the reader
+  does the same, and drops a contour that still does not close with a warning
+  rather than failing the whole board.
+- **The things not read are ignored, not refused.** A board holds groups,
+  images, dimensions, text boxes and other items this reader does not model;
+  they are skipped, so a modern KiCad board is read rather than rejected for
+  holding something the battery does not draw yet.
+
+### What it cost
+
+- **One new module** in the cad battery, one new command, one node kind, two
+  new tests, no new dependency, one port row, one claim row, one plan landing
+  note, fifteen new private caps and no new published cap. The cad battery now
+  carries **79** commands.
+
+### What it does not settle
+
+- **The board is data, not geometry.** There is no solid substrate, no copper,
+  no silkscreen, no 3D model placement and no rendering of the board; the
+  reader keeps the board's outline, footprints, tracks, vias and zones, and
+  nothing is built from them.
+- **No inner copper, no text and no graphics are kept.** Only `Edge.Cuts`
+  graphics build the outline; silk and copper graphics, text, dimensions and
+  tables are skipped, and a track or via on an inner layer is kept by its layer
+  name but no stackup is modelled.
+- **Coordinates stay in KiCad's frame.** The board is not turned into a
+  drawing's Y-up frame and its lower-left corner is not moved to the origin;
+  the facts say `"frame": "kicad"` and the caller does the placement.
+- **A zone is its filled polygons as the file wrote them.** The bridges of a
+  filled polygon are not taken apart, so a zone with holes carries the bridge
+  edges the file wrote; and a board with no filled polygon keeps no zone.
 

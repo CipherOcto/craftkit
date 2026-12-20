@@ -271,6 +271,17 @@ beside the planar one on the one `Camera` type, with its own distance and
 pitch caps that refuse rather than clamp, a rotation that needs a reference
 frame, and the planar camera's zoom, offset and fit kept where the two agree.
 
+**Arc N has landed (§1372).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-cad` carries
+`cad.board.import` in `src/board.rs`, and the new
+`crates/craftkit-plugin-cad/tests/board.rs` proves them. A KiCad PCB file is
+read into a board node of the cad battery — its thickness, layers, nets, the
+closed contours of the Edge Cuts layer, footprints and pads, tracks, vias and
+zones, in the file's own frame — with every cap refused by name and the counts
+and bounds derived; a file that is not a board, a malformed item and a second
+board of the same name are refused, and an open contour is dropped with a
+warning. The board is data: no solid substrate, copper or 3D model is built.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

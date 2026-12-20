@@ -45,6 +45,9 @@
 //! - the **geometry** — the entity's payload, in the world's units;
 //! - the **projection** of a body onto a drawing — the six principal views,
 //!   each in its own block of the drawing (the module `projection`);
+//! - a **board** — a printed-circuit board read from KiCad's s-expression
+//!   file: its outline, footprints, tracks, vias and zones (the module
+//!   `board`);
 //! - the **extents** — derived, every time, by the evaluator.
 //!
 //! # The three things the port found
@@ -82,6 +85,7 @@ mod arcs;
 mod arrays;
 mod audits;
 mod blocks;
+mod board;
 mod constraints;
 mod copies;
 mod curves;
@@ -116,6 +120,7 @@ mod text;
 pub use arcs::CadEntityArcAdd;
 pub use audits::CadAudit;
 pub use blocks::{CadBlockAdd, CadBlockAttributeAdd, CadBlockAttributeList};
+pub use board::{BoardKind, CadBoardImport};
 pub use copies::CadEntityCopy;
 use craftkit_derive::{Evaluator, Layer, NodeKind, Panel, commands};
 use craftkit_sdk::serde_json::{Value as Json, json};
@@ -1373,6 +1378,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityPolygonAdd,
     CadEntityArcAdd,
     CadDrawingProject,
+    BoardKind,
+    CadBoardImport,
     CadEntityCopy,
     CadEntityMirror,
     CadAudit,
