@@ -4544,6 +4544,15 @@ pub const PORTS: &[Port] = &[
         section: "§1367",
     },
     Port {
+        rule: "a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline",
+        from: "docs/plans/solidcraft.md",
+        to: "craftkit-plugin-solid",
+        module: "src/sheet.rs",
+        command: "solid.sheet.unfold",
+        test: "crates/craftkit-plugin-solid/tests/sheet.rs",
+        section: "§1368",
+    },
+    Port {
         rule: "a name that does not fit the specification's identifier rules is refused by name, and a refusal is an error and not a renamed thing",
         from: "docs/plans/a2ui-spec.md",
         to: "craftkit-a2ui",

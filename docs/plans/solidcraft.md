@@ -228,6 +228,16 @@ interference and its mass properties. A joint naming an occurrence the
 assembly does not hold, a joint to itself, a fixed joint with a value and two
 prismatic joints on one axis are refused by name.
 
+**Arc J has landed (§1368).** The plan's **crate**, **module**, **command**,
+**test** and **section** were right: `craftkit-plugin-solid` carries
+`solid.sheet.add`, `solid.sheet.unfold` and `solid.sheet.fold` in
+`src/sheet.rs`, and the new `crates/craftkit-plugin-solid/tests/sheet.rs`
+proves them. A sheet of panels joined by bends unfolds into a flat pattern
+whose outline and bend table carry no derived value, the table names every
+bend and its allowance, and the pattern folds back into the same folded body.
+A sheet that cannot hold and a pattern whose allowance, stations or outline
+are tampered with are refused by name.
+
 ## 3. The order, and what each arc ships
 
 | arc | ships | cost |

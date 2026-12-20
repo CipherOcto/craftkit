@@ -36,7 +36,11 @@
 //!   and a closed mesh turned back into a body a feature list rebuilds: a
 //!   box, a cylinder or a faceted solid;
 //! - an **assembly** — occurrences of components held by joints, moved by
-//!   studies, with contacts, interference and mass properties derived.
+//!   studies, with contacts, interference and mass properties derived;
+//! - a **sheet metal** — a folded strip of panels joined by bends, its flat
+//!   pattern with a bend table and an outline, and the fold back into the
+//!   same folded body, with the bend allowance derived from the angle, the
+//!   radius and the K-factor.
 //!
 //! # The rules
 //!
@@ -51,9 +55,12 @@
 //!   merged into one shape, and their volumes are summed;
 //! - a sketch whose constraints **cannot all hold** is refused, and the
 //!   solver does not move the geometry to satisfy some of them and drop the
-//!   rest.
+//!   rest;
+//! - a sheet's **bend allowance** is derived, a flat pattern stores no
+//!   derived value, and a tampered allowance or a station that leaves no room
+//!   for a panel is refused by name.
 //!
-//! - **fifteen commands**: `solid.document.add` makes a solid document,
+//! - **eighteen commands**: `solid.document.add` makes a solid document,
 //!   `solid.feature.add` and `solid.feature.set` keep the feature list,
 //!   `solid.body.rebuild` rebuilds the body from the list, `solid.sketch.add`
 //!   puts a sketch of points and constraints in the document,
@@ -64,8 +71,10 @@
 //!   `solid.iges.export` and `solid.iges.import` write a body as IGES 5.3
 //!   and read it back, `mesh.container.read` reads a mesh container into
 //!   the neutral model, `solid.mesh.reconstruct` turns a closed mesh back
-//!   into a body, and `solid.assembly.build` assembles components with
-//!   their joints and studies.
+//!   into a body, `solid.assembly.build` assembles components with their
+//!   joints and studies, `solid.sheet.add` puts a folded sheet in the
+//!   document, and `solid.sheet.unfold` and `solid.sheet.fold` lay the sheet
+//!   out as its flat pattern and fold the pattern back into a sheet.
 
 #![deny(
     clippy::unwrap_used,
@@ -82,6 +91,7 @@ mod body;
 mod iges;
 mod kernel;
 mod params;
+mod sheet;
 mod sketch;
 mod step;
 
@@ -93,6 +103,10 @@ pub use body::{
 pub use iges::{SolidIgesExport, SolidIgesImport};
 pub use kernel::{MESH_KIND, MeshContainerRead, MeshModelKind, SolidMeshReconstruct};
 pub use params::{CONFIG_KIND, SolidConfigAdd, SolidConfigEvaluate, SolidConfigKind, UNITS};
+pub use sheet::{
+    DIRECTIONS, PATTERN_KIND, SHEET_KIND, SolidPatternKind, SolidSheetAdd, SolidSheetFold, SolidSheetKind,
+    SolidSheetUnfold,
+};
 pub use sketch::{CONSTRAINT_KINDS, SKETCH_KIND, SolidSketchAdd, SolidSketchKind, SolidSketchSolve};
 pub use step::{SolidStepExport, SolidStepImport};
 
@@ -128,5 +142,10 @@ craftkit_sdk::plugin_anchor!(
     MeshContainerRead,
     SolidMeshReconstruct,
     SolidAssemblyKind,
-    SolidAssemblyBuild
+    SolidAssemblyBuild,
+    SolidSheetKind,
+    SolidPatternKind,
+    SolidSheetAdd,
+    SolidSheetUnfold,
+    SolidSheetFold
 );

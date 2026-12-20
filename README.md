@@ -4876,6 +4876,7 @@ so.
 | **the mesh containers are read into one neutral mesh model, and the solid battery reads that model** | **built.** `mesh.container.read` reads a mesh file through `craftkit-mesh` — its bytes bounded before they are read — names the container by the file's own shape or words (`STL` in its binary or text form, `OBJ`, `PLY`, `glTF`, `GLB`, `3MF`, `COLLADA`, `FBX` or `Alembic`), and keeps the positions and the faces whole in a node of the mesh model kind named by the caller or after the file's stem, whose facts report its container, its positions, faces and derived triangles, its bounds, whether it is closed and, when it is, its volume and area; `craftkit_mesh::container_of` names the container, a file that is not a mesh container or cannot be read or whose mesh is larger than a body takes is refused by name, and an empty path is refused (§1366) | §1366 |
 | **a closed mesh is turned back into a body that a feature list can rebuild** | **built.** `solid.mesh.reconstruct` reads a node of the mesh model kind back into the neutral model, derives its triangles through the ear-clipping, welds its points within the tolerance and refuses by name an open mesh, a mesh whose triangles disagree on a direction, a triangle of no area and a mesh that is inside out; a closed, outward-facing mesh becomes a new solid document with one feature — a `box` when every point lies on the boundary of its bounds and its volume and area are the box's, a `cylinder` when every point lies on its wall or on its caps and its volume and area are the cylinder's within the fit tolerance, and a `faceted` solid of its positions and triangles otherwise — and the body's closed table now holds `box`, `cylinder` and `faceted`, whose derived volume, area and bounds come from its closed triangles; a node that is not a mesh, a mesh that is not there and every refused reconstruction write no document (§1366) | §1366 |
 | **an assembly is a list of occurrences of components, and it carries its joints, its studies, its contacts, its interference and its mass properties** | **built.** `solid.assembly.build` puts an assembly in a solid document — a new node of the assembly kind holding occurrences `{ name, component, x, y, z }` that each place a solid document component at a place, joints from the closed table `fixed` and `prismatic` that join two occurrences of the assembly and never one to itself, and motion studies `{ name, joint, value }` that move a prismatic joint to a value — refusing an empty name, a second assembly of the same name, an unknown field, a component that is not there or is not a solid document or whose body cannot be built, a joint naming an occurrence the assembly does not hold, a joint kind not in the table, a fixed joint with an axis or a value, a prismatic joint with an unknown axis, two prismatic joints that move the same occurrence along the same axis, a study on a fixed joint and a study naming a joint the assembly does not hold; the assembly's evaluated facts derive its placed occurrences with their volume, area, mass, centre and bounds, its joints, each study's poses, its contacts (pairs of placed boxes touching on one axis and overlapping on the other two, with their shared area), its interference (pairs overlapping in volume, with the overlap's volume and bounds) and its mass properties (summed volume, area and mass at unit density, volume-weighted centre and union of bounds), none of them stored (§1367) | §1367 |
+| **a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline** | **built.** `solid.sheet.add` puts a folded sheet in a solid document — a node of the sheet kind holding a thickness, a width, a K-factor and a chain of panels whose first panel has no bend and whose later panels each carry a bend from the closed table `up` and `down`, refusing a thickness, a width, a panel length, a bend radius or a bend angle that is not above zero, a bend angle above 180 degrees, a K-factor outside zero to one, an empty panel list, a first panel with a bend, a panel without a bend, an unknown field, an empty name and a second sheet of the same name; `solid.sheet.unfold` lays the sheet out as its flat pattern — a node of the pattern kind holding the thickness, the K-factor, the outline and the bends with their stations, with no derived value stored — whose evaluated facts derive the outline with its length, width, area and corners, the bend table naming every bend with its angle, radius, direction, allowance and station, and the folded body, and which refuses a station that leaves no room for a panel, a station out of order, an outline too short for its bends and a stored allowance by name; `solid.sheet.fold` rebuilds the panels and bends from the outline and the bend table and writes a sheet whose folded body is the body the pattern was cut for (§1368) | §1368 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56504,7 +56505,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 3 | 18 |
 | craftkit-plugin-prose | 50 | 8 |
-| craftkit-plugin-solid | 0 | 16 |
+| craftkit-plugin-solid | 0 | 17 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 18 |
@@ -56525,7 +56526,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 264 | 272 |
+| the tree | 264 | 273 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90023,3 +90024,94 @@ a range, shifting it and nudging it.
 - **A motion study is one joint at one value.** There is no sequence of
   steps, no animation and no collision along the path; a study reports the
   places at its value.
+
+
+## 1368. a sheet is folded and unfolded, and the flat pattern carries its bend table and its outline
+
+### What was built
+
+- **A sheet metal in the solid battery**: the new `src/sheet.rs` module holds
+  a folded sheet, its flat pattern and the fold back; the battery gains
+  `solid.sheet.add`, `solid.sheet.unfold` and `solid.sheet.fold`, and two new
+  node kinds `solid.sheet` and `solid.pattern`.
+- **A sheet**: a thickness, a width, a K-factor and a chain of **panels**,
+  each a straight length, joined by **bends**. The first panel has no bend
+  before it; every panel after the first carries the bend that joins it — an
+  angle in degrees above zero and at most 180, a radius above zero and a
+  direction from the closed table `up` or `down`. A thickness, width, panel
+  length or radius that is not a finite number above zero, a K-factor
+  outside zero to one, an empty panel list, a first panel with a bend, a
+  panel after the first without a bend, an unknown field, an empty name and
+  a second sheet of the same name are refused by name. A sheet holds at most
+  one hundred panels.
+- **The bend allowance** is derived every time it is asked for and never
+  stored: the angle in radians times the bend radius plus the K-factor times
+  the thickness.
+- **The flat pattern**: `solid.sheet.unfold` lays a sheet out straight as a
+  node of the pattern kind hanging beside the sheet. It stores only the
+  thickness, the K-factor, the outline `{ length, width }` and the bends
+  `{ angle, radius, direction, station }` — no allowance, no end and no
+  derived body. The pattern's evaluated facts report its **outline** (length,
+  width, area and four corners), its **bend table** (every bend's index,
+  angle, radius, direction, allowance, station and end) and the **folded
+  body** the outline and the table fold back into.
+- **The fold back**: `solid.sheet.fold` rebuilds the panels and the bends
+  from the outline and the bend table and writes a sheet node whose folded
+  body is the body the pattern was cut for. A station that leaves no room
+  for a panel, a station out of order, an outline shorter than its last bend
+  and a stored allowance are refused by name, and the pattern's facts carry
+  the error rather than a folded body.
+- **The folded body** is derived by tracing the sheet's thickness through
+  the panels and the bend arcs in the `x`–`z` plane and extruding it along
+  `y` by the width: its cross-section, perimeter, volume, surface area and
+  bounds are all derived and none is stored.
+- **A new test file**, `crates/craftkit-plugin-solid/tests/sheet.rs`, with
+  two tests: a sheet unfolds into its flat pattern and folds back into the
+  same body, with the bend table naming every bend and its allowance and the
+  outline reading back as the sheet; and a sheet or a pattern that cannot
+  hold is refused by name, and no refusal writes a node.
+
+### What the port found
+
+- **The allowance is a neutral-line length, not a stored number.** The plan
+  stores the sheet's angle, radius and K-factor and the pattern's bends with
+  their stations; the allowance is recomputed from them both ways, so a
+  pattern that carries a stored allowance of its own is refused by name.
+- **A station is a place on the flat, and the panels are read back between
+  the bend ends.** The flat pattern has no panel list: the first panel runs
+  from zero to the first station, each middle panel from the end of the bend
+  before it to the station after it, and the last panel from the last bend's
+  end to the outline's length. That is what makes the fold reconstruct the
+  exact panels the sheet started with.
+- **The folded trace uses the mid-surface, and the K-factor is the flat
+  length's.** The traced bend arc sits at the bend radius plus half the
+  thickness while the developed length uses the radius plus the K-factor
+  times the thickness; the K-factor decides how long the flat is, not how
+  thick the folded section is.
+- **A first panel with a bend is refused before the panel is read.** The
+  panel's allowed fields are checked first and then the first panel's bend
+  is refused by name, so a bend on the first panel is a clear refusal and
+  not an unknown field.
+
+### What it cost
+
+- **One new module** in the solid battery, three commands, two node kinds,
+  two new tests, one port row, one claim row, one plan landing note and one
+  new private cap. No new dependency that ships and no new published cap.
+  The solid battery now carries **eighteen** commands.
+
+### What it does not settle
+
+- **A sheet is a chain of straight panels and circular bends in one plane.**
+  There are no hems, no separate flange features, no relief cuts or corner
+  treatments, and no bend sequence or bend order beyond the chain; a bend
+  larger than 180 degrees is refused.
+- **The flat pattern has no outline file.** The outline is its rectangle,
+  its corners and its area; it is not written to DXF or any other drawing
+  file.
+- **The folded body has no boolean check.** Two panels that fold back through
+  each other are still traced and their volume summed; the sheet refuses a
+  bad number, not a self-intersection.
+- **The K-factor is one number for the whole sheet.** A different K-factor
+  per bend, or one derived from material and bend direction, is not in the
+  model.
