@@ -240,14 +240,27 @@ fn two_test_files_that_differ_are_not_a_finding() {
     assert!(findings.is_empty(), "the gate found: {}", findings.join("\n     "));
 }
 
-/// An **empty** test file is not a copy of another: it carries no test, so
-/// a copy of it is nothing.
+/// An **empty** test file is caught: it carries no test, and a reader who
+/// counts test files counts it.
 #[test]
-fn an_empty_test_file_is_not_a_copy() {
+fn an_empty_test_file_is_caught() {
     let tree = Tree::new("empty");
     tree.crate_with_a_test("#[test]\nfn a_file() {}\n");
     let empty = tree.root.join("crates").join("thing").join("tests").join("empty.rs");
     std::fs::write(&empty, "").expect("the file is written");
     let findings = findings_of(&tree.root, "test-file");
-    assert!(findings.is_empty(), "the gate found: {}", findings.join("\n     "));
+    assert_eq!(findings.len(), 1, "the gate found: {findings:?}");
+    assert!(findings[0].contains("is an empty test file"), "the finding says: {}", findings[0]);
+}
+
+/// A test file that holds only **whitespace** is empty too.
+#[test]
+fn a_whitespace_only_test_file_is_caught() {
+    let tree = Tree::new("blank");
+    tree.crate_with_a_test("#[test]\nfn a_file() {}\n");
+    let blank = tree.root.join("crates").join("thing").join("tests").join("blank.rs");
+    std::fs::write(&blank, "  \n\t\n").expect("the file is written");
+    let findings = findings_of(&tree.root, "test-file");
+    assert_eq!(findings.len(), 1, "the gate found: {findings:?}");
+    assert!(findings[0].contains("is an empty test file"), "the finding says: {}", findings[0]);
 }

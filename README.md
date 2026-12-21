@@ -4575,7 +4575,7 @@ so.
 | **a panel is a contribution, and the kit's own list is live** | **built.** A command that joins the session while the window is open is a button with the rest (§1127) | §1127 |
 | **the doors are compared, one against another** | **built.** One program drives five doors with the same questions and says where they differ (§1128) | §1128 |
 | **a pair says what each spelling takes** | **built.** The declaration requires the second spelling's kind, the plugin protocol carries it, and the schema publishes the pair as required (§1129) | §1129 |
-| **a test file is a test the tree runs** | **built.** The tree's own gate says when a test file is one cargo never compiles, and when it is a copy of another (§1130) | §1130 |
+| **a test file is a test the tree runs** | **built.** The tree's own gate says when a test file is one cargo never compiles, when it is a copy of another, and when it is empty — a file holding only whitespace carries no test and is a finding (§1130, §1432) | §1130 |
 | **the doors are compared with the session** | **built.** The harness asks a session of its own the same questions, and a door that says something else is a difference even when every other door says it too (§1131) | §1131 |
 | **the matrix's marks are live** | **built.** The harness reads the matrix and compares each cell's mark with what the door did, so a cell that lies is a difference that names its line (§1132) | §1132 |
 | **every command is run by a test** | **built.** The outer gate reads every command the tree declares and says the ones that no test names (§1133) | §1133 |
@@ -4892,6 +4892,7 @@ so.
 | **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-three crates, 263 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
+| **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90986,3 +90987,42 @@ a range, shifting it and nudging it.
   `KNOWN-GAPS.md` true; this one stays true by saying when it counted.
 - **A reader who needs today's number asks the history.** The note is a
   snapshot of §1429, and the history is the only exact current count.
+
+## 1432. an empty test file is a finding of the tree's own gate
+
+### What was built
+
+- **An empty test file is caught.** The tree's own gate's rule that every
+  test file is a test the tree runs looked at a test file with no bytes and
+  left it alone, because a copy of an empty file is nothing. It is now a
+  finding of its own: a file under `tests/` that holds only whitespace
+  carries no test, and a test file with no test is a lie about coverage.
+  The finding names the file and says it is empty.
+- **Two tests beside the gate prove it.** One writes a test file with no
+  bytes and one writes a test file with whitespace only; both expect the
+  gate's finding. The test that used to say an empty file was not a copy
+  became the first of them.
+
+### What the port found
+
+- **A file with no test was treated as a harmless copy.** §1130's rule
+  compares the bytes of test files, and an empty file carries no bytes to
+  compare; the rule skipped it as "a copy of nothing". But the file is
+  still a test file a reader counts, and the compiler compiles a test
+  binary with no tests in it without complaint.
+
+### What it cost
+
+- **One branch** in the tree's own gate's test-file rule, two tests beside
+  the gate, one note corrected in `KNOWN-GAPS.md`, README section 1432 and
+  its claim row. No new command, kind, cap or dependency, and the counted
+  block is unchanged; the tree's own test files are all non-empty.
+
+### What it does not settle
+
+- **A file that holds no test but some text is still not caught.** A test
+  file with only a comment or a helper function is not empty; the rule
+  reads bytes and not a program, and saying whether such a file has a
+  test would need a parse of the file's functions and attributes.
+- **A copy that differs by a byte is still not caught.** The rule compares
+  the bytes; the note of §1130 stands.

@@ -188,10 +188,12 @@ These are the README's own honest notes, and they are still true of the tree:
   session judges it by the document and not by the flags. The two flags
   are consistent, and a run-time command declares both the same way.
 - **A test file that is a copy of another is caught; a copy that differs
-  by a byte is not.** The rule compares the bytes, and an empty test file
-  is not caught either — it carries no test, so a copy of one is
-  nothing (§1130). The rule reads the crates and the **xtask**, and not
-  anything else.
+  by a byte is not.** The rule compares the bytes (§1130). An empty test
+  file — one that holds only whitespace — is a finding of its own now
+  (§1432): it carries no test, and a test file with no test is a lie
+  about coverage. A file that holds no test but some other text is still
+  not caught, because the rule reads bytes and not a program. The rule
+  reads the crates and the **xtask**, and not anything else.
 - **A command that no test names is caught** (§1133): the outer gate reads
   every command the tree declares — the batteries' rows through the index,
   which knows the macros they are written with, and the kit's own from the
@@ -789,7 +791,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1431.
+  §1432.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

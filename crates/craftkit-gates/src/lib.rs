@@ -677,6 +677,9 @@ pub fn check(root: &Path) -> Vec<Finding> {
 /// - **A copy of a test.** Two test files with the same bytes are one
 ///   test and one copy — and the copy is either run twice, for nothing,
 ///   or not at all.
+/// - **An empty test file.** A file that holds only whitespace carries
+///   no test, so it is not a test — and a reader who counts test files
+///   counts it.
 ///
 /// The rule knows the two ways cargo compiles a file of its own accord:
 /// the `main.rs` of a directory under `tests/`, and a `[[test]]` a
@@ -726,8 +729,17 @@ fn every_test_file_is_a_test(root: &Path, findings: &mut Vec<Finding>) {
                 continue;
             }
             let Ok(bytes) = std::fs::read(&path) else { continue };
-            // An empty file carries no test, so a copy of one is nothing.
-            if bytes.is_empty() {
+            // A file that holds only whitespace carries no test, and a
+            // test file with no test is a lie about coverage.
+            if bytes.iter().all(|byte| byte.is_ascii_whitespace()) {
+                findings.push(Finding {
+                    rule: "test-file",
+                    crate_: name.clone(),
+                    message: format!(
+                        "{} is an empty test file: a file with no test is not a test",
+                        path.display()
+                    ),
+                });
                 continue;
             }
             if let Some((first, _)) = seen.iter().find(|(_, other)| other == &bytes) {
