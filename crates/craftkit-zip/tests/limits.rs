@@ -4,7 +4,7 @@
 //! about how much of a package is read and how much it may inflate to.
 //! A limit that no test names is a limit nothing proves holds.
 
-use craftkit_zip::{Error, MAX_ENTRIES, MAX_TOTAL, MAX_ZIP_PART, Package, crc32};
+use craftkit_zip::{Error, MAX_TOTAL, MAX_ZIP_PART, Package, crc32};
 
 /// A **package** of one part, written by hand.
 ///
@@ -79,18 +79,16 @@ fn a_part_over_the_limit_is_refused() {
     }
 }
 
-/// A package with **more entries** than `MAX_ENTRIES` is refused — as
-/// the package it would have to be.
+/// A package whose count **fills the format's number** is ZIP64, and is
+/// refused as one.
 ///
 /// The count of the entries is a number of sixteen bits in the record
 /// at the end of the directory, so a package with more entries than
 /// that keeps its real numbers in the **ZIP64** record, and this reader
-/// does not read that one. The entries past `MAX_ENTRIES` cannot even
-/// be named.
+/// does not read that one. The format is the bound on the count; the
+/// crate keeps no cap of its own that the count could ever exceed.
 #[test]
-fn a_package_with_too_many_entries_is_refused() {
-    let count = u16::MAX as usize;
-    assert!(count < MAX_ENTRIES, "the format's own count is below the tree's bound: {count}");
+fn a_package_with_the_zip64_count_is_refused() {
     let mut bytes = a_package_claiming("the part", 9);
     // The **count** of the entries in the record at the end: the most
     // the format's own number can hold.

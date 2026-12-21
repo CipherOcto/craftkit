@@ -4601,10 +4601,10 @@ so.
 | **the xlsx reader says what it did not read** | **built.** The bags, the outline and the columns of a file are read against a bound, and the file is told when the bound bites (§1150) | §1150 |
 | **the audio crate's caps are named and its detectors say so** | **built.** The onsets, the transients and the notes of a sound are a reading that says when the detector stopped, and a pitch above the bound is refused (§1151) | §1151 |
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
-| **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
+| **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4888,6 +4888,7 @@ so.
 | **one bound, not two, for a command that asks** | **built.** the kit keeps one bound on a command that asks — `MAX_QUESTIONS`, thirty-two — and the duplicate answer bound `MAX_RESUMES` is gone; a command that asks the bound's questions and finishes is answered that many times and is not refused, a command that asks for ever is refused on the question past the bound with the bound's number in the message, and the pending command's stored resume count is gone with it (§1425) | §1425 |
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
+| **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56536,8 +56537,8 @@ are checked now by asking the tree what it has.
 | craftkit-word | 1 | 0 |
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
-| craftkit-zip | 3 | 0 |
-| the tree | 264 | 289 |
+| craftkit-zip | 2 | 0 |
+| the tree | 263 | 289 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90823,3 +90824,52 @@ a range, shifting it and nudging it.
   the design and stay in the notes.
 - **The notes are not checked by a gate.** Nothing says a sentence in
   `KNOWN-GAPS.md` is still true; a reader finds the one that has drifted.
+
+## 1428. the zip crate keeps no cap the format cannot reach
+
+### What was built
+
+- **The entry cap is removed.** `craftkit-zip` kept `MAX_ENTRIES` at two
+  hundred thousand and refused a directory over it. The count of the
+  directory is a number of sixteen bits in the record at its end, so no
+  package this reader reads can ever have that many entries: a package
+  whose count fills the number keeps its real numbers in the **ZIP64**
+  record, and this reader refuses that one. The cap and its check are
+  gone; the format is the bound on the count.
+- **The test at the marker stays.** The test beside the crate that used to
+  name the entry cap now states what the format does: a package whose
+  count fills the sixteen-bit number is refused as ZIP64, and the crate
+  keeps no cap of its own that the count could exceed.
+
+### What the port found
+
+- **A cap above the format's number is not a cap.** Two hundred thousand
+  was a bound a reader could state and never enforce, because the record
+  that carries the count cannot hold the number that would reach it. The
+  kit's own unreachable bound was removed in §1425 for the same reason:
+  a limit that cannot bite is not a limit the tree keeps.
+- **The part and the total stay.** The owner has decided that the cap on
+  one part and the cap on the whole package stay as they are; both are
+  checked against numbers a package states or reads, and the total bound
+  is recorded as one the tests do not reach rather than lowered.
+
+### What it cost
+
+- **One published cap fewer**: the tree keeps two hundred and sixty-three
+  published caps in forty-three crates and two hundred and eighty-nine
+  private caps. One check removed from the directory reader, the module's
+  doc corrected, one test rewritten to state the ZIP64 marker, one note
+  corrected in `KNOWN-GAPS.md`, README section 1428 and its claim row. No
+  new command, kind or dependency.
+
+### What it does not settle
+
+- **A package of sixty-five thousand entries is still not read.** A
+  package whose count fills the format's sixteen bits is refused as
+  ZIP64, and the ZIP64 record itself is still not read; the count is
+  bounded because the format is, and not because the tree reads a
+  larger package.
+- **The total still cannot be reached by a test.** A package that
+  inflates to a gigabyte is not a test the tree runs; the count of bytes
+  is checked as the tree reads them, and the bound is recorded rather
+  than proved at its number.

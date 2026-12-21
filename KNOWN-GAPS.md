@@ -295,20 +295,20 @@ These are the README's own honest notes, and they are still true of the tree:
   hard a note is struck said in one breath that a velocity outside the
   range is refused and that the tree clamps it; the tree refuses, and
   the doc says so now.
-- **The zip crate's caps are named; two of them cannot be reached**
-  (§1153): the size of a part is proved by a package that claims a
+- **The zip crate's caps are named; the entry cap is gone** (§1153,
+  §1428): the size of a part is proved by a package that claims a
   part of more than the bound, and the tree reads none of it. The
-  **number of the entries** is a number of sixteen bits in the record
-  at the end of the directory, so the tree's bound of two hundred
-  thousand is above the count the format itself can hold and can never
-  be reached — a package with more entries keeps its numbers in the
-  **ZIP64** record, and this reader refuses that one. The **total** a
-  package may inflate to is a gigabyte of real bytes, and the tree
-  counts the bytes it has read: the bound is reached only by reading a
-  gigabyte, and that is not a test the tree runs. A bound that cannot
-  bite is a bound that cannot be relied on, and the tree says so rather
-  than changing the crate's behaviour to make it reachable — the same
-  choice the kit's own unreachable bound got in §1141.
+  **number of the entries** was a cap of two hundred thousand, above
+  the count the format's sixteen-bit record can hold, so it could
+  never be reached — a package whose count fills that number keeps its
+  numbers in the **ZIP64** record, and this reader refuses that one.
+  The dead cap and its check are removed: the format is the bound on
+  the count, and a package at the marker is refused as ZIP64. The
+  **total** a package may inflate to is a gigabyte of real bytes, and
+  the tree counts the bytes it has read: the bound is reached only by
+  reading a gigabyte, and that is not a test the tree runs. The owner
+  has decided the part and total caps stay, so this one is recorded as
+  a bound the tests do not reach rather than lowered.
 - **The audio crate's detectors say when they stop** (§1151): the
   onsets, the transients and the notes of a sound are a reading — the
   items that were found and whether the detector stopped at its bound —
@@ -782,7 +782,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1427.
+  §1428.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

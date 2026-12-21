@@ -23,8 +23,11 @@
 //! cannot make sense of, and it refuses **within limits**: a part that
 //! says it holds half a gigabyte is not read, because the reading
 //! would be the problem, and not the file. The limits are the tree's
-//! own: **512 MB** for one part, **1 GB** for the whole package, and
-//! **200 000** entries in the directory.
+//! own: **512 MB** for one part and **1 GB** for the whole package.
+//! The number of entries in the directory is bounded by the format
+//! itself: the count is a sixteen-bit number, and a package whose count
+//! fills it keeps its real numbers in the **ZIP64** record, which this
+//! reader does not read.
 //!
 //! # What this does not do
 //!
@@ -51,9 +54,6 @@ pub const MAX_ZIP_PART: u64 = 512 * 1024 * 1024;
 
 /// The largest total a package may inflate to.
 pub const MAX_TOTAL: u64 = 1024 * 1024 * 1024;
-
-/// The most entries the directory of a package may hold.
-pub const MAX_ENTRIES: usize = 200_000;
 
 /// The signature of the **end of central directory** record.
 const EOCD: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
@@ -242,12 +242,11 @@ fn read_directory(bytes: &[u8]) -> Result<(Vec<Entry>, u64), Error> {
     let count = u16_at(record, 10) as usize;
     let size = u32_at(record, 12) as u64;
     let offset = u32_at(record, 16) as u64;
-    if count > MAX_ENTRIES {
-        return Err(Error::TooLarge(format!("{count} entries in the directory")));
-    }
     // A package of more than sixty-five thousand entries, or of more
     // than four gigabytes, keeps its real numbers in the **ZIP64**
-    // record — and this reader does not read that one.
+    // record — and this reader does not read that one. The count is a
+    // sixteen-bit number, so a non-ZIP64 package cannot hold more
+    // entries than that: the format is the bound, not a cap of ours.
     if count == u16::MAX as usize || offset == u32::MAX as u64 || size == u32::MAX as u64 {
         return Err(Error::Unsupported("not supported yet: a package that is ZIP64".to_string()));
     }
