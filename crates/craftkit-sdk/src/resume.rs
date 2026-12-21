@@ -31,8 +31,9 @@
 //!    is therefore **restarted** when the answer arrives, and restarting
 //!    is only safe because nothing was changed.
 //! 2. **A command may ask a bounded number of times.** Thirty-two
-//!    questions, and thirty-two answers: a command that asks for ever is
-//!    refused rather than allowed to spin.
+//!    questions: a command that asks for ever is refused rather than
+//!    allowed to spin. Every answer is one question answered, so that one
+//!    bound holds both sides.
 //! 3. **A pending command has changed nothing, so dropping it costs
 //!    nothing.** Another command may be run while one is waiting; the
 //!    waiting one is dropped, and the document is exactly as it was.
@@ -60,14 +61,10 @@ use crate::prompt::Question;
 ///
 /// A command that asks for ever is a command that never finishes, and the
 /// host is the one that has to notice. The limit is here so that it is
-/// noticed by the kit.
+/// noticed by the kit. It is the bound on the answers too: every answer
+/// is one question answered, and a command that asks no more is a command
+/// the host has nothing left to answer.
 pub const MAX_QUESTIONS: usize = 32;
-
-/// The most times one command may be answered.
-///
-/// The same bound from the other side: a command and a host that keep
-/// answering each other is a loop, and a loop is not a result.
-pub const MAX_RESUMES: usize = 32;
 
 /// A command that is waiting for an answer.
 #[derive(Debug, Clone, PartialEq)]
@@ -80,14 +77,12 @@ pub struct Pending {
     pub answers: serde_json::Map<String, Json>,
     /// The questions it has asked, in the order it asked them.
     pub asked: Vec<Question>,
-    /// How many times it has been answered.
-    pub resumes: usize,
 }
 
 impl Pending {
     /// A pending command for this id and these parameters.
     pub fn new(id: impl Into<String>, params: Json) -> Pending {
-        Pending { id: id.into(), params, answers: serde_json::Map::new(), asked: Vec::new(), resumes: 0 }
+        Pending { id: id.into(), params, answers: serde_json::Map::new(), asked: Vec::new() }
     }
 
     /// The answer to this question, if it has one.
@@ -103,10 +98,5 @@ impl Pending {
     /// Whether another question may be asked.
     pub fn may_ask(&self) -> bool {
         self.asked.len() < MAX_QUESTIONS
-    }
-
-    /// Whether another answer may be given.
-    pub fn may_resume(&self) -> bool {
-        self.resumes < MAX_RESUMES
     }
 }

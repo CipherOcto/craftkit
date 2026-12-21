@@ -13,7 +13,7 @@ use craftkit_sdk::document::Document;
 use craftkit_sdk::format::{FormatSpec, MigrationSpec};
 use craftkit_sdk::params::{MAX_JSON_DEPTH, MAX_JSON_NODES, ParamKind};
 use craftkit_sdk::prompt::Question;
-use craftkit_sdk::resume::{MAX_QUESTIONS, MAX_RESUMES};
+use craftkit_sdk::resume::MAX_QUESTIONS;
 use craftkit_sdk::tasks::{TASK_LIMIT, TaskRegistry};
 use craftkit_sdk::{EngineError, Outcome, Session};
 use serde_json::json;
@@ -104,33 +104,39 @@ fn a_command_that_asks_for_ever_is_refused() {
     assert!(message.contains(&format!("asked more than {MAX_QUESTIONS} questions")), "{message}");
 }
 
-/// The **answer** bound cannot refuse before the question bound does.
+/// A command that asks **exactly** the bound may still finish.
 ///
-/// The two bounds are the same number, and every question a command asks
-/// is one answer the host gave: the host answers, the command runs again
-/// and asks the next question. So the question is checked first, on the
-/// run that follows the last answer, and the answer bound never refuses
-/// anything. A limit that cannot bite is a limit that cannot be relied
-/// on, and this test says so.
+/// The bound on the questions is the bound on the answers too: every
+/// answer is one question answered. A command that asks `MAX_QUESTIONS`
+/// questions and then finishes is answered `MAX_QUESTIONS` times and is
+/// not refused — the bound refuses the question past it, not the last
+/// one within it.
 #[test]
-fn the_answer_bound_cannot_refuse_before_the_question_bound() {
-    let mut session = a_session_that_asks();
+fn a_command_that_asks_up_to_the_bound_finishes() {
+    let mut session = a_session_that_asks_up_to(Some(MAX_QUESTIONS));
     let mut answered = 0usize;
-    let message = loop {
+    let outcome = loop {
         answered += 1;
-        assert!(answered < MAX_RESUMES + 10, "the command was answered for ever");
+        assert!(answered <= MAX_QUESTIONS + 10, "the command asked for ever");
         match session.answer(json!("yes")) {
+            Ok(outcome) if outcome.needs_input.is_none() => break outcome,
             Ok(_) => {}
             Err(EngineError::NeedsInput { .. }) => {}
-            Err(error) => break error.to_string(),
+            Err(error) => panic!("the command within the bound was refused: {error}"),
         }
     };
-    assert!(!message.contains("answered more than"), "the answer bound refused first: {message}");
-    assert_eq!(MAX_QUESTIONS, MAX_RESUMES, "the two bounds are the same number");
+    assert_eq!(answered, MAX_QUESTIONS, "the bound is the number of answers it took");
+    assert_eq!(outcome.message, "done");
 }
 
-/// A session with one command that **asks a question**, and nothing else.
+/// A session with one command that **asks for ever**.
 fn a_session_that_asks() -> Session {
+    a_session_that_asks_up_to(None)
+}
+
+/// A session with one command that asks a question each run, and finishes
+/// after `limit` questions when one is given.
+fn a_session_that_asks_up_to(limit: Option<usize>) -> Session {
     let asked = std::sync::Arc::new(std::sync::Mutex::new(0usize));
     let counter = asked.clone();
     let mut commands: Registry<CommandSpec> = Registry::new();
@@ -154,6 +160,9 @@ fn a_session_that_asks() -> Session {
             run: CommandRun::Dynamic(std::sync::Arc::new(move |session, _params| {
                 let mut count = counter.lock().expect("the counter is not held twice");
                 *count += 1;
+                if limit.is_some_and(|limit| *count > limit) {
+                    return Ok(Outcome::new("done"));
+                }
                 let name = format!("question {count}");
                 drop(count);
                 let answer = session.ask(&Question {

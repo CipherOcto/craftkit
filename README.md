@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part, the number of the entries and the total of a package are each named by a test beside the crate (§1153) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-five caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-four caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4885,6 +4885,7 @@ so.
 | **the pdf battery's image pixel cap is published, named, and says when it stops** | **built.** the pdf battery publishes `MAX_PDF_IMAGE_PIXELS` — sixty-four million pixels — and the samples of an image past it are not read; `pdf.page.enhance` refuses such a picture by name with the limit's number, `pdf.images.export` lists it among the skipped with the reason naming the pixels and the limit, and `pdf.redact.drawings` takes it away whole and counts it in `too_many_pixels`; three tests beside the battery reach the bound, one for each command, and name the cap in code (§1422) | §1422 |
 | **the loudness meter's channel bound is the sound reader's bound** | **built.** `craftkit-audio`'s published `MAX_CHANNELS` is now eight — the number of channels the tree's own reader of a sound allows — and a meter asked for more clamps to it; the meter's test beside the audio crate builds a meter of the bound and one of the bound plus one and proves the last channel within the bound is heard and the one past it is not; the sound battery's guard names that bound and refuses a material with more channels (§1423) | §1423 |
 | **the digest checks every newer section's headings, not only the last** | **built.** the house digest checks the four headings of every README section from §115 on, not only the last one; a section missing one is a finding that names its number and the headings it has not, whether it sits in the middle of the README or at its end, and the fifteen sections before §115 are still the old tree's and not held to the four (§1424) | §1424 |
+| **one bound, not two, for a command that asks** | **built.** the kit keeps one bound on a command that asks — `MAX_QUESTIONS`, thirty-two — and the duplicate answer bound `MAX_RESUMES` is gone; a command that asks the bound's questions and finishes is answered that many times and is not refused, a command that asks for ever is refused on the question past the bound with the bound's number in the message, and the pending command's stored resume count is gone with it (§1425) | §1425 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56521,7 +56522,7 @@ are checked now by asking the tree what it has.
 | craftkit-psd | 5 | 1 |
 | craftkit-raster | 2 | 1 |
 | craftkit-raw | 4 | 0 |
-| craftkit-sdk | 22 | 11 |
+| craftkit-sdk | 21 | 11 |
 | craftkit-settings | 5 | 0 |
 | craftkit-sound-time | 1 | 0 |
 | craftkit-text-layout | 1 | 0 |
@@ -56534,7 +56535,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 3 | 0 |
-| the tree | 265 | 289 |
+| the tree | 264 | 289 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -90689,3 +90690,57 @@ a range, shifting it and nudging it.
 - **A section with no number is not held to the four.** A `## ` heading
   without a number at its start is outside the house's numbered sections
   and the digest does not check it.
+
+## 1425. one bound, not two, for a command that asks
+
+### What was built
+
+- **One bound for the resumable command.** The kit kept
+  `MAX_QUESTIONS` on the questions a command may ask and `MAX_RESUMES`
+  on the times it may be answered, both thirty-two. Every answer is one
+  question answered, so the two were the same limit read twice and one
+  of them could never refuse anything. `MAX_RESUMES` is gone;
+  `MAX_QUESTIONS` is the one bound, and its words say it holds both
+  sides.
+- **The pending command no longer stores a count.** `Pending::resumes`
+  and `Pending::may_resume` went with the duplicate: the questions asked
+  are already the number of times the command has been answered, and the
+  answer path no longer keeps a second copy of that fact.
+- **The bound is tested from both sides.** A command that asks for ever
+  is still refused past the bound with the bound's number in the message,
+  and a new test beside the kit proves a command that asks exactly
+  `MAX_QUESTIONS` questions can submit its last answer and finish.
+
+### What the port found
+
+- **Two names for one count.** The question bound and the answer bound
+  were the same number, and the flow that asks and answers cannot let
+  one run ahead of the other: the session refuses the question past the
+  bound as soon as the command asks it, before the host has a question
+  to answer. The answer bound was therefore unreachable, and the test
+  that named it could only say that it never refused.
+- **The questions asked are the answers given.** Each answer is for the
+  question the pending command last asked, and the command asks one new
+  question per resume. The count of asks is the count of answers, so
+  removing the stored count removes nothing the session needs.
+
+### What it cost
+
+- **One published cap fewer**: the tree keeps two hundred and sixty-four
+  published caps in forty-three crates and two hundred and eighty-nine
+  private caps. One public field and one method removed from the pending
+  command, one check removed from the answer path, one test replaced by
+  a boundary test that proves the last answer within the bound is taken.
+  README section 1425 and its claim row; no new command, kind or
+  dependency.
+
+### What it does not settle
+
+- **The bound is on the question, not on the run.** A command that asks
+  an answered question again is given the cached answer without a new
+  question, so a loop inside one run that asks only already-answered
+  names is not counted by the bound; the command's own work is.
+- **The host still has to notice.** The kit refuses the question past
+  the bound, but a host that never answers a pending command is outside
+  the kit's bounds, and the session keeps the pending command until the
+  host cancels or runs something else.

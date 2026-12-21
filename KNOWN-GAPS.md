@@ -328,8 +328,9 @@ These are the README's own honest notes, and they are still true of the tree:
   two million frames of two thousand samples each, and the sound it
   would take to reach that is larger than the machine that runs the
   test. The test names the cap and says what the tree reads; it cannot
-  say what the tree would read. The same is true of `MAX_RESUMES` in
-  the kit (§1141).
+  say what the tree would read. The kit had a second such cap,
+  `MAX_RESUMES`, and §1425 removed it rather than keep a bound that
+  could not bite.
 - **The xlsx reader's bounds now say what they do** (§1150): the bags
   of a file, the outline of a row and the columns of a sheet are read
   against a bound, and the file is told when the bound bites — the
@@ -451,13 +452,14 @@ These are the README's own honest notes, and they are still true of the tree:
   the **name**, so a limit named in a comment is a limit the gate counts.
   The rule is about the **kit**: the batteries keep their own caps, and
   the rule does not reach them yet.
-- **The answer bound cannot bite** (§1141): the kit keeps a bound on the
-  number of questions a command may ask and a bound on the number of
-  times it may be answered, and the two are the **same number**. Every
-  question is one answer, the answer bound is checked first, and the
-  question bound never refuses anything. A limit that cannot bite is a
-  limit that cannot be relied on; the tree says so rather than changing
-  the kit's behaviour to make it reachable.
+- **The answer bound cannot bite** (§1141, §1425): the kit kept a bound
+  on the number of questions a command may ask and a bound on the number
+  of times it may be answered, and the two were the **same number**.
+  Every question is one answer, so one of the two could never refuse
+  anything. The duplicate is gone: `MAX_QUESTIONS` is the one bound, and
+  a command that asks `MAX_QUESTIONS` questions and finishes is answered
+  that many times and is not refused. A limit that cannot bite is not a
+  limit the tree keeps.
 - **A bound that no test names is caught** (§1139): the same rule, read over
   the tree's **promise bounds** — the ones whose name says what they
   bound, `MAX_…_BYTES`, `MAX_…_MEMORY`, `MAX_…_STEPS` — and the rule is
@@ -771,7 +773,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1424.
+  §1425.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

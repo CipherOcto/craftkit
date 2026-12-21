@@ -940,12 +940,6 @@ impl Session {
                 message: "there is no command waiting for an answer".to_string(),
             });
         };
-        if !pending.may_resume() {
-            return Err(EngineError::Failed {
-                id: pending.id.clone(),
-                message: format!("the command was answered more than {} times", crate::resume::MAX_RESUMES),
-            });
-        }
         let Some(question) = pending.question().cloned() else {
             return Err(EngineError::Failed {
                 id: pending.id.clone(),
@@ -957,7 +951,6 @@ impl Session {
         let name = question.name.clone();
         if let Some(pending) = self.pending.as_mut() {
             pending.answers.insert(name, value);
-            pending.resumes += 1;
         }
         self.execute(&id, &params)
     }
