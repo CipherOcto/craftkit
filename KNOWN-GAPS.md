@@ -561,10 +561,13 @@ These are the README's own honest notes, and they are still true of the tree:
   number, and the schema's word for that is `integer`; a caller that sends
   `3.0` passes the schema and is refused by the reader (§1129).
 - **A test's scratch comes back when its thread ends, and not before.** A
-  test that panics takes its thread down with it, and the harness takes the
-  process down with it, so the scratch of a test that panicked may be left
-  behind. Before §873 the tree's tests left **everything** behind, so this is
-  a smaller hole and not a closed one.
+  test that panics still ends its thread, and the thread's own storage is
+  dropped as it dies, so a panicking test's scratch comes back too (§1426,
+  proved by a test beside the crate). What is left is a process that is
+  killed outright — an abort, a signal, a power cut — where the storage is
+  never dropped and the scratch of that run stays behind. Before §873 the
+  tree's tests left **everything** behind, so this is a smaller hole and
+  not a closed one.
 - **The outer gate's own scratch is left behind on purpose.** The `xtask`
   writes what a test wrote into `/tmp/craftkit-xtask-tests` and leaves it
   there, so that a person can look at it; the folder is emptied when the
@@ -773,7 +776,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1425.
+  §1426.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

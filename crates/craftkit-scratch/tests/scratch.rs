@@ -80,6 +80,29 @@ fn a_directory_is_made() {
     assert!(path.is_dir(), "the directory is not there: {}", path.display());
 }
 
+/// A file is gone when the thread that wrote it **panics**.
+///
+/// The scratch is remembered in the thread's own storage, and a thread
+/// that panics still ends: the storage is dropped as the thread dies, and
+/// the file goes with it. A panicking test does not leave litter behind.
+#[test]
+fn a_file_is_removed_when_the_thread_panics() {
+    let slot: std::sync::Arc<std::sync::Mutex<Option<PathBuf>>> =
+        std::sync::Arc::new(std::sync::Mutex::new(None));
+    let kept = slot.clone();
+    let result = std::thread::spawn(move || {
+        let path = craftkit_scratch::file("written").expect("the scratch is made");
+        std::fs::write(&path, b"the bytes").expect("the file is written");
+        assert!(path.exists(), "the file is not there");
+        *kept.lock().expect("the slot is not held twice") = Some(path);
+        panic!("the thread panics on purpose");
+    })
+    .join();
+    assert!(result.is_err(), "the thread did not panic");
+    let path = slot.lock().expect("the slot is not held twice").clone().expect("the path was kept");
+    assert!(!path.exists(), "the file was left behind: {}", path.display());
+}
+
 /// A directory is gone — with everything in it — when the thread ends.
 #[test]
 fn a_directory_is_removed_when_the_thread_ends() {

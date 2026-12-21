@@ -4886,6 +4886,7 @@ so.
 | **the loudness meter's channel bound is the sound reader's bound** | **built.** `craftkit-audio`'s published `MAX_CHANNELS` is now eight — the number of channels the tree's own reader of a sound allows — and a meter asked for more clamps to it; the meter's test beside the audio crate builds a meter of the bound and one of the bound plus one and proves the last channel within the bound is heard and the one past it is not; the sound battery's guard names that bound and refuses a material with more channels (§1423) | §1423 |
 | **the digest checks every newer section's headings, not only the last** | **built.** the house digest checks the four headings of every README section from §115 on, not only the last one; a section missing one is a finding that names its number and the headings it has not, whether it sits in the middle of the README or at its end, and the fifteen sections before §115 are still the old tree's and not held to the four (§1424) | §1424 |
 | **one bound, not two, for a command that asks** | **built.** the kit keeps one bound on a command that asks — `MAX_QUESTIONS`, thirty-two — and the duplicate answer bound `MAX_RESUMES` is gone; a command that asks the bound's questions and finishes is answered that many times and is not refused, a command that asks for ever is refused on the question past the bound with the bound's number in the message, and the pending command's stored resume count is gone with it (§1425) | §1425 |
+| **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90744,3 +90745,42 @@ a range, shifting it and nudging it.
   the bound, but a host that never answers a pending command is outside
   the kit's bounds, and the session keeps the pending command until the
   host cancels or runs something else.
+
+## 1426. a panicking test's scratch comes back when its thread ends
+
+### What was built
+
+- **A test proves a panicking thread's scratch is removed.** The scratch
+  crate's tests spawn a thread that asks for a file, writes it, and
+  panics; the test joins the thread (the join reports the panic), then
+  reads the path the thread kept and proves the file is gone.
+- **The note is corrected.** `KNOWN-GAPS.md` said a test that panics
+  might leave its scratch behind. It does not: the scratch is remembered
+  in the thread's own storage, and a thread that panics still ends, so
+  its storage is dropped as it dies and the file goes with it. The note
+  now names the hole that is still real — a process killed outright.
+
+### What the port found
+
+- **A panic is not a killed process.** The old note treated the two as
+  one. A thread that panics ends and drops its own storage; only a
+  process that is killed — abort, signal, power cut — never runs the
+  drop and leaves the scratch that run asked for.
+
+### What it cost
+
+- **One test** beside the scratch crate, one note corrected in
+  `KNOWN-GAPS.md`, README section 1426 and its claim row. No new command,
+  kind, cap or dependency, and the counted block is unchanged.
+
+### What it does not settle
+
+- **A process killed outright still leaves its scratch.** Nothing in the
+  process can run after an abort or a signal that ends it, so the scratch
+  of that run is left in the temporary directory until something removes
+  it.
+- **The scratch still goes when the thread ends, not when the value
+  drops.** A thread that keeps running after it is done with a path keeps
+  the path until the thread ends; that is the moment the crate chose,
+  because a path handed to a helper thread must live until that thread
+  ends.
