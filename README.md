@@ -4902,6 +4902,8 @@ so.
 
 | **an icon is a name and a drawing in code** | **built.** `craftkit-ui` has `icon(theme, name, state)` — a square of the theme's `icon_size` drawn as paths in the state's ink, for the eight names the tree draws (`check`, `cross`, `list`, `minus`, `plus`, `rect`, `select`, `tool`) — and `button_with_icon`, which puts the icon beside the label; a name the tree does not draw is refused as `Error::UnknownIcon` carrying the name, the window's toolbar draws each tool's icon through it and falls back to the label alone for a name it does not know, and four tests beside the widget crate prove the square of paths, the refusal, the wider button and the state's ink (§1436) | §1436 |
 
+| **a command's icon is drawn when its name is one the tree draws** | **built.** the window's command list — the panels' commands and the commands outside panels — now draws each command's `icon` through `craftkit_ui::button_with_icon`, so a command named `plus`, `minus`, `list`, `check`, `cross`, `rect`, `select` or `tool` gets its drawn mark beside its label, and a command whose icon name is not one of the eight falls back to its label alone (§1437) | §1437 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
@@ -91340,3 +91342,51 @@ a range, shifting it and nudging it.
   left out because the widget crate's door test forbids those two words in
   its source; drawing them would be a change to that test's rule, not to
   the icon table.
+
+## 1437. a command's icon is drawn when its name is one the tree draws
+
+### What was built
+
+- **The window's command list draws the icons it can.** The panels' commands
+  and the commands outside panels are now drawn with `button_with_icon`,
+  reading the command's own `icon` name. Commands whose icon names one of
+  the eight the tree draws (`check`, `cross`, `list`, `minus`, `plus`,
+  `rect`, `select`, `tool`) carry their mark at the left of the label;
+  every other command — and every command whose icon name is new — falls
+  back to its label alone, which is the same fallback the toolbar uses for a
+  tool's icon.
+- **No list of which commands have an icon.** The window asks the command
+  and hands the name to the widget crate; the widget crate's table decides
+  whether it can draw it, and the refusal is a fallback and not an error on
+  a screen.
+
+### What the port found
+
+- **The command's icon was a name no door drew.** `CommandSpec` has carried
+  an `icon` name since the declaration was written, and the window drew
+  every command by its label. §1436 gave the widget crate a table of drawn
+  names; using it on the commands is one call per button and no new rule.
+- **A fallback belongs at the screen, not in the table.** The widget crate
+  rightly refuses a name it does not draw; the window is the one that knows
+  a button can live without an icon. So the refusal stays an error in the
+  crate and becomes a label-only button in the door.
+
+### What it cost
+
+- **One tuple field and three call sites** in
+  `apps/craftkit-window/src/main.rs`: the command copy carries `icon`, and
+  the panel and area lists draw with the icon button. No new command,
+  kind, cap, crate or dependency; the widget crate is unchanged; the
+  counted block is unchanged. README section 1437 and its claim row, and
+  the next-section note moved to §1437.
+
+### What it does not settle
+
+- **The drawing is the screen's code and not the library's.** The window's
+  library exposes the command with its icon name (as it always did); the
+  call that turns the name into a drawn button is in `main.rs`, where no
+  unit test reaches it. The widget itself is tested beside its crate.
+- **Most names are still undrawn.** One hundred and forty icon names are
+  named on the tree's commands and tools and eight are drawn; a command of
+  another name is a label-only button until its name is drawn in §1436's
+  table.

@@ -307,7 +307,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
     // The commands are **copied** out of the registry before they are
     // drawn: the window draws them and then runs one, and the two
     // cannot borrow the same registry at once.
-    let commands: Vec<(String, String, String, String)> = app
+    let commands: Vec<(String, String, String, String, String)> = app
         .window
         .commands_outside_panels()
         .iter()
@@ -317,6 +317,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
                 command.id.to_string(),
                 command.label.to_string(),
                 command.doc.to_string(),
+                command.icon.to_string(),
             )
         })
         .collect();
@@ -329,7 +330,7 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
                 for id in &panel.commands {
                     let Some(command) = app.window.command(id) else { continue };
                     let label = format!("{} — {}", command.label, command.id);
-                    if a_button(ui, &label) {
+                    if a_icon_button(ui, command.icon, &label, false) {
                         app.open(command.id);
                     }
                 }
@@ -344,13 +345,13 @@ fn commands(app: &mut App, ui: &mut egui::Ui) {
         }
         areas.sort();
         for area in &areas {
-            let mut commands: Vec<&(String, String, String, String)> =
+            let mut commands: Vec<&(String, String, String, String, String)> =
                 commands.iter().filter(|command| command.0 == *area).collect();
             commands.sort_by(|left, right| left.1.cmp(&right.1));
             egui::CollapsingHeader::new(area).default_open(false).show(ui, |ui| {
                 for command in commands {
                     let label = format!("{} — {}", command.2, command.1);
-                    if a_button(ui, &label) {
+                    if a_icon_button(ui, &command.4, &label, false) {
                         app.open(&command.1);
                     }
                     if !command.3.is_empty() {
