@@ -4889,6 +4889,7 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-three crates, 263 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90873,3 +90874,43 @@ a range, shifting it and nudging it.
   inflates to a gigabyte is not a test the tree runs; the count of bytes
   is checked as the tree reads them, and the bound is recorded rather
   than proved at its number.
+
+## 1429. the notes' counts are the tree's counts
+
+### What was built
+
+- **The commit note counts the tree as it is.** `KNOWN-GAPS.md` said the
+  tree had 2 597 commits — 2 317 carrying a section in the subject and 280
+  not, all of the 280 early history or the v2 move. The tree has 2 846
+  commits now, 2 520 carry a section in the subject and 326 do not, and the
+  note says so, naming the December run of 46 that neither earlier
+  category covered.
+- **The cap note counts the crates as they are.** `KNOWN-GAPS.md` said the
+  tree kept a published cap in twenty-six crates and its claim row said
+  twenty-seven. The tree keeps a published cap in forty-three crates, with
+  263 published caps and 289 private caps; the note says those numbers, the
+  same ones the counted block the gate checks holds.
+
+### What the port found
+
+- **A count written once stops being true.** Both notes were right when
+  they were written and were overtaken by arcs that landed after them:
+  every published cap is named by a test now, and arcs keep landing with a
+  section in the subject. The tree's rule is that a false note is corrected
+  in place, and these two were corrected.
+
+### What it cost
+
+- **Two notes** in `KNOWN-GAPS.md` rewritten with the counts as of this
+  section, README section 1429 and its claim row. No code, command, kind,
+  cap or dependency changed, and the counted block is unchanged.
+
+### What it does not settle
+
+- **A count in prose is still not checked by a gate.** The caps count is
+  also in the counted block, which the gate checks; the commit count is
+  only in the prose, and the next arc to land will move it again. A reader
+  who needs the exact number can ask the history.
+- **The December run is named, not rewritten.** Those 46 commits are in
+  the history as they are; the note says what spellings they use, and the
+  history is not rewritten.

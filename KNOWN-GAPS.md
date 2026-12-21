@@ -726,13 +726,17 @@ comes to the tree cold:
 
 - **"A commit points at the section that describes it."** `CONTRIBUTING.md`
   says the message ends with the README section's number — `feat(cad): the
-  table of a drawing — §1600`. Of the tree's **2 597** commits, **2 317**
-  carry one in their subject, and **280** do not. Those are the tree's
-  early history, before the sections were numbered (**215** of them, in
-  three runs between the twentieth and the twenty-ninth of October), and
-  the arc that moved the v2 tree to the repository root and read a2ui
-  against it (**65** of them, between the eleventh and the twenty-fourth
-  of November). Those name what they touch instead —
+  table of a drawing — §1600`. Of the tree's **2 846** commits, **2 520**
+  carry one in their subject, and **326** do not (§1429). Those are the
+  tree's early history, before the sections were numbered (**215** of
+  them, in three runs between the twentieth and the twenty-ninth of
+  October), the arc that moved the v2 tree to the repository root and
+  read a2ui against it (**65** of them, between the eleventh and the
+  twenty-fourth of November), and a December run (**46** of them, on the
+  first, fourteenth, fifteenth and sixteenth of December): six of those
+  name their section in another spelling, as `(s1265)` or a range, and
+  the rest name what they touch instead. The October and November
+  commits named what they touched —
   `feat(v2): <what it does>`. `CONTRIBUTING.md` §4 now records them as a
   **dated exception**: the commits that are already in the tree are
   accepted, the history is not rewritten, and a commit made from now on
@@ -764,12 +768,12 @@ comes to the tree cold:
   publishes the pair as required (§1129).
 - **"Eleven crates keep a published cap."** That was true when §1155
   wrote it, and it stopped being true when §1159 published the
-  batteries' caps: the tree keeps a published cap in **twenty-six**
-  crates, and §1173 made two more of them — the image battery and the
-  a2ui plugin — and gave the grid battery a second one. The claim row
-  now says twenty-seven, and the count of the tree's caps is in the
-  README's counted block, which the gate checks (§1180). The row was
-  corrected in place; the history of the claim is not in the README.
+  batteries' caps and the arcs after it gave more crates their caps:
+  the tree keeps a published cap in **forty-three** crates, and the
+  count of its caps is in the README's counted block, which the gate
+  checks (§1180): **263** published caps and **289** private caps
+  (§1429). The claim rows were corrected in place; the history of the
+  claim is not in the README.
 
 - **"The README's sections stop at §1180."** They did when §1181 wrote
   it, and the **plans** reserved the ones after it: `docs/plans/` holds
@@ -782,7 +786,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1428.
+  §1429.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
