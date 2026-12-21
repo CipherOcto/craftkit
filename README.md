@@ -3581,7 +3581,7 @@ so.
 | the **panic guard** | **built**, twice: the command path and the evaluation path, and the plan says what it could not say | §38 |
 | the **geometry** | **built**: a library of its own, with no commands and no document knowledge | §13, §43 |
 | the **file format**: the old tree's `.craftkit` | **by design, untouched.** v2's format is a contribution, with migrations that are contributions, and a version chain the ecosystem checks | §15 |
-| a **toolbar** | **not built.** v2 has no UI toolkit and no window | §16 |
+| a **toolbar** | **built**: the window draws a row of the **tools** the ecosystem contributes — each row is derived from the tool contributions and checked against the registry, a press puts the tool in the hand through `tool.hold` and draws it pressed, and a press on the held tool releases it through `tool.release`; there is no list of the toolbar's buttons anywhere | §1433 |
 | a **control channel** | **built**: the session behind a token-authenticated socket, with the family's wire format and the family's methods — and no `ui.*`, because this tree has no window | §55 |
 | the **MCP server** | **built**: one tool per command, generated from the registry, with the tool list being the command list | §41 |
 | a **real document model**: layers, text, images, an appearance of its own | **built.** Layers are nodes and edges (§44); text is an element in two batteries (§33, §44), a paragraph's own text and runs in a third (§49), and a paragraph **broken into lines** in a fourth (§58) — with the widths coming from the caller and the **letters** from the kit's own typeface (§128, §129); **images are ported** (§142) and the **appearance** is the kit's own (§95) | §44, §49, §58, §95, §142 |
@@ -4894,14 +4894,18 @@ so.
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
 
+| **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
 *this* list. The table above still has rows that are not built (the
-toolbar, by design; the plugin formats, which are a shim over a door
-that is built, and the AU's own battery, which is CoreFoundation's),
-and those are **not** on this list because they are not gaps in the
-kit's design: they are things this tree has not been asked for. (The
+plugin formats, which are a shim over a door that is built, and the
+AU's own battery, which is CoreFoundation's), and those are **not** on
+this list because they are not gaps in the kit's design: they are
+things this tree has not been asked for. The toolbar was on this list
+until §1433 built it, and the row in the table above is corrected in
+place. (The
 images were ported in §142, and the sentence that said they were not
 has been here since before that, and was wrong.)
 
@@ -91026,3 +91030,78 @@ a range, shifting it and nudging it.
   test would need a parse of the file's functions and attributes.
 - **A copy that differs by a byte is still not caught.** The rule compares
   the bytes; the note of §1130 stands.
+
+## 1433. a toolbar is a row of the tools the ecosystem contributes
+
+### What was built
+
+- **The window draws a toolbar.** `Window::toolbar()` returns one row
+  per **tool** the ecosystem contributes — its id, label, icon name,
+  shortcut, the command the gesture runs, and whether it is the tool in
+  the hand — sorted by id and filtered to the tools whose command the
+  session's registry holds. The window keeps no list of buttons: the
+  rows are the `tool` contributions, read when the toolbar is drawn.
+- **A press is a command.** `Window::hold_tool` puts a tool in the hand
+  by running `tool.hold` through the session, `Window::release_tool`
+  runs `tool.release`, and a tool the toolbar does not show is refused by
+  name without touching the hand. The row that is held is drawn pressed,
+  and the tool in the hand is the session's state — `Window::held_tool`
+  reads it rather than the window keeping a second copy.
+- **Three tests beside the window prove it.** The toolbar's rows are the
+  contributed tools in order and every row names a linked command; a
+  press holds the tool, holding another takes the hand, and releasing
+  leaves none; a name that is not a tool is refused and the hand stays as
+  it was.
+- **The claim table's toolbar row is corrected.** It said "not built:
+  v2 has no UI toolkit and no window"; the window has existed since
+  §110, and the row now says what the toolbar is and where it came from.
+
+### What the port found
+
+- **The SDK already had the seam a toolbar needs.** A `ToolSpec` is "a
+  gesture that runs a command" with a label, an icon's name, a chord and
+  the command it names, and the ecosystem refuses a tool whose command is
+  not linked in. The toolbar is that seam drawn, and not a new registry:
+  the window reads `tools` the way it already read `panels`.
+- **A toolbar of "every `command`" would be the left panel again.** §4's
+  sentence "a toolbar wants `tool` and `command`" is the capability
+  filter the projection offers; read as a button list over the commands
+  it would put every ordinary command in the registry on one row — the
+  same list the window's left panel already shows by area — and the
+  tools would be a different set (§seams). The window therefore builds
+  the toolbar from the `tool` contributions and resolves each one's
+  `command` in the registry: the toolbar is the gestures, and the
+  commands are reached through the panels, the area list and the doors.
+- **The button's action is the hand, not the command.** A tool is a
+  gesture that runs a command, and the session's state is *which tool is
+  held*, set by `tool.hold`. The toolbar puts the tool in the hand;
+  running the command is the gesture's work. A press on the held tool
+  releases it, so the row is a toggle and the hand can be emptied from
+  the toolbar with the command that empties it.
+
+### What it cost
+
+- **One field and five methods** in `apps/craftkit-window/src/lib.rs`
+  (`tools` on `Window`, `toolbar`, `hold_tool`, `release_tool`,
+  `held_tool`), the `ToolRow` type, one helper in `main.rs` that draws a
+  button which may be held, three toolbar tests, one corrected claim row,
+  one corrected paragraph in `KNOWN-GAPS.md`, README section 1433 and its
+  claim row. No new command, kind, cap, crate or dependency; the counted
+  block is unchanged.
+
+### What it does not settle
+
+- **No icon is drawn.** The toolbar row carries the icon's **name** and
+  the button is drawn with its label; the tree has no icon files and its
+  front ends draw no icons yet. The name is in the row for the front end
+  that draws it.
+- **A held tool does not change the pointer's gestures.** The window's
+  pointer still picks, moves, resizes and pans; a tool in the hand is
+  session state that `tool.held` reports, and a gesture made through a
+  tool is not built here. The toolbar says which tool is held and does
+  not promise what the next drag does.
+- **A command that declares capability `tool` is not put on the toolbar.**
+  The toolbar is the `ToolSpec` contributions; a run-time command's
+  capability is its own word, and no command in this tree declares
+  `tool`. A front end that wants such a command on a row can ask the
+  projection's `menu(["tool", "command"])`.

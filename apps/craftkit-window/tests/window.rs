@@ -640,3 +640,75 @@ fn a_command_that_joins_the_session_is_in_the_windows_list() {
     let in_panels: Vec<String> = window.panels().iter().flat_map(|panel| panel.commands.clone()).collect();
     assert!(!in_panels.iter().any(|id| id == "runtime.wave"), "and not in a panel: {in_panels:?}");
 }
+
+/// The **toolbar** is the tools the ecosystem contributed.
+///
+/// The window keeps no list of its own: the rows are the `tool`
+/// contributions, in id order, and every row names a command the
+/// registry holds. A tool is a gesture that runs a command, and the
+/// toolbar is the row of them.
+#[test]
+fn the_toolbar_is_derived_from_the_tools() {
+    let window = window();
+    let toolbar = window.toolbar();
+    assert!(!toolbar.is_empty(), "there are tools: {toolbar:?}");
+
+    let ids: Vec<&str> = toolbar.iter().map(|tool| tool.id.as_str()).collect();
+    assert!(ids.contains(&"tool.rect"), "the shapes plugin's tool is there: {ids:?}");
+    assert!(ids.contains(&"tool.vector"), "and the vector battery's: {ids:?}");
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    assert_eq!(ids, sorted, "the tools are in order, so the toolbar is the same every time");
+
+    for tool in &toolbar {
+        assert!(!tool.label.is_empty(), "a toolbar button says something: {tool:?}");
+        assert!(window.command(&tool.command).is_some(), "the command `{}` is linked in", tool.command);
+        assert!(!tool.held, "no tool is in the hand yet: {tool:?}");
+    }
+}
+
+/// A **toolbar press** puts the tool in the hand through the registry.
+///
+/// The hand is the session's state: the button that was pressed is the
+/// one the toolbar reports as held, holding another tool takes the hand,
+/// and releasing it leaves no tool in the hand.
+#[test]
+fn a_toolbar_press_holds_the_tool_through_the_registry() {
+    let mut window = window();
+    assert_eq!(window.held_tool(), None, "nothing is in the hand");
+
+    let outcome = window.hold_tool("tool.rect").expect("the tool is held");
+    assert!(outcome.message.contains("tool.rect"), "the command said so: {}", outcome.message);
+    assert_eq!(window.held_tool().as_deref(), Some("tool.rect"), "the tool is in the hand");
+    let toolbar = window.toolbar();
+    let held: Vec<&str> = toolbar.iter().filter(|tool| tool.held).map(|tool| tool.id.as_str()).collect();
+    assert_eq!(held, vec!["tool.rect"], "the toolbar says which tool is held");
+
+    window.hold_tool("tool.vector").expect("another tool is held");
+    assert_eq!(window.held_tool().as_deref(), Some("tool.vector"), "the hand changed");
+    let toolbar = window.toolbar();
+    let held: Vec<&str> = toolbar.iter().filter(|tool| tool.held).map(|tool| tool.id.as_str()).collect();
+    assert_eq!(held, vec!["tool.vector"], "exactly one tool is held");
+
+    window.release_tool().expect("the tool is released");
+    assert_eq!(window.held_tool(), None, "no tool is in the hand");
+    assert!(window.toolbar().iter().all(|tool| !tool.held), "and the toolbar says so");
+}
+
+/// A tool the toolbar does not show is **refused**.
+///
+/// The window knows the tools the ecosystem contributed, and a name that
+/// is not one of them is not a tool this program has. The refusal says
+/// the name and leaves the hand as it was.
+#[test]
+fn a_tool_that_is_not_in_the_toolbar_is_refused() {
+    let mut window = window();
+    let error = window.hold_tool("tool.none").expect_err("there is no such tool");
+    assert!(error.to_string().contains("tool.none"), "the refusal names the tool: {error}");
+    assert_eq!(window.held_tool(), None, "the hand is unchanged");
+    assert!(
+        window.log().iter().any(|line| line.contains("refused")),
+        "the window said so: {:?}",
+        window.log()
+    );
+}

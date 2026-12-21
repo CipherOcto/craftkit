@@ -162,12 +162,21 @@ fn size_of(widget: &craftkit_ui::Widget) -> egui::Vec2 {
 /// the size of it — and the painting is the window's, because the window
 /// is the one that knows the toolkit.
 fn a_button(ui: &mut egui::Ui, label: &str) -> bool {
+    a_toggle_button(ui, label, false)
+}
+
+/// A **button that may be held down**, for the toolbar.
+///
+/// A held tool is drawn pressed: the tool in the hand is the session's
+/// state, and a toolbar that drew every tool idle would say nothing
+/// about which one is in the hand.
+fn a_toggle_button(ui: &mut egui::Ui, label: &str, held: bool) -> bool {
     let theme = theme();
     let Ok(idle) = craftkit_ui::button(&theme, label, State::Idle) else {
         return false;
     };
     let (rect, response) = ui.allocate_exact_size(size_of(&idle), egui::Sense::click());
-    let state = if response.is_pointer_button_down_on() {
+    let state = if response.is_pointer_button_down_on() || held {
         State::Pressed
     } else if response.hovered() {
         State::Hover
@@ -524,12 +533,29 @@ impl eframe::App for App {
             ui.label("the registry, the document and the plan — and nothing else");
             // The history is reached the way everything else is: by
             // running a command.
-            if a_button(ui, "undo") {
-                let _ = self.window.run_id("doc.undo", json!({}));
-            }
-            if a_button(ui, "redo") {
-                let _ = self.window.run_id("doc.redo", json!({}));
-            }
+            ui.horizontal(|ui| {
+                if a_button(ui, "undo") {
+                    let _ = self.window.run_id("doc.undo", json!({}));
+                }
+                if a_button(ui, "redo") {
+                    let _ = self.window.run_id("doc.redo", json!({}));
+                }
+            });
+            // The **toolbar**: the tools the ecosystem contributed, read
+            // from the registry when it is drawn. A press puts the tool
+            // in the hand through `tool.hold`, and a press on the tool
+            // that is already in the hand takes it out again.
+            ui.horizontal(|ui| {
+                for tool in self.window.toolbar() {
+                    if a_toggle_button(ui, &tool.label, tool.held) {
+                        if tool.held {
+                            let _ = self.window.release_tool();
+                        } else {
+                            let _ = self.window.hold_tool(&tool.id);
+                        }
+                    }
+                }
+            });
         });
         egui::SidePanel::left("commands").default_width(320.0).show(ctx, |ui| {
             a_heading(ui, "the commands");

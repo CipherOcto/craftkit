@@ -69,6 +69,13 @@ pub struct Window {
     /// A panel is a contribution and not a session's state: the session
     /// is what a person changes, and a panel is what a battery shows.
     panels: Vec<craftkit_sdk::PanelSpec>,
+    /// The **tools** the ecosystem contributed.
+    ///
+    /// A tool is a **gesture that runs a command**, and the toolbar is
+    /// made of them: the list is the contributions and not a list the
+    /// window keeps. Which tool is **held** is not here — it is the
+    /// session's state, and the toolbar reads it when it is drawn.
+    tools: Vec<craftkit_sdk::ToolSpec>,
     /// The command being filled in, if one is.
     form: Option<Form>,
     /// What the window has to say.
@@ -96,9 +103,11 @@ impl Window {
     pub fn new() -> Result<Window, EcosystemError> {
         let ecosystem = craftkit_studio::ecosystem()?;
         let panels = ecosystem.panels.all().to_vec();
+        let tools = ecosystem.tools.all().to_vec();
         Ok(Window {
             session: Arc::new(Mutex::new(ecosystem.session())),
             panels,
+            tools,
             form: None,
             log: Vec::new(),
             pointer: None,
@@ -177,6 +186,69 @@ impl Window {
             shown.extend(panel.commands.iter().copied());
         }
         self.commands().into_iter().filter(|command| !shown.contains(&command.id)).collect()
+    }
+
+    /// The **toolbar**: the tools the ecosystem contributed, in order.
+    ///
+    /// A toolbar is a row of **tools**, and a tool is a contribution that
+    /// names the command it runs. The list is *derived*: it is the
+    /// ecosystem's tools, checked against the registry the session holds,
+    /// and the window keeps no list of its own. A tool whose command is
+    /// not linked in is left out, the way a panel's hole is not drawn.
+    ///
+    /// The toolbar is read when it is drawn, and the value that changes
+    /// between two draws — the tool in the hand — is the **session's**
+    /// state: each row says whether it is the held tool.
+    pub fn toolbar(&self) -> Vec<ToolRow> {
+        let session = self.session();
+        let held = session.tool().map(str::to_string);
+        let mut tools: Vec<&craftkit_sdk::ToolSpec> = self.tools.iter().collect();
+        tools.sort_by(|left, right| left.id.cmp(right.id));
+        tools
+            .into_iter()
+            .filter(|tool| session.registry().get(tool.command).is_some())
+            .map(|tool| ToolRow {
+                id: tool.id.to_string(),
+                label: tool.label.to_string(),
+                icon: tool.icon.to_string(),
+                shortcut: tool.shortcut.map(str::to_string),
+                command: tool.command.to_string(),
+                held: held.as_deref() == Some(tool.id),
+            })
+            .collect()
+    }
+
+    /// Put a **tool** in the hand, through the registry.
+    ///
+    /// The tool is named by its id, and a name that the toolbar does not
+    /// show is refused: the window knows the tools the ecosystem
+    /// contributed, and a name that is not one of them is not a tool this
+    /// program has. The hand itself is the session's state and the
+    /// command that sets it is `tool.hold`, like every other change.
+    pub fn hold_tool(&mut self, id: &str) -> Result<Outcome, EngineError> {
+        if !self.toolbar().iter().any(|tool| tool.id == id) {
+            let error = EngineError::Failed {
+                id: "tool.hold".to_string(),
+                message: format!("there is no tool `{id}`"),
+            };
+            self.log.push(format!("tool.hold refused: {error}"));
+            return Err(error);
+        }
+        self.run_id("tool.hold", json!({ "tool": id }))
+    }
+
+    /// Take the **tool** out of the hand, through the registry.
+    pub fn release_tool(&mut self) -> Result<Outcome, EngineError> {
+        self.run_id("tool.release", json!({}))
+    }
+
+    /// The tool **in the hand**, if there is one.
+    ///
+    /// It is the session's state and the window asks it: a toolbar that
+    /// kept its own copy of which button is pressed would disagree with
+    /// the command that reads the hand.
+    pub fn held_tool(&self) -> Option<String> {
+        self.session().tool().map(str::to_string)
     }
 
     /// The **areas** the commands belong to, in order.
@@ -621,6 +693,30 @@ pub struct PanelRow {
     pub label: String,
     /// The commands it shows, in order.
     pub commands: Vec<String>,
+}
+
+/// One **tool**, as the toolbar shows it.
+///
+/// A tool is a gesture that runs a command: it has a label, an icon's
+/// name, a chord it is advertised with and the command it runs. The icon
+/// is a **name**; the drawing is the front end's business.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolRow {
+    /// Its id.
+    pub id: String,
+    /// What the button says.
+    pub label: String,
+    /// The icon's name.
+    pub icon: String,
+    /// The chord it is advertised with, if it has one.
+    pub shortcut: Option<String>,
+    /// The command the gesture runs.
+    pub command: String,
+    /// Whether it is the tool **in the hand**.
+    ///
+    /// It is the session's state, read when the toolbar is asked for; a
+    /// row that is held is the one the hand holds.
+    pub held: bool,
 }
 
 /// One **node** of the document, as the window shows it.

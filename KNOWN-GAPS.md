@@ -709,8 +709,6 @@ These are the README's own honest notes, and they are still true of the tree:
 
 Not gaps in the design — things nobody asked for:
 
-- **There is no toolbar.** The window draws the commands by area and the
-  panels a battery contributes, and a toolbar is not part of it.
 - **The plugin formats are a shim** over a door that is built.
 - **The AU's own battery is CoreFoundation's**, and CoreFoundation is macOS.
 - **The code mutation is CI-only**, by the machine's rule, so no claim in the
@@ -758,7 +756,10 @@ comes to the tree cold:
   belongs to a tree that is not this one.
 - **"The front ends are not built."** The terminal door, the agent door
   (`apps/craftkit-mcp-server`), the bridge, the browser door and the window
-  are all built, and all of them reach the same registry.
+  are all built, and all of them reach the same registry; the window also
+  draws a **toolbar** now (§1433), made of the tools the ecosystem
+  contributes, and the claim row that said there is no toolbar was
+  corrected in place.
 - **"The plan is a value, not a drawing."** The **window draws it** now:
   the plan's items — the node, the kind and the value — are on the
   window's own panel, and the plan is still the command's work
@@ -791,7 +792,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1432.
+  §1433.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
