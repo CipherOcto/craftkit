@@ -4913,6 +4913,7 @@ so.
 | **a test file with text and no test is a finding of the tree's own gate** | **built.** the gate's test-file rule (`every_test_file_is_a_test`) now reads each test file's text and requires a test attribute — `#[test]` or an attribute whose path ends in `::test`, while `#[cfg(test)]` and a derive do not count — and reports a file that holds text but no test as a finding naming the file; three tests beside the gate prove the refusal of a comment-and-helper file and of a cfg-plus-derive file, and that a namespaced test attribute counts, and the workspace test proves every test file of the tree still passes (§1441) | §1441 |
 
 | **the remaining open notes of KNOWN-GAPS are decided** | **recorded.** KNOWN-GAPS §8's O10 is closed as a decision — the tree adds no release workflow and no separate contract document now; the README's counted bounds block, the code's constants and the studio's bounds test are the contract — and §5's remaining open notes are decided in place: the gate's rules hold a name to account and not a behaviour, a plan has no separate rule, the tree adds no generic check for a silent cut, a cap's name and number are compared and not its kind, the specification reader reads the tree's own spelling, the bounded run-time and subprocess metadata leaks stay, a killed process's scratch stays, and every reader passes the kit's own picture bound rather than a decoder's default; KNOWN-GAPS §1–4 and §7 held no open decision (§1442) | §1442 |
+| **the agent-UI survey's port and later verdicts are ground-checked, and none has arrived** | **recorded.** `docs/survey-ag-ui.md` §10 checks the seven port rows and six later rows of §5 and proposal 6.9 against the tree at §1442: none of the thirteen has arrived, the trust sentence is in README §1184's own record and is neither a rule in `AGENTS.md` nor true of every door (the MCP crate's `handle_line` takes an unbounded `&str` while its app holds four MiB), the gate now has ten rules rather than nine (the tenth, a picture read within a bound, landed after the survey — §6.7 corrected in place), and the survey stays a survey with no plan, no reserved section and no code; the correction to §1184's claim is in KNOWN-GAPS §7 (§1443) | §1443 |
 
 ### The list of things that are honestly not there: empty
 
@@ -91911,3 +91912,92 @@ a range, shifting it and nudging it.
 - **O10's trigger is a day, not a date.** The release workflow and the
   contracts wait for an owner decision to publish a release or a second
   consumer; no release exists and this arc adds none.
+
+## 1443. the agent-UI survey's port and later verdicts are ground-checked, and none has arrived
+
+### What was built
+
+- **A ground check of the survey's verdicts against the tree at §1442.**
+  `docs/survey-ag-ui.md` gains §10: for each of the **seven port** rows
+  and **six later** rows of its §5, and for proposal **6.9**, it names
+  what the tree does today with the file and the line. The answer is
+  that **none of the thirteen has arrived** and **one proposal** — the
+  trust statement — is **partly** there in a sentence and not as a rule.
+- **The evidence for each row.** The control channel's `Request` still
+  has no version (`crates/craftkit-control/src/lib.rs:181`);
+  `session.state` still answers counts, a selection, a history position
+  and the pending question and not a versioned snapshot
+  (`crates/craftkit-control/src/lib.rs:727`); `Session::cancel` still
+  returns a `bool` and `Session::execute` still drops another command's
+  pending question silently
+  (`crates/craftkit-sdk/src/session.rs:962`, `:970`); `Outcome` is still
+  four fields (`crates/craftkit-sdk/src/error.rs:144`); the a2ui door
+  still refuses an agent that accepts neither catalogue route
+  (`apps/craftkit-a2ui-server/src/lib.rs:550`); the MCP crate's
+  `handle_line` still takes an unbounded `&str`
+  (`crates/craftkit-mcp/src/lib.rs:211`) with four MiB in the app
+  (`apps/craftkit-mcp-server/src/main.rs:34`); the gate has **ten** rules
+  and none names a test's breaking change
+  (`crates/craftkit-gates/src/lib.rs:12`); and there is still no run
+  inside a run, no wire-number retirement list and no stripping stage
+  (`crates/craftkit-sdk/src/params.rs:234`).
+- **Two facts that moved, corrected in place.** The gate had nine rules
+  when the survey was written and has ten now — the tenth, a picture is
+  read within a bound, landed after it — so §6.7 is corrected to say a
+  new rule would be the eleventh. And §1184 listed "A trust statement
+  for the doors" under "What was built": the sentence is in that record
+  only (`README.md:75194`), `AGENTS.md` still says nothing about a
+  door's bound, and the survey's own caveat still holds of the MCP crate;
+  KNOWN-GAPS §7 records the correction.
+- **The decision.** The survey stays a survey: no plan, no reserved
+  section and no code in this arc. The port and later rows are **real
+  future work**, not defects, apart from the overclaimed sentence; the
+  three that change behaviour wait on the open questions of §8 (stream,
+  patch over typed nodes), and the two that are a document and a test —
+  a door's trust rule in `AGENTS.md`, and the request's order written
+  down — are named as the smallest.
+
+### What the port found
+
+- **Nothing arrived, and the reason is that the survey was never a plan.**
+  Its ten proposals were rules for a plan to pick up; no plan was
+  written, no section was reserved, and the tree's next section after
+  the plans was the decisions of §1442. A ground check confirming that
+  is cheaper than discovering it by assuming a row landed.
+- **The one thing overstated is a sentence, not a row.** §1184's "What
+  was built" named a trust statement for the doors; the rule is in that
+  arc's prose and not in `AGENTS.md`, and "bounded before it is read" is
+  the apps' bounds and `craftkit-control`'s, not `craftkit-mcp`'s. The
+  survey said so at §6.10 and the tree's record said otherwise; the two
+  now say the same thing.
+- **Adjacent instruments exist and are not the proposals.**
+  `cargo xtask mutate` (§1438) breaks the code on purpose in four rows
+  and watches a test go red, which is not every protocol test naming its
+  change; `docs/door-parity.md` is a matrix of capability proofs checked
+  by `lists` (`xtask/src/lists.rs:937`), which is not a both-ways listing
+  of the doors' protocol test files.
+- **The gate's rule count is a snapshot of the tree, not of the survey.**
+  The tenth rule landed after the survey; reading the count out of the
+  survey's prose would give a reader nine.
+
+### What it cost
+
+- **No code, command, kind, cap, crate or dependency changed in this
+  arc.** The work is `docs/survey-ag-ui.md` §10, the corrections to
+  §6.7 and §6.10, README section 1443 and its claim row, the KNOWN-GAPS
+  §7 correction and the next-section note moved to §1443. The counted
+  block is unchanged.
+
+### What it does not settle
+
+- **A ground check is a reading, not a gate.** Nothing keeps
+  `docs/survey-ag-ui.md` §10 in step with the tree; a later arc that
+  lands a row or moves a file it names is a new ground check.
+- **The rows are still proposals and their order is still a
+  recommendation.** The owner decides what lands; §8's open questions —
+  the stream, `ui.*` as a tool, the patch over typed nodes, the subagent,
+  multi-modal content, and the conformance harness — are unchanged.
+- **The trust rule and the MCP crate's bound are not decided here.**
+  Moving the sentence into `AGENTS.md` as a house rule, and putting a
+  line bound in `craftkit-mcp` itself (proposal 6.9), are the two
+  smallest open pieces and are named for a future arc, not taken.

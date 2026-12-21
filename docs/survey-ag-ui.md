@@ -481,9 +481,11 @@ mutation testing: a project, not a day.
 there are no JSON fixtures and no upstream-shaped manifest; the name is a
 constant or a doc line beside the test, and the gate reads it.
 
-**What it costs the gate**: the gate has **nine rules**
-(`crates/craftkit-gates/src/lib.rs:12`) and a tenth moves that count — and
-the count is in the README, which the tree's own count rule checks.
+**What it costs the gate**: the gate had **nine rules** when this survey was
+written and has **ten** today — the tenth, a picture is read within a bound,
+landed after it (§10) — so a new rule would be the **eleventh** and moves
+that count; the count is in the README, which the tree's own count rule
+checks.
 
 **Cost**: a day's work, and a new gate rule.
 
@@ -534,12 +536,14 @@ interpolated into shell commands, queries or markup unescaped
 (`docs/spec/1.0/events/tool-calls.mdx:263`).
 
 **The tree already has the sentence.** The README's own arc record states
-it (§1184), and the tree writes that control-channel input arrives from
-outside and is hostile (`AGENTS.md:174`) and names its two trust
-boundaries (`AGENTS.md:179`). What round three found is that the sentence
-is **not yet true of every door**: "bounded before it is read" holds for the
-apps, whose bounds are theirs, and does not hold for the MCP crate, which
-has no bound of its own (`crates/craftkit-mcp/src/lib.rs:211`). The rule:
+it (§1184) — in that record only: it is not a rule in `AGENTS.md`, which
+writes that control-channel input arrives from outside and is hostile
+(`AGENTS.md:174`) and names its two trust boundaries (`AGENTS.md:179`) and
+nothing about what a door's input is bounded by (§10). What round three
+found is that the sentence is **not yet true of every door** and is still
+not: "bounded before it is read" holds for the apps, whose bounds are
+theirs, and does not hold for the MCP crate, which has no bound of its own
+(`crates/craftkit-mcp/src/lib.rs:211`). The rule:
 
 > **What comes in over a door is untrusted input: it is bounded before it is
 > read, typed before it is run, and never trusted because it came from an
@@ -710,3 +714,132 @@ had miscounted the history of the pattern table; and it had left the
 round-two re-audit unattributed, which is where its independence claim
 mattered most. All of that is fixed in the review, and the fix is recorded
 there too.
+
+---
+
+## 10. The ground check
+
+**Run after §1442, against the tree at `314487ea`.** This section changes
+no verdict; it asks of the **seven port** rows and the **six later** rows
+of §5, and of 6.9, one thing: has the tree got it today, or is it still
+future work? The answer is that **none of the thirteen has arrived in
+full**: one — the trust statement — is **partly** there in a sentence and
+not as a rule, proposal 6.9 has not arrived for the MCP crate, and one
+of §5's statements about the gate's rule count has moved.
+
+- **The stream of events (later).** Still absent: the control channel's
+  nine methods answer one line per request, and the MCP, bridge and repl
+  doors answer once; `craftkit-sdk`'s tasks are a durable handle and a
+  state that moves one way (`crates/craftkit-sdk/src/tasks.rs:1`), not a
+  stream. The open question of §8 stands. **Not arrived.**
+- **The state a consumer diffs against is a snapshot (port).**
+  `session.state` still answers the node count, the selection, the history
+  position and the pending question (`crates/craftkit-control/src/lib.rs:727`);
+  there is no versioned snapshot a door can serve and no patch or delta in
+  the SDK, the control crate, the MCP crate or the bridge. The session's
+  own pre-command snapshot is rollback (`crates/craftkit-sdk/src/session.rs:1027`),
+  not a base a consumer holds. **Not arrived.**
+- **A dropped question is a cancelled question, and the next reply says
+  so (port).** `Session::cancel` still returns a `bool`
+  (`crates/craftkit-sdk/src/session.rs:962`), `Session::execute` still
+  drops another command's pending question silently
+  (`crates/craftkit-sdk/src/session.rs:970`), and `Outcome` is still the
+  four fields (`crates/craftkit-sdk/src/error.rs:144`); no door has a
+  cancelled, declined or superseded reply. **Not arrived.**
+- **An absent capability is undeclared (later, a decision).** Still the
+  opposite: the a2ui door refuses an agent that accepts neither catalogue
+  route (`apps/craftkit-a2ui-server/src/lib.rs:550`), and its test is
+  `an_agent_that_accepts_neither_is_refused`
+  (`apps/craftkit-a2ui-server/src/lib.rs:1140`). Still the owner's
+  decision. **Not arrived.**
+- **The version is declared by both sides and never echoed (port).** The
+  control channel still has no version anywhere: `Request` is `id`,
+  `token`, `method`, `params` (`crates/craftkit-control/src/lib.rs:181`)
+  and a version is refused as an unknown method or ignored as an envelope
+  field. The MCP door still echoes a supported client version
+  (`crates/craftkit-mcp/src/lib.rs:230`), which MCP requires and 6.1
+  excludes; the a2ui door still refuses another version per message
+  (`apps/craftkit-a2ui-server/src/lib.rs:426`). **Not arrived.**
+- **The request's order is written down (port).** The order is still
+  implicit: the door decodes a line, `Session::execute` looks the command
+  up, checks its layer, reads its typed parameters and snapshots before
+  it runs (`crates/craftkit-sdk/src/session.rs:967`). No document and no
+  test states the order for a door; the behaviour already refuses rather
+  than strips. **Not arrived.**
+- **The application offers tools to the agent (later).** The control
+  channel has `ui.render`, `ui.click` and `ui.drag`
+  (`crates/craftkit-control/src/lib.rs:135`) and the MCP door serves
+  tools, resources and prompts with no client-executed tool. The open
+  question of §8 stands. **Not arrived.**
+- **The subagent attribution (later).** Still absent: no run inside a run
+  and no attribution field in the SDK or a door; the `run_id` names in
+  `crates/craftkit-sdk/src/plugin.rs` and the window's tests are local
+  variables. **Not arrived.**
+- **The conformance corpus names the change that would break each
+  fixture (port).** Still absent: the gate has **ten** rules
+  (`crates/craftkit-gates/src/lib.rs:12`), none about a test naming its
+  breaking change, and no protocol test carries such a name.
+  `cargo xtask mutate` (§1438) breaks the code on purpose in four rows
+  and watches a test go red; that is an adjacent instrument and not the
+  rule. **Not arrived.**
+- **The fixture listing is pinned (port).** Still absent: the port
+  manifest is forward-only (`xtask/src/ports.rs:27`); `docs/door-parity.md`
+  is a matrix of capability proofs checked by `lists`
+  (`xtask/src/lists.rs:937`), and neither is a both-ways listing of the
+  doors' protocol test files. **Not arrived.**
+- **The wire numbers are append-only, and a retired shape names its
+  replacement (later).** Still absent: the control channel's methods are
+  a closed set that refuses an unknown name (`crates/craftkit-control/src/lib.rs:142`),
+  and there is no wire-number table and no retirement list — the retired
+  rules in `xtask/src/lists.rs` are gate rules, not wire ids. **Not
+  arrived.**
+- **The protocol's trust rules are written down (port).** **Partly.** The
+  sentence is in README §1184's own arc record (`README.md:75194`) and
+  nowhere else; `AGENTS.md` still writes that input-derived numbers are
+  hostile (`AGENTS.md:174`) and names two trust boundaries
+  (`AGENTS.md:179`) and says nothing about a door's bound. The second
+  clause is still not true of every door: the MCP crate's `handle_line`
+  takes an unbounded `&str` (`crates/craftkit-mcp/src/lib.rs:211`) while
+  `apps/craftkit-mcp-server` holds four MiB
+  (`apps/craftkit-mcp-server/src/main.rs:34`); the control crate holds its
+  own (`MAX_CONTROL_LINE`, `crates/craftkit-control/src/lib.rs:69`) and
+  the bridge, repl and a2ui hold theirs in their app crates
+  (`apps/craftkit-bridge/src/lib.rs:321`,
+  `apps/craftkit-repl/src/lib.rs:57`,
+  `apps/craftkit-a2ui-server/src/lib.rs:1008`). **The sentence arrived in
+  a record; the rule and the substance did not.**
+- **The enforcement/strip stage (later).** Still absent, by the tree's
+  rule: `Params::deny_unknown` refuses an undeclared parameter by name
+  (`crates/craftkit-sdk/src/params.rs:234`), and the bounds exist
+  (`MAX_JSON_NODES`, `MAX_JSON_DEPTH`, `MAX_TEXT_CHARACTERS` —
+  `crates/craftkit-sdk/src/params.rs:492`, `:495`, `:405`). **Not
+  arrived; the refusal stays.**
+- **6.9 — a door crate refuses an over-long line itself, and names its
+  bound.** **Not arrived for the MCP crate**; the other doors' crates
+  hold their own bound or are app crates whose bounds are in the app
+  (above).
+
+**What moved since §5 was written.**
+
+- **The gate has ten rules, not nine.** The tenth, a picture is read
+  within a bound, landed after this survey
+  (`crates/craftkit-gates/src/lib.rs:12`); §6.7 is corrected in place,
+  and a conformance rule would now be the eleventh that moves the count.
+- **§1184 listed a trust statement under "What was built".** The sentence
+  is there and is not a house rule or true of every door (above); the
+  correction is recorded in `KNOWN-GAPS.md` §7.
+- **Nothing else in §5 moved.** Every port and later row is where the
+  survey left it; the line numbers have drifted a little and the items
+  resolve.
+
+**What the ground check decides.** The survey stays a survey: no plan,
+no reserved section, no code in the arc that records this check. The
+seven port rows and the six later rows are **real future work**, not
+defects, apart from the one overclaimed sentence; the three that change
+behaviour — a version on the control channel, a versioned snapshot with a
+patch, and a cancelled reply for a dropped question — wait on the open
+questions of §8 (stream, patch over typed nodes), which are the owner's;
+and the two that are a document and a test — a door's trust rule in
+`AGENTS.md`, and the request's order written down — are the smallest and
+are named here so that a future arc can take them without re-reading the
+tree.
