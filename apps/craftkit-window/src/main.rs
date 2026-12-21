@@ -76,6 +76,20 @@ impl App {
         }
         self.window.set(name, value);
     }
+
+    /// Take up a **form the window opened itself**.
+    ///
+    /// A tool's gesture opens its command form in the window; the values
+    /// being edited are the window's own copy, and this hands them to the
+    /// screen. A form that is already open is left alone.
+    fn adopt_form(&mut self) {
+        if self.open.is_some() {
+            return;
+        }
+        let Some(form) = self.window.form() else { return };
+        self.open = Some(form.id.clone());
+        self.values = form.fields.iter().map(|field| (field.name.clone(), field.value.clone())).collect();
+    }
 }
 
 fn main() {
@@ -400,6 +414,9 @@ fn interact(app: &mut App, ui: &egui::Ui, response: &egui::Response) {
     // is a command, and every command is an undo step.
     if response.drag_stopped() {
         app.window.pointer_up(pointer_of());
+        // A tool's gesture opens its command form in the window; the form
+        // is shown with the values the gesture wrote.
+        app.adopt_form();
     }
     // The wheel zooms **about the pointer**, and the camera clamps it.
     if response.hovered() {

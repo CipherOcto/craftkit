@@ -8,6 +8,12 @@
 //! program uses, and it is one rule and not three: what is under the
 //! pointer says which of them it is.
 //!
+//! And when a **tool is in the hand**, the drag is the tool's gesture: it
+//! does not resize, move or pan — a tool is a gesture that runs a command,
+//! and the drag is the gesture. The window turns the drag's rectangle into
+//! the command's form; the channel, which opens no form, refuses the drag
+//! and says why.
+//!
 //! # Why it is here and not in the toolkit
 //!
 //! The pointer is the **front end's** business: it is a hand, and a
@@ -55,6 +61,11 @@ pub enum Drag {
     },
     /// The camera is being moved.
     Camera,
+    /// A **tool** is in the hand, and the drag is its gesture.
+    Tool {
+        /// The tool's id.
+        tool: String,
+    },
 }
 
 /// **Begin** a drag at a point of the world.
@@ -66,6 +77,12 @@ pub enum Drag {
 /// A node with **no place** is not dragged: there is nowhere to move
 /// it to.
 pub fn down(session: &Session, at: Point) -> Drag {
+    // A **tool in the hand** takes the drag before anything under the
+    // pointer: the person is holding a gesture, and the gesture is a drag
+    // over the canvas and not a thing that was under the pointer.
+    if let Some(tool) = session.tool() {
+        return Drag::Tool { tool: tool.to_string() };
+    }
     // The handle is a **square** of HANDLE_PIXELS across, centred on
     // the corner, so the pointer is on it when it is within **half** of
     // it: a tolerance of the whole handle would make the handle reach
@@ -111,6 +128,12 @@ pub fn dragged(session: &mut Session, drag: &Drag, last: Point, at: Point) {
 pub fn up(session: &mut Session, drag: &Drag, from: Point, at: Point) -> Result<Outcome, EngineError> {
     match drag {
         Drag::Camera => Ok(Outcome::new("the camera moved")),
+        Drag::Tool { tool } => Err(EngineError::Failed {
+            id: "tool.gesture".to_string(),
+            message: format!(
+                "the `{tool}` tool's gesture opens its command's form, and this door opens no form"
+            ),
+        }),
         Drag::Move { node, place } => {
             let across = at.x - from.x;
             let up = at.y - from.y;

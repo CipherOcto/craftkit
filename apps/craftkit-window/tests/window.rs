@@ -712,3 +712,118 @@ fn a_tool_that_is_not_in_the_toolbar_is_refused() {
         window.log()
     );
 }
+
+/// A **held tool** turns a drag into the tool's gesture.
+///
+/// The drag's rectangle is written into the command's own numeric
+/// parameters that name it — `x`, `y`, `width` and `height` — and the
+/// command is opened as a form that the person runs; the gesture itself
+/// runs nothing and the tool stays in the hand.
+#[test]
+fn a_held_tool_turns_a_drag_into_its_command_form() {
+    let mut window = window();
+    window.hold_tool("tool.rect").expect("the tool is held");
+
+    let drag = window.pointer_down(craftkit_sdk::Point::new(15.0, 30.0));
+    assert!(matches!(drag, craftkit_window::pointer::Drag::Tool { .. }), "the drag is the tool's");
+    window.pointer_dragged(craftkit_sdk::Point::new(25.0, 40.0));
+    let outcome = window.pointer_up(craftkit_sdk::Point::new(25.0, 40.0));
+    assert!(outcome.is_none(), "a gesture runs no command yet");
+
+    let form = window.form().expect("the gesture opened the tool's command form");
+    assert_eq!(form.id, "geometry.rectangle", "the form is the tool's command");
+    let value =
+        |name: &str| form.fields.iter().find(|field| field.name == name).map(|field| field.value.clone());
+    assert_eq!(value("x"), Some(json!(15.0)), "the drag's left edge");
+    assert_eq!(value("y"), Some(json!(30.0)), "the drag's bottom edge");
+    assert_eq!(value("width"), Some(json!(10.0)), "the drag's width");
+    assert_eq!(value("height"), Some(json!(10.0)), "the drag's height");
+    let name = form.fields.iter().find(|field| field.name == "name").expect("the command names the node");
+    assert!(!name.set, "the gesture gave no name: the option is the command's own");
+
+    // And what the form says is what the command does when it is run.
+    window.run().expect("the command runs");
+    let rect = window.session().document().node(1).and_then(|node| node.rect).expect("a node");
+    assert_eq!((rect.x, rect.y, rect.w, rect.h), (15.0, 30.0, 10.0, 10.0));
+    assert_eq!(window.held_tool().as_deref(), Some("tool.rect"), "the tool stayed in the hand");
+}
+
+/// A **tool in the hand** takes the drag before anything under it.
+///
+/// A drag that starts on a node does not move the node while a tool is
+/// held: the person is holding a gesture, and the gesture is the drag.
+#[test]
+fn a_held_tool_takes_the_drag_before_a_node_under_it() {
+    let mut window = window();
+    window.open("geometry.rectangle");
+    window.set("x", json!(0.0));
+    window.set("y", json!(0.0));
+    window.set("width", json!(10.0));
+    window.set("height", json!(10.0));
+    window.run().expect("the rectangle is added");
+
+    window.hold_tool("tool.rect").expect("the tool is held");
+    let drag = window.pointer_down(craftkit_sdk::Point::new(5.0, 5.0));
+    assert!(matches!(drag, craftkit_window::pointer::Drag::Tool { .. }), "the tool takes the drag");
+    window.pointer_dragged(craftkit_sdk::Point::new(25.0, 25.0));
+    window.pointer_up(craftkit_sdk::Point::new(25.0, 25.0));
+
+    let rect = window.session().document().node(1).and_then(|node| node.rect).expect("a node");
+    assert_eq!((rect.x, rect.y), (0.0, 0.0), "the node under the pointer did not move");
+    let form = window.form().expect("the tool's command form opened");
+    assert_eq!(form.id, "geometry.rectangle");
+}
+
+/// A tool whose command names **no rectangle** opens it unfilled.
+///
+/// Nothing is guessed: the sound battery's clip tool is not handed a
+/// track, a start or a length because the drag was somewhere.
+#[test]
+fn a_tool_with_no_rectangle_opens_its_command_unfilled() {
+    let mut window = window();
+    window.hold_tool("tool.sound.clip").expect("the tool is held");
+    window.pointer_down(craftkit_sdk::Point::new(0.0, 0.0));
+    window.pointer_dragged(craftkit_sdk::Point::new(10.0, 10.0));
+    window.pointer_up(craftkit_sdk::Point::new(10.0, 10.0));
+
+    let form = window.form().expect("the tool's command form opened");
+    assert_eq!(form.id, "sound.clip.add", "the form is the tool's command");
+    let value =
+        |name: &str| form.fields.iter().find(|field| field.name == name).map(|field| field.value.clone());
+    assert_eq!(value("start"), Some(json!(0.0)), "the start was not filled from the drag");
+    assert_eq!(value("length"), Some(json!(0.0)), "nor the length");
+}
+
+/// With **no tool in the hand**, a drag is what it was.
+///
+/// The rule the pointer had does not change for a drag made with an empty
+/// hand: the background moves the camera.
+#[test]
+fn a_drag_with_no_tool_in_the_hand_still_moves_the_camera() {
+    let mut window = window();
+    assert_eq!(window.held_tool(), None, "nothing is in the hand");
+    let drag = window.pointer_down(craftkit_sdk::Point::new(100.0, 100.0));
+    assert!(matches!(drag, craftkit_window::pointer::Drag::Camera), "the background is the camera's");
+    window.pointer_dragged(craftkit_sdk::Point::new(90.0, 95.0));
+    window.pointer_up(craftkit_sdk::Point::new(90.0, 95.0));
+    let offset = window.session().camera().offset();
+    assert_eq!((offset.x, offset.y), (10.0, 5.0), "the camera moved with the drag");
+}
+
+/// The **channel** opens no form, so a tool's drag is refused there.
+///
+/// A tool's gesture is a form's opening, and programmatic calls never open
+/// a form: the refusal names the tool and the reason.
+#[test]
+fn the_channel_refuses_a_drag_with_a_tool_in_the_hand() {
+    use craftkit_control::Render;
+    let mut window = window();
+    window.hold_tool("tool.rect").expect("the tool is held");
+    let mut control = craftkit_window::WindowControl::new(window.shared_session());
+    let error = control
+        .drag(craftkit_sdk::Point::new(0.0, 0.0), craftkit_sdk::Point::new(10.0, 10.0))
+        .expect_err("the channel opens no form");
+    assert!(error.contains("tool.rect"), "the refusal names the tool: {error}");
+    assert!(error.contains("no form"), "and the reason: {error}");
+    assert_eq!(window.session().document().nodes.len(), 0, "nothing was added");
+}

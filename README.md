@@ -4898,6 +4898,8 @@ so.
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery waits because its parameter names and its state are CoreFoundation's, and code mutation stays on the runner because the machine's rule keeps a long run there and the tree has no instrument of its own, its local measurement being the gate's broken-tree tests (§1434) | §1434 |
 
+| **a tool in the hand turns a drag into its gesture** | **built.** with a tool in the hand, a drag on the canvas is the tool's gesture and not a move, a resize or a pan: `pointer::down` returns `Drag::Tool`, `Window::pointer_up` opens the tool's command as a form and writes the drag's rectangle into the command's own numeric parameters named `x`, `y`, `width` and `height`, inventing nothing for a command that names no rectangle; the gesture runs no command and the tool stays in the hand, the channel refuses the drag because it opens no form, and five tests beside the window prove the gesture, the node it does not move, the unfilled form, the unchanged drag and the channel's refusal (§1435) | §1435 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
@@ -91180,3 +91182,81 @@ a range, shifting it and nudging it.
   names what would change it — the SDK's headers as the contract, a
   portable class-info property list, a budgeted mutation instrument — and
   none of those is built; the record says so rather than promising it.
+
+## 1435. a tool in the hand turns a drag into its gesture
+
+### What was built
+
+- **A held tool takes the drag.** `pointer::down` asks the session whether a
+  tool is in the hand, and if one is it returns `Drag::Tool { tool }` before
+  anything under the pointer is asked: the handle is not grabbed, the node
+  is not moved and the camera is not panned. A drag with an empty hand is
+  unchanged.
+- **The gesture opens the tool's command form.** `Window::pointer_up` sees
+  the `Drag::Tool` and hands the drag's rectangle to the tool's command:
+  the command is opened as the window's form, and the drag's left edge, bottom
+  edge, width and height are written into the fields the command declares
+  with the names `x`, `y`, `width` and `height` and the number kind. Nothing
+  else is written; a command with no such fields opens its form as it is.
+  The gesture runs no command and the tool stays in the hand; the window's
+  screen adopts the form the gesture opened, with the values it wrote.
+- **The channel refuses the gesture and says why.** `pointer::up` on a
+  `Drag::Tool` is a refusal naming the tool and the reason — a tool's gesture
+  opens a form, and programmatic calls open no form. The channel still
+  drives the document through the registry, as it does for every other
+  change.
+- **Five tests beside the window prove it.** A held `tool.rect` dragged from
+  `(15, 30)` to `(25, 40)` opens `geometry.rectangle` with those four
+  numbers and the optional name left unset, and running it puts the node
+  there; a drag that starts on a node moves nothing while a tool is held;
+  `tool.sound.clip` opens `sound.clip.add` with nothing filled because the
+  command names no rectangle; a drag with an empty hand still moves the
+  camera; and the channel's drag with a tool held is refused by name.
+
+### What the port found
+
+- **A tool is a gesture before it is a thing under the pointer.** The
+  window's pointer rule was "what is under the pointer says what the drag
+  is", and a tool in the hand is the case the rule did not cover: the person
+  is not pointing at a node, they are holding a gesture. So the session's
+  hand is asked **before** the handle and the pick, and a tool therefore
+  takes priority over the node under it — the §1433 note that a held tool
+  changed no gesture is what this settles.
+- **The drag's rectangle is named, not guessed.** A command's parameters
+  are the command's own, and the tree's rectangle commands name a rectangle
+  `x`, `y`, `width` and `height` (both `geometry.rectangle` and
+  `vector.rectangle` do). The gesture writes those four numbers when the
+  command declares them as numbers and writes nothing else: a sound clip's
+  `start` and `length` are not a rectangle, and giving them the drag's width
+  would be inventing a parameter the command did not ask that way. So the
+  form is the way a person finishes a gesture whose command wants more than
+  a rectangle.
+- **A gesture that ran the command would have run it with guesses.** Running
+  the command at the end of the drag would need a value for every required
+  parameter, and the window has none to give for anything except the
+  rectangle. Opening the form keeps the rule the window already has — a
+  command runs when a person presses run — and leaves the command's own
+  refusals to the command.
+
+### What it cost
+
+- **One variant and one check** in `apps/craftkit-window/src/pointer.rs`
+  (`Drag::Tool`, the hand asked first in `down`, the refusal in `up`), one
+  method and one branch in `apps/craftkit-window/src/lib.rs` (`gesture`,
+  `pointer_up`'s `Drag::Tool` arm), one helper in `main.rs` that adopts the
+  form the gesture opened, five tests beside the window, README section 1435
+  and its claim row, and the next-section note moved to §1435. No new
+  command, kind, cap, crate or dependency; the counted block is unchanged.
+
+### What it does not settle
+
+- **The form is not run for the person.** A gesture that runs its command
+  without a form would need a value for every required parameter the drag
+  cannot supply, and that contract is not written; the person presses run.
+- **A command whose rectangle is named otherwise gets nothing from the
+  drag.** The four names are the tree's, not a schema: a command that calls
+  its rectangle `w` and `h` is opened unfilled, and the tree does not carry
+  a parameter's role, only its name and kind.
+- **The tool stays in the hand after one gesture.** There is no mode that
+  returns the hand to empty when a command it ran finishes; the toolbar's
+  press on the held tool is what empties it.

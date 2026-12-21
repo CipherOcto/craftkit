@@ -474,8 +474,10 @@ impl Window {
 
     /// **Begin** a drag at a point of the world.
     ///
-    /// What is under the pointer says what the drag is: a handle
-    /// resizes, a node moves, and the background moves the camera.
+    /// With no tool in the hand, what is under the pointer says what the
+    /// drag is: a handle resizes, a node moves, and the background moves
+    /// the camera. With a **tool in the hand**, the drag is the tool's
+    /// gesture.
     pub fn pointer_down(&mut self, at: craftkit_sdk::Point) -> pointer::Drag {
         let drag = pointer::down(&self.session(), at);
         self.pointer = Some(Pointer { drag: drag.clone(), from: at, last: at });
@@ -499,8 +501,18 @@ impl Window {
     ///
     /// The node moves or resizes, through the registry, and what the
     /// command said is what the window says.
+    ///
+    /// A drag that is a **tool's gesture** opens the tool's command as a
+    /// form: the drag's rectangle goes into the command's own parameters
+    /// that name a rectangle — `x`, `y`, `width` and `height`, when the
+    /// command declares them as numbers — and the person fills the rest.
+    /// Nothing is guessed and nothing is run: a gesture is not a command.
     pub fn pointer_up(&mut self, at: craftkit_sdk::Point) -> Option<Outcome> {
         let pointer = self.pointer.take()?;
+        if let pointer::Drag::Tool { tool } = &pointer.drag {
+            self.gesture(tool, pointer.from, at);
+            return None;
+        }
         let outcome = pointer::up(&mut self.session(), &pointer.drag, pointer.from, at);
         match outcome {
             Ok(outcome) => {
@@ -513,6 +525,47 @@ impl Window {
                 None
             }
         }
+    }
+
+    /// The **gesture** of a tool: the drag's rectangle into the tool's
+    /// command form.
+    ///
+    /// The tool names the command it runs, and the form is the command's
+    /// own: the four numbers a rectangle is named by in the tree's
+    /// commands are written into the fields the command declares with
+    /// those names and the kind a number takes. A command that names no
+    /// rectangle — a clip on a track, say — opens its form as it is, and
+    /// the person says the rest.
+    fn gesture(&mut self, tool: &str, from: craftkit_sdk::Point, at: craftkit_sdk::Point) {
+        let Some(row) = self.toolbar().into_iter().find(|row| row.id == tool) else {
+            self.log.push(format!("the tool `{tool}` is not one the toolbar shows"));
+            return;
+        };
+        let command = row.command;
+        if !self.open(&command) {
+            return;
+        }
+        let rect = craftkit_sdk::Rect::new(
+            from.x.min(at.x),
+            from.y.min(at.y),
+            (at.x - from.x).abs(),
+            (at.y - from.y).abs(),
+        );
+        if rect.w > 0.0 && rect.h > 0.0 {
+            let numbers = [("x", rect.x), ("y", rect.y), ("width", rect.w), ("height", rect.h)];
+            for (name, value) in numbers {
+                let numeric = self
+                    .form
+                    .as_ref()
+                    .and_then(|form| form.fields.iter().find(|field| field.name == name))
+                    .map(|field| field.kind == Doc::Number)
+                    .unwrap_or(false);
+                if numeric {
+                    self.set(name, json!(value));
+                }
+            }
+        }
+        self.log.push(format!("the `{tool}` gesture opened `{command}`"));
     }
 
     /// **Click** at a point of the world.
