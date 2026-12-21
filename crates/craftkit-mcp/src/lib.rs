@@ -83,6 +83,14 @@ pub const SUPPORTED_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-0
 /// craftkit command.
 pub const TOOL_PREFIX: &str = "craftkit_";
 
+/// The most bytes a line of the protocol may hold.
+///
+/// A request is a JSON object and an answer is a JSON object, and a
+/// tool's arguments may carry a document — so this is bigger than the
+/// control channel's megabyte. The door's own reader enforces it and a
+/// line that is longer is refused with an answer naming this number.
+pub const MAX_MCP_LINE: usize = 4 * 1024 * 1024;
+
 /// The name of the tool for a command id.
 ///
 /// The dots become underscores, because a tool name is an identifier and
@@ -209,6 +217,20 @@ impl Server {
     /// the client sent something that is not a request, and it is told
     /// so.
     pub fn handle_line(&mut self, line: &str) -> Option<String> {
+        if line.len() > MAX_MCP_LINE {
+            let answer = json!({
+                "jsonrpc": "2.0",
+                "id": Json::Null,
+                "error": {
+                    "code": -32600,
+                    "message": format!(
+                        "the line is {} bytes; the limit is {MAX_MCP_LINE}",
+                        line.len()
+                    ),
+                },
+            });
+            return Some(answer.to_string());
+        }
         let request: Json = match serde_json::from_str(line) {
             Ok(request) => request,
             Err(error) => {

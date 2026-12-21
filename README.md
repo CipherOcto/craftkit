@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name and of an AU class info (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-nine caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info and of the MCP door's line (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4889,7 +4889,7 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
-| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 268 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 269 published caps and 288 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
@@ -4914,6 +4914,7 @@ so.
 
 | **the remaining open notes of KNOWN-GAPS are decided** | **recorded.** KNOWN-GAPS §8's O10 is closed as a decision — the tree adds no release workflow and no separate contract document now; the README's counted bounds block, the code's constants and the studio's bounds test are the contract — and §5's remaining open notes are decided in place: the gate's rules hold a name to account and not a behaviour, a plan has no separate rule, the tree adds no generic check for a silent cut, a cap's name and number are compared and not its kind, the specification reader reads the tree's own spelling, the bounded run-time and subprocess metadata leaks stay, a killed process's scratch stays, and every reader passes the kit's own picture bound rather than a decoder's default; KNOWN-GAPS §1–4 and §7 held no open decision (§1442) | §1442 |
 | **the agent-UI survey's port and later verdicts are ground-checked, and none has arrived** | **recorded.** `docs/survey-ag-ui.md` §10 checks the seven port rows and six later rows of §5 and proposal 6.9 against the tree at §1442: none of the thirteen has arrived, the trust sentence is in README §1184's own record and is neither a rule in `AGENTS.md` nor true of every door (the MCP crate's `handle_line` takes an unbounded `&str` while its app holds four MiB), the gate now has ten rules rather than nine (the tenth, a picture read within a bound, landed after the survey — §6.7 corrected in place), and the survey stays a survey with no plan, no reserved section and no code; the correction to §1184's claim is in KNOWN-GAPS §7 (§1443) | §1443 |
+| **a door's input is versioned, ordered, bounded and named untrusted** | **built.** the control channel's first request carries the client's protocol version beside the token (`PROTOCOL_VERSION`, `"1"`) and a first request that names none is refused by name with the kind `no-version`, while the first answer carries the channel's own version and a later answer does not; the request's order — decode, check, refuse or run — is written in the module docs and proved by a test that an unknown envelope field is accepted, an undeclared parameter and a wrong kind are refused by name, and a refused request changes nothing; `craftkit-mcp` publishes `MAX_MCP_LINE` (four mebibytes) and refuses an over-long line itself naming the length and the limit, and `apps/craftkit-mcp-server` reads with that constant; and `AGENTS.md` states the trust rule that what comes in over a door is untrusted input, bounded before it is read, typed before it is run and never trusted because it came from an agent (§1444) | §1444 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56510,7 +56511,6 @@ are checked now by asking the tree what it has.
 |---|---|---|
 | craftkit-a2ui-server | 1 | 0 |
 | craftkit-bridge | 0 | 1 |
-| craftkit-mcp-server | 0 | 1 |
 | craftkit-repl | 0 | 1 |
 | craftkit-studio | 0 | 2 |
 | craftkit-wasm | 0 | 1 |
@@ -56526,7 +56526,7 @@ are checked now by asking the tree what it has.
 | craftkit-foreign | 6 | 0 |
 | craftkit-hyphen | 0 | 1 |
 | craftkit-image | 0 | 1 |
-| craftkit-mcp | 1 | 0 |
+| craftkit-mcp | 2 | 0 |
 | craftkit-mesh | 14 | 4 |
 | craftkit-metafile | 10 | 0 |
 | craftkit-midi | 3 | 1 |
@@ -56566,7 +56566,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 268 | 289 |
+| the tree | 269 | 288 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -92001,3 +92001,98 @@ a range, shifting it and nudging it.
   Moving the sentence into `AGENTS.md` as a house rule, and putting a
   line bound in `craftkit-mcp` itself (proposal 6.9), are the two
   smallest open pieces and are named for a future arc, not taken.
+
+## 1444. a door's input is versioned, ordered, bounded and named untrusted
+
+### What was built
+
+- **The control channel says what version it is.** `craftkit-control`
+  publishes `PROTOCOL_VERSION` (`"1"`), `Request` gains `version`
+  (`with_version`) and `Response` gains `version`. The first request on a
+  connection carries the client's version beside the launch token; a
+  first request that names no version is refused **by name**, with the
+  kind `no-version`; the first answer carries the channel's own version,
+  and later answers do not. A client that names another version is
+  answered with the channel's own, so a downgrade is visible the moment
+  it happens. `Client` sends the channel's version on its first request.
+  Two tests beside the channel prove the refusal, the echo and the single
+  echo; one unit test proves the field round trips on the wire.
+- **The request's order is written down and proved.** The module docs of
+  `craftkit-control` state the order — a request is decoded, then
+  checked, then refused or run: the line is read within
+  `MAX_CONTROL_LINE` and decoded, the door checks the token and the
+  closed set of methods, the session checks the command's name, its
+  layer and its typed parameters, and only then does the command run.
+  The checks refuse rather than strip; the envelope is lenient and a
+  name is exact. A test beside the channel proves the four steps: an
+  unknown envelope field is accepted, an undeclared parameter and a
+  wrongly typed parameter are refused by name, the refused requests left
+  the session unchanged, and a request that passes the checks runs.
+- **The MCP crate refuses an over-long line itself.** `craftkit-mcp`
+  publishes `MAX_MCP_LINE` (four mebibytes) and checks it in
+  `Server::handle_line` before parsing, answering with an error that
+  names the length and the limit; `apps/craftkit-mcp-server` now reads
+  its lines with that constant instead of a private one. A test beside
+  the limits proves the refusal names both numbers. The tree's counted
+  block moves to **269** published caps and **288** private caps — the
+  private constant the app used to hold is the crate's published bound
+  now.
+- **The trust rule is a house rule.** `AGENTS.md` states it beside the
+  hostile-input rule: what comes in over a door is untrusted input —
+  bounded before it is read, typed before it is run, and never trusted
+  because it came from an agent — and a door that cannot make the first
+  clause true says so. `docs/agent-playbook.md` documents the version
+  handshake, the order and the MCP line bound, and `docs/architecture.md`
+  names the handshake.
+
+### What the port found
+
+- **The version had no referent because the channel never had one.**
+  `Request` was four fields and `kind` had no `no-version`: a peer could
+  not say which protocol it spoke and the door could not say which it
+  answered. The field goes where the token already is — the first
+  request — so the handshake is the same line, and the echo is on the
+  first answer only so that the first line of the exchange already
+  carries both directions' versions.
+- **The order was true and unwritten.** The session already refused an
+  unknown command, an unlinked layer and an undeclared or wrongly typed
+  parameter, and the door already ignored an unknown envelope field; what
+  was missing was the sentence and the test that holds the four steps
+  together, because a rule that is only in the code is a rule a reader
+  has to infer from four functions.
+- **The trust sentence became true when the last bound moved into the
+  crate that reads.** Every door's bound was already in its own crate or
+  app except `craftkit-mcp`'s, which lived in `apps/craftkit-mcp-server`;
+  moving it into the crate that parses the line makes the rule true of
+  every door and gives the crate a cap a test names.
+
+### What it cost
+
+- **Two crates, one app and three documents.** `craftkit-control`'s
+  request, reply and connection handshake, its module docs, one unit test
+  and two tests beside the channel; `craftkit-mcp`'s `MAX_MCP_LINE` and
+  its check in `handle_line`, one test beside the limits;
+  `apps/craftkit-mcp-server` reading with the crate's constant;
+  `apps/craftkit-a2ui-server/tests/stream.rs` sending the version on its
+  raw control request; the `AGENTS.md` rule, the playbook and the
+  architecture note; README section 1444, its claim row, the corrected
+  §1429 claim row, the counted block and the KNOWN-GAPS §7 note. No new
+  command, kind, crate or dependency.
+
+### What it does not settle
+
+- **The version is not negotiated.** The channel answers with its own
+  version and does not refuse an older one; the rule is that a downgrade
+  is visible, not that it is refused. A protocol that needs a refusal
+  says so in a later version.
+- **The order is written for the control door.** The session checks the
+  same way behind every door, and the other doors' prose does not yet
+  state the order in the same words; the control door's module docs are
+  the one written statement.
+- **MCP's version negotiation is MCP's.** The MCP door still echoes the
+  client's version when it supports it, and the control channel's
+  version is not shared with it; the two protocols keep their own
+  handshakes.
+- **The trust rule is a rule and not a gate.** No gate checks that a
+  door's bound is in the crate that reads it; the rule and the tests
+  beside each door are where it is held.

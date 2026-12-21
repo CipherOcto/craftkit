@@ -176,6 +176,12 @@ loses it, and the user's trust in everything else.
   `craftkit_sdk::Params`' typed helpers; never index. Check finiteness, bound
   sizes, and cap loop counts. `crates/craftkit-sdk/src/params.rs` is the list.
 
+- **A door's input is untrusted input.** What comes in over a door is
+  bounded before it is read (`craftkit_sdk::lines`; each door states its own
+  bound and names it in the refusal), typed before it is run, and never
+  trusted because it came from an agent. A door that cannot make the first
+  clause true says so.
+
 - **Two trust boundaries, in order:**
   1. `craftkit_sdk::guard` — turns a panic inside code craftkit does not own
      into an error.

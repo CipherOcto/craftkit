@@ -5,8 +5,8 @@
 //! are used, and a limit that no test names is a limit nothing proves
 //! holds.
 
-use craftkit_mcp::Server;
 use craftkit_mcp::prompts::MAX_SUGGESTIONS;
+use craftkit_mcp::{MAX_MCP_LINE, Server};
 use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
 
@@ -105,4 +105,17 @@ fn a_few_suggestions_are_not_cut() {
     assert_eq!(values.len(), nodes, "every match is sent: {answer:?}");
     assert_eq!(completion["total"].as_u64(), Some(nodes as u64), "and the count says so: {answer:?}");
     assert_eq!(completion["hasMore"], json!(false), "and there are no more: {answer:?}");
+}
+
+/// A line that is **over the limit** is refused by the door itself, and
+/// the refusal names the bound.
+#[test]
+fn a_line_over_the_limit_is_refused_and_names_the_bound() {
+    let mut server = Server::new(session());
+    let line = "x".repeat(MAX_MCP_LINE + 1);
+    let answer = server.handle_line(&line).expect("the refusal is an answer");
+    let answer: Json = serde_json::from_str(&answer).expect("the refusal is JSON");
+    let message = answer["error"]["message"].as_str().expect("the refusal has a message");
+    assert!(message.contains(&MAX_MCP_LINE.to_string()), "the refusal names the bound: {message}");
+    assert!(message.contains(&(MAX_MCP_LINE + 1).to_string()), "and the line's length: {message}");
 }

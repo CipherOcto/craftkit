@@ -98,7 +98,13 @@ fn the_control_channel_is_open() {
     let address = channel.address();
     // The **client**: a connection with the token, and a ping.
     let mut stream = TcpStream::connect(address).expect("the channel is listening");
-    let request = json!({ "id": 1, "token": "a-token", "method": "ping", "params": {} });
+    let request = json!({
+        "id": 1,
+        "token": "a-token",
+        "version": craftkit_control::PROTOCOL_VERSION,
+        "method": "ping",
+        "params": {},
+    });
     let _ = writeln!(stream, "{request}");
     let _ = stream.flush();
     let mut reader = BufReader::new(stream);

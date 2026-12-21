@@ -2,12 +2,15 @@
 //! on the other.
 //!
 //! What is proved here: the door works, the token is the door's lock,
-//! and a method that does not exist is named rather than ignored.
+//! the version is declared on the first request and echoed on the first
+//! answer, the request's order is decode, check, refuse or run, and a
+//! method that does not exist is named rather than ignored.
 
+use std::io::{BufRead, BufReader, Write};
 use std::net::SocketAddr;
 
-use craftkit_control::{Client, ControlError, Method, Options, Server};
-use craftkit_sdk::serde_json::json;
+use craftkit_control::{Client, ControlError, Method, Options, PROTOCOL_VERSION, Server};
+use craftkit_sdk::serde_json::{Value as Json, json};
 use craftkit_sdk::{Ecosystem, Session};
 
 /// A server, and the address it is listening on.
@@ -206,4 +209,93 @@ fn a_program_with_no_window_cannot_show_one() {
     let refused = client.call(Method::UiRender, json!({})).expect_err("the picture is refused");
     assert!(refused.to_string().contains("no window"), "the error says why: {refused}");
     server.shutdown();
+}
+
+/// Send one raw request on a fresh connection and read the one answer.
+fn ask_once(address: SocketAddr, request: Json) -> Json {
+    let mut stream = std::net::TcpStream::connect(address).expect("the connection is made");
+    writeln!(stream, "{request}").expect("the request is written");
+    stream.flush().expect("the request is flushed");
+    let mut line = String::new();
+    BufReader::new(stream).read_line(&mut line).expect("the answer is read");
+    craftkit_sdk::serde_json::from_str(line.trim()).expect("the answer is JSON")
+}
+
+/// The **first request** carries the client's version, and a first
+/// request that names none is refused **by name**; the first answer
+/// carries the channel's own version, and a second answer does not.
+#[test]
+fn the_version_is_declared_on_the_first_request_and_echoed_once() {
+    let (_server, address) = a_server("secret");
+    // No version on the first request: refused, and the refusal names it.
+    let refused = ask_once(address, json!({ "id": 1, "token": "secret", "method": "ping" }));
+    assert_eq!(refused["ok"], json!(false));
+    assert_eq!(refused["kind"], json!("no-version"));
+    let message = refused["message"].as_str().expect("a message");
+    assert!(message.contains("version"), "the refusal names the version: {message}");
+    assert_eq!(refused["version"], json!(PROTOCOL_VERSION), "and the answer says its own: {refused}");
+    // A version the channel does not speak is still answered, with the
+    // channel's own version on the answer, so the downgrade is visible.
+    let other = ask_once(address, json!({ "id": 1, "token": "secret", "version": "0", "method": "ping" }));
+    assert_eq!(other["ok"], json!(true), "{other}");
+    assert_eq!(other["version"], json!(PROTOCOL_VERSION), "{other}");
+    // The echo is on the first answer only.
+    let mut stream = std::net::TcpStream::connect(address).expect("the connection is made");
+    let mut reader = BufReader::new(stream.try_clone().expect("the socket is cloned"));
+    writeln!(
+        stream,
+        "{}",
+        json!({ "id": 1, "token": "secret", "version": PROTOCOL_VERSION, "method": "ping" })
+    )
+    .expect("the request is written");
+    stream.flush().expect("the request is flushed");
+    let mut first = String::new();
+    reader.read_line(&mut first).expect("the first answer is read");
+    let first: Json = craftkit_sdk::serde_json::from_str(first.trim()).expect("JSON");
+    assert_eq!(first["version"], json!(PROTOCOL_VERSION), "{first}");
+    writeln!(stream, "{}", json!({ "id": 2, "method": "ping" })).expect("the request is written");
+    stream.flush().expect("the request is flushed");
+    let mut second = String::new();
+    reader.read_line(&mut second).expect("the second answer is read");
+    let second: Json = craftkit_sdk::serde_json::from_str(second.trim()).expect("JSON");
+    assert_eq!(second["ok"], json!(true), "{second}");
+    assert!(second.get("version").is_none(), "the first answer carried it: {second}");
+}
+
+/// A request is **decoded, then checked, then refused or run**: the
+/// envelope is lenient (an unknown field is not an error), a name is
+/// exact (an unknown parameter and a wrong kind are refused by name),
+/// the check refuses rather than removes, and a refused request changes
+/// nothing.
+#[test]
+fn a_request_is_decoded_checked_then_refused_or_run() {
+    let (server, address) = a_server("secret");
+    let mut client = a_client(address, "secret");
+    // The envelope's unknown field is ignored, not refused.
+    let pong = client
+        .send(&json!({ "id": 1, "method": "ping", "params": {}, "future": true }).to_string())
+        .expect("the ping is answered");
+    assert_eq!(pong["ok"], json!(true), "the unknown envelope field is not an error: {pong}");
+    let before = client.call(Method::State, json!({})).expect("the state is reported");
+    // A parameter the command did not declare is refused by name.
+    let refused = client
+        .call(Method::Execute, json!({ "command": "tool.hold", "params": { "tool": "a", "bogus": 1 } }))
+        .expect_err("the undeclared parameter is refused");
+    assert!(refused.to_string().contains("bogus"), "the refusal names it: {refused}");
+    // A known parameter of the wrong kind is refused by name too.
+    let wrong = client
+        .call(Method::Execute, json!({ "command": "tool.hold", "params": { "tool": 5 } }))
+        .expect_err("the wrong kind is refused");
+    assert!(wrong.to_string().contains("tool"), "the refusal names it: {wrong}");
+    // The checks refused rather than removed: nothing changed.
+    let after = client.call(Method::State, json!({})).expect("the state is reported");
+    assert_eq!(before["nodes"], after["nodes"]);
+    assert_eq!(before["history"], after["history"]);
+    // And a request that passes the checks runs.
+    let ran = client
+        .call(Method::Execute, json!({ "command": "tool.hold", "params": { "tool": "a tool" } }))
+        .expect("the checked request runs");
+    assert!(ran["message"].is_string(), "{ran}");
+    drop(client);
+    drop(server);
 }

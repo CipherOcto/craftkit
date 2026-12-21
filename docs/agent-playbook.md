@@ -96,6 +96,9 @@ sentence saying why. The sentences are written to be **fixable**: a missing
 parameter is answered with the parameter's name, the kind of value it takes,
 and the command's own line about it.
 
+The door bounds the line it reads itself: a line over `MAX_MCP_LINE` is
+refused with an answer naming the limit, before it is parsed.
+
 ### The bridge
 
 `apps/craftkit-bridge` is the other agent door: JSON-RPC over stdio, with
@@ -134,27 +137,40 @@ One JSON object per line, in both directions.
 A request:
 
 ```json
-{"id": 1, "token": "secret", "method": "engine.execute", "params": {"command": "hello.greet", "params": {"name": "world"}}}
+{"id": 1, "token": "secret", "version": "1", "method": "engine.execute", "params": {"command": "hello.greet", "params": {"name": "world"}}}
 ```
 
 - `id` correlates the reply (any JSON value; `null` is allowed).
 - `token` — **only the first request on a connection carries it**. After that
   the connection is authenticated.
+- `version` — **only the first request on a connection carries it**: the
+  protocol version the client speaks (`"1"`). A first request that names no
+  version is refused by name, with the kind `no-version`.
 - `method` — one of the methods below.
 - `params` — an object; absent and `null` both mean `{}`.
 
 A reply:
 
 ```json
-{"id": 1, "ok": true, "message": "Hello, world.", "data": {"message": "Hello, world.", "data": null, "changed": false, "needs_input": null}}
+{"id": 1, "ok": true, "message": "Hello, world.", "data": {"message": "Hello, world.", "data": null, "changed": false, "needs_input": null}, "version": "1"}
 ```
 
 - `ok` — whether it worked.
 - `message` — one line for a person.
 - `data` — what the caller gets back.
 - `kind` — a stable, machine-readable failure kind, present when `ok` is
-  `false` (`unknown-method`, `unauthorized`, `bad-request`, `refused`,
-  `no-window`, `failed`, `internal`).
+  `false` (`unknown-method`, `unauthorized`, `no-version`, `bad-request`,
+  `refused`, `no-window`, `failed`, `internal`).
+- `version` — the channel's own protocol version, **on the first answer of a
+  connection only**, so that a downgrade is visible the moment it happens.
+
+**The order.** A request is decoded, then checked, then refused or run. The
+line is decoded into a request; the door checks the token and the method; the
+session checks the command's name, its layer and its typed parameters; only
+then does the command run. The checks refuse rather than strip, so a command
+never sees what a check would have removed. An unknown field on the envelope
+is ignored (a newer peer is not an error); an unknown method or parameter is
+refused by name (a name that is not known is an error).
 
 ### The methods
 
@@ -202,6 +218,7 @@ def call(method, params=None, first=False):
     request = {"id": call.n, "method": method, "params": params or {}}
     if first:
         request["token"] = "secret"
+        request["version"] = "1"
     call.n += 1
     f.write(json.dumps(request) + "\n")
     f.flush()

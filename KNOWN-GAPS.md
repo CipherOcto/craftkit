@@ -791,9 +791,9 @@ comes to the tree cold:
   `crates/craftkit-mcp/src/lib.rs:211`'s `handle_line` takes an unbounded
   `&str`; the other doors hold theirs in their own crates or apps. The
   ground check in §1443 records each of the agent-UI survey's port and later
-  rows and says none has arrived (§10 of `docs/survey-ag-ui.md`); this note
-  corrects the claim, and the sentence is still a proposal (6.10) rather
-  than a rule.
+  rows and says none had arrived (§10 of `docs/survey-ag-ui.md`); this note
+  corrects the claim, and the rule became a house rule in §1444 — with
+  `MAX_MCP_LINE` in the MCP crate itself.
 
 - **"A commit points at the section that describes it."** `CONTRIBUTING.md`
   says the message ends with the README section's number — `feat(cad): the
@@ -878,9 +878,9 @@ comes to the tree cold:
   batteries' caps and the arcs after it gave more crates their caps:
   the tree keeps a published cap in **forty-four** crates, and the
   count of its caps is in the README's counted block, which the gate
-  checks (§1180): **268** published caps and **289** private caps
-  (§1429, §1439). The claim rows were corrected in place; the history of
-  the claim is not in the README.
+  checks (§1180): **269** published caps and **288** private caps
+  (§1429, §1439, §1444). The claim rows were corrected in place; the history
+  of the claim is not in the README.
 
 - **"The README's sections stop at §1180."** They did when §1181 wrote
   it, and the **plans** reserved the ones after it: `docs/plans/` holds
@@ -893,7 +893,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1443.
+  §1444.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

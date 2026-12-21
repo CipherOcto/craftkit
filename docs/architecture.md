@@ -280,7 +280,9 @@ ones in the tree.
 Token-authenticated JSON lines over loopback, for driving a **running** program
 (the window). Its methods are `engine.execute`, `engine.describe`,
 `session.state`, `diagnostics.list`, `ping`, `shutdown`, `ui.render`,
-`ui.click` and `ui.drag`. The wire format is in
+`ui.click` and `ui.drag`. The first request on a connection carries the
+launch token and the client's protocol version, and the first answer carries
+the channel's own. The wire format and the request's order are in
 `crates/craftkit-control/src/lib.rs`.
 
 ---

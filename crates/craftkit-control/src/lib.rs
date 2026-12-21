@@ -30,10 +30,40 @@
 //!
 //! # The token
 //!
-//! The first request on a connection carries the **launch token**, and a
-//! connection that does not have it is closed. The token is compared in
-//! a way that does not stop at the first different character, so that
-//! the time it takes does not say how much of the token was right.
+//! The first request on a connection carries the **launch token** and the
+//! **protocol version**, and a connection that does not have the token is
+//! closed. The token is compared in a way that does not stop at the first
+//! different character, so that the time it takes does not say how much of
+//! the token was right.
+//!
+//! # The version
+//!
+//! The first request on a connection carries the client's protocol version
+//! (`"version": "1"` beside the token), and the first answer carries the
+//! channel's own ([`PROTOCOL_VERSION`]). A first request that names no
+//! version is refused by name, with the kind `no-version`. The client is
+//! not asked to match the channel's version: a client that speaks another
+//! version is answered with the channel's own, so that a downgrade is
+//! visible the moment it happens.
+//!
+//! # The order
+//!
+//! A request is **decoded**, then **checked**, then **refused or run**:
+//!
+//! 1. the line is read within [`MAX_CONTROL_LINE`] and decoded into a
+//!    [`Request`]; a line that is not JSON, or is not an object, or has
+//!    no method, is refused and the connection carries on;
+//! 2. the door checks the token (the first request) and the method
+//!    against its closed set — an unknown method is refused by name;
+//! 3. the session checks the command's name, its layer, and its typed
+//!    parameters — an undeclared parameter is refused by name, a required
+//!    parameter that is missing or of the wrong kind is refused;
+//! 4. only then does the command run.
+//!
+//! The checks **refuse**; they never remove, so a command never sees what
+//! a check would have stripped. The **envelope** is lenient: an unknown
+//! field on a request is ignored, because a newer peer is not an error.
+//! A **name** is exact: an unknown parameter or method is an error.
 //!
 //! # The line
 //!
@@ -67,6 +97,13 @@ use craftkit_sdk::serde_json::{Map, Value as Json, json};
 /// use it: a line was read until its newline, however long it was. The
 /// number is now the **reader's** bound.
 pub const MAX_CONTROL_LINE: usize = 1 << 20;
+
+/// The version of the protocol the channel speaks.
+///
+/// The first request on a connection carries the client's version, and
+/// the first answer carries this one, so that a downgrade is visible the
+/// moment it happens.
+pub const PROTOCOL_VERSION: &str = "1";
 
 /// What the channel can ask the **window** for.
 ///
@@ -185,6 +222,10 @@ pub struct Request {
     /// carries it, which is why it is optional here and mandatory in the
     /// server.
     pub token: Option<String>,
+    /// The protocol version the client speaks. The **first** request on a
+    /// connection carries it, and a first request that names none is
+    /// refused by name.
+    pub version: Option<String>,
     /// The method.
     pub method: String,
     /// The parameters. An empty object when there are none, because
@@ -196,7 +237,13 @@ pub struct Request {
 impl Request {
     /// A request for a method.
     pub fn new(id: i64, method: Method) -> Request {
-        Request { id: Json::from(id), token: None, method: method.as_str().to_string(), params: json!({}) }
+        Request {
+            id: Json::from(id),
+            token: None,
+            version: None,
+            method: method.as_str().to_string(),
+            params: json!({}),
+        }
     }
 
     /// The request with parameters.
@@ -208,6 +255,12 @@ impl Request {
     /// The request with the token on it.
     pub fn with_token(mut self, token: impl Into<String>) -> Request {
         self.token = Some(token.into());
+        self
+    }
+
+    /// The request with the client's protocol version on it.
+    pub fn with_version(mut self, version: impl Into<String>) -> Request {
+        self.version = Some(version.into());
         self
     }
 
@@ -228,11 +281,13 @@ impl Request {
             .to_string();
         let id = object.get("id").cloned().unwrap_or(Json::Null);
         let token = object.get("token").and_then(|token| token.as_str()).map(|token| token.to_string());
+        let version =
+            object.get("version").and_then(|version| version.as_str()).map(|version| version.to_string());
         let params = match object.get("params") {
             Some(params) if !params.is_null() => params.clone(),
             _ => json!({}),
         };
-        Ok(Request { id, token, method, params })
+        Ok(Request { id, token, version, method, params })
     }
 
     /// The line the request goes out as.
@@ -241,6 +296,9 @@ impl Request {
         object.insert("id".to_string(), self.id.clone());
         if let Some(token) = &self.token {
             object.insert("token".to_string(), Json::String(token.clone()));
+        }
+        if let Some(version) = &self.version {
+            object.insert("version".to_string(), Json::String(version.clone()));
         }
         object.insert("method".to_string(), Json::String(self.method.clone()));
         object.insert("params".to_string(), self.params.clone());
@@ -262,12 +320,14 @@ pub struct Response {
     pub data: Option<Json>,
     /// A stable, machine-readable failure kind.
     pub kind: Option<String>,
+    /// The channel's protocol version, on the first answer of a connection.
+    pub version: Option<String>,
 }
 
 impl Response {
     /// A reply that worked.
     pub fn ok(id: &Json, message: impl Into<String>, data: Option<Json>) -> Response {
-        Response { id: id.clone(), ok: true, message: Some(message.into()), data, kind: None }
+        Response { id: id.clone(), ok: true, message: Some(message.into()), data, kind: None, version: None }
     }
 
     /// A reply that did not.
@@ -278,7 +338,14 @@ impl Response {
             message: Some(message.into()),
             data: None,
             kind: Some(kind.to_string()),
+            version: None,
         }
+    }
+
+    /// The reply with the channel's version on it.
+    pub fn with_version(mut self, version: impl Into<String>) -> Response {
+        self.version = Some(version.into());
+        self
     }
 
     /// The line the reply goes out as.
@@ -294,6 +361,9 @@ impl Response {
         }
         if let Some(kind) = &self.kind {
             object.insert("kind".to_string(), Json::String(kind.clone()));
+        }
+        if let Some(version) = &self.version {
+            object.insert("version".to_string(), Json::String(version.clone()));
         }
         craftkit_sdk::serde_json::to_string(&Json::Object(object))
             .map_err(|error| ProtocolError::NotJson(error.to_string()))
@@ -520,23 +590,46 @@ fn serve_connection(
         let request = match Request::from_line(&line) {
             Ok(request) => request,
             Err(error) => {
-                let response = Response::error(&Json::Null, "protocol", error.to_string());
+                let response = Response::error(&Json::Null, "protocol", error.to_string())
+                    .with_version(PROTOCOL_VERSION);
                 writeln!(writer, "{}", response.to_line().unwrap_or_default())?;
                 writer.flush()?;
                 continue;
             }
         };
-        // The token is on the first request of the connection, and only
-        // there.
+        // The token and the protocol version are on the first request of
+        // the connection, and only there.
         if !authenticated {
             let given = request.token.clone().unwrap_or_default();
             if !same(&given, &token) {
-                let response = Response::error(&request.id, "unauthorized", "the token is not the one");
+                let response = Response::error(&request.id, "unauthorized", "the token is not the one")
+                    .with_version(PROTOCOL_VERSION);
+                writeln!(writer, "{}", response.to_line().unwrap_or_default())?;
+                writer.flush()?;
+                return Ok(());
+            }
+            if request.version.is_none() {
+                let response = Response::error(
+                    &request.id,
+                    "no-version",
+                    format!(
+                        "the first request on a connection must name the protocol version; \
+                         the channel speaks `{PROTOCOL_VERSION}`"
+                    ),
+                )
+                .with_version(PROTOCOL_VERSION);
                 writeln!(writer, "{}", response.to_line().unwrap_or_default())?;
                 writer.flush()?;
                 return Ok(());
             }
             authenticated = true;
+            let response = answer(&request, &session, &stop, &render).with_version(PROTOCOL_VERSION);
+            writeln!(writer, "{}", response.to_line().unwrap_or_default())?;
+            writer.flush()?;
+            if request.method == Method::Shutdown.as_str() {
+                break;
+            }
+            continue;
         }
         let response = answer(&request, &session, &stop, &render);
         writeln!(writer, "{}", response.to_line().unwrap_or_default())?;
@@ -815,6 +908,7 @@ impl Client {
                 Ok(mut request) => {
                     self.authenticated = true;
                     request.token = Some(self.token.clone());
+                    request.version = Some(PROTOCOL_VERSION.to_string());
                     request.to_line()?
                 }
                 Err(_) => line.to_string(),
@@ -840,7 +934,7 @@ impl Client {
         self.next += 1;
         let mut request = Request::new(self.next, method).with_params(params);
         if !self.authenticated {
-            request = request.with_token(self.token.clone());
+            request = request.with_token(self.token.clone()).with_version(PROTOCOL_VERSION);
             self.authenticated = true;
         }
         let mut writer = self.stream.try_clone()?;
@@ -889,6 +983,15 @@ mod tests {
         assert_eq!(read.method, "engine.execute");
         assert_eq!(read.params["command"], json!("node.add"));
         assert_eq!(read.token.as_deref(), Some("secret"));
+    }
+
+    #[test]
+    fn a_request_with_a_version_survives_the_wire() {
+        let request = Request::new(7, Method::Ping).with_version(PROTOCOL_VERSION);
+        let line = request.to_line().expect("the line is written");
+        let read = Request::from_line(&line).expect("the line is read");
+        assert_eq!(read.version.as_deref(), Some(PROTOCOL_VERSION));
+        assert_eq!(read, request);
     }
 
     #[test]
