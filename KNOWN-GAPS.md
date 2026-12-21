@@ -709,8 +709,9 @@ These are the README's own honest notes, and they are still true of the tree:
 
 Not gaps in the design — things nobody asked for. Each one is a **decision**,
 recorded with what is built today, what is not, and what would change it.
-The toolbar was on this list until §1433 built it, and the code-mutation entry
-until §1438 built the tree's own instrument.
+The toolbar was on this list until §1433 built it, the code-mutation entry
+until §1438 built the tree's own instrument, and the AU battery until §1439
+gave AU a portable class-info property and the tree a battery over it.
 
 - **The plugin formats are a shim over a door that is built.**
   - **Built:** a crate of the format's contract as shapes at L0, a host that
@@ -733,21 +734,6 @@ until §1438 built the tree's own instrument.
   - **What would change it:** a decision to adopt a format's published
     headers as the contract and to test against a binary built with the real
     SDK.
-- **The AU's own battery is CoreFoundation's**, and CoreFoundation is macOS.
-  - **Built:** the ABI shapes, the pass-through reference fixture (its rate,
-    its stream shape and its slice) and the host that opens it and renders
-    through it.
-  - **Not built:** an AU battery and a document node. AU's parameter names
-    are CoreFoundation strings and its state is the platform's
-    (`kAudioUnitProperty_ClassInfo` is a CoreFoundation property list), so a
-    document has nothing portable to carry yet; the tree's own door makes an
-    instance where the platform's component manager would (§121–§123).
-  - **Why it stays:** a battery that carried only the rate, the channels and
-    the slice would be a plugin node that cannot remember itself, and a
-    battery that carried the platform's property list would need the
-    platform's types and serializer in a tree that is Rust only (§1434).
-  - **What would change it:** a portable serialization of the unit's
-    class-info property list, and a property path for it in the ABI shapes.
 
 ---
 
@@ -786,6 +772,19 @@ comes to the tree cold:
   is a **contribution**, with migrations that are contributions, and a version
   chain the ecosystem checks. The old tree's one-file-per-change discipline
   belongs to a tree that is not this one.
+- **"The AU's own battery is CoreFoundation's."** That was true through
+  §1434, and it is no longer: §1439 gives the tree a **portable class-info
+  property** of its own — a four-character code in the tree's namespace
+  (`ckci`) whose value is a bounded little-endian serialization of the
+  unit's identity, its two stream formats and its parameter values keyed by
+  UTF-8 name — and a battery over it (`au.attach`, `au.detach`,
+  `au.parameter.set`, `au.state`, `au.process`) whose node carries that
+  class info as its state. The format's own `kAudioUnitProperty_ClassInfo`
+  is still a CoreFoundation property list and is still not read; what the
+  tree carries is its own serialization, refused rather than clamped when
+  a name, a count, a format or a value is outside the shapes. What is
+  still true is the earlier decision's limit: this is the tree's door, not
+  the platform's component manager.
 - **"The code mutation is CI-only", and the tree has no instrument of its
   own.** That was true through §1434, and it is no longer: §1438 adds
   `cargo xtask mutate`, a small explicit table of mutations whose rows are
@@ -816,11 +815,11 @@ comes to the tree cold:
 - **"Eleven crates keep a published cap."** That was true when §1155
   wrote it, and it stopped being true when §1159 published the
   batteries' caps and the arcs after it gave more crates their caps:
-  the tree keeps a published cap in **forty-three** crates, and the
+  the tree keeps a published cap in **forty-four** crates, and the
   count of its caps is in the README's counted block, which the gate
-  checks (§1180): **263** published caps and **289** private caps
-  (§1429). The claim rows were corrected in place; the history of the
-  claim is not in the README.
+  checks (§1180): **268** published caps and **289** private caps
+  (§1429, §1439). The claim rows were corrected in place; the history of
+  the claim is not in the README.
 
 - **"The README's sections stop at §1180."** They did when §1181 wrote
   it, and the **plans** reserved the ones after it: `docs/plans/` holds
@@ -833,7 +832,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1438.
+  §1439.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

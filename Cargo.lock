@@ -682,6 +682,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "craftkit-plugin-au"
+version = "0.2.0"
+dependencies = [
+ "craftkit-au",
+ "craftkit-au-abi",
+ "craftkit-derive",
+ "craftkit-sdk",
+]
+
+[[package]]
 name = "craftkit-plugin-cad"
 version = "0.2.0"
 dependencies = [
@@ -977,6 +987,8 @@ name = "craftkit-studio"
 version = "0.2.0"
 dependencies = [
  "craftkit-alloc",
+ "craftkit-au-abi",
+ "craftkit-au-fixture",
  "craftkit-audio",
  "craftkit-clap-fixture",
  "craftkit-derive",
@@ -984,6 +996,7 @@ dependencies = [
  "craftkit-link",
  "craftkit-plugin-a2ui",
  "craftkit-plugin-art",
+ "craftkit-plugin-au",
  "craftkit-plugin-cad",
  "craftkit-plugin-clap",
  "craftkit-plugin-film",

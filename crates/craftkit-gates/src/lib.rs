@@ -321,6 +321,7 @@ pub const LAYERS: &[(&str, u8)] = &[
     // own. A plugin may not depend on another plugin, and that is a
     // rule and not a hope.
     ("craftkit-plugin-art", 4),
+    ("craftkit-plugin-au", 4),
     ("craftkit-plugin-cad", 4),
     ("craftkit-plugin-clap", 4),
     ("craftkit-plugin-film", 4),

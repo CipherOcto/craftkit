@@ -166,6 +166,75 @@ fn a_unit_that_is_not_set_up_does_not_render() {
     });
 }
 
+/// The unit says its **portable class info**: who it is, its audio shape
+/// and its parameters.
+#[cfg(unix)]
+#[test]
+fn the_unit_says_its_class_info() {
+    with_instance(|made| {
+        let info = made.class_info().expect("the class info is read");
+        assert_eq!(info.name, "Craftkit Reference AU", "its name");
+        assert_eq!(info.unit_type, craftkit_au_abi::TYPE_EFFECT, "an effect");
+        assert_eq!(info.unit_subtype, craftkit_au_abi::SUBTYPE_DYNAMIC_GAIN, "a dynamic gain");
+        assert_eq!(info.manufacturer, craftkit_au_abi::MANUFACTURER_CRAFTKIT, "this tree's");
+        assert_eq!(info.version, 1, "the first version");
+        assert_eq!(info.input, craftkit_au_abi::StreamFormat::pcm(48_000.0, 1), "its input shape");
+        assert_eq!(info.output, info.input, "and its output shape");
+        assert_eq!(info.parameters.len(), 1, "one parameter");
+        assert_eq!(info.parameters[0].name, "gain", "the gain");
+        assert_eq!(info.parameters[0].value, 1.0, "starts at one");
+        assert_eq!((info.parameters[0].min, info.parameters[0].max), (0.0, 2.0), "in zero to two");
+    });
+}
+
+/// A class info given to the unit is **the state it later says**.
+#[cfg(unix)]
+#[test]
+fn a_class_info_is_given_and_read_back() {
+    with_instance(|made| {
+        let mut info = made.class_info().expect("the class info is read");
+        info.input.sample_rate = 96_000.0;
+        info.output.sample_rate = 96_000.0;
+        info.parameters[0].value = 0.5;
+        made.set_class_info(&info).expect("the class info is taken");
+        let back = made.class_info().expect("the class info is read back");
+        assert_eq!(back, info, "the unit says what it was given");
+        assert_eq!(made.sample_rate().expect("the rate is read"), 96_000.0, "and the rate follows");
+        assert_eq!(
+            made.stream_format().expect("the shape is read").sample_rate,
+            96_000.0,
+            "and so does the stream format"
+        );
+        made.set_maximum_frames(512).expect("the slice is taken");
+        assert_eq!(made.maximum_frames().expect("the slice is read"), 512, "the slice took");
+        assert!(made.set_maximum_frames(0).is_err(), "zero frames is not a slice");
+    });
+}
+
+/// Bytes that are not a class info are **refused** by the unit.
+#[cfg(unix)]
+#[test]
+fn a_class_info_that_is_not_one_is_refused() {
+    with_instance(|made| {
+        let error = made
+            .set_property(craftkit_au_abi::PROPERTY_PORTABLE_CLASS_INFO, &[0, 1, 2])
+            .expect_err("three bytes are not a class info");
+        assert!(error.to_string().contains("would not take"), "{error}");
+    });
+}
+
+/// A class info with a parameter outside its range is refused **before**
+/// it reaches the unit.
+#[cfg(unix)]
+#[test]
+fn a_class_info_that_is_not_portable_is_refused() {
+    with_instance(|made| {
+        let mut info = made.class_info().expect("the class info is read");
+        info.parameters[0].value = 3.0;
+        assert!(made.set_class_info(&info).is_err(), "3.0 is past the maximum 2.0");
+    });
+}
+
 /// A bundle that is not a unit is **refused**.
 #[test]
 fn a_bundle_that_is_not_a_unit_is_refused() {

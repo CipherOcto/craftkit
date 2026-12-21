@@ -66,7 +66,9 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use craftkit_au_abi::StreamFormat;
+use craftkit_au_abi::{
+    ClassInfo, MANUFACTURER_CRAFTKIT, ParameterInfo, SUBTYPE_DYNAMIC_GAIN, StreamFormat, TYPE_EFFECT,
+};
 
 /// How many instances may exist at once.
 ///
@@ -89,14 +91,19 @@ static INITIALISED: AtomicBool = AtomicBool::new(false);
 /// How many instances have ever been made.
 static MADE: AtomicU32 = AtomicU32::new(0);
 
+/// The name the fixture's unit gives itself.
+pub const FIXTURE_NAME: &str = "Craftkit Reference AU";
+
 /// The unit's own state.
+///
+/// The class info is the unit's **whole** portable state: who it is, its
+/// two stream formats and its parameter values. The rate and the shape
+/// the older properties answer with are read out of it.
 struct State {
     /// Whether the unit has been initialised.
     initialised: bool,
-    /// The rate it works at.
-    sample_rate: f64,
-    /// The shape of the audio.
-    format: StreamFormat,
+    /// Who the unit is, its audio shape and its parameters.
+    class_info: ClassInfo,
     /// The most frames it takes in one slice.
     max_frames: u32,
 }
@@ -104,10 +111,25 @@ struct State {
 impl State {
     /// The state a unit starts with.
     fn new() -> State {
+        let format = StreamFormat::pcm(DEFAULT_SAMPLE_RATE, 1);
         State {
             initialised: false,
-            sample_rate: DEFAULT_SAMPLE_RATE,
-            format: StreamFormat::pcm(DEFAULT_SAMPLE_RATE, 1),
+            class_info: ClassInfo {
+                unit_type: TYPE_EFFECT,
+                unit_subtype: SUBTYPE_DYNAMIC_GAIN,
+                manufacturer: MANUFACTURER_CRAFTKIT,
+                version: 1,
+                name: FIXTURE_NAME.to_string(),
+                input: format,
+                output: format,
+                parameters: vec![ParameterInfo {
+                    id: 0,
+                    name: "gain".to_string(),
+                    value: 1.0,
+                    min: 0.0,
+                    max: 2.0,
+                }],
+            },
             max_frames: DEFAULT_MAXIMUM_FRAMES,
         }
     }
@@ -161,7 +183,8 @@ mod exports {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use craftkit_au_abi::{
-        AudioBufferList, ELEMENT_MASTER, PROPERTY_MAXIMUM_FRAMES_PER_SLICE, PROPERTY_SAMPLE_RATE,
+        AudioBufferList, ClassInfo, ELEMENT_MASTER, MAX_AU_CLASS_INFO_BYTES,
+        PROPERTY_MAXIMUM_FRAMES_PER_SLICE, PROPERTY_PORTABLE_CLASS_INFO, PROPERTY_SAMPLE_RATE,
         PROPERTY_STREAM_FORMAT, RESET_ELEMENT_MASTER, RESET_SCOPE_GLOBAL, SCOPE_GLOBAL, STATUS_ERROR,
         STATUS_OK, Status, StreamFormat,
     };
@@ -249,7 +272,7 @@ mod exports {
                 // SAFETY: the room is the host's, and the host said it
                 // is big enough for the number.
                 unsafe {
-                    out_data.cast::<f64>().write(current.sample_rate);
+                    out_data.cast::<f64>().write(current.class_info.input.sample_rate);
                     *io_data_size = 8;
                 }
                 STATUS_OK
@@ -273,8 +296,21 @@ mod exports {
                 // SAFETY: the room is the host's, and the host said it
                 // is big enough for the format.
                 unsafe {
-                    out_data.cast::<StreamFormat>().write(current.format);
+                    out_data.cast::<StreamFormat>().write(current.class_info.input);
                     *io_data_size = std::mem::size_of::<StreamFormat>() as u32;
+                }
+                STATUS_OK
+            }
+            PROPERTY_PORTABLE_CLASS_INFO => {
+                let Ok(bytes) = current.class_info.encode() else { return STATUS_ERROR };
+                if (bytes.len() as u32) > room {
+                    return STATUS_ERROR;
+                }
+                // SAFETY: the bytes are this crate's own and their length
+                // is at most the host's room, which was checked above.
+                unsafe {
+                    std::ptr::copy_nonoverlapping(bytes.as_ptr(), out_data.cast::<u8>(), bytes.len());
+                    *io_data_size = bytes.len() as u32;
                 }
                 STATUS_OK
             }
@@ -296,6 +332,18 @@ mod exports {
         if scope != SCOPE_GLOBAL || element != ELEMENT_MASTER || in_data.is_null() {
             return STATUS_ERROR;
         }
+        if id == PROPERTY_PORTABLE_CLASS_INFO {
+            if in_data_size as usize > MAX_AU_CLASS_INFO_BYTES {
+                return STATUS_ERROR;
+            }
+            // SAFETY: the bytes are the host's own, and the size was
+            // bounded before the slice was made.
+            let bytes = unsafe { std::slice::from_raw_parts(in_data.cast::<u8>(), in_data_size as usize) };
+            let Ok(info) = ClassInfo::decode(bytes) else { return STATUS_ERROR };
+            let Some(current) = state.as_mut() else { return STATUS_ERROR };
+            current.class_info = info;
+            return STATUS_OK;
+        }
         // SAFETY: the bytes are the host's own, and the size says how
         // many there are.
         let value = unsafe {
@@ -310,8 +358,19 @@ mod exports {
         let Some(value) = value else { return STATUS_ERROR };
         let Some(current) = state.as_mut() else { return STATUS_ERROR };
         match id {
-            PROPERTY_SAMPLE_RATE => current.sample_rate = value,
-            PROPERTY_MAXIMUM_FRAMES_PER_SLICE => current.max_frames = value as u32,
+            PROPERTY_SAMPLE_RATE => {
+                if !value.is_finite() || value <= 0.0 {
+                    return STATUS_ERROR;
+                }
+                current.class_info.input.sample_rate = value;
+                current.class_info.output.sample_rate = value;
+            }
+            PROPERTY_MAXIMUM_FRAMES_PER_SLICE => {
+                if value < 1.0 {
+                    return STATUS_ERROR;
+                }
+                current.max_frames = value as u32;
+            }
             _ => return STATUS_ERROR,
         }
         STATUS_OK
@@ -381,6 +440,15 @@ mod exports {
             return STATUS_ERROR;
         }
         let count = frames as usize;
+        // The `gain` parameter is the unit's own: a class info without one
+        // is a unit that passes the audio through unchanged.
+        let gain = current
+            .class_info
+            .parameters
+            .iter()
+            .find(|parameter| parameter.name == "gain")
+            .map(|parameter| parameter.value as f32)
+            .unwrap_or(1.0);
         // SAFETY: the samples are the host's own, and the count is the
         // host's own: the unit is given the frames and writes no more
         // than it was given.
@@ -390,7 +458,7 @@ mod exports {
             for frame in 0..count {
                 for channel in 0..channels {
                     let index = frame * channels + channel;
-                    *target.add(index) = *source.add(index);
+                    *target.add(index) = *source.add(index) * gain;
                 }
             }
         }
@@ -413,8 +481,18 @@ mod tests {
     #[test]
     fn the_unit_starts_at_its_rate() {
         let state = State::new();
-        assert_eq!(state.sample_rate, DEFAULT_SAMPLE_RATE, "the rate");
-        assert_eq!(state.format.channels_per_frame, 1, "and one channel");
+        assert_eq!(state.class_info.input.sample_rate, DEFAULT_SAMPLE_RATE, "the rate");
+        assert_eq!(state.class_info.input.channels_per_frame, 1, "and one channel");
         assert!(!state.initialised, "and it is not set up yet");
+    }
+
+    /// The unit starts with one parameter, and it passes the audio through.
+    #[test]
+    fn the_unit_starts_with_its_class_info() {
+        let state = State::new();
+        assert_eq!(state.class_info.name, super::FIXTURE_NAME, "its name");
+        assert_eq!(state.class_info.parameters.len(), 1, "one parameter");
+        assert_eq!(state.class_info.parameters[0].name, "gain", "and it is the gain");
+        assert_eq!(state.class_info.parameters[0].value, 1.0, "which starts at one");
     }
 }

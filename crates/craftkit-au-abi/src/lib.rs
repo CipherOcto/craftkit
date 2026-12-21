@@ -60,6 +60,20 @@
 //!   The names of a unit and of its parameters are therefore not in
 //!   this shape: a program that wants them reads them where the
 //!   platform has them.
+//!
+//! # The tree's own portable class-info
+//!
+//! The format's class-info ([`PROPERTY_CLASS_INFO`]) is a CoreFoundation
+//! property list, and this tree has no CoreFoundation. So the tree defines
+//! a **portable serialization** of the same information — the unit's type,
+//! subtype, manufacturer, version and name, its two stream formats, its
+//! maximum frames and its parameter values keyed by UTF-8 name — and one
+//! **property of its own** that carries it:
+//! [`PROPERTY_PORTABLE_CLASS_INFO`], a four-character code of this tree's
+//! namespace (`ckci`). A unit that speaks this property can remember
+//! itself in a document without the platform's types: [`ClassInfo::encode`]
+//! writes the bytes and [`ClassInfo::decode`] reads them, both with a
+//! bound on every length and a refusal for anything outside the shapes.
 
 #![deny(
     clippy::unwrap_used,
@@ -110,7 +124,52 @@ pub const MANUFACTURER_CRAFTKIT: OSType = fourcc(b"ckit");
 pub const FORMAT_LINEAR_PCM: OSType = fourcc(b"lpcm");
 
 /// The name of the property that says what a unit **is**.
+///
+/// In the format this property is a CoreFoundation property list, and this
+/// tree has no CoreFoundation: the portable property below is the tree's
+/// own answer.
 pub const PROPERTY_CLASS_INFO: u32 = 0;
+
+/// The name of **this tree's** portable class-info property.
+///
+/// It is not one of the format's property ids: the format's own
+/// [`PROPERTY_CLASS_INFO`] is a CoreFoundation property list, and the tree
+/// carries the same facts in its own portable bytes. The id is a
+/// four-character code in this tree's namespace (`ckci`), and the value is
+/// [`ClassInfo::encode`]'s bytes, read and written on the global scope at
+/// the master element.
+pub const PROPERTY_PORTABLE_CLASS_INFO: u32 = fourcc(b"ckci");
+
+/// The most bytes a class-info **name** may take.
+///
+/// A name is UTF-8 and bounded: a unit whose name is longer than this is
+/// refused rather than cut, because a cut name is a different name.
+pub const MAX_AU_CLASS_NAME_BYTES: usize = 64;
+
+/// The most bytes a **parameter name** in a class info may take.
+///
+/// The same rule as the unit's own name: a name is refused, not cut.
+pub const MAX_AU_PARAMETER_NAME_BYTES: usize = 32;
+
+/// The most **parameters** a portable class info may carry.
+///
+/// A class info is a document payload, and a payload with an unbounded
+/// list is a payload that grows without limit.
+pub const MAX_AU_CLASS_PARAMETERS: usize = 64;
+
+/// The most bytes a **portable class info** may take.
+///
+/// The serialization is bounded by construction: a fixed header, one
+/// bounded name, and at most [`MAX_AU_CLASS_PARAMETERS`] parameters of a
+/// bounded size — the largest one is 4 072 bytes. This number is the room
+/// a host reads a property with, and a unit that says more is refused.
+pub const MAX_AU_CLASS_INFO_BYTES: usize = 4096;
+
+/// The most **samples** one block of audio may hold.
+///
+/// The kit has no audio thread, and a block here is a measurement rather
+/// than a stream: the limit is the tree's own.
+pub const MAX_AU_BLOCK_SAMPLES: usize = 64 * 1024;
 
 /// The name of the property that says the **rate** a unit works at.
 pub const PROPERTY_SAMPLE_RATE: u32 = 2;
@@ -222,6 +281,343 @@ impl StreamFormat {
             bits_per_channel: 32,
             reserved: 0,
         }
+    }
+}
+
+/// **One parameter** of a unit, in the tree's portable class info.
+///
+/// A parameter is named by a **UTF-8 name**, because the format's own
+/// names are CoreFoundation strings and this tree carries its own. Its
+/// value and range are finite numbers, and a value outside the range is
+/// refused rather than clamped.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParameterInfo {
+    /// The format's parameter id.
+    pub id: u32,
+    /// The parameter's name: the name a person and a command use.
+    pub name: String,
+    /// What it is set to.
+    pub value: f64,
+    /// The smallest value it takes.
+    pub min: f64,
+    /// The largest value it takes.
+    pub max: f64,
+}
+
+impl ParameterInfo {
+    /// The parameter is **coherent**, or the reason it is not.
+    fn check(&self) -> Result<(), String> {
+        if self.name.is_empty() {
+            return Err("a parameter has a name".to_string());
+        }
+        if self.name.len() > MAX_AU_PARAMETER_NAME_BYTES {
+            return Err(format!(
+                "the parameter name is {} bytes, and a name may be at most {MAX_AU_PARAMETER_NAME_BYTES}",
+                self.name.len()
+            ));
+        }
+        if !self.min.is_finite() || !self.max.is_finite() || !self.value.is_finite() {
+            return Err(format!("the parameter `{}` has a number that is not finite", self.name));
+        }
+        if self.min > self.max {
+            return Err(format!(
+                "the parameter `{}` has its minimum {} above its maximum {}",
+                self.name, self.min, self.max
+            ));
+        }
+        if self.value < self.min || self.value > self.max {
+            return Err(format!(
+                "the parameter `{}` is {} and its range is {} to {}",
+                self.name, self.value, self.min, self.max
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The **portable class info** of a unit: who it is, its audio shape, and
+/// its parameters.
+///
+/// This is the tree's own serialization of the facts the format carries
+/// in `kAudioUnitProperty_ClassInfo`. It is written out in
+/// [`ClassInfo::encode`] as little-endian bytes with a fixed header and
+/// bounded variable parts, and read back by [`ClassInfo::decode`] with
+/// every length checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClassInfo {
+    /// The unit's type: [`TYPE_EFFECT`] and the rest.
+    pub unit_type: OSType,
+    /// The unit's subtype.
+    pub unit_subtype: OSType,
+    /// Who made it.
+    pub manufacturer: OSType,
+    /// Its version.
+    pub version: u32,
+    /// Its name: UTF-8, at most [`MAX_AU_CLASS_NAME_BYTES`] bytes.
+    pub name: String,
+    /// The shape of the audio it takes.
+    pub input: StreamFormat,
+    /// The shape of the audio it gives.
+    pub output: StreamFormat,
+    /// Its parameters, at most [`MAX_AU_CLASS_PARAMETERS`].
+    pub parameters: Vec<ParameterInfo>,
+}
+
+/// The header of the portable class info: the fixed bytes before the name.
+///
+/// One version byte, one name-length byte, two reserved bytes, five 32-bit
+/// numbers, and the two forty-byte stream formats: one hundred and four
+/// bytes.
+pub const CLASS_INFO_HEADER: usize = 104;
+
+impl ClassInfo {
+    /// The class info as **portable bytes**.
+    ///
+    /// The layout is little-endian and fixed: one version byte (1), the
+    /// name's length in bytes, two reserved bytes (zero), the type, the
+    /// subtype, the manufacturer and the version as four 32-bit numbers,
+    /// the parameter count as a 32-bit number, the input and the output
+    /// format as two forty-byte records, the name's UTF-8 bytes, and then
+    /// each parameter as its id, its minimum, its maximum, its value, its
+    /// name's length and its name.
+    pub fn encode(&self) -> Result<Vec<u8>, String> {
+        if self.name.is_empty() {
+            return Err("a class info has a name".to_string());
+        }
+        if self.name.len() > MAX_AU_CLASS_NAME_BYTES {
+            return Err(format!(
+                "the unit name is {} bytes, and a name may be at most {MAX_AU_CLASS_NAME_BYTES}",
+                self.name.len()
+            ));
+        }
+        if self.parameters.len() > MAX_AU_CLASS_PARAMETERS {
+            return Err(format!(
+                "the unit has {} parameters, and a portable class info holds at most \
+                 {MAX_AU_CLASS_PARAMETERS}",
+                self.parameters.len()
+            ));
+        }
+        check_format(&self.input, "the input format")?;
+        check_format(&self.output, "the output format")?;
+        for (index, parameter) in self.parameters.iter().enumerate() {
+            parameter.check()?;
+            if self.parameters[..index].iter().any(|earlier| earlier.name == parameter.name) {
+                return Err(format!("the parameter name `{}` is said twice", parameter.name));
+            }
+            if self.parameters[..index].iter().any(|earlier| earlier.id == parameter.id) {
+                return Err(format!("the parameter id {} is said twice", parameter.id));
+            }
+        }
+        let mut out = Vec::new();
+        out.push(1);
+        out.push(self.name.len() as u8);
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&self.unit_type.to_le_bytes());
+        out.extend_from_slice(&self.unit_subtype.to_le_bytes());
+        out.extend_from_slice(&self.manufacturer.to_le_bytes());
+        out.extend_from_slice(&self.version.to_le_bytes());
+        out.extend_from_slice(&(self.parameters.len() as u32).to_le_bytes());
+        put_format(&mut out, &self.input);
+        put_format(&mut out, &self.output);
+        out.extend_from_slice(self.name.as_bytes());
+        for parameter in &self.parameters {
+            out.extend_from_slice(&parameter.id.to_le_bytes());
+            out.extend_from_slice(&parameter.min.to_le_bytes());
+            out.extend_from_slice(&parameter.max.to_le_bytes());
+            out.extend_from_slice(&parameter.value.to_le_bytes());
+            out.push(parameter.name.len() as u8);
+            out.extend_from_slice(parameter.name.as_bytes());
+        }
+        if out.len() > MAX_AU_CLASS_INFO_BYTES {
+            return Err(format!(
+                "the class info is {} bytes, and a portable class info is at most \
+                 {MAX_AU_CLASS_INFO_BYTES}",
+                out.len()
+            ));
+        }
+        Ok(out)
+    }
+
+    /// The class info from **portable bytes**.
+    pub fn decode(bytes: &[u8]) -> Result<ClassInfo, String> {
+        if bytes.len() < CLASS_INFO_HEADER {
+            return Err(format!("a class info is at least {CLASS_INFO_HEADER} bytes"));
+        }
+        if bytes.len() > MAX_AU_CLASS_INFO_BYTES {
+            return Err(format!(
+                "the class info is {} bytes, and a portable class info is at most \
+                 {MAX_AU_CLASS_INFO_BYTES}",
+                bytes.len()
+            ));
+        }
+        let mut reader = Reader { bytes, at: 0 };
+        let version = reader.take(1)?.first().copied().unwrap_or(0);
+        if version != 1 {
+            return Err(format!("the class info format is version {version}, and this tree reads 1"));
+        }
+        let name_len = reader.take(1)?.first().copied().unwrap_or(0) as usize;
+        if name_len == 0 {
+            return Err("a class info has a name".to_string());
+        }
+        if name_len > MAX_AU_CLASS_NAME_BYTES {
+            return Err(format!(
+                "the unit name is {name_len} bytes, and a name may be at most {MAX_AU_CLASS_NAME_BYTES}"
+            ));
+        }
+        let reserved = u16::from_le_bytes(reader.take(2)?.try_into().unwrap_or([0; 2]));
+        if reserved != 0 {
+            return Err(format!("the class info's reserved field is {reserved}, and it is zero"));
+        }
+        let unit_type = reader.u32()?;
+        let unit_subtype = reader.u32()?;
+        let manufacturer = reader.u32()?;
+        let version = reader.u32()?;
+        let parameter_count = reader.u32()? as usize;
+        if parameter_count > MAX_AU_CLASS_PARAMETERS {
+            return Err(format!(
+                "the unit has {parameter_count} parameters, and a portable class info holds at most \
+                 {MAX_AU_CLASS_PARAMETERS}"
+            ));
+        }
+        let input = reader.format("the input format")?;
+        let output = reader.format("the output format")?;
+        let name = std::str::from_utf8(reader.take(name_len)?)
+            .map_err(|_| "the unit name is not UTF-8".to_string())?
+            .to_string();
+        let mut parameters: Vec<ParameterInfo> = Vec::with_capacity(parameter_count);
+        for _ in 0..parameter_count {
+            let id = reader.u32()?;
+            let min = reader.f64()?;
+            let max = reader.f64()?;
+            let value = reader.f64()?;
+            let param_name_len = reader.take(1)?.first().copied().unwrap_or(0) as usize;
+            if param_name_len == 0 {
+                return Err("a parameter has a name".to_string());
+            }
+            if param_name_len > MAX_AU_PARAMETER_NAME_BYTES {
+                return Err(format!(
+                    "a parameter name is {param_name_len} bytes, and a name may be at most \
+                     {MAX_AU_PARAMETER_NAME_BYTES}"
+                ));
+            }
+            let param_name = std::str::from_utf8(reader.take(param_name_len)?)
+                .map_err(|_| "a parameter name is not UTF-8".to_string())?
+                .to_string();
+            let parameter = ParameterInfo { id, name: param_name, value, min, max };
+            parameter.check()?;
+            if parameters.iter().any(|earlier| earlier.name == parameter.name) {
+                return Err(format!("the parameter name `{}` is said twice", parameter.name));
+            }
+            if parameters.iter().any(|earlier| earlier.id == parameter.id) {
+                return Err(format!("the parameter id {} is said twice", parameter.id));
+            }
+            parameters.push(parameter);
+        }
+        if reader.at != bytes.len() {
+            return Err(format!(
+                "the class info has {} bytes after the last parameter",
+                bytes.len() - reader.at
+            ));
+        }
+        Ok(ClassInfo { unit_type, unit_subtype, manufacturer, version, name, input, output, parameters })
+    }
+}
+
+/// A stream format is **portable**: linear PCM, thirty-two-bit float, with
+/// a positive finite rate and a positive number of channels.
+fn check_format(format: &StreamFormat, what: &str) -> Result<(), String> {
+    if format.format_id != FORMAT_LINEAR_PCM {
+        return Err(format!("{what} is not linear PCM: the format is {}", characters(format.format_id)));
+    }
+    if !format.sample_rate.is_finite() || format.sample_rate <= 0.0 {
+        return Err(format!("{what} has a rate of {}, and a rate is a positive number", format.sample_rate));
+    }
+    if format.channels_per_frame == 0 {
+        return Err(format!("{what} has no channels"));
+    }
+    if format.bits_per_channel != 32 {
+        return Err(format!(
+            "{what} is {} bits a channel, and the tree carries thirty-two",
+            format.bits_per_channel
+        ));
+    }
+    if format.bytes_per_frame != format.channels_per_frame.saturating_mul(4) {
+        return Err(format!(
+            "{what} says {} bytes a frame for {} channels",
+            format.bytes_per_frame, format.channels_per_frame
+        ));
+    }
+    Ok(())
+}
+
+/// A stream format appended to the portable bytes.
+fn put_format(out: &mut Vec<u8>, format: &StreamFormat) {
+    out.extend_from_slice(&format.sample_rate.to_le_bytes());
+    out.extend_from_slice(&format.format_id.to_le_bytes());
+    out.extend_from_slice(&format.format_flags.to_le_bytes());
+    out.extend_from_slice(&format.bytes_per_packet.to_le_bytes());
+    out.extend_from_slice(&format.frames_per_packet.to_le_bytes());
+    out.extend_from_slice(&format.bytes_per_frame.to_le_bytes());
+    out.extend_from_slice(&format.channels_per_frame.to_le_bytes());
+    out.extend_from_slice(&format.bits_per_channel.to_le_bytes());
+    out.extend_from_slice(&format.reserved.to_le_bytes());
+}
+
+/// A bounded reader over the portable bytes: every read is checked, and a
+/// read past the end is a refusal rather than a panic.
+struct Reader<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl Reader<'_> {
+    /// The next `count` bytes, or a refusal.
+    fn take(&mut self, count: usize) -> Result<&[u8], String> {
+        let end = self.at.checked_add(count).ok_or_else(|| "the class info is too long".to_string())?;
+        let slice =
+            self.bytes.get(self.at..end).ok_or_else(|| "the class info ends in the middle".to_string())?;
+        self.at = end;
+        Ok(slice)
+    }
+
+    /// The next 32-bit little-endian number.
+    fn u32(&mut self) -> Result<u32, String> {
+        let bytes = self.take(4)?;
+        let array: [u8; 4] = bytes.try_into().map_err(|_| "the class info has a short number".to_string())?;
+        Ok(u32::from_le_bytes(array))
+    }
+
+    /// The next 64-bit little-endian number.
+    fn f64(&mut self) -> Result<f64, String> {
+        let bytes = self.take(8)?;
+        let array: [u8; 8] = bytes.try_into().map_err(|_| "the class info has a short number".to_string())?;
+        Ok(f64::from_le_bytes(array))
+    }
+
+    /// The next stream format.
+    fn format(&mut self, what: &str) -> Result<StreamFormat, String> {
+        let sample_rate = self.f64()?;
+        let format_id = self.u32()?;
+        let format_flags = self.u32()?;
+        let bytes_per_packet = self.u32()?;
+        let frames_per_packet = self.u32()?;
+        let bytes_per_frame = self.u32()?;
+        let channels_per_frame = self.u32()?;
+        let bits_per_channel = self.u32()?;
+        let reserved = self.u32()?;
+        let format = StreamFormat {
+            sample_rate,
+            format_id,
+            format_flags,
+            bytes_per_packet,
+            frames_per_packet,
+            bytes_per_frame,
+            channels_per_frame,
+            bits_per_channel,
+            reserved,
+        };
+        check_format(&format, what)?;
+        Ok(format)
     }
 }
 
@@ -355,5 +751,190 @@ mod tests {
         assert_eq!(SCOPE_INPUT, 1, "the input");
         assert_eq!(SCOPE_OUTPUT, 2, "the output");
         assert_ne!(SCOPE_INPUT, SCOPE_OUTPUT, "and the two are not the same");
+        assert_eq!(PROPERTY_PORTABLE_CLASS_INFO, fourcc(b"ckci"), "the tree's own portable class info");
+    }
+
+    /// A class info to round-trip.
+    fn sample() -> ClassInfo {
+        ClassInfo {
+            unit_type: TYPE_EFFECT,
+            unit_subtype: SUBTYPE_DYNAMIC_GAIN,
+            manufacturer: MANUFACTURER_CRAFTKIT,
+            version: 1,
+            name: "Craftkit Reference AU".to_string(),
+            input: StreamFormat::pcm(48_000.0, 1),
+            output: StreamFormat::pcm(48_000.0, 1),
+            parameters: vec![ParameterInfo {
+                id: 0,
+                name: "gain".to_string(),
+                value: 1.0,
+                min: 0.0,
+                max: 2.0,
+            }],
+        }
+    }
+
+    /// The class info goes out as bytes and comes back **the same**.
+    #[test]
+    fn a_class_info_round_trips() {
+        let info = sample();
+        let bytes = info.encode().expect("the class info encodes");
+        assert_eq!(
+            bytes.len(),
+            CLASS_INFO_HEADER + info.name.len() + 29 + 4,
+            "the header, the name and the parameter"
+        );
+        let back = ClassInfo::decode(&bytes).expect("the class info decodes");
+        assert_eq!(back, info, "the class info is what went in");
+    }
+
+    /// A class info that is not there, or is cut, is **refused**.
+    #[test]
+    fn a_cut_class_info_is_refused() {
+        let bytes = sample().encode().expect("it encodes");
+        for cut in [0, 1, CLASS_INFO_HEADER, bytes.len() - 1] {
+            assert!(ClassInfo::decode(&bytes[..cut]).is_err(), "a class info cut to {cut} bytes decodes");
+        }
+    }
+
+    /// The version and the reserved field are checked.
+    #[test]
+    fn a_class_info_of_another_version_is_refused() {
+        let mut changed = sample().encode().expect("it encodes");
+        changed[0] = 2;
+        let error = ClassInfo::decode(&changed).expect_err("version 2 is not read");
+        assert!(error.contains("version 2"), "{error}");
+        let mut changed = sample().encode().expect("it encodes");
+        changed[2] = 1;
+        assert!(ClassInfo::decode(&changed).is_err(), "a reserved field that is not zero decodes");
+    }
+
+    /// Bytes after the last parameter are **trailing garbage**, and refused.
+    #[test]
+    fn trailing_bytes_are_refused() {
+        let mut bytes = sample().encode().expect("it encodes");
+        bytes.push(0);
+        let error = ClassInfo::decode(&bytes).expect_err("a trailing byte is refused");
+        assert!(error.contains("after the last parameter"), "{error}");
+    }
+
+    /// A name that is not UTF-8 is refused.
+    #[test]
+    fn a_name_that_is_not_utf8_is_refused() {
+        let mut bytes = sample().encode().expect("it encodes");
+        let at = CLASS_INFO_HEADER;
+        bytes[at] = 0xff;
+        let error = ClassInfo::decode(&bytes).expect_err("a byte of 0xff is not UTF-8");
+        assert!(error.contains("UTF-8"), "{error}");
+    }
+
+    /// The unit's own name is bounded by **MAX_AU_CLASS_NAME_BYTES**.
+    #[test]
+    fn a_unit_name_past_the_bound_is_refused() {
+        let mut info = sample();
+        info.name = "n".repeat(MAX_AU_CLASS_NAME_BYTES);
+        assert!(info.encode().is_ok(), "a name at the bound encodes");
+        info.name = "n".repeat(MAX_AU_CLASS_NAME_BYTES + 1);
+        let error = info.encode().expect_err("a name past the bound is refused");
+        assert!(error.contains(&MAX_AU_CLASS_NAME_BYTES.to_string()), "{error}");
+    }
+
+    /// A parameter name is bounded by **MAX_AU_PARAMETER_NAME_BYTES**.
+    #[test]
+    fn a_parameter_name_past_the_bound_is_refused() {
+        let mut info = sample();
+        info.parameters[0].name = "p".repeat(MAX_AU_PARAMETER_NAME_BYTES);
+        assert!(info.encode().is_ok(), "a parameter name at the bound encodes");
+        info.parameters[0].name = "p".repeat(MAX_AU_PARAMETER_NAME_BYTES + 1);
+        let error = info.encode().expect_err("a parameter name past the bound is refused");
+        assert!(error.contains(&MAX_AU_PARAMETER_NAME_BYTES.to_string()), "{error}");
+    }
+
+    /// There are at most **MAX_AU_CLASS_PARAMETERS** parameters, and the
+    /// largest allowed class info fits in **MAX_AU_CLASS_INFO_BYTES**.
+    #[test]
+    fn the_parameter_count_and_the_whole_class_info_are_bounded() {
+        let mut info = sample();
+        info.name = "n".repeat(MAX_AU_CLASS_NAME_BYTES);
+        let most = MAX_AU_CLASS_PARAMETERS;
+        info.parameters = (0..most)
+            .map(|index| ParameterInfo {
+                id: index as u32,
+                name: format!("p{index}"),
+                value: 0.5,
+                min: 0.0,
+                max: 1.0,
+            })
+            .collect();
+        let bytes = info.encode().expect("the largest class info encodes");
+        assert!(bytes.len() <= MAX_AU_CLASS_INFO_BYTES, "{} bytes fits", bytes.len());
+        assert_eq!(ClassInfo::decode(&bytes).expect("it decodes"), info, "and round-trips");
+
+        info.parameters.push(ParameterInfo {
+            id: 999,
+            name: "extra".to_string(),
+            value: 0.5,
+            min: 0.0,
+            max: 1.0,
+        });
+        let error = info.encode().expect_err("one parameter too many is refused");
+        assert!(error.contains(&MAX_AU_CLASS_PARAMETERS.to_string()), "{error}");
+
+        let too_long = vec![0u8; MAX_AU_CLASS_INFO_BYTES + 1];
+        let error = ClassInfo::decode(&too_long).expect_err("a class info past the bound is refused");
+        assert!(error.contains(&MAX_AU_CLASS_INFO_BYTES.to_string()), "{error}");
+    }
+
+    /// A parameter outside its range is **refused, not clamped**.
+    #[test]
+    fn a_parameter_outside_its_range_is_refused() {
+        let mut info = sample();
+        info.parameters[0].value = 3.0;
+        let error = info.encode().expect_err("3.0 is past the maximum 2.0");
+        assert!(error.contains("range"), "{error}");
+        info.parameters[0].value = -1.0;
+        assert!(info.encode().is_err(), "-1.0 is below the minimum 0.0");
+        info.parameters[0].min = 3.0;
+        info.parameters[0].max = 2.0;
+        info.parameters[0].value = 2.5;
+        assert!(info.encode().is_err(), "a minimum above a maximum is refused");
+    }
+
+    /// A parameter name or id said twice is refused: a name addresses one
+    /// parameter.
+    #[test]
+    fn a_parameter_said_twice_is_refused() {
+        let mut info = sample();
+        info.parameters.push(info.parameters[0].clone());
+        assert!(info.encode().is_err(), "the same parameter twice is refused");
+        let mut info = sample();
+        let mut second = info.parameters[0].clone();
+        second.name = "other".to_string();
+        info.parameters.push(second);
+        assert!(info.encode().is_err(), "the same id twice is refused");
+    }
+
+    /// A format that is not linear PCM, or has a rate that is not a rate,
+    /// is refused.
+    #[test]
+    fn a_format_that_is_not_portable_is_refused() {
+        let mut info = sample();
+        info.input = StreamFormat { format_id: fourcc(b"mp3 "), ..StreamFormat::pcm(48_000.0, 1) };
+        assert!(info.encode().is_err(), "a format that is not linear PCM is refused");
+        let mut info = sample();
+        info.input.sample_rate = 0.0;
+        assert!(info.encode().is_err(), "a rate of zero is refused");
+        let mut info = sample();
+        info.input.channels_per_frame = 0;
+        assert!(info.encode().is_err(), "no channels is refused");
+        let mut info = sample();
+        info.input.bits_per_channel = 16;
+        assert!(info.encode().is_err(), "sixteen bits a channel is refused");
+    }
+
+    /// The block bound is the tree's own number.
+    #[test]
+    fn the_block_bound_is_the_trees() {
+        assert_eq!(MAX_AU_BLOCK_SAMPLES, 64 * 1024, "a block holds at most sixty-four thousand samples");
     }
 }

@@ -85,6 +85,10 @@ craftkit-plugin-clap = { path = "../../crates/craftkit-plugin-clap", version = "
 # identity, a parameter list and a state. Off by default as well: a
 # program that wants plugins says so.
 craftkit-plugin-vst3 = { path = "../../crates/craftkit-plugin-vst3", version = "0.2.0", optional = true }
+# The **AU battery**: the document model of an AU unit — its identity, its
+# audio shape and its parameters. Off by default as well: a program that
+# wants units says so.
+craftkit-plugin-au = { path = "../../crates/craftkit-plugin-au", version = "0.2.0", optional = true }
 # The **a2ui battery**: a surface and the eleven components that are
 # drawn on it. Off by default: a program that wants a surface says so.
 craftkit-plugin-a2ui = { path = "../../crates/craftkit-plugin-a2ui", version = "0.2.0", optional = true }
@@ -139,6 +143,8 @@ image = ["dep:craftkit-plugin-image"]
 clap = ["dep:craftkit-plugin-clap"]
 # The VST3 battery. Off by default: a program that wants plugins says so.
 vst3 = ["dep:craftkit-plugin-vst3"]
+# The AU battery. Off by default: a program that wants units says so.
+au = ["dep:craftkit-plugin-au"]
 # The a2ui battery. Off by default: a program that wants a surface and
 # the components on it says so.
 a2ui = ["dep:craftkit-plugin-a2ui"]
@@ -171,6 +177,11 @@ craftkit-clap-fixture = { path = "../../crates/craftkit-clap-fixture", version =
 # built by cargo and opened by the VST3 battery's tests. It is a dev
 # dependency, so nothing that ships links it.
 craftkit-vst3-fixture = { path = "../../crates/craftkit-vst3-fixture", version = "0.2.0" }
+# A **reference AU**: a shared library built by cargo and opened by the
+# tests of the AU battery. A dev dependency, so nothing that ships links it.
+craftkit-au-fixture = { path = "../../crates/craftkit-au-fixture", version = "0.2.0" }
+# The AU ABI shapes, for the tests that decode the portable class info.
+craftkit-au-abi = { workspace = true }
 
 [build-dependencies]
 # The wiring: the dependency list is the plugin list. It is a build

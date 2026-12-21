@@ -27,6 +27,7 @@ craftkit-studio = { path = "../craftkit-studio", version = "0.2.0", features = [
     "image",
     "clap",
     "vst3",
+    "au",
 ] }
 # The **control channel**: the door an agent drives the window through.
 # It serves the window's own session, so a command that an agent runs

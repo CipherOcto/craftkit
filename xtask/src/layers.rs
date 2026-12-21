@@ -209,6 +209,7 @@ pub const TABLE: &[(&str, Class)] = &[
     ("craftkit-vector-geom", Class::Layer(3)),
     // L4 — the batteries: the plugins, each one a document model of its own.
     ("craftkit-plugin-art", Class::Layer(4)),
+    ("craftkit-plugin-au", Class::Layer(4)),
     ("craftkit-plugin-cad", Class::Layer(4)),
     ("craftkit-plugin-clap", Class::Layer(4)),
     ("craftkit-plugin-film", Class::Layer(4)),

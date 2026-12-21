@@ -1,0 +1,17 @@
+[package]
+name = "craftkit-plugin-au"
+description = "The document model of an AU unit: an identity, an audio shape and a parameter list."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+craftkit-sdk = { workspace = true }
+craftkit-derive = { workspace = true }
+# The **AU host**: the door that opens a unit and drives it. It is a
+# **library** and not a plugin: it contributes no command and no kind, and
+# it is at L1, so a battery at L4 may depend on it.
+craftkit-au = { workspace = true }
+# The **AU ABI**: the portable class info the unit's state travels in.
+craftkit-au-abi = { workspace = true }

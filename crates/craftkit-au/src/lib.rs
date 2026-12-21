@@ -68,9 +68,9 @@
 #![deny(unsafe_code)]
 
 use craftkit_au_abi::{
-    AudioBufferList, ELEMENT_MASTER, GetProperty, Initialize, MakeInstance,
-    PROPERTY_MAXIMUM_FRAMES_PER_SLICE, PROPERTY_SAMPLE_RATE, PROPERTY_STREAM_FORMAT, Render, Reset,
-    SCOPE_GLOBAL, SetProperty, Status, StreamFormat, Uninitialize,
+    AudioBufferList, ClassInfo, ELEMENT_MASTER, GetProperty, Initialize, MAX_AU_CLASS_INFO_BYTES,
+    MakeInstance, PROPERTY_MAXIMUM_FRAMES_PER_SLICE, PROPERTY_PORTABLE_CLASS_INFO, PROPERTY_SAMPLE_RATE,
+    PROPERTY_STREAM_FORMAT, Render, Reset, SCOPE_GLOBAL, SetProperty, Status, StreamFormat, Uninitialize,
 };
 
 /// What went wrong.
@@ -266,13 +266,40 @@ impl AuInstance<'_> {
         Ok(u32::from_le_bytes(bytes))
     }
 
+    /// Say how many frames the unit takes in **one** slice.
+    pub fn set_maximum_frames(&self, frames: u32) -> Result<()> {
+        if frames == 0 {
+            return Err(AuError::new("a slice holds at least one frame"));
+        }
+        self.set_property(PROPERTY_MAXIMUM_FRAMES_PER_SLICE, &frames.to_le_bytes())
+    }
+
+    /// The unit's **portable class info**: who it is, its audio shape and
+    /// its parameters.
+    ///
+    /// The format's own class info is a CoreFoundation property list; this
+    /// is the tree's portable property, read and decoded with the bound
+    /// the ABI sets.
+    pub fn class_info(&self) -> Result<ClassInfo> {
+        let bytes = self.property(PROPERTY_PORTABLE_CLASS_INFO)?;
+        ClassInfo::decode(&bytes).map_err(AuError::new)
+    }
+
+    /// Give the unit a **portable class info**.
+    pub fn set_class_info(&self, info: &ClassInfo) -> Result<()> {
+        let bytes = info.encode().map_err(AuError::new)?;
+        self.set_property(PROPERTY_PORTABLE_CLASS_INFO, &bytes)
+    }
+
     /// Read a **property**, as bytes.
     ///
     /// The unit's answer is copied out at once: it is the unit's own
-    /// memory, and it may change the next moment.
+    /// memory, and it may change the next moment. The room is bounded by
+    /// the ABI's largest portable property, and a unit that says more is
+    /// refused rather than read past it.
     pub fn property(&self, id: u32) -> Result<Vec<u8>> {
-        let mut size = 64u32;
-        let mut room = vec![0u8; size as usize];
+        let mut size = MAX_AU_CLASS_INFO_BYTES as u32;
+        let mut room = vec![0u8; MAX_AU_CLASS_INFO_BYTES];
         let status = (self.plugin.get_property)(
             self.instance,
             id,

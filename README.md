@@ -4603,8 +4603,8 @@ so.
 | **the midi crate's caps are named** | **built.** The tracks of a file, the events of a file and the velocity of a note are each named by a test beside the crate (§1152) | §1152 |
 | **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
-| **the batteries and the libraries name their caps** | **built.** Forty-three crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture and the bounds of a mesh, of a pattern, of a cut and of a name (§1156, §1173) | §1156 |
+| **the batteries and the libraries name their caps** | **built.** Forty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-eight caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name and of an AU class info (§1156, §1173) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4889,14 +4889,14 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
-| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-three crates, 263 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 268 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
-| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery waits because its parameter names and its state are CoreFoundation's, and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
+| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
 
 | **a tool in the hand turns a drag into its gesture** | **built.** with a tool in the hand, a drag on the canvas is the tool's gesture and not a move, a resize or a pan: `pointer::down` returns `Drag::Tool`, `Window::pointer_up` opens the tool's command as a form and writes the drag's rectangle into the command's own numeric parameters named `x`, `y`, `width` and `height`, inventing nothing for a command that names no rectangle; the gesture runs no command and the tool stays in the hand, the channel refuses the drag because it opens no form, and five tests beside the window prove the gesture, the node it does not move, the unfilled form, the unchanged drag and the channel's refusal (§1435) | §1435 |
 
@@ -4905,6 +4905,8 @@ so.
 | **a command's icon is drawn when its name is one the tree draws** | **built.** the window's command list — the panels' commands and the commands outside panels — now draws each command's `icon` through `craftkit_ui::button_with_icon`, so a command named `plus`, `minus`, `list`, `check`, `cross`, `rect`, `select` or `tool` gets its drawn mark beside its label, and a command whose icon name is not one of the eight falls back to its label alone (§1437) | §1437 |
 
 | **the code mutation breaks the tree on purpose and checks a test catches it** | **built.** `cargo xtask mutate` keeps a small explicit table of four mutants — a file, the exact text replaced, the text that replaces it, the package, the test and what was broken — replaces the one occurrence in place, runs that package's test, puts the original bytes back and reads the file again to prove it, and reports each mutant as killed when the test fails, survived when the test passes and refused when the text does not apply once or cargo fails without a test failing; `cargo xtask mutate --list` prints the table and `--offline` is passed to cargo, a test beside the command holds every row's text to exactly one occurrence in its file and holds the workflow to naming the command, and the workflow's `mutation` job runs `cargo xtask mutate` on the runner because the machine's rule keeps a run of the suites there (§1438) | §1438 |
+
+| **an AU unit remembers itself in the document with a portable class info** | **built.** `craftkit-au-abi` defines the tree's own `PROPERTY_PORTABLE_CLASS_INFO` — a four-character code in the tree's namespace (`ckci`) — whose value is a bounded little-endian `ClassInfo` carrying the unit's type, subtype, manufacturer, version, UTF-8 name, input and output stream formats and parameters keyed by UTF-8 name, with `encode`/`decode` refusing a bad version, a non-zero reserved field, a cut or trailing payload, a name or parameter name past `MAX_AU_CLASS_NAME_BYTES` or `MAX_AU_PARAMETER_NAME_BYTES`, more than `MAX_AU_CLASS_PARAMETERS` parameters, a format that is not linear PCM 32-bit float with a positive finite rate, a value outside its range, a duplicate parameter name or id, or anything past `MAX_AU_CLASS_INFO_BYTES`; the host reads and writes it through `AuInstance::class_info` and `set_class_info` with a property room bounded by that number, the reference unit serves it and applies its `gain` parameter in render, and `craftkit-plugin-au` carries the node kind `au.plugin` with `au.attach`, `au.detach`, `au.parameter.set`, `au.state` and `au.process` (a block bounded by `MAX_AU_BLOCK_SAMPLES`), nine tests beside the studio and three beside the battery proving the attach, the state round trip, the parameter and its audio, the refusals and the detach (§1439) | §1439 |
 
 ### The list of things that are honestly not there: empty
 
@@ -56508,6 +56510,7 @@ are checked now by asking the tree what it has.
 | craftkit-wasm | 0 | 1 |
 | craftkit-a2ui | 7 | 0 |
 | craftkit-atomic | 2 | 0 |
+| craftkit-au-abi | 5 | 0 |
 | craftkit-au-fixture | 1 | 0 |
 | craftkit-audio | 5 | 2 |
 | craftkit-clap | 0 | 4 |
@@ -56557,7 +56560,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 263 | 289 |
+| the tree | 268 | 289 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -91494,3 +91497,135 @@ a range, shifting it and nudging it.
 - **The mutation job has no timeout budget.** The workflow's `mutation` job
   carries no `timeout-minutes`, so the v1 rule about a job's budget fitting
   the suites is not restored — only the instrument is.
+
+## 1439. an AU unit remembers itself in the document with a portable class info
+
+### What was built
+
+- **A portable class info in the ABI shapes.** `craftkit-au-abi` defines
+  `PROPERTY_PORTABLE_CLASS_INFO`, a four-character code of this tree's
+  namespace (`ckci`), whose value is `ClassInfo`'s little-endian bytes:
+  one format byte, the unit's type, subtype,
+  manufacturer, version and UTF-8 name, its input and output `StreamFormat`s,
+  its parameter count, and each parameter's id, minimum, maximum, value and
+  UTF-8 name. `ClassInfo::encode` and `ClassInfo::decode` are bounded and
+  refuse: a version that is not 1, a reserved field that is not zero, a cut
+  or trailing payload, a non-UTF-8 name, a unit name past
+  `MAX_AU_CLASS_NAME_BYTES` (64), a parameter name past
+  `MAX_AU_PARAMETER_NAME_BYTES` (32), more than `MAX_AU_CLASS_PARAMETERS`
+  (64) parameters, a format that is not linear PCM 32-bit float with a
+  positive finite rate and a coherent bytes-per-frame, a value outside its
+  range, a minimum above a maximum, a duplicate parameter name or id, or
+  anything past `MAX_AU_CLASS_INFO_BYTES` (4 096) — the largest allowed
+  class info is 4 072 bytes.
+- **The host carries it.** `AuInstance::class_info` reads the property and
+  decodes it, `set_class_info` encodes and writes it, and
+  `set_maximum_frames` writes the slice. A property read is now given a
+  room of `MAX_AU_CLASS_INFO_BYTES` rather than 64 bytes, and a unit that
+  says more is refused.
+- **The reference unit serves it.** The fixture's state is its `ClassInfo`
+  plus its slice: its type, subtype, manufacturer, version, name
+  (`Craftkit Reference AU`), its two stream formats and one `gain`
+  parameter starting at 1.0 in the range 0 to 2. It answers
+  `PROPERTY_PORTABLE_CLASS_INFO`, takes a class info back, keeps its rate
+  and stream-format properties in step with it, and applies the `gain`
+  parameter when it renders — so the default gain of 1.0 is the pass-through
+  the old fixture was. `set_sample_rate` now updates both stream formats
+  too.
+- **The battery.** `craftkit-plugin-au` at L4, a new crate and a new
+  optional feature `au` of the studio (also linked by the MCP server and
+  the window): the layer `au`, the node kind `au.plugin`, the panel
+  `panel.au`, and five commands:
+  - `au.attach` opens the library, makes an instance, reads its class info
+    and slice, and writes a node named after the unit whose payload is the
+    library, the class info as base64 and the slice;
+  - `au.detach` removes the node;
+  - `au.parameter.set` changes one parameter by name and stores the class
+    info the unit answers with;
+  - `au.state` gives the unit the class info the document holds and
+    reports what it gives back;
+  - `au.process` renders a block of finite samples, at most
+    `MAX_AU_BLOCK_SAMPLES` (65 536), through an initialised instance.
+  The node's `evaluate` derives the identity, the two stream formats and
+  the parameter list from the class info; none of them is stored twice.
+- **The tests.** Nine tests beside the studio (unix-only where a real
+  library is opened, plus the non-unix refusal and the bad-library refusal)
+  prove the attach and the decoded class info, the state round trip, a
+  parameter move with the audio following it, the default pass-through,
+  the out-of-range and unknown-name refusals with the document unchanged,
+  the bad-block refusals, the detach; three tests beside the battery prove
+  the panel, and seventeen ABI unit tests prove the serialization and every
+  new bound.
+- **The counted block moved.** Five new published bounds in
+  `craftkit-au-abi` move the tree to **forty-four** crates with a published
+  cap and **268** published caps (289 private unchanged); the counted block
+  was written with `cargo xtask counts --write`, and the claim rows and the
+  `KNOWN-GAPS.md` note that state those numbers were corrected in place.
+
+### What the port found
+
+- **The job was a decision, not a port.** The earlier decision said the AU
+  battery waited because the format's class info is a CoreFoundation
+  property list. The owner left the remaining decisions to the arc, and the
+  decision taken is: do not port CoreFoundation, and do not read the
+  format's own property 0 — define **the tree's own property** in its own
+  namespace, carrying a bounded serialization of the same facts. The
+  format's own id and the platform's list stay where they are; a
+  third-party unit that does not speak `ckci` is refused by name.
+- **Why a byte layout and not a property list or JSON.** The ABI crate is
+  L0 and adds no dependency: it is shapes and arithmetic. A little-endian
+  layout with checked lengths is read without a parser, every length is a
+  named bound, and a malformed payload is refused at the first byte that
+  disagrees with the shape rather than parsed as far as it happens to go.
+  The names are UTF-8 because the tree has no CoreFoundation strings; the
+  parameter list is keyed by name because that is how a person names a
+  parameter, and a duplicate name would make a name address two parameters.
+- **Why the parameter range is refused instead of clamped.** The house
+  rule is "refuse, do not clamp": a value outside the unit's range is an
+  error that names the range, and `au.parameter.set` leaves the document
+  untouched. A VST3 parameter is normalized to zero-to-one by its format;
+  an AU parameter is in the unit's own units and has no such excuse.
+- **The formats are the tree's subset, checked.** The render call carries
+  `f32` samples in one channel in and one channel out, so the portable
+  shape carries only linear PCM, 32 bits a channel, a coherent
+  bytes-per-frame, and a positive finite rate. A class info that says
+  anything else is refused rather than half understood.
+- **The fixture's default gain is the old pass-through.** Adding the one
+  parameter without changing the old host tests was possible because a
+  gain of 1.0 multiplies by one; the new test moves it to 0.5 and proves
+  the audio follows the state the document carries.
+
+### What it cost
+
+- **One new crate** (`craftkit-plugin-au`) at L4 with five commands, one
+  node kind, one panel and one layer; a workspace dependency; a layer row
+  in both layer tables and `docs/architecture.md`; the `au` feature of the
+  studio (and the feature lists of the MCP server and the window); two
+  dev-dependencies of the studio (the AU fixture and the AU ABI) and one
+  new test file there; one test file beside the battery; the portable
+  class info, five public bounds and seventeen unit tests in
+  `craftkit-au-abi`; the host's class-info methods and bounded property
+  read; the fixture's class info, class-info property and gain; the counted
+  block and the corrected claim rows and note; README section 1439 and its
+  claim row, and the next-section note moved to §1439. No new external
+  dependency, no new workspace crate outside the battery.
+
+### What it does not settle
+
+- **The format's own class-info property is still not read.** Property 0
+  remains a CoreFoundation property list the tree does not carry; a unit
+  that speaks only the platform's property is refused.
+- **A parameter is a value, not a description.** The portable shape carries
+  id, name, value, minimum and maximum; the format's parameter units,
+  display strings, flags and dependencies are not in it, because they live
+  in CoreFoundation strings the tree has no types for.
+- **The component manager is still the platform's.** The host still opens
+  the tree's own `craftkit_au_instance` symbol; a third-party AU on macOS
+  would need the platform's door, and this remains the tree's own door.
+- **The audio is one block, one channel, at a time.** There is no audio
+  thread, no parameter automation and no sample-rate conversion; a block is
+  a measurement that goes in and comes out.
+- **The battery is not one of the nine batteries the README counts.** Its
+  five commands are in the registry and named by tests, and the counted
+  block still counts the nine batteries' commands; the plugin batteries'
+  commands (CLAP, VST3, AU) are not in that table.

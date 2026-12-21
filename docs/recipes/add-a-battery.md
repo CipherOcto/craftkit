@@ -4,7 +4,7 @@ A **battery** is a plugin: a crate that adds commands, kinds, tools and panels
 to an application, and that the application links in **without naming it**.
 
 The batteries in this tree are `crates/craftkit-plugin-*`: `a2ui`, `art`,
-`cad`, `clap`, `film`, `fx`, `grid`, `hello`, `image`, `layout`, `maths`,
+`au`, `cad`, `clap`, `film`, `fx`, `grid`, `hello`, `image`, `layout`, `maths`,
 `numeric`, `pdf`, `prose`, `shapes`, `shared`, `solid`, `sound`, `text`,
 `vector`, `vst3`.
 

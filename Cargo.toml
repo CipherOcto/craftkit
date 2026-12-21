@@ -205,6 +205,9 @@ craftkit-vst3 = { path = "crates/craftkit-vst3", version = "0.2.0" }
 # The **VST3 battery**: the document model of a VST3 plugin — an
 # identity, a parameter list and a state. A plugin, and not a library.
 craftkit-plugin-vst3 = { path = "crates/craftkit-plugin-vst3", version = "0.2.0" }
+# The **AU battery**: the document model of an AU unit — its identity, its
+# audio shape and its parameters. A plugin, and not a library.
+craftkit-plugin-au = { path = "crates/craftkit-plugin-au", version = "0.2.0" }
 # A **reference VST3 plugin**: a shared library that exports the entry
 # the host looks for. It is a fixture, and it is here because a host
 # that has never opened a real plugin has not been tested.
