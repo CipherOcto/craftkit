@@ -407,19 +407,19 @@ These are the README's own honest notes, and they are still true of the tree:
 - **One name, one number** (§1144): the `lists` phase reads the caps
   of every crate and says a name that is declared with two different
   numbers — the same rule the kit's own bound registry holds between
-  crates, held inside one. The rule is about the **public** caps, and it
-  compares the numbers as they are written: two caps that hold the same
-  number and spell it differently are the same number, but nothing
-  checks that the two are the same kind. The rule reads the **public**
-  caps only, so a private cap that shares a name with a public one is
-  invisible to it: the editing battery's `MAX_INDENT` was 1 584 points
-  and the paragraph's was 10 000, and the private one is
-  `MAX_EDIT_INDENT` now (§1148). The same happened in the grid
-  battery, whose private caps for the text of a cell and of a word were
-  both `MAX_TEXT` beside a published `MAX_TEXT` of ten thousand: they
-  are `MAX_CELL_TEXT` and `MAX_WORDS_TEXT` now, and the prose
-  battery's private `MAX_LINE_SPACING` is `MAX_EDIT_LINE_SPACING`
-  (§1149).
+  crates, held inside one. It compares the numbers as they are written:
+  two caps that hold the same number and spell it differently are the
+  same number, but nothing checks that the two are the same kind. When
+  §1144 wrote the rule it read the **public** caps only, so a private cap
+  that shared a name with a public one was invisible to it: the editing
+  battery's `MAX_INDENT` was 1 584 points and the paragraph's was 10 000,
+  and the private one is `MAX_EDIT_INDENT` now (§1148). The same happened
+  in the grid battery, whose private caps for the text of a cell and of a
+  word were both `MAX_TEXT` beside a published `MAX_TEXT` of ten
+  thousand: they are `MAX_CELL_TEXT` and `MAX_WORDS_TEXT` now, and the
+  prose battery's private `MAX_LINE_SPACING` is `MAX_EDIT_LINE_SPACING`
+  (§1149). The rule of §1160 reads every cap of a crate, published or
+  private, now (§1430).
 - **The same name means two different numbers — named apart** (§1143,
   §1149, §1160): the prose battery once kept `MAX_SPACE` for ten thousand
   points above a paragraph and three hundred between columns, and
@@ -428,20 +428,21 @@ These are the README's own honest notes, and they are still true of the tree:
   `MAX_PARAGRAPH_SPACE` and `MAX_COLUMN_SPACE`, `MAX_LINE_SPACING` and
   `MAX_EDIT_LINE_SPACING` — and the rule of §1160 holds every cap of a
   crate, published or private, to one name and one number.
-- **The tree clamps in two places, and both are deliberate** (§1142,
-  §1145): the art battery **clamps** a rate outside the domain's bounds,
-  and the sound battery **clamps** a repeat count into its bounds. The
-  house rule says an out-of-range parameter is an error and not a
-  silently clamped value, and these are the two places the tree does
-  not do it. Both are documented in the code itself — the rate is "the
-  application's rule" and the count is "a knob and not a fact about the
-  material" — and both are recorded here rather than changed: a clamp
-  the tree's own documentation promises is a decision, and changing it
-  is the owner's. A test now says what each knob does. **§1177 settled
-  the half of it that was open**: the clamps stay, and each of them now
-  answers `clamped` when it held its value, so a clamp is no longer
-  silent. What stays open is whether a knob should be a refusal at all,
-  and the owner has decided that it is not.
+- **The tree clamps in three places, and all three are deliberate** (§1142,
+  §1145, §1156, §1177, §1430): the art battery **clamps** a rate outside
+  the domain's bounds, the sound battery **clamps** a repeat count into
+  its bounds, and the camera **clamps** a zoom to its own caps. The house
+  rule says an out-of-range parameter is an error and not a silently
+  clamped value, and these are the three places the tree does not do it.
+  Each is documented in the code itself — the rate is "the application's
+  rule", the count is "a knob and not a fact about the material", and the
+  zoom has the camera's own `MAX_ZOOM` — and each is recorded here rather
+  than changed: a clamp the tree's own documentation promises is a
+  decision, and changing it is the owner's. A test says what each knob
+  does. **§1177 settled the half of it that was open**: the clamps stay,
+  and each of them now answers `clamped` when it held its value, so a
+  clamp is no longer silent. What stayed open was whether a knob should
+  be a refusal at all, and the owner has decided that it is not.
 - **A cap in a private module was textually public and practically
   private** (§1142): the batteries' caps were `pub const` inside private
   modules, so the outer gate read the text and saw a promise while no
@@ -786,7 +787,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1429.
+  §1430.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

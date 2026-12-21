@@ -4890,6 +4890,7 @@ so.
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
 | **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-three crates, 263 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90914,3 +90915,42 @@ a range, shifting it and nudging it.
 - **The December run is named, not rewritten.** Those 46 commits are in
   the history as they are; the note says what spellings they use, and the
   history is not rewritten.
+
+## 1430. the notes match the tree on the clamps and the private caps
+
+### What was built
+
+- **The clamp note counts three.** `KNOWN-GAPS.md` said the tree clamped
+  in two places — the art battery's rate and the sound battery's repeat
+  count — while its own camera note called the zoom a third deliberate
+  clamp and the survey note named all three. The note says three now, and
+  names the camera's zoom beside the other two.
+- **The private-cap note says what the rule reads now.** The note on the
+  one-name rule said the rule reads the public caps only, so a private cap
+  sharing a name with a public one is invisible to it. That was true of
+  §1144; §1160's rule reads every cap of a crate, published or private.
+  The note says both — what §1144 read, and what the rule reads now.
+
+### What the port found
+
+- **Two notes in the same file disagreed with each other.** The camera
+  bullet said "a third deliberate clamp" and the §1156 clause spoke of
+  the three of them, while the clamp bullet said "two places"; and the
+  §1160 bullet said the rule reads every cap while the §1144 bullet said
+  it reads only the public ones. The newer arcs had changed the tree and
+  the older paragraphs had kept their old wording.
+
+### What it cost
+
+- **Two paragraphs** in `KNOWN-GAPS.md` rewritten, README section 1430
+  and its claim row. No code, command, kind, cap or dependency changed,
+  and the counted block is unchanged.
+
+### What it does not settle
+
+- **The notes are still a reader's job.** No gate checks that
+  `KNOWN-GAPS.md` agrees with itself; this pair was found by reading it
+  against the code and the other notes.
+- **The clamps are still clamps.** The owner's decision stands: the three
+  deliberate clamps stay and answer `clamped` when they hold a value;
+  what this section settles is only that the note counts them.
