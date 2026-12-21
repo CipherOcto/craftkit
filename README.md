@@ -4896,6 +4896,8 @@ so.
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
+| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery waits because its parameter names and its state are CoreFoundation's, and code mutation stays on the runner because the machine's rule keeps a long run there and the tree has no instrument of its own, its local measurement being the gate's broken-tree tests (§1434) | §1434 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
@@ -4903,9 +4905,10 @@ It is empty, and that is not the end of the work — it is the end of
 plugin formats, which are a shim over a door that is built, and the
 AU's own battery, which is CoreFoundation's), and those are **not** on
 this list because they are not gaps in the kit's design: they are
-things this tree has not been asked for. The toolbar was on this list
-until §1433 built it, and the row in the table above is corrected in
-place. (The
+things this tree has not been asked for, and KNOWN-GAPS's §6 states each
+one as a decision with what is built, what is not, and why (§1434). The
+toolbar was on this list until §1433 built it, and the row in the table
+above is corrected in place. (The
 images were ported in §142, and the sentence that said they were not
 has been here since before that, and was wrong.)
 
@@ -91105,3 +91108,75 @@ a range, shifting it and nudging it.
   capability is its own word, and no command in this tree declares
   `tool`. A front end that wants such a command on a row can ask the
   projection's `menu(["tool", "command"])`.
+
+## 1434. the three things nobody asked for are decisions, with their reasons
+
+### What was built
+
+- **Three decisions are written down in `KNOWN-GAPS.md` §6.** Each of the
+  three entries that remain after §1433 built the toolbar is no longer a
+  sentence: it says what is built today, what is not built, **why the
+  decision stands**, and what would change it. The README's paragraph
+  beside the claim table points at it.
+- **The entry for the plugin formats stays a shim.** What is built is the
+  format's contract as shapes, the host that opens a library and calls it,
+  the reference fixture and the batteries — CLAP and VST3 with commands,
+  AU with the shapes, the fixture and the host. What is not built is a host
+  for a third-party binary: the VST3 shapes carry the tree's own interface
+  ids because the published FUID bytes are in the SDK's headers and this
+  tree does not copy files it was not written for, and the AU host looks
+  for the tree's own `craftkit_au_instance` symbol because the format's
+  component manager is the platform's.
+- **The entry for the AU battery stays CoreFoundation's.** AU's parameter
+  names are CoreFoundation strings and its state is the platform's property
+  list (`kAudioUnitProperty_ClassInfo`), so a document has nothing portable
+  to carry; a battery of only the rate, the channels and the slice would be
+  a plugin node that cannot remember itself.
+- **The entry for code mutation stays on the runner.** The tree has no
+  code-mutation instrument of its own — `xtask/src/lists.rs` names the
+  retired rule and why — the outer tree's mutation job is a long run the
+  machine's rule keeps on the runner, and what is measured locally is the
+  **gate** by the broken-tree tests of §54 and not the tests.
+
+### What the port found
+
+- **A toolbar is a view with a seam; the other three have no seam yet.**
+  §1433 was closable because the SDK already had `ToolSpec` and the
+  window already drew the registry: the missing piece was a drawing and
+  two commands. The remaining three would each need a new contract first —
+  a third-party host needs the official SDK's definitions as the contract,
+  an AU battery needs a portable serialization of a CoreFoundation
+  property list, and code mutation needs an instrument the tree does not
+  have. Building the drawing is an arc; inventing the contract is a
+  decision.
+- **A decision that is not written down reads as a gap.** The §6 entries
+  said what was not there and not why it was not there, so a reader could
+  not tell a limit from a defect. The same reading found the toolbar entry
+  stale: it said "there is no toolbar" while the window, `craftkit-ui`
+  and `craftkit-raster` had all existed since §95 and §110. Correcting
+  that one was §1433; recording the other three is this section.
+- **The shim is a promise about the tree, not about the format.** The
+  reference fixtures are the tree's own `cdylib`s built by its own cargo
+  and exporting shapes written from the published specification. That
+  proves the door and the battery; it does not claim a vendor's binary is
+  loaded. A host that made that claim would be a new promise with its own
+  test.
+
+### What it cost
+
+- **One section of `KNOWN-GAPS.md`** rewritten with three decisions and
+  their reasons, one paragraph in `README.md` pointing at it, README
+  section 1434 and its claim row, and the next-section note moved to
+  §1434. No code, command, kind, cap, crate or dependency changed, and the
+  counted block is unchanged.
+
+### What it does not settle
+
+- **No decision is checked by a gate.** Nothing says that the reason
+  `KNOWN-GAPS.md` gives for a decision is still the reason the tree holds;
+  a reader finds the entry that has drifted, as §1427 and §1430 found the
+  earlier notes.
+- **A decision can be changed, and changing it is an arc.** Each entry
+  names what would change it — the SDK's headers as the contract, a
+  portable class-info property list, a budgeted mutation instrument — and
+  none of those is built; the record says so rather than promising it.

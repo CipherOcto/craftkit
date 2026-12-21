@@ -707,15 +707,56 @@ These are the README's own honest notes, and they are still true of the tree:
 
 ## 6. Things this tree has not been asked for
 
-Not gaps in the design — things nobody asked for:
+Not gaps in the design — things nobody asked for. Each one is a **decision**,
+recorded with what is built today, what is not, and what would change it.
+The toolbar was on this list until §1433 built it.
 
-- **The plugin formats are a shim** over a door that is built.
+- **The plugin formats are a shim over a door that is built.**
+  - **Built:** a crate of the format's contract as shapes at L0, a host that
+    opens a shared library and calls the contract, a reference fixture that
+    exports it, and a battery of commands for CLAP (§76–§87) and VST3
+    (§116–§120); for AU, the shapes, the reference fixture and the host
+    (§121–§123).
+  - **Not built:** a host for a **third-party** binary of the format. The
+    contract is the subset the tree uses, written from the published
+    specification: the VST3 shapes carry the tree's own interface ids because
+    the published FUID bytes are in the SDK's headers and this tree does not
+    copy files it was not written for, and the AU host looks for the tree's
+    own `craftkit_au_instance` symbol because the format's component manager
+    is the platform's.
+  - **Why it stays:** the contracts were written down as shapes so that the
+    door, the batteries and the documents could be built and tested without
+    that platform or those headers; a host that runs another vendor's plugin
+    is a different promise, with a different test, and nobody asked for it
+    (§1434).
+  - **What would change it:** a decision to adopt a format's published
+    headers as the contract and to test against a binary built with the real
+    SDK.
 - **The AU's own battery is CoreFoundation's**, and CoreFoundation is macOS.
+  - **Built:** the ABI shapes, the pass-through reference fixture (its rate,
+    its stream shape and its slice) and the host that opens it and renders
+    through it.
+  - **Not built:** an AU battery and a document node. AU's parameter names
+    are CoreFoundation strings and its state is the platform's
+    (`kAudioUnitProperty_ClassInfo` is a CoreFoundation property list), so a
+    document has nothing portable to carry yet; the tree's own door makes an
+    instance where the platform's component manager would (§121–§123).
+  - **Why it stays:** a battery that carried only the rate, the channels and
+    the slice would be a plugin node that cannot remember itself, and a
+    battery that carried the platform's property list would need the
+    platform's types and serializer in a tree that is Rust only (§1434).
+  - **What would change it:** a portable serialization of the unit's
+    class-info property list, and a property path for it in the ABI shapes.
 - **The code mutation is CI-only**, by the machine's rule, so no claim in the
-  README has been measured by mutation. The v2 gates are: the tests, clippy,
-  fmt, the workspace-scanning gate that holds the list of allowed `unsafe`,
-  and the tree's own gate — which is measured by being pointed at trees that
-  are broken on purpose.
+  README has been measured by code mutation. The v2 gates are: the tests,
+  clippy, fmt, the workspace-scanning gate that holds the list of allowed
+  `unsafe`, and the tree's own gate — which is measured by being pointed at
+  trees that are broken on purpose (§54). The outer tree's mutation job
+  breaks the code and checks that the tests catch it; that is a long run and
+  the machine's rule keeps it on the runner. This tree has no code-mutation
+  instrument of its own — `xtask/src/lists.rs` records the retired rule and
+  why — and the gate's broken-tree tests are the local measurement, of the
+  **gate** and not of the tests (§1434).
 
 ---
 
@@ -792,7 +833,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1433.
+  §1434.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
