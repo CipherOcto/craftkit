@@ -9,8 +9,11 @@
 //! finds the plugin's entry **by name**.
 //!
 //! This crate is the host side of that contract: it opens the library,
-//! finds `clap_entry`, checks the version, initialises the plugin, asks
-//! for the factory, and reads the descriptors out of it.
+//! looks for the tree's dialect marker, finds `clap_entry`, checks the
+//! version, initialises the plugin, asks for the factory, and reads the
+//! descriptors out of it. A library that does not carry the marker is a
+//! plugin of another dialect and is refused by name before the entry is
+//! read.
 //!
 //! # Why it is `unsafe`
 //!
@@ -138,6 +141,12 @@ impl ClapPlugin {
     /// understand is refused, not used.
     pub fn open(path: &str) -> Result<ClapPlugin> {
         let handle = foreign::open(path).map_err(ClapError::new)?;
+        if let Err(error) = foreign::dialect(handle) {
+            // The library is open and nothing else will be done with
+            // it, so it is closed here.
+            foreign::close(handle);
+            return Err(ClapError::new(error));
+        }
         let entry = match foreign::entry(handle) {
             Ok(entry) => entry,
             Err(error) => {
@@ -935,6 +944,39 @@ mod foreign {
         // SAFETY: the handle came from `dlopen` and has not been
         // closed, and this is called once, from the drop.
         unsafe { dlclose(handle as *mut c_void) };
+    }
+
+    /// The **dialect marker**: the tree's own symbol, read before the
+    /// entry.
+    ///
+    /// The published format has no such symbol, so a plugin of another
+    /// dialect — a third-party binary — is refused here, before the host
+    /// reads the entry or calls anything in the library.
+    pub fn dialect(handle: usize) -> Result<(), String> {
+        let wanted = match CString::new(craftkit_clap_abi::DIALECT_SYMBOL) {
+            Ok(wanted) => wanted,
+            Err(_) => return Err("the dialect symbol's name is not a C string".to_string()),
+        };
+        // SAFETY: the handle is open, and the name is a valid C string
+        // with no zero byte in it. The result is a pointer into the
+        // library, which stays open as long as the handle does.
+        let symbol = unsafe { dlsym(handle as *mut c_void, wanted.as_ptr()) };
+        if symbol.is_null() {
+            return Err(format!(
+                "the library is not a craftkit-dialect CLAP plugin: it has no `{}` symbol",
+                craftkit_clap_abi::DIALECT_SYMBOL
+            ));
+        }
+        // SAFETY: the symbol is the marker the tree's own fixture
+        // exports: sixteen bytes in the open library that do not change.
+        let marker = unsafe { std::ptr::read_unaligned(symbol as *const [u8; 16]) };
+        if !craftkit_clap_abi::is_dialect_marker(&marker) {
+            return Err(format!(
+                "the library speaks another dialect of CLAP: its `{}` marker is not this tree's",
+                craftkit_clap_abi::DIALECT_SYMBOL
+            ));
+        }
+        Ok(())
     }
 
     /// The plugin's **entry**, found by name.
@@ -1830,6 +1872,11 @@ mod foreign {
 
     /// Close a shared library: nothing was opened.
     pub fn close(_handle: usize) {}
+
+    /// The dialect marker: there is no library to look in.
+    pub fn dialect(_handle: usize) -> Result<(), String> {
+        Err(refused())
+    }
 
     /// The plugin's entry: there is no library to look in.
     pub fn entry(_handle: usize) -> Result<*const ClapPluginEntry, String> {

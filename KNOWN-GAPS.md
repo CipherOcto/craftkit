@@ -709,31 +709,14 @@ These are the README's own honest notes, and they are still true of the tree:
 
 Not gaps in the design — things nobody asked for. Each one is a **decision**,
 recorded with what is built today, what is not, and what would change it.
-The toolbar was on this list until §1433 built it, the code-mutation entry
-until §1438 built the tree's own instrument, and the AU battery until §1439
-gave AU a portable class-info property and the tree a battery over it.
-
-- **The plugin formats are a shim over a door that is built.**
-  - **Built:** a crate of the format's contract as shapes at L0, a host that
-    opens a shared library and calls the contract, a reference fixture that
-    exports it, and a battery of commands for CLAP (§76–§87) and VST3
-    (§116–§120); for AU, the shapes, the reference fixture and the host
-    (§121–§123).
-  - **Not built:** a host for a **third-party** binary of the format. The
-    contract is the subset the tree uses, written from the published
-    specification: the VST3 shapes carry the tree's own interface ids because
-    the published FUID bytes are in the SDK's headers and this tree does not
-    copy files it was not written for, and the AU host looks for the tree's
-    own `craftkit_au_instance` symbol because the format's component manager
-    is the platform's.
-  - **Why it stays:** the contracts were written down as shapes so that the
-    door, the batteries and the documents could be built and tested without
-    that platform or those headers; a host that runs another vendor's plugin
-    is a different promise, with a different test, and nobody asked for it
-    (§1434).
-  - **What would change it:** a decision to adopt a format's published
-    headers as the contract and to test against a binary built with the real
-    SDK.
+**The list is empty now.** The toolbar was on it until §1433 built it, the
+code-mutation entry until §1438 built the tree's own instrument, the AU
+battery until §1439 gave AU a portable class-info property and the tree a
+battery over it, and the plugin-format entry until §1440 made the three
+format doors refuse a library that does not carry the tree's own dialect
+marker. The last decision is recorded in README §1440: the formats stay the
+tree's own dialect, written from the published specifications; a
+third-party host is not built and is not promised.
 
 ---
 
@@ -785,6 +768,15 @@ comes to the tree cold:
   a name, a count, a format or a value is outside the shapes. What is
   still true is the earlier decision's limit: this is the tree's door, not
   the platform's component manager.
+- **"The plugin formats are a shim over a door that is built."** That was
+  true through §1434, and it is no longer the open entry it was: §1440
+  makes each format's door look first for the tree's own dialect marker —
+  `craftkit_clap_dialect`, `craftkit_vst3_dialect` and
+  `craftkit_au_dialect`, sixteen bytes each — and refuse a library that
+  does not carry it before it reads or calls anything else in it. The
+  formats stay the tree's own dialect, written from the published
+  specifications, and a third-party host is not built; what changed is that
+  the boundary is enforced rather than described.
 - **"The code mutation is CI-only", and the tree has no instrument of its
   own.** That was true through §1434, and it is no longer: §1438 adds
   `cargo xtask mutate`, a small explicit table of mutations whose rows are
@@ -832,7 +824,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1439.
+  §1440.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

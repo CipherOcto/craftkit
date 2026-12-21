@@ -218,6 +218,29 @@ fn a_class_that_is_not_there_is_refused() {
     assert!(made.is_err(), "the plugin would not make a class it does not hold");
 }
 
+/// A library of the machine itself: it exists, and it is not a plugin.
+///
+/// Linux names the C maths library `libm.so.6`; macOS keeps the C
+/// library in `/usr/lib/libSystem.B.dylib`, which is a stub that still
+/// exists and is still openable.
+#[cfg(unix)]
+fn a_library_that_is_not_a_plugin() -> &'static str {
+    if cfg!(target_os = "macos") { "/usr/lib/libSystem.B.dylib" } else { "libm.so.6" }
+}
+
+/// A library of another dialect is refused: it carries no marker of the
+/// tree's, and the marker is checked before the entry is called.
+#[cfg(unix)]
+#[test]
+fn a_library_of_another_dialect_is_refused() {
+    let error = match Vst3Plugin::open(a_library_that_is_not_a_plugin()) {
+        Ok(_) => panic!("the library carries no marker of this tree's"),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("craftkit_vst3_dialect"), "{error}");
+    assert!(error.to_string().contains("not a craftkit-dialect VST3 plugin"), "{error}");
+}
+
 /// A library that is not a plugin is **refused**.
 #[test]
 fn a_library_that_is_not_a_plugin_is_refused() {

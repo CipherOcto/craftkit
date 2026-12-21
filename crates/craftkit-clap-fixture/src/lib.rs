@@ -20,6 +20,11 @@
 //! factory has three more. The plugin's own strings are C strings, and
 //! the feature list is a list of C strings that ends at a null.
 //!
+//! Beside the entry the fixture exports the **dialect marker** of this
+//! tree ([`craftkit_clap_abi::DIALECT_SYMBOL`]): the host looks for it
+//! before it reads the entry, so a library of another dialect is refused
+//! rather than read.
+//!
 //! # Why it is `unsafe`
 //!
 //! Exporting a symbol by name is `unsafe` in the sense that the
@@ -204,6 +209,13 @@ mod exports {
     /// struct of the format, and nothing else.
     #[unsafe(no_mangle)]
     pub static clap_entry: &craftkit_clap_abi::ClapPluginEntry = &super::ENTRY;
+
+    /// The **dialect marker** of this tree, exported beside the entry.
+    ///
+    /// The host looks for it before the entry; a library that does not
+    /// carry it is a plugin of another dialect.
+    #[unsafe(no_mangle)]
+    pub static craftkit_clap_dialect: [u8; 16] = craftkit_clap_abi::DIALECT_MARKER;
 
     /// The plugin's own `get_factory`: it answers for the one factory
     /// the format defines, and for nothing else.
@@ -922,5 +934,17 @@ mod exports {
             }
             drop(Box::from_raw(plugin as *mut ClapPlugin));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The fixture carries the tree's dialect marker beside the entry.
+    #[test]
+    fn the_dialect_marker_is_the_trees() {
+        assert_eq!(exports::craftkit_clap_dialect, craftkit_clap_abi::DIALECT_MARKER, "the marker");
+        assert_eq!(craftkit_clap_abi::DIALECT_SYMBOL, "craftkit_clap_dialect", "and its name");
     }
 }

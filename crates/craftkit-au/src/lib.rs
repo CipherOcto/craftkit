@@ -5,8 +5,10 @@
 //!
 //! The other half of [`craftkit_au_abi`]. The ABI writes the format
 //! down as shapes; this crate **uses** them: it opens a shared library,
-//! finds the symbols the format names, makes an instance, and drives
-//! it.
+//! looks for the tree's dialect marker, finds the symbols the format
+//! names, makes an instance, and drives it. A library that does not carry
+//! the marker is a unit of another dialect and is refused by name before
+//! any other symbol is resolved.
 //!
 //! It is a **library** and not a plugin: it contributes no command and
 //! no kind, and it is at L1, so a battery at L4 may depend on it.
@@ -132,6 +134,7 @@ impl AuPlugin {
     pub fn open(path: &str) -> Result<AuPlugin> {
         let handle = foreign::open(path).map_err(AuError::new)?;
         let found = (|| -> Result<AuPlugin> {
+            foreign::dialect(handle).map_err(AuError::new)?;
             Ok(AuPlugin {
                 handle,
                 path: path.to_string(),
@@ -425,6 +428,38 @@ mod foreign {
         unsafe { dlclose(handle as *mut c_void) };
     }
 
+    /// The **dialect marker**: the tree's own symbol, read before any
+    /// other symbol of the bundle is resolved or called.
+    ///
+    /// The published format has no such symbol, so a unit of another
+    /// dialect — a third-party binary — is refused here.
+    pub fn dialect(handle: usize) -> Result<(), String> {
+        let wanted = match CString::new(craftkit_au_abi::DIALECT_SYMBOL) {
+            Ok(wanted) => wanted,
+            Err(_) => return Err("the dialect symbol's name is not a C string".to_string()),
+        };
+        // SAFETY: the handle is open, and the name is a valid C string
+        // with no zero byte in it. The result is a pointer into the
+        // library, which stays open as long as the handle does.
+        let symbol = unsafe { dlsym(handle as *mut c_void, wanted.as_ptr()) };
+        if symbol.is_null() {
+            return Err(format!(
+                "the library is not a craftkit-dialect AU unit: it has no `{}` symbol",
+                craftkit_au_abi::DIALECT_SYMBOL
+            ));
+        }
+        // SAFETY: the symbol is the marker the tree's own fixture
+        // exports: sixteen bytes in the open library that do not change.
+        let marker = unsafe { std::ptr::read_unaligned(symbol as *const [u8; 16]) };
+        if !craftkit_au_abi::is_dialect_marker(&marker) {
+            return Err(format!(
+                "the library speaks another dialect of AU: its `{}` marker is not this tree's",
+                craftkit_au_abi::DIALECT_SYMBOL
+            ));
+        }
+        Ok(())
+    }
+
     /// The address of a **symbol**, in an open library.
     fn address(handle: usize, name: &str) -> Result<usize, String> {
         let wanted = match CString::new(name) {
@@ -540,6 +575,11 @@ mod foreign {
 
     /// Close a shared library: nothing was opened.
     pub fn close(_handle: usize) {}
+
+    /// The dialect marker: there is no library to look in.
+    pub fn dialect(_handle: usize) -> Result<(), String> {
+        Err(refused())
+    }
 
     /// The symbol that reads a property: there is no library to look in.
     pub fn get_property(_handle: usize) -> Result<GetProperty, String> {

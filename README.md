@@ -4896,7 +4896,7 @@ so.
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
-| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
+| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
 
 | **a tool in the hand turns a drag into its gesture** | **built.** with a tool in the hand, a drag on the canvas is the tool's gesture and not a move, a resize or a pan: `pointer::down` returns `Drag::Tool`, `Window::pointer_up` opens the tool's command as a form and writes the drag's rectangle into the command's own numeric parameters named `x`, `y`, `width` and `height`, inventing nothing for a command that names no rectangle; the gesture runs no command and the tool stays in the hand, the channel refuses the drag because it opens no form, and five tests beside the window prove the gesture, the node it does not move, the unfilled form, the unchanged drag and the channel's refusal (§1435) | §1435 |
 
@@ -4908,17 +4908,18 @@ so.
 
 | **an AU unit remembers itself in the document with a portable class info** | **built.** `craftkit-au-abi` defines the tree's own `PROPERTY_PORTABLE_CLASS_INFO` — a four-character code in the tree's namespace (`ckci`) — whose value is a bounded little-endian `ClassInfo` carrying the unit's type, subtype, manufacturer, version, UTF-8 name, input and output stream formats and parameters keyed by UTF-8 name, with `encode`/`decode` refusing a bad version, a non-zero reserved field, a cut or trailing payload, a name or parameter name past `MAX_AU_CLASS_NAME_BYTES` or `MAX_AU_PARAMETER_NAME_BYTES`, more than `MAX_AU_CLASS_PARAMETERS` parameters, a format that is not linear PCM 32-bit float with a positive finite rate, a value outside its range, a duplicate parameter name or id, or anything past `MAX_AU_CLASS_INFO_BYTES`; the host reads and writes it through `AuInstance::class_info` and `set_class_info` with a property room bounded by that number, the reference unit serves it and applies its `gain` parameter in render, and `craftkit-plugin-au` carries the node kind `au.plugin` with `au.attach`, `au.detach`, `au.parameter.set`, `au.state` and `au.process` (a block bounded by `MAX_AU_BLOCK_SAMPLES`), nine tests beside the studio and three beside the battery proving the attach, the state round trip, the parameter and its audio, the refusals and the detach (§1439) | §1439 |
 
+| **the plugin formats are the tree's own dialect and the doors refuse a library of another** | **built.** `craftkit-clap-abi`, `craftkit-vst3-abi` and `craftkit-au-abi` each name a dialect symbol of the tree's own — `craftkit_clap_dialect`, `craftkit_vst3_dialect` and `craftkit_au_dialect` — holding sixteen bytes (`craftkit-clap-1\0`, `craftkit-vst3-1\0`, `craftkit-au-1.0\0`) and `is_dialect_marker` compares them; each reference fixture exports its marker beside the entry, and each host (`ClapPlugin::open`, `Vst3Plugin::open`, `AuPlugin::open`) checks the marker before it reads the entry or resolves or calls any other symbol, refusing a library without it by name as not a craftkit-dialect plugin and a marker with other bytes as another dialect, and closing the library it opened; three ABI tests, three fixture tests and three host refusal tests prove the marker, its bytes and the refusal before any foreign table is read or called (§1440) | §1440 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
-*this* list. The table above still has rows that are not built (the
-plugin formats, which are a shim over a door that is built, and the
-AU's own battery, which is CoreFoundation's), and those are **not** on
-this list because they are not gaps in the kit's design: they are
-things this tree has not been asked for, and KNOWN-GAPS's §6 states each
-one as a decision with what is built, what is not, and why (§1434). The
-toolbar was on this list until §1433 built it, and the row in the table
-above is corrected in place. (The
+*this* list. Every entry that was ever on it has been built or decided:
+the toolbar (§1433), the code mutation's instrument (§1438), the AU's own
+battery and portable class info (§1439), and the plugin formats, which are
+the tree's own dialect and whose doors refuse a library that does not carry
+the tree's marker (§1440). KNOWN-GAPS's §6 is now empty; a thing this tree
+has not been asked for is stated there as a decision with what is built,
+what is not, and why (§1434). (The
 images were ported in §142, and the sentence that said they were not
 has been here since before that, and was wrong.)
 
@@ -91634,3 +91635,103 @@ a range, shifting it and nudging it.
   five commands are in the registry and named by tests, and the counted
   block still counts the nine batteries' commands; the plugin batteries'
   commands (CLAP, VST3, AU) are not in that table.
+
+## 1440. the plugin formats are the tree's own dialect, and the doors refuse another
+
+### What was built
+
+- **A dialect marker in each format's contract.** `craftkit-clap-abi`,
+  `craftkit-vst3-abi` and `craftkit-au-abi` each name a symbol and sixteen
+  bytes of their own — `craftkit_clap_dialect` holding `craftkit-clap-1\0`,
+  `craftkit_vst3_dialect` holding `craftkit-vst3-1\0` and
+  `craftkit_au_dialect` holding `craftkit-au-1.0\0` — and each has
+  `is_dialect_marker` comparing bytes to its own marker. The marker symbol
+  is a name of the tree's own and is not any name the published formats
+  define.
+- **The reference fixtures export it.** Each fixture exports the marker
+  beside the entry its format names (`clap_entry`, `GetPluginFactory`, the
+  AU functions and `craftkit_au_instance`).
+- **Each host checks the marker first.** `ClapPlugin::open`,
+  `Vst3Plugin::open` and `AuPlugin::open` resolve the dialect symbol before
+  they read the entry, call any plugin function or resolve any other
+  symbol. A library without the symbol is refused by name — "not a
+  craftkit-dialect CLAP plugin: it has no `craftkit_clap_dialect` symbol",
+  and the same for VST3 and AU — and a marker whose bytes are not the
+  tree's is refused as another dialect. The library the host opened is
+  closed on the refusal, and the fallback modules on targets without a
+  loader have the same `dialect` door, refusing with their one answer.
+- **Six new tests beside the contracts and the hosts prove it.** Three ABI
+  tests name the symbol, the sixteen bytes and the comparison; three
+  fixture tests prove the exported marker is the ABI's; three host tests
+  open the machine's own C library and assert the error names the dialect
+  symbol and the refusal — and the existing host suites prove the fixtures'
+  own doors still open through the marker check.
+
+### What the port found
+
+- **The decision was a boundary, not just a promise.** The last §6 entry
+  said the formats are a shim over a door that is built and that a
+  third-party host is a different promise with a different test. The
+  owner left the remaining decisions to the arc, and the decision taken
+  is: **the formats stay the tree's own dialect.** The shapes stay written
+  from the published specifications, the tree does not copy an SDK's
+  headers, no test binds a binary built with a real SDK, and no
+  third-party host is promised. What was missing was the boundary being
+  **enforced**.
+- **A real third-party binary was not merely unsupported — it was
+  misread.** The VST3 host called `GetPluginFactory` on any library that
+  exported it and read the returned object's first word as a function of a
+  table (on a real VST3 plugin that word is a vtable address, not a
+  function), and the CLAP host read its own instance shape over a plugin
+  instance that lays its first fields out differently. Neither was a
+  third-party host; they were a crash waiting for a path that happened to
+  hold a vendor's plugin. Checking the tree's marker before the entry
+  means a foreign binary is refused by name and no foreign table is read
+  or called — the house's "never crash" outranks the format.
+- **Why a marker symbol and not the published identifiers.** VST3's
+  published FUID bytes belong to the SDK's headers and this tree carries
+  its own (`0x4352_4b54…`); AU's own door is the platform's component
+  manager; CLAP's entry symbol and factory id are the published ones. A
+  symbol the tree names (`craftkit_*_dialect`) cannot be mistaken for the
+  format's own and needs no header: absent it, `dlsym` answers nothing and
+  no code is called. The comparison is of sixteen fixed bytes, so an
+  unrelated symbol with the right name is not taken for a marker.
+- **The decision recorded.** The tree will not adopt a format's published
+  headers as its contract; a third-party host is not built and is not
+  promised. What would reopen it is an owner decision to adopt a named
+  SDK's headers as the contract and a binary built with that SDK as the
+  test — the same shape of decision as §1439's portable AU class-info
+  property instead of porting CoreFoundation.
+
+### What it cost
+
+- **Six new public constants and three comparison functions** in the three
+  ABI crates; one exported marker in each of the three fixtures; one
+  `dialect` door in each host's unix and fallback `foreign` module and one
+  call in each host's `open`; three ABI tests, three fixture tests and
+  three host refusal tests; the CLAP test that opened a system library and
+  expected the missing entry now expects the dialect refusal (the marker is
+  checked before the entry); updated module docs in the three ABI crates
+  and the three hosts; README section 1440, its claim row, the corrected
+  §1434 claim row and the claim-table footnote; KNOWN-GAPS §6 and §7 and
+  the next-section note moved to §1440. No new command, kind, cap, crate
+  or dependency; the counted block is unchanged.
+
+### What it does not settle
+
+- **The shapes are the tree's dialect, not the published byte layout.** A
+  real CLAP plugin lays its plugin instance out with the version first
+  where this tree's shape has the descriptor pointer, and its event header
+  packs a 16-bit type where this tree's has a 32-bit one; the VST3
+  interfaces here are flat tables and not COM objects. Adopting the
+  published shapes would be a different arc, and it would need a binary
+  built with the real SDK to test against.
+- **No third-party binary is tested.** The refusal is proved against a
+  library of the machine that is not a plugin at all, and the marker is
+  proved by the fixtures; a vendor binary that happens to export a
+  `craftkit_*_dialect` symbol lies about itself, and the host trusts it
+  here as it trusts any plugin of this tree.
+- **The wrong-bytes refusal is proved by the comparison, not by a second
+  fixture.** `is_dialect_marker` is tested with short and foreign bytes;
+  no separate shared library exports the right symbol with wrong bytes, so
+  the host's wrong-marker error string is not exercised end to end.

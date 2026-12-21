@@ -38,6 +38,15 @@
 //! the same property id means different things on the input, on the
 //! output and on the unit as a whole.
 //!
+//! # The tree's own dialect
+//!
+//! The shapes are written from the published specification, and they are
+//! **this tree's dialect** of it. The fixture exports the symbols and a
+//! marker symbol of the tree's own beside them ([`DIALECT_SYMBOL`]), and
+//! the host refuses a bundle that does not carry the marker **before** it
+//! resolves or calls anything else in it: a third-party AU is refused by
+//! name, and this tree does not promise to host one.
+//!
 //! # The audio
 //!
 //! A block of audio is a **buffer list**: a count and the buffers
@@ -225,6 +234,23 @@ pub const RENDER_SYMBOL: &str = "AudioUnitRender";
 /// none. The name is in this tree's namespace so that it cannot be
 /// mistaken for the format's own.
 pub const INSTANCE_SYMBOL: &str = "craftkit_au_instance";
+
+/// The symbol a **craftkit-dialect** AU unit exports beside the other
+/// symbols.
+///
+/// The published format has no such symbol. The host looks for it
+/// **before** it resolves or calls anything else in the bundle: a bundle
+/// that does not carry it is a binary of another dialect, and is refused
+/// rather than read.
+pub const DIALECT_SYMBOL: &str = "craftkit_au_dialect";
+
+/// What the dialect symbol holds: sixteen bytes naming this tree's dialect.
+pub const DIALECT_MARKER: [u8; 16] = *b"craftkit-au-1.0\0";
+
+/// Whether bytes are this dialect's marker.
+pub fn is_dialect_marker(bytes: &[u8]) -> bool {
+    bytes == &DIALECT_MARKER[..]
+}
 
 /// Four characters packed into a number.
 pub const fn fourcc(code: &[u8; 4]) -> OSType {
@@ -703,6 +729,17 @@ pub const RESET_ELEMENT_MASTER: u32 = 0;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The dialect marker is the tree's own symbol and bytes, and only its
+    /// own bytes match.
+    #[test]
+    fn the_dialect_marker_is_the_trees_own() {
+        assert_eq!(DIALECT_SYMBOL, "craftkit_au_dialect", "the marker is found by name");
+        assert_eq!(DIALECT_MARKER.len(), 16, "the marker is sixteen bytes");
+        assert!(is_dialect_marker(&DIALECT_MARKER), "its own bytes match");
+        assert!(!is_dialect_marker(&DIALECT_MARKER[..15]), "a short marker does not");
+        assert!(!is_dialect_marker(b"another-dialect"), "and neither does another dialect");
+    }
 
     /// The four characters are **packed in order**, and come back the
     /// same way.

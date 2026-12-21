@@ -186,14 +186,16 @@ fn a_library_that_is_not_there_is_refused() {
     assert!(error.to_string().contains("did not open"), "{error}");
 }
 
-/// A library that is not a CLAP plugin is refused too: it has no entry.
+/// A library of another dialect is refused: it carries no marker of the
+/// tree's, and the marker is checked before the entry is read.
 #[cfg(unix)]
 #[test]
-fn a_library_without_an_entry_is_refused() {
+fn a_library_of_another_dialect_is_refused() {
     // The C library of the machine itself: it is a shared object, and it
-    // is not a CLAP plugin.
-    let error = ClapPlugin::open(a_library_that_is_not_a_plugin()).expect_err("it has no entry");
-    assert!(error.to_string().contains("clap_entry"), "{error}");
+    // is not a CLAP plugin of this tree's dialect.
+    let error = ClapPlugin::open(a_library_that_is_not_a_plugin()).expect_err("it has no marker");
+    assert!(error.to_string().contains("craftkit_clap_dialect"), "{error}");
+    assert!(error.to_string().contains("not a craftkit-dialect CLAP plugin"), "{error}");
 }
 
 /// The plugin cannot be forgotten: the library is closed when the plugin

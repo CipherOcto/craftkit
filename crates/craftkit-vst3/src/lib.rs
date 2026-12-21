@@ -5,8 +5,10 @@
 //!
 //! The other half of [`craftkit_vst3_abi`]. The ABI writes the format
 //! down as shapes; this crate **uses** them: it opens a shared library,
-//! calls the entry the format names, asks the factory what it can make,
-//! makes one, and drives it.
+//! looks for the tree's dialect marker, calls the entry the format names,
+//! asks the factory what it can make, makes one, and drives it. A library
+//! that does not carry the marker is a plugin of another dialect and is
+//! refused by name before the entry is called.
 //!
 //! It is a **library** and not a plugin: it contributes no command and
 //! no kind, and it is at L1, so a battery at L4 may depend on it.
@@ -178,6 +180,12 @@ impl Vst3Plugin {
     /// until this is dropped.
     pub fn open(path: &str) -> Result<Vst3Plugin> {
         let handle = foreign::open(path).map_err(Vst3Error::new)?;
+        if let Err(message) = foreign::dialect(handle) {
+            // The library is closed again: it was opened, and it is not
+            // going to be used.
+            foreign::close(handle);
+            return Err(Vst3Error::new(message));
+        }
         let factory = match foreign::entry(handle) {
             Ok(factory) => factory,
             Err(message) => {
@@ -457,6 +465,39 @@ mod foreign {
         // SAFETY: the handle came from `dlopen` and has not been
         // closed, and this is called once, from the drop.
         unsafe { dlclose(handle as *mut c_void) };
+    }
+
+    /// The **dialect marker**: the tree's own symbol, read before the
+    /// entry is called.
+    ///
+    /// The published format has no such symbol, so a plugin of another
+    /// dialect — a third-party binary — is refused here, before the host
+    /// calls anything in the library.
+    pub fn dialect(handle: usize) -> Result<(), String> {
+        let wanted = match CString::new(craftkit_vst3_abi::DIALECT_SYMBOL) {
+            Ok(wanted) => wanted,
+            Err(_) => return Err("the dialect symbol's name is not a C string".to_string()),
+        };
+        // SAFETY: the handle is open, and the name is a valid C string
+        // with no zero byte in it. The result is a pointer into the
+        // library, which stays open as long as the handle does.
+        let symbol = unsafe { dlsym(handle as *mut c_void, wanted.as_ptr()) };
+        if symbol.is_null() {
+            return Err(format!(
+                "the library is not a craftkit-dialect VST3 plugin: it has no `{}` symbol",
+                craftkit_vst3_abi::DIALECT_SYMBOL
+            ));
+        }
+        // SAFETY: the symbol is the marker the tree's own fixture
+        // exports: sixteen bytes in the open library that do not change.
+        let marker = unsafe { std::ptr::read_unaligned(symbol as *const [u8; 16]) };
+        if !craftkit_vst3_abi::is_dialect_marker(&marker) {
+            return Err(format!(
+                "the library speaks another dialect of VST3: its `{}` marker is not this tree's",
+                craftkit_vst3_abi::DIALECT_SYMBOL
+            ));
+        }
+        Ok(())
     }
 
     /// The plugin's **factory**, called through the entry the format
@@ -1063,6 +1104,11 @@ mod foreign {
 
     /// Close a shared library: nothing was opened.
     pub fn close(_handle: usize) {}
+
+    /// The dialect marker: there is no library to look in.
+    pub fn dialect(_handle: usize) -> Result<(), String> {
+        Err(refused())
+    }
 
     /// The plugin's **factory**: there is no library to call into.
     pub fn entry(_handle: usize) -> Result<*const IPluginFactory, String> {

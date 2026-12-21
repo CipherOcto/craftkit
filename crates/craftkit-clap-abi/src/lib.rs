@@ -8,6 +8,15 @@
 //! **data** — the structs a host reads out of a plugin, and the two
 //! names a host looks for.
 //!
+//! # The tree's own dialect
+//!
+//! The shapes are written from the published specification, and they are
+//! **this tree's dialect** of it: the fixture exports the entry and a
+//! marker symbol of the tree's own beside it ([`DIALECT_SYMBOL`]), and the
+//! host refuses a library that does not carry the marker before it reads
+//! the entry. A third-party CLAP plugin is therefore refused by name, and
+//! this tree does not promise to host one.
+//!
 //! It holds **no `unsafe` at all**, and that is the point of the
 //! design: a binary contract is a set of shapes, and a set of shapes is
 //! safe to write down. The unsafe is on the two sides of it — the host
@@ -89,6 +98,21 @@ pub const ENTRY_SYMBOL: &str = "clap_entry";
 
 /// The id of the **plugin factory**, the one factory a host asks for.
 pub const PLUGIN_FACTORY_ID: &str = "clap.plugin-factory";
+
+/// The symbol a **craftkit-dialect** CLAP plugin exports beside the entry.
+///
+/// The published format has no such symbol. The host looks for it
+/// **before** the entry: a library that does not carry it is a binary of
+/// another dialect, and is refused rather than read.
+pub const DIALECT_SYMBOL: &str = "craftkit_clap_dialect";
+
+/// What the dialect symbol holds: sixteen bytes naming this tree's dialect.
+pub const DIALECT_MARKER: [u8; 16] = *b"craftkit-clap-1\0";
+
+/// Whether bytes are this dialect's marker.
+pub fn is_dialect_marker(bytes: &[u8]) -> bool {
+    bytes == &DIALECT_MARKER[..]
+}
 
 /// The major version of the format these shapes describe.
 pub const CLAP_MAJOR_VERSION: u32 = 1;

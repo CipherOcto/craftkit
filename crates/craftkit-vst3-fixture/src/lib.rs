@@ -270,6 +270,13 @@ mod exports {
         &FACTORY
     }
 
+    /// The **dialect marker** of this tree, exported beside the entry.
+    ///
+    /// The host looks for it before it calls the entry; a library that
+    /// does not carry it is a plugin of another dialect.
+    #[unsafe(no_mangle)]
+    pub static craftkit_vst3_dialect: [u8; 16] = craftkit_vst3_abi::DIALECT_MARKER;
+
     /// How many classes the factory holds.
     extern "system" fn count_classes(_factory: *const IPluginFactory) -> i32 {
         1
@@ -669,6 +676,13 @@ mod tests {
     fn the_pool_of_instances_is_fixed() {
         assert_eq!(MAX_VST3_INSTANCES, 64, "sixty-four at a time");
         assert_eq!(SLOTS.len(), MAX_VST3_INSTANCES, "and a slot for each of them");
+    }
+
+    /// The fixture carries the tree's dialect marker beside the entry.
+    #[test]
+    fn the_dialect_marker_is_the_trees() {
+        assert_eq!(exports::craftkit_vst3_dialect, craftkit_vst3_abi::DIALECT_MARKER, "the marker");
+        assert_eq!(craftkit_vst3_abi::DIALECT_SYMBOL, "craftkit_vst3_dialect", "and its name");
     }
 
     /// The entry is there, and it is a **factory**.

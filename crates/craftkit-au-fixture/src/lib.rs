@@ -226,6 +226,13 @@ mod exports {
     /// The `unsafe` is in the attribute and nowhere else: giving a
     /// symbol a name is a promise to the loader that the thing behind
     /// the name is what this tree says it is.
+    /// The **dialect marker** of this tree, exported beside the symbols.
+    ///
+    /// The host looks for it before it resolves anything else; a library
+    /// that does not carry it is a unit of another dialect.
+    #[unsafe(no_mangle)]
+    pub static craftkit_au_dialect: [u8; 16] = craftkit_au_abi::DIALECT_MARKER;
+
     #[unsafe(no_mangle)]
     pub extern "C" fn craftkit_au_instance() -> *mut c_void {
         // A slot that is free is taken; a unit that has no free slot
@@ -469,6 +476,13 @@ mod exports {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The fixture carries the tree's dialect marker beside its symbols.
+    #[test]
+    fn the_dialect_marker_is_the_trees() {
+        assert_eq!(exports::craftkit_au_dialect, craftkit_au_abi::DIALECT_MARKER, "the marker");
+        assert_eq!(craftkit_au_abi::DIALECT_SYMBOL, "craftkit_au_dialect", "and its name");
+    }
 
     /// The pool of instances is **fixed**.
     #[test]

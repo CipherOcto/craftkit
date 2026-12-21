@@ -235,6 +235,30 @@ fn a_class_info_that_is_not_portable_is_refused() {
     });
 }
 
+/// A library of the machine itself: it exists, and it is not a unit.
+///
+/// Linux names the C maths library `libm.so.6`; macOS keeps the C
+/// library in `/usr/lib/libSystem.B.dylib`, which is a stub that still
+/// exists and is still openable.
+#[cfg(unix)]
+fn a_library_that_is_not_a_unit() -> &'static str {
+    if cfg!(target_os = "macos") { "/usr/lib/libSystem.B.dylib" } else { "libm.so.6" }
+}
+
+/// A bundle of another dialect is refused: it carries no marker of the
+/// tree's, and the marker is checked before any other symbol is looked
+/// for.
+#[cfg(unix)]
+#[test]
+fn a_bundle_of_another_dialect_is_refused() {
+    let error = match AuPlugin::open(a_library_that_is_not_a_unit()) {
+        Ok(_) => panic!("the library carries no marker of this tree's"),
+        Err(error) => error,
+    };
+    assert!(error.to_string().contains("craftkit_au_dialect"), "{error}");
+    assert!(error.to_string().contains("not a craftkit-dialect AU unit"), "{error}");
+}
+
 /// A bundle that is not a unit is **refused**.
 #[test]
 fn a_bundle_that_is_not_a_unit_is_refused() {

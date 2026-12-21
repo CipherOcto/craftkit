@@ -9,7 +9,8 @@
 use std::mem::{align_of, offset_of, size_of};
 
 use craftkit_clap_abi::{
-    ClapPluginDescriptor, ClapPluginEntry, ClapPluginFactory, ClapVersion, ENTRY_SYMBOL, PLUGIN_FACTORY_ID,
+    ClapPluginDescriptor, ClapPluginEntry, ClapPluginFactory, ClapVersion, DIALECT_MARKER, DIALECT_SYMBOL,
+    ENTRY_SYMBOL, PLUGIN_FACTORY_ID, is_dialect_marker,
 };
 
 /// The entry symbol is the name the host looks for.
@@ -82,4 +83,15 @@ fn the_descriptor_has_the_layout_the_format_has() {
     assert_eq!(offset_of!(ClapPluginDescriptor, description), 72, "then the description");
     assert_eq!(offset_of!(ClapPluginDescriptor, features), 80, "then the features");
     assert_eq!(size_of::<ClapPluginDescriptor>(), 88, "and nothing after them");
+}
+
+/// The dialect marker is the tree's own symbol and bytes, and only its
+/// own bytes match.
+#[test]
+fn the_dialect_marker_is_the_trees_own() {
+    assert_eq!(DIALECT_SYMBOL, "craftkit_clap_dialect", "the marker is found by name");
+    assert_eq!(DIALECT_MARKER.len(), 16, "the marker is sixteen bytes");
+    assert!(is_dialect_marker(&DIALECT_MARKER), "its own bytes match");
+    assert!(!is_dialect_marker(&DIALECT_MARKER[..15]), "a short marker does not");
+    assert!(!is_dialect_marker(b"another-dialect"), "and neither does another dialect");
 }
