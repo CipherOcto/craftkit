@@ -157,13 +157,29 @@ not be later.
 
 These are the README's own honest notes, and they are still true of the tree:
 
+- **The gate holds a name to account, and not a behaviour** (§1442). The
+  rules for commands, kinds, layers, formats, evaluators, panels, tools,
+  migrations, limits and promise bounds are about the **name**: the gate
+  reads the tree as text, does not run cargo, and cannot tell a test that
+  runs a command from a test that writes its name in a string, or a test
+  that exceeds a bound from one that names it. The decision is that the
+  rule stays a name rule — the gate is a reading that runs without
+  compiling the tree, and the proof of behaviour is each crate's own test,
+  which a name rule points a reader at. What would reopen it is a claim
+  that no test proves, where a stronger rule would be written for that
+  claim alone.
 - **The linker is part of the design.** The anchor macro is what keeps a
   plugin in the binary. Without it, the plugin's contributions are missing and
   nothing says so.
 - **A run-time command is declared, and there is no macro for it.** The
   SDK writes the fields and the reader (§1120), and what is left is the
   leak: a run-time command's names are `&'static str` and a name that
-  arrives at run time cannot be static, so each one is leaked once.
+  arrives at run time cannot be static, so each one is leaked once. The
+  leak stays, and that is a decision (§1442): the name is a `&'static str`
+  in the SDK's declaration, a run-time name is bounded by the number of
+  commands a program declares, and an owned string in the declaration
+  would change a surface every compiled command uses; what would reopen
+  it is a program with many run-time commands or a plugin that unloads.
 - **A run-time command's declaration is checked against the call, and not
   against its body.** The **kind** is checked: the session refuses a value
   that is not of the kind the command declared, so a command that declares
@@ -426,7 +442,12 @@ These are the README's own honest notes, and they are still true of the tree:
   thousand: they are `MAX_CELL_TEXT` and `MAX_WORDS_TEXT` now, and the
   prose battery's private `MAX_LINE_SPACING` is `MAX_EDIT_LINE_SPACING`
   (§1149). The rule of §1160 reads every cap of a crate, published or
-  private, now (§1430).
+  private, now (§1430). The rule compares the **name and the number**, and
+  not the kind of the constant: decided §1442 — a cap is a literal a
+  reader compares, two caps of one name hold one number, and the type a
+  crate stores it in (a `usize` for an index, a `u32` for a field of a
+  format) is the crate's own representation; what would change it is a
+  clash in which the kind makes a name ambiguous.
 - **The same name means two different numbers — named apart** (§1143,
   §1149, §1160): the prose battery once kept `MAX_SPACE` for ten thousand
   points above a paragraph and three hundred between columns, and
@@ -504,7 +525,14 @@ These are the README's own honest notes, and they are still true of the tree:
   and a type annotation that names a specification — the kit's own
   session holds a registry of evaluators and says so in a type — is not
   a specification. The reader said otherwise once, and the gate reported
-  an evaluator and a layer that are not there (§1140).
+  an evaluator and a layer that are not there (§1140). The reader is the
+  tree's own spelling and that spelling is the contract (§1442): a layer,
+  a format and an evaluator are written as a static whose literal carries
+  `id:` or `tag:`, the reader's own tests hold it to the tree as the tree
+  is written today, and a static written another way would be a new
+  spelling that the test teaches the reader about when it is written, not
+  a silently counted one. What would reopen it is a specification written
+  in another form that the gate misses.
 - **Every evaluator is proved beside the battery that owns it** (§1138):
   all eighteen of the tree's evaluators are proved by a test beside the
   battery that owns them. What the proof says is the **answer** — the
@@ -560,6 +588,9 @@ These are the README's own honest notes, and they are still true of the tree:
   `&'static str` and a subprocess plugin's labels arrive at run time, so they
   are leaked when the plugin is loaded (`crates/craftkit-sdk/src/plugin.rs`).
   The leak is bounded by the number of commands the plugin has, and once each.
+  The decision of §1442 covers it too: the names stay leaked once each;
+  what would reopen it is a plugin that unloads or a host with many loaded
+  plugins.
 - **A subprocess plugin is not checked by the compiler.** Its catalogue is
   data, and a mistake in it is refused when the plugin is loaded. What
   the catalogue now carries is each parameter's kind, its leniency and a
@@ -581,7 +612,10 @@ These are the README's own honest notes, and they are still true of the tree:
   killed outright — an abort, a signal, a power cut — where the storage is
   never dropped and the scratch of that run stays behind. Before §873 the
   tree's tests left **everything** behind, so this is a smaller hole and
-  not a closed one.
+  not a closed one. The thread-end cleanup is the contract, and that is a
+  decision (§1442): a killed process cannot run code, so the tree does
+  not add a cleaner for a dead process's storage; what would reopen it is
+  a test runner that runs a hook on abort and a home for that hook.
 - **The outer gate's own scratch is left behind on purpose.** The `xtask`
   writes what a test wrote into `/tmp/craftkit-xtask-tests` and leaves it
   there, so that a person can look at it; the folder is emptied when the
@@ -596,9 +630,14 @@ These are the README's own honest notes, and they are still true of the tree:
   registry.
 - **The plan is a value, and the window draws it.** The window shows the
   plan's items — the node, the kind and the value — and the plan itself
-  is the **command's** work (`doc.plan`) and not the door's. What nothing
-  does is **check** a plan against a rule: the items are what the
-  command said, and there is no rule that says what a plan must hold.
+  is the **command's** work (`doc.plan`) and not the door's. There is no
+  separate rule that checks a plan, and that is a decision (§1442): the
+  plan is what the command said it intends, the model's rules are applied
+  to the document when `Session::execute` runs the command, and a rule
+  over the plan would be a second vocabulary for the same document. What
+  would reopen it is a consumer that must accept a plan without running
+  it — a pre-flight check — and then the rule belongs to that consumer or
+  to the SDK.
 - **The third door does not exist on the web.** A subprocess plugin needs a
   process, and `wasm32-unknown-unknown` has none.
 - **The document model is still small.** The *seam* is the thing being
@@ -680,8 +719,14 @@ These are the README's own honest notes, and they are still true of the tree:
   of the batteries were surveyed in §1170 with a written contract, and
   the stops they do not say are named in the list above; **none** of them
   is open now — the text battery's metric says how many of its runs it
-  ignored (§1175). Nothing *checks* a battery for a cut that is silent:
-  the next one to be found is found by a reader, not by the tree.
+  ignored (§1175). The tree does not add a generic check for a silent cut,
+  and that is a decision (§1442): a cut is a semantic event — a clamp, a
+  truncation, a skip, a bound that stops a walk — written in as many ways
+  as there are readers, and a text rule over the code would either miss
+  cuts or flag correct code. Each reader's answer and its test are where
+  its stops are named; a silent cut found is a defect fixed with a test
+  beside the battery. What would reopen it is a cut found that the
+  battery's tests did not see.
 - **A picture is memory, and the tree's bound for it is the kit's.**
   The **pixels** of a picture are four bytes each, and they are read
   before anybody knows how big the picture is: a file that says it is a
@@ -697,7 +742,11 @@ These are the README's own honest notes, and they are still true of the tree:
   What is still true: the **decoders' own defaults** are generous — the
   PNG reader will inflate to half a gigabyte and the JPEG decoder will
   take eight — because a library's default is the caller's choice, and
-  the tree's rule is that a program in this tree states its own. And the
+  the tree's rule is that a program in this tree states its own. That
+  stays, and that is a decision (§1442): every reader in the tree passes
+  the kit's own bound explicitly, and a library's default is not a limit
+  the tree promises; what would reopen it is a decoder with no limit
+  parameter. And the
   tree's two largest remaining promises are not pictures: a **zip** part
   is read up to `MAX_ZIP_PART` (512 MiB) and a package up to
   `MAX_TOTAL` (1 GiB), and a **sound** is read up to 256 MiB of samples,
@@ -829,7 +878,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1441.
+  §1442.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
@@ -842,8 +891,9 @@ The a2ui survey read this tree against a2ui and found opportunities as
 well as defects. The defects are repaired and the opportunities that need
 no product decision are taken (`docs/survey-a2ui.md` §6). What was left
 **waited for a question nobody had answered**. The owner has answered
-them, and the answers are here with their reasons, so that a reader who
-disagrees knows what to argue with:
+them, and the last one — O10 — is decided in §1442; the answers are here
+with their reasons, so that a reader who disagrees knows what to argue
+with:
 
 - **O6 — the registry reconciles against itself: closed, and the version
   counter is not wanted.** The **sharpest case** was closed first: a
@@ -892,16 +942,18 @@ disagrees knows what to argue with:
   what makes that possible without a special door. What would reopen
   this is a tree that is a **product** rather than a scaffold, and that
   is a decision about what this tree is.
-- **O10 — contracts: still open, and the trigger is named.** The bounds
-  are in the README and the code, and the contracts would be a second
-  place they live. The extraction must **replace** prose and not sit
-  beside it, and the inner gate reads the bounds out of the README, so
-  the extraction is not a pure move. The honest moment to write them is
-  when they have stopped moving — and they have not: four arcs of this
-  session changed the public surface, and the tree's published caps went
-  from a hundred and thirty to a hundred and thirty-five. The **trigger**
-  is a release, and the tree has no release: there is one workflow in the
-  tree and it is CI. So the first step is a release workflow, and the
-  contracts follow it. **The owner has been asked and has said there are no
-  releases yet**, so the trigger stands and nothing waits on it: the
-  question is not open for a decision, it is open for a day.
+- **O10 — contracts: closed as a decision, and no release workflow is
+  built.** The bounds live in the README and in the code, and a contract
+  document would be a second place they live. The extraction must
+  **replace** the prose and not sit beside it, and the gate reads the
+  bounds out of the README, so it is not a pure move; the honest moment
+  to write the contracts is when the surface stops moving, and a
+  scaffold with no release has no such moment. The owner has said there
+  are no releases yet, and the decision taken in §1442 is that the tree
+  adds no release workflow and no separate contract document now: the
+  README's counted bounds block, the code's constants and the studio's
+  bounds test are the contract, one copy with one check. What would
+  reopen it is an owner decision to publish a release, or a second
+  consumer that needs machine-readable contracts: then the release
+  workflow is the first step and the extraction replaces the README prose
+  and the gate's reading of it together.

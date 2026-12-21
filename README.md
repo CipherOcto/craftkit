@@ -4912,6 +4912,8 @@ so.
 
 | **a test file with text and no test is a finding of the tree's own gate** | **built.** the gate's test-file rule (`every_test_file_is_a_test`) now reads each test file's text and requires a test attribute — `#[test]` or an attribute whose path ends in `::test`, while `#[cfg(test)]` and a derive do not count — and reports a file that holds text but no test as a finding naming the file; three tests beside the gate prove the refusal of a comment-and-helper file and of a cfg-plus-derive file, and that a namespaced test attribute counts, and the workspace test proves every test file of the tree still passes (§1441) | §1441 |
 
+| **the remaining open notes of KNOWN-GAPS are decided** | **recorded.** KNOWN-GAPS §8's O10 is closed as a decision — the tree adds no release workflow and no separate contract document now; the README's counted bounds block, the code's constants and the studio's bounds test are the contract — and §5's remaining open notes are decided in place: the gate's rules hold a name to account and not a behaviour, a plan has no separate rule, the tree adds no generic check for a silent cut, a cap's name and number are compared and not its kind, the specification reader reads the tree's own spelling, the bounded run-time and subprocess metadata leaks stay, a killed process's scratch stays, and every reader passes the kit's own picture bound rather than a decoder's default; KNOWN-GAPS §1–4 and §7 held no open decision (§1442) | §1442 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
@@ -91803,3 +91805,109 @@ a range, shifting it and nudging it.
 - **Only the test files of `tests/` directories are read**, by the same
   rule as before: a `#[cfg(test)]` module in `src/` is the compiler's
   business and is not this rule's list.
+
+## 1442. the remaining open notes of KNOWN-GAPS are decided
+
+### What was built
+
+- **O10 is closed as a decision.** The tree adds no release workflow and
+  no separate contract document now. The contract is one copy with one
+  check: the README's counted bounds block, the code's own constants and
+  the studio's bounds test. A contract document written beside the prose
+  would be a second place the bounds live, and the extraction cannot be a
+  pure move while the gate reads the bounds out of the README. What would
+  reopen it is an owner decision to publish a release, or a second
+  consumer that needs machine-readable contracts; then the release
+  workflow is the first step and the extraction replaces the README prose
+  and the gate's reading of it together. KNOWN-GAPS §8's intro and its O10
+  entry say so, so the whole survey section is closed with reasons.
+- **The gate's rules are about names, and that is the decision.** The
+  rules for commands, kinds, layers, formats, evaluators, panels, tools,
+  migrations, limits and promise bounds stay name-based: the gate reads
+  the tree as text and does not run cargo, and a test that runs a command
+  and a test that writes its name in a string are the same text to it.
+  The proof of behaviour is each crate's own test, which the name rule
+  points a reader at; a stronger rule is written when a claim needs it.
+- **A plan has no separate rule.** The plan stays the command's own
+  statement of intended items; the model's rules apply to the document
+  after `Session::execute` runs the command. A rule over a plan would be
+  a second vocabulary for the same document. What would reopen it is a
+  consumer that must accept a plan without running it.
+- **No generic silent-cut check.** A cut is a semantic event — a clamp, a
+  truncation, a skip, a bound that stops a walk — and a text rule over the
+  code would either miss cuts or flag correct code. Each reader's answer
+  and its test are where its stops are named; the survey of the stops is
+  empty; a silent cut found is a defect fixed with a test beside the
+  battery.
+- **A cap's name and number are compared, not its kind.** Two caps of one
+  name hold one number; the type a crate stores the constant in is the
+  crate's own representation (a `usize` for an index, a `u32` for a field
+  of a format).
+- **The specification reader reads the tree's spelling.** A layer, a
+  format and an evaluator are statics whose literal carries `id:` or
+  `tag:`; the reader's own tests hold it to the tree as the tree is
+  written today, and a static written another way is a new spelling that
+  the test teaches the reader about when it is written.
+- **The bounded leaks stay.** A run-time command's names and a
+  subprocess plugin's labels are `&'static str` and are leaked once each,
+  bounded by the number of commands the program or plugin declares; an
+  owned string would change a surface every compiled command uses.
+- **A killed process's scratch stays, and the decoders' defaults stay.**
+  The scratch cleans up when a test's thread ends, and not when the
+  process is killed (a dead process cannot run code). Every picture
+  reader in the tree passes the kit's own bound explicitly; a library's
+  own default is the caller's choice and not a limit the tree promises.
+- **Sections §1–4 and §7 held no open decision.** They state what the two
+  gates can and cannot see, how the doors are classified, what the
+  design honestly does not do (the notes above), and which README
+  sentences later sections corrected; the notes that were still open are
+  the ones decided here.
+
+### What the port found
+
+- **The open items were open because they were decisions, not defects.**
+  Each of them reads as a gap only if the tree were a compiler and a
+  proof checker; it is a scaffold whose own gate is a reading that runs
+  without compiling the tree, and whose behavioural proof is each crate's
+  tests. Deciding them records why the limit is the limit, and what would
+  change it, rather than leaving a reader to guess whether it was
+  forgotten.
+- **The contract question could not be answered by writing code.** O10
+  asked for a second place the bounds live; the tree's own gate reads the
+  README's bounds, so a document written beside it would be a second
+  source until the reading moves. With no release to anchor contracts to,
+  the honest answer is the one taken: the README, the constants and the
+  bounds test are the contract, and the trigger for changing that is a
+  release or a second consumer, named in the entry.
+- **The remaining notes each had a reason that was already half-written.**
+  Where the text already explained why the limit was accepted — the
+  library's default, the leaked name, the thread-end scratch — the
+  decision names it as the tree's and names the change that would reopen
+  it; where it had not — the plan, the silent cut, the cap's kind, the
+  spec reader's spelling — the entry now says what the tree chose and
+  why.
+
+### What it cost
+
+- **No code, command, kind, cap, crate or dependency changed in this
+  arc.** The work is the KNOWN-GAPS §5 entries corrected in place (the
+  name-based rule at the head of the list, and the run-time leak, cap
+  kind, spec reader, subprocess leak, dead-process scratch, plan, silent
+  cuts and decoder defaults beside it), the §8 intro and O10 entry, the
+  next-section note moved to §1442, README section 1442 and its claim
+  row. The counted block is unchanged.
+
+### What it does not settle
+
+- **A decision is not checked by a gate.** Nothing says the reason a
+  decided note gives is still the tree's reason; a later change that
+  breaks it is a new arc that corrects the note in place, as §1441 did
+  for the test file rule.
+- **The decisions are limits, not promises of absence.** The gate still
+  cannot tell a test that runs a command from one that names it, a plan
+  is still unchecked, and a silent cut is still a reader's discovery;
+  what changed is that each of those is recorded as a decision with what
+  would reopen it rather than as an open question.
+- **O10's trigger is a day, not a date.** The release workflow and the
+  contracts wait for an owner decision to publish a release or a second
+  consumer; no release exists and this arc adds none.
