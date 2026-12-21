@@ -4900,6 +4900,8 @@ so.
 
 | **a tool in the hand turns a drag into its gesture** | **built.** with a tool in the hand, a drag on the canvas is the tool's gesture and not a move, a resize or a pan: `pointer::down` returns `Drag::Tool`, `Window::pointer_up` opens the tool's command as a form and writes the drag's rectangle into the command's own numeric parameters named `x`, `y`, `width` and `height`, inventing nothing for a command that names no rectangle; the gesture runs no command and the tool stays in the hand, the channel refuses the drag because it opens no form, and five tests beside the window prove the gesture, the node it does not move, the unfilled form, the unchanged drag and the channel's refusal (§1435) | §1435 |
 
+| **an icon is a name and a drawing in code** | **built.** `craftkit-ui` has `icon(theme, name, state)` — a square of the theme's `icon_size` drawn as paths in the state's ink, for the eight names the tree draws (`check`, `cross`, `list`, `minus`, `plus`, `rect`, `select`, `tool`) — and `button_with_icon`, which puts the icon beside the label; a name the tree does not draw is refused as `Error::UnknownIcon` carrying the name, the window's toolbar draws each tool's icon through it and falls back to the label alone for a name it does not know, and four tests beside the widget crate prove the square of paths, the refusal, the wider button and the state's ink (§1436) | §1436 |
+
 ### The list of things that are honestly not there: empty
 
 It is empty, and that is not the end of the work — it is the end of
@@ -91260,3 +91262,81 @@ a range, shifting it and nudging it.
 - **The tool stays in the hand after one gesture.** There is no mode that
   returns the hand to empty when a command it ran finishes; the toolbar's
   press on the held tool is what empties it.
+
+## 1436. an icon is a name and a drawing in code
+
+### What was built
+
+- **A widget crate that draws icons.** `craftkit_ui::icon(theme, name,
+  state)` returns a **square** of the theme's own `icon_size` drawn in paths
+  in the ink of the state: the eight names the tree draws are `check`,
+  `cross`, `list`, `minus`, `plus`, `rect`, `select` and `tool`, and they
+  are named in `craftkit_ui::ICONS`. An icon is **drawn and not typed** — no
+  `Text` mark, no font glyph asked for — and every point is a fraction of the
+  square from nothing to one, so an icon cannot draw outside its box.
+- **A name the tree does not draw is refused.** `icon` answers
+  `Error::UnknownIcon { name }`, and the error says the name; it does not
+  return a blank square and does not leave the rectangle out.
+- **A button with an icon.** `craftkit_ui::button_with_icon(theme, icon,
+  label, state)` draws the same face as `button`, the icon at its left and
+  the label beside it, and is wider by the icon and half the padding. It
+  refuses an unknown icon the same way.
+- **The window draws the toolbar's icons.** A tool's `icon` field is a name
+  the seam has always carried and nothing had drawn; the toolbar's button is
+  now an icon button, and a name the tree does not draw falls back to the
+  label alone — a plugin's tool with a new icon name is still a button, not
+  a refusal. The theme gains `icon_size` (eighteen) and `icon_width` (two),
+  in both the dark and the light theme.
+- **Four tests beside the widget crate prove it.** Every name in `ICONS` is
+  a square of paths inside its box with no text and no box; an unknown name
+  is refused and the error carries it; a button with an icon is wider by the
+  icon and the gap and draws the border and the icon's own paths; and an
+  icon's ink follows its state.
+
+### What the port found
+
+- **The seam was right and the drawing was missing.** The rule is that an
+  icon is a **name** and the drawing is the front end's business; the tree
+  holds no icon file. That left every front end to draw its own `rect` — or,
+  as the window did, to draw none at all and show only the label. The shared
+  widget crate is where "the tree's own look, drawn once" already lives, so
+  the table of drawings belongs there and not in one door.
+- **The vocabulary is the names the tree's chrome asks for first.** Eight
+  names are drawn: the two a tool is given (`rect`, `plus`) and the marks a
+  panel's own controls want (`minus`, `check`, `cross`, `list`, `select`,
+  `tool`). The tree names one hundred and forty icons on its commands and
+  does not draw them all; refusing an undrawn name and letting the caller
+  decide — the window falls back to the label — is the honest answer until a
+  name is drawn, and it keeps "unknown names are refused" true of the
+  widget.
+- **`undo` and `redo` are names, not doors — and the crate's own test says
+  so bluntly.** The widget crate's test that the widgets never open the
+  kit's doors forbids the strings `undo` and `redo` anywhere in its source,
+  and the icon table is source. So the vocabulary leaves those two names
+  out: the window's history buttons stay label-only, and the icon set is
+  the tools' and the panel's marks. That is a decision the test made for the
+  tree, and it is recorded here rather than worked around.
+
+### What it cost
+
+- **Two theme fields**, one new module in `crates/craftkit-ui/src/icons.rs`,
+  one error variant, one widget function (`button_with_icon`), a shared face
+  helper in `widgets.rs`, a named re-export of the icon list, one button
+  helper in the window that falls back to the label, four tests beside the
+  widget crate, README section 1436 and its claim row, and the next-section
+  note moved to §1436. No new command, kind, cap, crate or dependency; the
+  counted block is unchanged.
+
+### What it does not settle
+
+- **The other icon names are still names without drawings.** The tree names
+  one hundred and forty icons on its commands and tools; eight are drawn.
+  A front end that draws a command's icon today draws nothing for `star`,
+  `ellipse` or `trash`, and the table grows a marker and a test at a time.
+- **The icon is the same square at every size.** It is drawn in the theme's
+  `icon_size` and scaled by the caller; there is no glyph hinted for a
+  smaller size and no thin and bold pair.
+- **The window's history buttons carry no icon.** `undo` and `redo` are
+  left out because the widget crate's door test forbids those two words in
+  its source; drawing them would be a change to that test's rule, not to
+  the icon table.

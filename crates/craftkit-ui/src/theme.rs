@@ -51,6 +51,10 @@ pub struct Theme {
     pub row_height: f64,
     /// How big the box of a checkbox is.
     pub check_size: f64,
+    /// How big a square an icon is drawn in.
+    pub icon_size: f64,
+    /// How wide the pen of an icon is.
+    pub icon_width: f64,
     /// How wide the pen of a tick is.
     pub tick_width: f64,
     /// How thick the track of a slider is.
@@ -83,6 +87,8 @@ impl Theme {
             heading_size: 20.0,
             row_height: 28.0,
             check_size: 16.0,
+            icon_size: 18.0,
+            icon_width: 2.0,
             tick_width: 2.0,
             track_height: 4.0,
             thumb_size: 14.0,
@@ -112,6 +118,8 @@ impl Theme {
             heading_size: 20.0,
             row_height: 28.0,
             check_size: 16.0,
+            icon_size: 18.0,
+            icon_width: 2.0,
             tick_width: 2.0,
             track_height: 4.0,
             thumb_size: 14.0,

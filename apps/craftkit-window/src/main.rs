@@ -176,17 +176,27 @@ fn size_of(widget: &craftkit_ui::Widget) -> egui::Vec2 {
 /// the size of it — and the painting is the window's, because the window
 /// is the one that knows the toolkit.
 fn a_button(ui: &mut egui::Ui, label: &str) -> bool {
-    a_toggle_button(ui, label, false)
+    a_widget_button(ui, None, label, false)
 }
 
-/// A **button that may be held down**, for the toolbar.
+/// A **button with a drawn icon**, and one that may be held down.
 ///
 /// A held tool is drawn pressed: the tool in the hand is the session's
 /// state, and a toolbar that drew every tool idle would say nothing
 /// about which one is in the hand.
-fn a_toggle_button(ui: &mut egui::Ui, label: &str, held: bool) -> bool {
+///
+/// The icon is the widgets crate's own drawing by **name**. A name the
+/// tree does not draw is not a blank square: the button falls back to its
+/// label, so a plugin's tool with a new icon name is still a button.
+fn a_icon_button(ui: &mut egui::Ui, icon_name: &str, label: &str, held: bool) -> bool {
+    a_widget_button(ui, Some(icon_name), label, held)
+}
+
+/// A **widget button**: the face of a button, with an icon when one is
+/// named, painted in the state the pointer and the hand give it.
+fn a_widget_button(ui: &mut egui::Ui, icon_name: Option<&str>, label: &str, held: bool) -> bool {
     let theme = theme();
-    let Ok(idle) = craftkit_ui::button(&theme, label, State::Idle) else {
+    let Some(idle) = button_widget(&theme, icon_name, label, State::Idle) else {
         return false;
     };
     let (rect, response) = ui.allocate_exact_size(size_of(&idle), egui::Sense::click());
@@ -197,11 +207,27 @@ fn a_toggle_button(ui: &mut egui::Ui, label: &str, held: bool) -> bool {
     } else {
         State::Idle
     };
-    let Ok(widget) = craftkit_ui::button(&theme, label, state) else {
+    let Some(widget) = button_widget(&theme, icon_name, label, state) else {
         return false;
     };
     paint(ui, &widget, rect);
     response.clicked()
+}
+
+/// The button's widget: with the icon when the name is one the tree
+/// draws, and with its label alone when it is not.
+fn button_widget(
+    theme: &Theme,
+    icon_name: Option<&str>,
+    label: &str,
+    state: State,
+) -> Option<craftkit_ui::Widget> {
+    match icon_name {
+        Some(name) => craftkit_ui::button_with_icon(theme, name, label, state)
+            .or_else(|_| craftkit_ui::button(theme, label, state))
+            .ok(),
+        None => craftkit_ui::button(theme, label, state).ok(),
+    }
 }
 
 /// A **heading** of the tree's own.
@@ -564,7 +590,7 @@ impl eframe::App for App {
             // that is already in the hand takes it out again.
             ui.horizontal(|ui| {
                 for tool in self.window.toolbar() {
-                    if a_toggle_button(ui, &tool.label, tool.held) {
+                    if a_icon_button(ui, &tool.icon, &tool.label, tool.held) {
                         if tool.held {
                             let _ = self.window.release_tool();
                         } else {

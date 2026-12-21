@@ -13,19 +13,7 @@ pub fn button(theme: &Theme, label: &str, state: State) -> Result<crate::Widget,
     let measurement = measure(label, theme.text_size).ok_or(Error::NotANumber { what: "the text size" })?;
     let width = measurement.width + theme.padding * 2.0;
     let height = theme.row_height;
-    let mut marks = vec![Mark::Box {
-        at: Rect { x: 0.0, y: 0.0, w: width, h: height },
-        colour: theme.surface_of(state),
-        radius: theme.radius,
-    }];
-    if theme.border_width > 0.0 {
-        marks.push(Mark::Path {
-            points: corners(width, height),
-            colour: theme.border_of(state),
-            width: theme.border_width,
-            closed: true,
-        });
-    }
+    let mut marks = button_face(theme, width, height, state);
     marks.push(Mark::Text {
         at: Rect {
             x: theme.padding,
@@ -43,6 +31,64 @@ pub fn button(theme: &Theme, label: &str, state: State) -> Result<crate::Widget,
         marks,
         missing: measurement.missing,
     })
+}
+
+/// A **button with an icon**: the button's face, the named icon at its
+/// left, and the label beside the icon.
+///
+/// The icon is the crate's own drawing — no file is read and the tree's
+/// font is not asked for a glyph — and a name the tree does not draw is
+/// refused by name: the caller says what to do about a name it does not
+/// know, and the widget does not draw a blank square in its place.
+pub fn button_with_icon(
+    theme: &Theme,
+    icon_name: &str,
+    label: &str,
+    state: State,
+) -> Result<crate::Widget, Error> {
+    let measurement = measure(label, theme.text_size).ok_or(Error::NotANumber { what: "the text size" })?;
+    let icon = crate::icons::icon(theme, icon_name, state)?;
+    let gap = theme.padding / 2.0;
+    let width = theme.padding + icon.size.w + gap + measurement.width + theme.padding;
+    let height = theme.row_height;
+    let mut marks = button_face(theme, width, height, state);
+    marks.extend(icon.placed_at(theme.padding, (height - icon.size.h) / 2.0).marks);
+    marks.push(Mark::Text {
+        at: Rect {
+            x: theme.padding + icon.size.w + gap,
+            y: (height - theme.text_size) / 2.0,
+            w: measurement.width,
+            h: theme.text_size,
+        },
+        text: label.to_string(),
+        colour: theme.ink_of(state),
+        size: theme.text_size,
+    });
+    Ok(crate::Widget {
+        at: Rect { x: 0.0, y: 0.0, w: width, h: height },
+        size: Size { w: width, h: height },
+        marks,
+        missing: measurement.missing,
+    })
+}
+
+/// The face of a button: its surface, and the line around it when the
+/// theme has one.
+fn button_face(theme: &Theme, width: f64, height: f64, state: State) -> Vec<Mark> {
+    let mut marks = vec![Mark::Box {
+        at: Rect { x: 0.0, y: 0.0, w: width, h: height },
+        colour: theme.surface_of(state),
+        radius: theme.radius,
+    }];
+    if theme.border_width > 0.0 {
+        marks.push(Mark::Path {
+            points: corners(width, height),
+            colour: theme.border_of(state),
+            width: theme.border_width,
+            closed: true,
+        });
+    }
+    marks
 }
 
 /// A **label**: its letters and nothing else.

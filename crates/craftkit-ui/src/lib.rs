@@ -41,13 +41,15 @@
 )]
 #![forbid(unsafe_code)]
 
+mod icons;
 mod text;
 mod theme;
 mod widgets;
 
+pub use icons::{NAMES as ICONS, icon};
 pub use text::{Measurement, measure};
 pub use theme::Theme;
-pub use widgets::{button, checkbox, divider, heading, label, panel, slider};
+pub use widgets::{button, button_with_icon, checkbox, divider, heading, label, panel, slider};
 
 use std::fmt;
 
@@ -180,6 +182,11 @@ pub enum Error {
         /// What it was.
         value: f64,
     },
+    /// A name that is not an icon the tree draws.
+    UnknownIcon {
+        /// The name that was asked for.
+        name: String,
+    },
 }
 
 impl fmt::Display for Error {
@@ -187,6 +194,7 @@ impl fmt::Display for Error {
         match self {
             Error::NotANumber { what } => write!(f, "{what} is not a number"),
             Error::OutOfRange { what, value } => write!(f, "{what} is {value}, and it is out of range"),
+            Error::UnknownIcon { name } => write!(f, "there is no icon called `{name}`"),
         }
     }
 }
