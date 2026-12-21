@@ -264,3 +264,43 @@ fn a_whitespace_only_test_file_is_caught() {
     assert_eq!(findings.len(), 1, "the gate found: {findings:?}");
     assert!(findings[0].contains("is an empty test file"), "the finding says: {}", findings[0]);
 }
+
+/// A test file that holds other text and **no test** is caught too: a
+/// comment or a helper is not a test, and a reader who counts test files
+/// counts it.
+#[test]
+fn a_test_file_with_text_and_no_test_is_caught() {
+    let tree = Tree::new("no-test");
+    tree.crate_with_a_test("#[test]\nfn a_file() {}\n");
+    let text = tree.root.join("crates").join("thing").join("tests").join("text.rs");
+    std::fs::write(&text, "// a file that is not a test\npub fn helper() -> u8 { 1 }\n")
+        .expect("the file is written");
+    let findings = findings_of(&tree.root, "test-file");
+    assert_eq!(findings.len(), 1, "the gate found: {findings:?}");
+    assert!(findings[0].contains("is a test file with no test"), "the finding says: {}", findings[0]);
+}
+
+/// An attribute that is not a test — a `cfg(test)` or a derive — does not
+/// make a file a test.
+#[test]
+fn an_attribute_that_is_not_a_test_does_not_count() {
+    let tree = Tree::new("not-test-attr");
+    tree.crate_with_a_test("#[test]\nfn a_file() {}\n");
+    let text = tree.root.join("crates").join("thing").join("tests").join("attr.rs");
+    std::fs::write(&text, "#[cfg(test)]\n#[derive(Debug)]\npub struct Helper;\n")
+        .expect("the file is written");
+    let findings = findings_of(&tree.root, "test-file");
+    assert_eq!(findings.len(), 1, "the gate found: {findings:?}");
+    assert!(findings[0].contains("is a test file with no test"), "the finding says: {}", findings[0]);
+}
+
+/// A runtime's own test attribute (`#[tokio::test]`) counts as a test.
+#[test]
+fn a_namespaced_test_attribute_counts_as_a_test() {
+    let tree = Tree::new("namespaced-test");
+    tree.crate_with_a_test("#[test]\nfn a_file() {}\n");
+    let text = tree.root.join("crates").join("thing").join("tests").join("async.rs");
+    std::fs::write(&text, "#[tokio::test]\nasync fn an_async_test() {}\n").expect("the file is written");
+    let findings = findings_of(&tree.root, "test-file");
+    assert!(findings.is_empty(), "the gate found: {}", findings.join("\n     "));
+}
