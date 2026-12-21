@@ -4887,6 +4887,7 @@ so.
 | **the digest checks every newer section's headings, not only the last** | **built.** the house digest checks the four headings of every README section from §115 on, not only the last one; a section missing one is a finding that names its number and the headings it has not, whether it sits in the middle of the README or at its end, and the fifteen sections before §115 are still the old tree's and not held to the four (§1424) | §1424 |
 | **one bound, not two, for a command that asks** | **built.** the kit keeps one bound on a command that asks — `MAX_QUESTIONS`, thirty-two — and the duplicate answer bound `MAX_RESUMES` is gone; a command that asks the bound's questions and finishes is answered that many times and is not refused, a command that asks for ever is refused on the question past the bound with the bound's number in the message, and the pending command's stored resume count is gone with it (§1425) | §1425 |
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
+| **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90784,3 +90785,41 @@ a range, shifting it and nudging it.
   the path until the thread ends; that is the moment the crate chose,
   because a path handed to a helper thread must live until that thread
   ends.
+
+## 1427. the notes no longer name gaps the gates closed
+
+### What was built
+
+- **The tree's own gate has three honest limits, not four.** `KNOWN-GAPS.md`
+  said a bound whose number cannot be worked out was skipped by the gate.
+  That was true of the old text-parsing check; since §850 the rule lives in
+  the studio's bounds test, the code hands the value over, and a number
+  that cannot be worked out is a failure. The note says so now.
+- **The rule on caps reaches the batteries.** `KNOWN-GAPS.md` said the rule
+  that a limit must be named by a test was about the kit and did not reach
+  the batteries. It reaches every crate now, and every published cap is
+  named by a test of the crate that keeps it; the note says that too, and
+  keeps the one thing the rule still does not say — that the test exceeded
+  the cap.
+
+### What the port found
+
+- **Two notes outlived the arcs that closed them.** The gate's fourth limit
+  was retired when §850 moved the numbers check, and the cap rule was
+  extended to the batteries in §1149 and §1158; the notes beside those arcs
+  were written when each limit was true and were never brought up to date.
+
+### What it cost
+
+- **Two paragraphs** in `KNOWN-GAPS.md` rewritten, README section 1427 and
+  its claim row. No code, command, kind, cap or dependency changed, and
+  the counted block is unchanged.
+
+### What it does not settle
+
+- **The limits that are still honest are still listed.** The gate still
+  reads text, its layer table is still written by hand, and it still does
+  not hold the list of crates allowed `unsafe`; those three are limits of
+  the design and stay in the notes.
+- **The notes are not checked by a gate.** Nothing says a sentence in
+  `KNOWN-GAPS.md` is still true; a reader finds the one that has drifted.

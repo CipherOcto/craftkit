@@ -42,7 +42,7 @@ outer gate checks that the inner gate's *table* and the *document* agree.
 ## 2. What the tree's own gate cannot see
 
 The gate in `crates/craftkit-gates` is a **reading** of the tree, not the tree
-itself, and it has four honest limits:
+itself, and it has three honest limits:
 
 - **It reads text, not cargo.** It parses the manifests and the crate roots.
   That is what makes it fast and hermetic, and what makes a manifest written
@@ -55,10 +55,14 @@ itself, and it has four honest limits:
 - **It does not hold the list of crates that may hold `unsafe`.** That list is
   in `crates/craftkit-alloc/tests/gate.rs`, which reads the whole workspace and
   says so.
-- **A bound whose number cannot be worked out is not checked.** The rule
-  "the numbers agree with the prose" evaluates the expressions; a bound
-  written in a way the evaluator does not know is silently not checked, and
-  the gate says nothing rather than guessing.
+
+The rule that **the numbers of the bounds agree with the prose** is not here
+any more (§850, §1427): the gate used to re-parse the code's text, and a bound
+written in a form it could not evaluate was skipped — a skip that looked like
+a pass. The code hands the value over now: the SDK publishes each bound and
+the number is the constant itself, and the studio's bounds test compares the
+README against it, where a number that cannot be worked out is a **failure**
+and not a skip.
 
 ---
 
@@ -446,12 +450,14 @@ These are the README's own honest notes, and they are still true of the tree:
   their roots now (§1159), and a **private** cap is a private cap: the
   rule holds it to one name and one number and to nothing else
   (§1160), and nothing asks a test to prove it.
-- **A limit of the kit that no test names is caught** (§1141): the same
-  rule, read over the **kit's own public limits** — the constants whose
-  names say they are one, `MAX_…` and `…_LIMIT` — and the rule is about
-  the **name**, so a limit named in a comment is a limit the gate counts.
-  The rule is about the **kit**: the batteries keep their own caps, and
-  the rule does not reach them yet.
+- **A limit that no test names is caught** (§1141, §1149, §1158, §1427):
+  the rule reads every public limit — the constants whose names say they
+  are one, `MAX_…` and `…_LIMIT` — over the kit and over every crate, and
+  the rule is about the **name**, so a limit named in a comment is a limit
+  the gate counts. The rule began with the kit (§1141); it reaches the
+  batteries and the libraries now, and every published cap is named by a
+  test of the crate that keeps it. What it still does not say is that the
+  test **exceeded** the cap; it says the cap is named.
 - **The answer bound cannot bite** (§1141, §1425): the kit kept a bound
   on the number of questions a command may ask and a bound on the number
   of times it may be answered, and the two were the **same number**.
@@ -776,7 +782,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1426.
+  §1427.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
