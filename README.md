@@ -91594,6 +91594,11 @@ a range, shifting it and nudging it.
   parameter without changing the old host tests was possible because a
   gain of 1.0 multiplies by one; the new test moves it to 0.5 and proves
   the audio follows the state the document carries.
+- **The count of layers in the xtask's own test was a claim.** The index
+  test asserted that the batteries have nineteen layers; the twentieth
+  layer made the gate's `tests` phase fail, and the assertion now says
+  twenty. A number in a test about the tree is a claim about the tree like
+  any other, and the gate found it.
 
 ### What it cost
 
