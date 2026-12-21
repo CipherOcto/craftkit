@@ -57,8 +57,16 @@ fn two_files_are_two_paths() {
 fn a_name_cannot_reach_out_of_the_scratch() {
     let path = craftkit_scratch::file("a/name/with/slashes").expect("the scratch is made");
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    assert!(!name.contains('/'), "the name holds a separator: {name}");
-    assert!(path.parent().is_some_and(|p| p.starts_with(std::env::temp_dir())));
+    assert_eq!(name, "a-name-with-slashes", "the name was not made safe: {name}");
+    // A `file_name` never holds a separator, so checking only that would pass
+    // on a name that made directories. The file must sit **directly** in the
+    // one scratch directory under the temporary directory.
+    let temp = std::env::temp_dir();
+    let relative = path.strip_prefix(&temp).expect("the path is under the temporary directory");
+    let parts: Vec<_> = relative.components().collect();
+    assert_eq!(parts.len(), 2, "the file is not directly in its scratch directory: {}", path.display());
+    let scratch = parts[0].as_os_str().to_string_lossy();
+    assert!(scratch.starts_with("craftkit-scratch-"), "the parent is not a scratch directory: {scratch}");
 }
 
 /// A file is gone when the thread that wrote it ends.

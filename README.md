@@ -4896,13 +4896,15 @@ so.
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
-| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery waits because its parameter names and its state are CoreFoundation's, and code mutation stays on the runner because the machine's rule keeps a long run there and the tree has no instrument of its own, its local measurement being the gate's broken-tree tests (§1434) | §1434 |
+| **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 states for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are shims over the tree's loader door written from the published specifications — a third-party binary's host is a different promise — the AU battery waits because its parameter names and its state are CoreFoundation's, and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
 
 | **a tool in the hand turns a drag into its gesture** | **built.** with a tool in the hand, a drag on the canvas is the tool's gesture and not a move, a resize or a pan: `pointer::down` returns `Drag::Tool`, `Window::pointer_up` opens the tool's command as a form and writes the drag's rectangle into the command's own numeric parameters named `x`, `y`, `width` and `height`, inventing nothing for a command that names no rectangle; the gesture runs no command and the tool stays in the hand, the channel refuses the drag because it opens no form, and five tests beside the window prove the gesture, the node it does not move, the unfilled form, the unchanged drag and the channel's refusal (§1435) | §1435 |
 
 | **an icon is a name and a drawing in code** | **built.** `craftkit-ui` has `icon(theme, name, state)` — a square of the theme's `icon_size` drawn as paths in the state's ink, for the eight names the tree draws (`check`, `cross`, `list`, `minus`, `plus`, `rect`, `select`, `tool`) — and `button_with_icon`, which puts the icon beside the label; a name the tree does not draw is refused as `Error::UnknownIcon` carrying the name, the window's toolbar draws each tool's icon through it and falls back to the label alone for a name it does not know, and four tests beside the widget crate prove the square of paths, the refusal, the wider button and the state's ink (§1436) | §1436 |
 
 | **a command's icon is drawn when its name is one the tree draws** | **built.** the window's command list — the panels' commands and the commands outside panels — now draws each command's `icon` through `craftkit_ui::button_with_icon`, so a command named `plus`, `minus`, `list`, `check`, `cross`, `rect`, `select` or `tool` gets its drawn mark beside its label, and a command whose icon name is not one of the eight falls back to its label alone (§1437) | §1437 |
+
+| **the code mutation breaks the tree on purpose and checks a test catches it** | **built.** `cargo xtask mutate` keeps a small explicit table of four mutants — a file, the exact text replaced, the text that replaces it, the package, the test and what was broken — replaces the one occurrence in place, runs that package's test, puts the original bytes back and reads the file again to prove it, and reports each mutant as killed when the test fails, survived when the test passes and refused when the text does not apply once or cargo fails without a test failing; `cargo xtask mutate --list` prints the table and `--offline` is passed to cargo, a test beside the command holds every row's text to exactly one occurrence in its file and holds the workflow to naming the command, and the workflow's `mutation` job runs `cargo xtask mutate` on the runner because the machine's rule keeps a run of the suites there (§1438) | §1438 |
 
 ### The list of things that are honestly not there: empty
 
@@ -91390,3 +91392,105 @@ a range, shifting it and nudging it.
   named on the tree's commands and tools and eight are drawn; a command of
   another name is a label-only button until its name is drawn in §1436's
   table.
+
+## 1438. the code mutation breaks the tree on purpose and checks a test catches it
+
+### What was built
+
+- **A mutation instrument of the tree's own.** `cargo xtask mutate` keeps a
+  small explicit table of mutants — a file, the exact text that is replaced,
+  the text that replaces it, the package whose tests must catch it, the
+  test, and one line about what was broken. For each row it replaces the
+  one occurrence in place, runs that package's test, and puts the original
+  bytes back. The table starts with four rows, one for each kind of guard
+  the kit leans on: a scratch name made safe (`craftkit-scratch`), a
+  checkbox's tick and an icon drawn inside its square (`craftkit-ui`), and
+  the camera's zoom cap (`craftkit-sdk`).
+- **Three outcomes, told apart.** A mutant is **killed** when the test
+  fails, **survived** when the test passes with the code broken, and
+  **refused** when the text does not occur exactly once in its file or when
+  cargo fails without a test failing — a mutation that does not compile is
+  not a test catching a bug. The command exits non-zero if anything survived
+  or was refused, and prints `ok` only when every mutant was killed.
+  `--list` prints the table and runs nothing; `--offline` is passed to
+  cargo.
+- **The file is put back before anything else.** The original bytes are
+  written back after cargo exits — whether cargo ran, failed or did not
+  start — and the file is read again to prove it is what it was. The
+  capture files of a killed mutant are removed so a mutation run does not
+  litter.
+- **The table is held to the source by a test.** `xtask/tests/mutate.rs`
+  checks every row against the tree: the file exists, the text it replaces
+  occurs exactly once, the replacement changes something, the package is in
+  the tree, and `from`, `test` and `breaks` are non-empty. It also pins the
+  wiring: `mutate` is in the command table, is not a phase of `ci`, and the
+  workflow names `cargo xtask mutate`.
+- **The workflow runs it by name.** A `mutation` job on the runner runs
+  `cargo xtask mutate`; `mutate` is listed in `NOT_GATES` with its reason,
+  because every mutant is a run of a test suite and the machine's rule keeps
+  a long run on CI.
+
+### What the port found
+
+- **A test suite that has never failed on a broken program has never been
+  shown to catch anything.** The tree's own gate is measured by being
+  pointed at trees broken on purpose (§54), and that measures the **gate**
+  and not the tests. The outer tree's mutation job breaks the code and
+  checks that the tests catch it; this tree had no instrument of its own,
+  and `xtask/src/lists.rs` recorded the v1 job-budget rule as retired for
+  exactly that reason.
+- **Why an explicit table and not a tool.** The tree's rule is no new
+  dependency, and a table of four rows that names its own file, text,
+  package and test is small enough to read in one screen and to hold to the
+  source with one test. Each row is changed like any other table of the
+  tree's; a row whose code moved on is caught by the test beside the
+  command rather than silently mutating nothing.
+- **Why in place and not a second copy.** The source that is mutated is the
+  source the package's build cache is keyed to, so a mutation run does not
+  pay for a second copy of the tree. The price is that a process killed
+  mid-run leaves the mutation in the working tree; the tree is a git
+  checkout and `git checkout -- <file>` puts it back, and that recovery is
+  noted below rather than automated.
+- **A compiled refusal is not a kill.** Cargo exits non-zero for a syntax
+  error too, and counting that as the test catching the bug would let the
+  instrument report a win for a mutation the compiler rejected. So the
+  command looks for a failed test in cargo's own words and reports anything
+  else as a mutant that could not be run.
+- **The instrument found a test that could not fail on its first run.** The
+  scratch mutant survived: `a_name_cannot_reach_out_of_the_scratch` checked
+  that `path.file_name()` holds no separator, and a `file_name` never can —
+  so a name that still held `/` merely reached one directory deeper into a
+  path the scratch removed wholesale, and the test passed with the sanitiser
+  gone. The test now asserts the sanitiser's own output
+  (`a-name-with-slashes`) and that the file sits directly in the one scratch
+  directory under the temporary directory, and the mutant is killed. That
+  finding is the instrument doing its job on its first run.
+- **The retired rule is corrected, not deleted.** The v1 rule about a
+  mutation job fitting the suites' budget stays retired — the tree has an
+  instrument and a job now, but the job names no timeout budget — and the
+  reason in `xtask/src/lists.rs` says that instead of claiming the tree has
+  no instrument.
+
+### What it cost
+
+- **One new xtask module** (`xtask/src/mutate.rs`) with the table, `apply`
+  and the runner, one command row and one non-gate row in
+  `xtask/src/lib.rs`, one test file `xtask/tests/mutate.rs`, one job in
+  `.github/workflows/ci.yml`, the rewritten retired-rule reason and prose in
+  `xtask/src/lists.rs`, `KNOWN-GAPS.md` §6 and §7, the corrected §1434 claim
+  row, README section 1438 and its claim row, and the next-section note
+  moved to §1438. No new command of the registry's, kind, cap, crate or
+  dependency; the counted block is unchanged.
+
+### What it does not settle
+
+- **Four mutants are a sample, not a measure of the suites.** No claim in
+  the README has been measured by a mutation score; one guard in each of
+  four small packages is broken on purpose, and the rest of the tree is not
+  in the table.
+- **A run killed in the middle is not put back automatically.** The command
+  restores the file on every exit it can see; a killed process leaves the
+  mutation in the source until the checkout puts it back.
+- **The mutation job has no timeout budget.** The workflow's `mutation` job
+  carries no `timeout-minutes`, so the v1 rule about a job's budget fitting
+  the suites is not restored — only the instrument is.

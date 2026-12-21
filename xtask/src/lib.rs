@@ -67,6 +67,7 @@ pub mod index;
 pub mod layers;
 pub mod lists;
 pub mod lsp;
+pub mod mutate;
 pub mod newarc;
 pub mod packages;
 pub mod ports;
@@ -189,6 +190,12 @@ pub const COMMANDS: &[Subcommand] = &[
         run: digest::run,
     },
     Subcommand {
+        name: "mutate",
+        what: "the code mutation instrument: break the code on purpose and check a test catches it \
+               (--list, --offline)",
+        run: mutate::run,
+    },
+    Subcommand {
         name: "verify",
         what: "fmt, clippy and test the packages a change can break (--package, --changed, --all)",
         run: verify::run,
@@ -302,6 +309,11 @@ pub const NOT_GATES: &[(&str, &str)] = &[
         "ask",
         "it answers a question about the tree; it checks nothing, and the tree's own tests check \
          what it reads",
+    ),
+    (
+        "mutate",
+        "every mutant is a run of a test suite, so the whole table is minutes on a desk; the \
+         machine's rule keeps it on the runner, and the workflow names it in its `mutation` job",
     ),
 ];
 

@@ -150,3 +150,22 @@ jobs:
       # obviously about attribution rather than about layering.
       - name: Attribution
         run: cargo xtask assets
+
+  # Not part of `cargo xtask ci`, because every mutant runs a test suite, so
+  # the whole table is a long run; the machine's rule keeps it on the runner.
+  # It is a gate all the same, and its name in this file is what makes the
+  # exception safe rather than a hole.
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+
+      # Break the code on purpose, one mutation at a time, and check that
+      # the package's own test catches it.
+      - name: Code mutation
+        run: cargo xtask mutate

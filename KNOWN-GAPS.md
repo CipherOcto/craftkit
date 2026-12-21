@@ -709,7 +709,8 @@ These are the README's own honest notes, and they are still true of the tree:
 
 Not gaps in the design — things nobody asked for. Each one is a **decision**,
 recorded with what is built today, what is not, and what would change it.
-The toolbar was on this list until §1433 built it.
+The toolbar was on this list until §1433 built it, and the code-mutation entry
+until §1438 built the tree's own instrument.
 
 - **The plugin formats are a shim over a door that is built.**
   - **Built:** a crate of the format's contract as shapes at L0, a host that
@@ -747,16 +748,6 @@ The toolbar was on this list until §1433 built it.
     platform's types and serializer in a tree that is Rust only (§1434).
   - **What would change it:** a portable serialization of the unit's
     class-info property list, and a property path for it in the ABI shapes.
-- **The code mutation is CI-only**, by the machine's rule, so no claim in the
-  README has been measured by code mutation. The v2 gates are: the tests,
-  clippy, fmt, the workspace-scanning gate that holds the list of allowed
-  `unsafe`, and the tree's own gate — which is measured by being pointed at
-  trees that are broken on purpose (§54). The outer tree's mutation job
-  breaks the code and checks that the tests catch it; that is a long run and
-  the machine's rule keeps it on the runner. This tree has no code-mutation
-  instrument of its own — `xtask/src/lists.rs` records the retired rule and
-  why — and the gate's broken-tree tests are the local measurement, of the
-  **gate** and not of the tests (§1434).
 
 ---
 
@@ -795,6 +786,15 @@ comes to the tree cold:
   is a **contribution**, with migrations that are contributions, and a version
   chain the ecosystem checks. The old tree's one-file-per-change discipline
   belongs to a tree that is not this one.
+- **"The code mutation is CI-only", and the tree has no instrument of its
+  own.** That was true through §1434, and it is no longer: §1438 adds
+  `cargo xtask mutate`, a small explicit table of mutations whose rows are
+  held to the source by a test, and the workflow's `mutation` job runs it on
+  the runner by name. What is still true is the machine's rule — every
+  mutant runs a test suite, so the table is a CI job and not a phase of
+  `ci`, and no claim in the README has yet been measured by a mutation
+  score. The older sections' sentences (§48, §54, §83) are the build log and
+  stand as history; this note is the correction.
 - **"The front ends are not built."** The terminal door, the agent door
   (`apps/craftkit-mcp-server`), the bridge, the browser door and the window
   are all built, and all of them reach the same registry; the window also
@@ -833,7 +833,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1437.
+  §1438.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

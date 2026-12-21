@@ -27,7 +27,8 @@
 //!
 //! The v1 tree's gate had rules about things the v2 tree does not have: a
 //! fuzzing corpus and its table of targets, an Android package and the
-//! platform's keyboard, a mutation-testing instrument and its budget, a
+//! platform's keyboard, a mutation-testing instrument's job budget — the
+//! instrument itself arrived in §1438, the budget did not — a
 //! temporary-file convention, a `.craftkit` format with pending changes, a
 //! shell and an engine with a session. Retiring a rule silently is how a tree
 //! loses a guarantee without anybody noticing, so every one of them is named
@@ -84,7 +85,7 @@ pub const RETIRED: &[(&str, &str)] = &[
     ),
     (
         "the_mutation_job_fits_the_suites_budget",
-        "the v2 tree has no mutation instrument, so there is no run whose budget a job's timeout has to fit",
+        "the tree now has its own mutation instrument (`cargo xtask mutate`, §1438) and the workflow runs it in the `mutation` job, but the job names no timeout budget for the suites to fit",
     ),
     (
         "the_phone_package_asks_for_what_its_channel_needs",
