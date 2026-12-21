@@ -727,8 +727,9 @@ comes to the tree cold:
 
 - **"A commit points at the section that describes it."** `CONTRIBUTING.md`
   says the message ends with the README section's number — `feat(cad): the
-  table of a drawing — §1600`. Of the tree's **2 846** commits, **2 520**
-  carry one in their subject, and **326** do not (§1429). Those are the
+  table of a drawing — §1600`. When §1429 counted the history, the tree
+  had **2 846** commits: **2 520** carried one in their subject, and
+  **326** did not (§1429, §1431). Those are the
   tree's early history, before the sections were numbered (**215** of
   them, in three runs between the twentieth and the twenty-ninth of
   October), the arc that moved the v2 tree to the repository root and
@@ -736,7 +737,8 @@ comes to the tree cold:
   twenty-fourth of November), and a December run (**46** of them, on the
   first, fourteenth, fifteenth and sixteenth of December): six of those
   name their section in another spelling, as `(s1265)` or a range, and
-  the rest name what they touch instead. The October and November
+  the rest name what they touch instead. A later arc moves those numbers;
+  the note is a snapshot of §1429 and not a count of today. The October and November
   commits named what they touched —
   `feat(v2): <what it does>`. `CONTRIBUTING.md` §4 now records them as a
   **dated exception**: the commits that are already in the tree are
@@ -787,7 +789,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1430.
+  §1431.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

@@ -4891,6 +4891,7 @@ so.
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
 | **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-three crates, 263 published caps and 289 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
+| **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 
 ### The list of things that are honestly not there: empty
 
@@ -90954,3 +90955,34 @@ a range, shifting it and nudging it.
 - **The clamps are still clamps.** The owner's decision stands: the three
   deliberate clamps stay and answer `clamped` when they hold a value;
   what this section settles is only that the note counts them.
+
+## 1431. the commit-count note is a snapshot of its section
+
+### What was built
+
+- **The commit-count note says when it counted.** §1429 wrote the tree's
+  commit counts into `KNOWN-GAPS.md`, and the next commit moved them. The
+  note now reads as a snapshot: when §1429 counted the history, the tree
+  had 2 846 commits, 2 520 carried a section in the subject and 326 did
+  not, and a later arc moves those numbers.
+
+### What the port found
+
+- **A living count is false the moment it is committed.** The commit that
+  writes a count of commits is itself a commit, and every arc after it
+  moves the count again. The note said "of the tree's 2 846 commits" as a
+  present fact; one arc later that sentence was false. A snapshot with its
+  date stays true.
+
+### What it cost
+
+- **One paragraph** in `KNOWN-GAPS.md` rewritten, README section 1431 and
+  its claim row. No code, command, kind, cap or dependency changed, and
+  the counted block is unchanged.
+
+### What it does not settle
+
+- **The notes are not checked by a gate.** Nothing keeps a paragraph in
+  `KNOWN-GAPS.md` true; this one stays true by saying when it counted.
+- **A reader who needs today's number asks the history.** The note is a
+  snapshot of §1429, and the history is the only exact current count.
