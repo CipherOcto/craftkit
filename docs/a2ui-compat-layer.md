@@ -1461,9 +1461,14 @@ agent may use either.**
 | **inline** | the door's `a2uiRendererCapabilities` carries an **`inlineCatalogs`** array, each entry a `catalog_definition` (a2ui_protocol.md:1636) | the **agent** must say **`acceptsInlineCatalogs: true`** (`agent_capabilities.json` — the default is **false**) |
 | **the file** | the door writes the catalogue to a **stated path** and writes **that path to `stderr`** — **never to stdout**, which carries the JSON-RPC stream and would be corrupted by a line of text | a host that can read a file |
 
-**And an agent that accepts neither is refused**, with the reason: the door
-has no third route, and the protocol has no message that carries a catalogue
-(§9, R5).
+**An absent capability is undeclared, not unsupported.** An agent that
+declares neither `acceptsInlineCatalogs` nor `acceptsCatalogFiles` is not
+refused: the door carries on without publishing an inline catalogue, and its
+answer names the capability it wants — `notice` in the `initialize` result
+names both routes. (The first cut refused such an agent, with the reason that
+the door had no third route, and the protocol has no message that carries a
+catalogue (§9, R5). §1445 changed the rule to the survey's own: an omitted
+capability is undeclared, and a declaration never binds a run.)
 
 **The capabilities are metadata, not a message.** a2ui exchanges them in
 **transport metadata or a transport handshake**, and the protocol has no

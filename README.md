@@ -4915,6 +4915,7 @@ so.
 | **the remaining open notes of KNOWN-GAPS are decided** | **recorded.** KNOWN-GAPS §8's O10 is closed as a decision — the tree adds no release workflow and no separate contract document now; the README's counted bounds block, the code's constants and the studio's bounds test are the contract — and §5's remaining open notes are decided in place: the gate's rules hold a name to account and not a behaviour, a plan has no separate rule, the tree adds no generic check for a silent cut, a cap's name and number are compared and not its kind, the specification reader reads the tree's own spelling, the bounded run-time and subprocess metadata leaks stay, a killed process's scratch stays, and every reader passes the kit's own picture bound rather than a decoder's default; KNOWN-GAPS §1–4 and §7 held no open decision (§1442) | §1442 |
 | **the agent-UI survey's port and later verdicts are ground-checked, and none has arrived** | **recorded.** `docs/survey-ag-ui.md` §10 checks the seven port rows and six later rows of §5 and proposal 6.9 against the tree at §1442: none of the thirteen has arrived, the trust sentence is in README §1184's own record and is neither a rule in `AGENTS.md` nor true of every door (the MCP crate's `handle_line` takes an unbounded `&str` while its app holds four MiB), the gate now has ten rules rather than nine (the tenth, a picture read within a bound, landed after the survey — §6.7 corrected in place), and the survey stays a survey with no plan, no reserved section and no code; the correction to §1184's claim is in KNOWN-GAPS §7 (§1443) | §1443 |
 | **a door's input is versioned, ordered, bounded and named untrusted** | **built.** the control channel's first request carries the client's protocol version beside the token (`PROTOCOL_VERSION`, `"1"`) and a first request that names none is refused by name with the kind `no-version`, while the first answer carries the channel's own version and a later answer does not; the request's order — decode, check, refuse or run — is written in the module docs and proved by a test that an unknown envelope field is accepted, an undeclared parameter and a wrong kind are refused by name, and a refused request changes nothing; `craftkit-mcp` publishes `MAX_MCP_LINE` (four mebibytes) and refuses an over-long line itself naming the length and the limit, and `apps/craftkit-mcp-server` reads with that constant; and `AGENTS.md` states the trust rule that what comes in over a door is untrusted input, bounded before it is read, typed before it is run and never trusted because it came from an agent (§1444) | §1444 |
+| **a dropped question is a cancelled question, and an absent capability is undeclared** | **built.** `EngineError::Cancelled { id, reason }` with `CancelReason::Declined` (the host gave the waiting command up through `Session::cancel`) and `CancelReason::Superseded` (another command ran) is carried once in the next reply that names that command's id — the control channel gives it the kind `cancelled`, the MCP door reports it as an error naming the command and the reason — and the command may run again after; the a2ui door no longer refuses an agent that declares neither catalogue route: it carries on without publishing the inline catalogue and its `initialize` result carries a `notice` naming `acceptsInlineCatalogs` and `acceptsCatalogFiles`, with the compatibility plan corrected in place (§1445) | §1445 |
 
 ### The list of things that are honestly not there: empty
 
@@ -92096,3 +92097,91 @@ a range, shifting it and nudging it.
 - **The trust rule is a rule and not a gate.** No gate checks that a
   door's bound is in the crate that reads it; the rule and the tests
   beside each door are where it is held.
+
+## 1445. a dropped question is a cancelled question, and an absent capability is undeclared
+
+### What was built
+
+- **A cancelled reply kind in the SDK.** `EngineError::Cancelled { id,
+  reason }` with `CancelReason::Declined` and `CancelReason::Superseded`
+  (`crates/craftkit-sdk/src/error.rs`). `Session::cancel` records
+  **declined** when the host gives the waiting command up, and
+  `Session::execute` records **superseded** when another command runs
+  while one waits. The record is carried **once**, in the next reply that
+  names that command's id: `Session::execute` for that id returns the
+  `Cancelled` error, consumes it, and the command may then run again.
+  The document is still untouched by either cancellation, and the rule
+  in `crates/craftkit-sdk/src/resume.rs` says the document cost stays
+  and that dropping is no longer silent to the conversation.
+- **Both doors say so in their own kind.** The control channel maps
+  `EngineError::Cancelled` to the error kind `cancelled` with the message
+  naming the command and the reason; the MCP door reports it as a tool
+  error with the same words. Four tests prove it: two beside the studio
+  session (declined and superseded, each reported once and then the
+  command runs), one beside the control channel, and one beside the MCP
+  server's protocol that a dropped question comes back as cancelled and
+  superseded.
+- **An absent capability is undeclared, not unsupported.** The a2ui door
+  no longer refuses an agent that declares neither
+  `acceptsInlineCatalogs` nor `acceptsCatalogFiles`. It carries on
+  without publishing the inline catalogue, and the `initialize` result
+  carries a `notice` naming both capabilities it would accept. The door's
+  docs and the compatibility plan are corrected in place; a test beside
+  the door and one inside its tests prove the answer has no error, no
+  inline catalogue, and a notice naming both capabilities.
+
+### What the port found
+
+- **The two cancellation paths were already told apart in code and
+  indistinguishable to the host.** `Session::cancel` was a `bool` and a
+  drop was silent; the host could not tell "I gave it up" from "another
+  command ran", and telling a model it was cancelled when it was
+  superseded makes it report a fiction. The shape had to be a reply and
+  not a field on `Outcome` — every door serialises `Outcome`'s four
+  fields, and adding a fifth would change every payload — so a new
+  `EngineError` variant is the reply kind that carries it.
+- **Once is what makes the notice safe.** A cancelled question that was
+  reported for ever would refuse the command its next honest run; the
+  record is consumed by the reply that mentions the id, so a host that
+  ignores the notice can try again and the command runs.
+- **The a2ui refusal was a landed, tested rule and the survey's one
+  decision.** It was reversed by the owner's direction to solve the
+  pending rows: an omitted capability is undeclared, and a door that
+  needs one names it and carries on without it. The compatibility plan
+  says the old rule is the first cut and says what changed, and the test
+  that proved the refusal now proves the notice.
+
+### What it cost
+
+- **The SDK's error type, the session's pending state and both doors'
+  replies.** `crates/craftkit-sdk/src/error.rs`,
+  `crates/craftkit-sdk/src/session.rs`, `crates/craftkit-sdk/src/resume.rs`
+  and the re-export in `crates/craftkit-sdk/src/lib.rs`; the control
+  channel's error-kind mapping and one test beside it; one test beside
+  the studio session's resume file and one beside the MCP server's
+  protocol; the a2ui door's `initialize`, its docs, two tests and the
+  compatibility plan's paragraph; the playbook's paragraph on a dropped
+  question; README section 1445 and its claim row, and the
+  next-section note moved to §1445. The counted block is unchanged; no
+  new command, kind, crate, cap or dependency.
+
+### What it does not settle
+
+- **The coverage half still has no referent.** The tree holds one
+  pending question, not a list, so there is no list of interrupts to
+  answer or abandon; nothing here adds one.
+- **A cancellation is reported only to a caller that names the command
+  id again.** The doors have no notification channel, so a host that
+  never mentions the dropped command again never learns the question was
+  cancelled. A notification channel would be the stream decision of the
+  survey, not this arc.
+- **The a2ui door still writes its catalogue file at start-up.** The
+  notice says the catalogue is not **published** to an agent that
+  declared neither route, and the file the program writes to its own
+  temporary path and prints to `stderr` is unchanged; the test checks
+  the answer's capabilities, not the file.
+- **An older a2ui client that relied on the refusal would now be
+  answered without a catalogue.** The old refusal was a plan decision and
+  not a README claim; the compatibility note records the change, and no
+  version number changed because the protocol version the door speaks is
+  unchanged.

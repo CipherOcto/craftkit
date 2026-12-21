@@ -280,6 +280,13 @@ ask **before** it changes anything, so that it can be run again when the
 answer comes. Answer it by running the same command with the answer under the
 question's name.
 
+**A dropped question is a cancelled question.** If the host gives the waiting
+command up, or another command runs while it waits, the next reply that
+mentions that command's id says `cancelled` and whether it was **declined** by
+the host or **superseded** by another command (the control channel's kind is
+`cancelled`; the MCP door reports it as an error with the same words). After
+that one reply the command may be run again.
+
 **The plan** (`plan`, `doc.plan`) is what the document means: the node kinds
 say what their own nodes are, and the evaluators say what the document is as
 a whole. The plan carries **failures** too — what an evaluator could not say,

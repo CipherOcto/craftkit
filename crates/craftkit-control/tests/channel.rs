@@ -262,6 +262,46 @@ fn the_version_is_declared_on_the_first_request_and_echoed_once() {
     assert!(second.get("version").is_none(), "the first answer carried it: {second}");
 }
 
+/// A question **dropped** because another command ran is a cancelled
+/// question: the next reply that mentions that command's id says it was
+/// cancelled and superseded, with the kind `cancelled`, once — and then
+/// the command may run again.
+#[test]
+fn a_dropped_question_is_reported_as_superseded() {
+    let (server, address) = a_server("secret");
+    let mut client = a_client(address, "secret");
+    let asked = client
+        .call(Method::Execute, json!({ "command": "doc.ask", "params": { "question": "why?" } }))
+        .expect("the command asks");
+    assert!(asked["needs_input"].is_object(), "the command is waiting: {asked}");
+    client
+        .call(Method::Execute, json!({ "command": "tool.hold", "params": { "tool": "a tool" } }))
+        .expect("the other command runs");
+    let refused = client
+        .call(
+            Method::Execute,
+            json!({ "command": "doc.ask", "params": { "question": "why?", "answer": "because" } }),
+        )
+        .expect_err("the waiting question was superseded");
+    match &refused {
+        ControlError::Refused { kind, message } => {
+            assert_eq!(kind, "cancelled", "{refused}");
+            assert!(message.contains("superseded"), "the reply says why: {message}");
+            assert!(message.contains("doc.ask"), "and names the command: {message}");
+        }
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    let ran = client
+        .call(
+            Method::Execute,
+            json!({ "command": "doc.ask", "params": { "question": "why?", "answer": "because" } }),
+        )
+        .expect("the command runs again after the cancellation is reported");
+    assert_eq!(ran["changed"], json!(true), "{ran}");
+    drop(client);
+    drop(server);
+}
+
 /// A request is **decoded, then checked, then refused or run**: the
 /// envelope is lenient (an unknown field is not an error), a name is
 /// exact (an unknown parameter and a wrong kind are refused by name),

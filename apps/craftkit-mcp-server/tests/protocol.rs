@@ -269,6 +269,58 @@ fn the_agent_can_answer_the_question() {
     assert!(text.contains("why?"), "{answer}");
 }
 
+/// A question dropped because another tool ran is a cancelled question:
+/// the next call that mentions that command's id is told it was
+/// superseded, once, and then the command may run again.
+#[test]
+fn a_dropped_question_is_reported_as_superseded() {
+    let mut server = server();
+    let asked = server
+        .handle(&json!({
+            "jsonrpc": "2.0",
+            "id": 31,
+            "method": "tools/call",
+            "params": { "name": "craftkit_doc_ask", "arguments": { "question": "why?" } },
+        }))
+        .expect("the call is answered");
+    assert!(asked["result"]["isError"].as_bool().unwrap_or(false), "{asked}");
+    server
+        .handle(&json!({
+            "jsonrpc": "2.0",
+            "id": 32,
+            "method": "tools/call",
+            "params": { "name": "craftkit_tool_hold", "arguments": { "tool": "a tool" } },
+        }))
+        .expect("the other call is answered");
+    let cancelled = server
+        .handle(&json!({
+            "jsonrpc": "2.0",
+            "id": 33,
+            "method": "tools/call",
+            "params": {
+                "name": "craftkit_doc_ask",
+                "arguments": { "question": "why?", "answer": "because" },
+            },
+        }))
+        .expect("the call is answered");
+    assert_eq!(cancelled["result"]["isError"], json!(true), "{cancelled}");
+    let text = cancelled["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string();
+    assert!(text.contains("cancelled"), "the reply says it was cancelled: {text}");
+    assert!(text.contains("superseded"), "and says why: {text}");
+    let ran = server
+        .handle(&json!({
+            "jsonrpc": "2.0",
+            "id": 34,
+            "method": "tools/call",
+            "params": {
+                "name": "craftkit_doc_ask",
+                "arguments": { "question": "why?", "answer": "because" },
+            },
+        }))
+        .expect("the call is answered");
+    assert_eq!(ran["result"]["isError"], json!(false), "{ran}");
+}
+
 /// A **typed** parameter says what it is: the tool's schema carries the
 /// kind's own name and its unit, so that an agent is told what the
 /// number means and not only what shape it has.

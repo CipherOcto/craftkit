@@ -74,6 +74,32 @@ impl std::fmt::Display for ParamError {
 
 impl std::error::Error for ParamError {}
 
+/// Why a waiting command was **cancelled**.
+///
+/// A command that asked a question and was dropped changed nothing — that
+/// is the rule — and the question will not be answered. The two ways it
+/// is dropped are different things, and a host must be able to tell them
+/// apart:
+///
+/// - [`CancelReason::Declined`] — the host gave it up;
+/// - [`CancelReason::Superseded`] — another command ran while it waited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CancelReason {
+    /// The host gave the waiting command up.
+    Declined,
+    /// Another command ran while it waited.
+    Superseded,
+}
+
+impl std::fmt::Display for CancelReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            CancelReason::Declined => "declined by the host",
+            CancelReason::Superseded => "superseded by another command",
+        })
+    }
+}
+
 /// Why a command was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineError {
@@ -98,6 +124,14 @@ pub enum EngineError {
     /// ask, and the session turns this into an outcome that says what is
     /// wanted. See [`crate::resume`].
     NeedsInput { id: String, question: Question },
+    /// The command was **waiting** for an answer, and the question was
+    /// dropped before it was answered.
+    ///
+    /// A dropped question is a cancelled question: the command changed
+    /// nothing, and the next reply that mentions the command's id says it
+    /// was cancelled and whether it was [`CancelReason::Declined`] or
+    /// [`CancelReason::Superseded`].
+    Cancelled { id: String, reason: CancelReason },
 }
 
 impl EngineError {
@@ -110,6 +144,7 @@ impl EngineError {
             EngineError::Failed { id, .. } => Some(id),
             EngineError::Internal { id, .. } => Some(id),
             EngineError::NeedsInput { id, .. } => Some(id),
+            EngineError::Cancelled { id, .. } => Some(id),
         }
     }
 
@@ -132,6 +167,9 @@ impl std::fmt::Display for EngineError {
             EngineError::Internal { id, message } => write!(f, "`{id}` failed inside: {message}"),
             EngineError::NeedsInput { id, question } => {
                 write!(f, "`{id}` is waiting for `{}`: {}", question.name, question.help)
+            }
+            EngineError::Cancelled { id, reason } => {
+                write!(f, "`{id}` was cancelled: {reason}")
             }
         }
     }

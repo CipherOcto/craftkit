@@ -35,8 +35,16 @@
 //!    allowed to spin. Every answer is one question answered, so that one
 //!    bound holds both sides.
 //! 3. **A pending command has changed nothing, so dropping it costs
-//!    nothing.** Another command may be run while one is waiting; the
-//!    waiting one is dropped, and the document is exactly as it was.
+//!    nothing — to the document.** Another command may be run while one is
+//!    waiting; the waiting one is dropped, and the document is exactly as
+//!    it was. The drop is not silent to the **conversation**: a question
+//!    that is dropped is a **cancelled** question, and the next reply that
+//!    mentions that command's id carries
+//!    [`crate::EngineError::Cancelled`] saying whether it was
+//!    [`crate::CancelReason::Declined`] (the host gave it up through
+//!    [`crate::Session::cancel`]) or [`crate::CancelReason::Superseded`]
+//!    (another command ran). Telling a host it was declined when it was
+//!    superseded makes it report something that did not happen.
 //!
 //! # What it looks like
 //!

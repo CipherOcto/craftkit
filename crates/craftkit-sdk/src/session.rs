@@ -207,6 +207,13 @@ pub struct Session {
     /// are: a command that is waiting is not in the document, and the
     /// document is as it was. See [`crate::resume`].
     pending: Option<Pending>,
+    /// The cancelled questions that have not been reported yet, by the
+    /// id of the command that was waiting.
+    ///
+    /// A cancelled question is reported once, in the next reply that
+    /// mentions that command's id, and says whether it was declined or
+    /// superseded. See [`crate::EngineError::Cancelled`].
+    cancelled: std::collections::BTreeMap<String, crate::CancelReason>,
     /// How much memory the session may hold.
     memory_budget: usize,
 }
@@ -236,6 +243,7 @@ impl Session {
             states_made: 0,
             running: None,
             pending: None,
+            cancelled: std::collections::BTreeMap::new(),
             memory_budget: MAX_SESSION_BYTES,
         }
     }
@@ -958,19 +966,35 @@ impl Session {
     /// **Give up** on the command that is waiting.
     ///
     /// It changed nothing — that is the rule — so giving up costs nothing
-    /// but the answer that will not come. It says whether there was one.
+    /// to the document but the answer that will not come. It says whether
+    /// there was one. Give-up is a cancellation: the next reply that
+    /// mentions that command's id says it was cancelled and **declined**.
     pub fn cancel(&mut self) -> bool {
-        self.pending.take().is_some()
+        let Some(pending) = self.pending.take() else { return false };
+        self.cancelled.insert(pending.id, crate::CancelReason::Declined);
+        true
     }
 
     /// Run a command.
     pub fn execute(&mut self, id: &str, raw: &Json) -> Result<Outcome, EngineError> {
+        // A cancelled question is reported in the next reply that mentions
+        // the command's id, once: the reply says it was cancelled, and
+        // whether it was declined or superseded. The command may be run
+        // again after that.
+        if let Some(reason) = self.cancelled.remove(id) {
+            let error = EngineError::Cancelled { id: id.to_string(), reason };
+            self.note(format!("{id}: {error}"));
+            return Err(error);
+        }
         // A command that is waiting for an answer is dropped when another
-        // command runs. It changed nothing, so dropping it costs nothing.
+        // command runs. It changed nothing, so dropping it costs nothing
+        // to the document; the drop is recorded as a **superseded**
+        // cancellation, and the next reply about that command says so.
         if let Some(pending) = &self.pending
             && pending.id != id
+            && let Some(pending) = self.pending.take()
         {
-            self.pending = None;
+            self.cancelled.insert(pending.id, crate::CancelReason::Superseded);
         }
         let Some(spec) = self.commands.get(id).cloned() else {
             let error = EngineError::Unknown(id.to_string());

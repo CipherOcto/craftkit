@@ -814,7 +814,13 @@ fn answer(
                         "needs_input": outcome.needs_input.map(|question| question.to_json()),
                     })),
                 ),
-                Err(error) => Response::error(&request.id, "refused", error.to_string()),
+                Err(error) => {
+                    let kind = match error {
+                        craftkit_sdk::EngineError::Cancelled { .. } => "cancelled",
+                        _ => "refused",
+                    };
+                    Response::error(&request.id, kind, error.to_string())
+                }
             }
         }
         Method::State => {

@@ -45,9 +45,11 @@
 //! **Never to stdout**: stdout carries the JSON-RPC stream, and a line of
 //! text there corrupts it.
 //!
-//! **And an agent that accepts neither is refused**, with the reason: the
-//! door has no third route, and the protocol has no message that carries
-//! a catalogue.
+//! **An absent capability is undeclared, not unsupported.** An agent that
+//! declares neither `acceptsInlineCatalogs` nor `acceptsCatalogFiles` is
+//! not refused: the door carries on without publishing an inline
+//! catalogue, and its answer names the capability it wants (`notice` in
+//! the initialize result). A declaration never binds a run.
 //!
 //! # The door **serves** its own session on a **control channel**
 //!
@@ -547,13 +549,7 @@ impl Server {
             capabilities.get("acceptsInlineCatalogs").and_then(Json::as_bool).unwrap_or(false);
         self.accepts_catalog_files =
             capabilities.get("acceptsCatalogFiles").and_then(Json::as_bool).unwrap_or(false);
-        if !self.accepts_inline_catalogs && !self.accepts_catalog_files {
-            return Err(Fault::Params(
-                "the agent accepts neither an inline catalogue nor a catalogue file, and the \
-                 door has no third route"
-                    .to_string(),
-            ));
-        }
+        let declared = self.accepts_inline_catalogs || self.accepts_catalog_files;
         let mut renderer = json!({
             "supportedCatalogIds": [craftkit_a2ui::catalog::CATALOG_ID],
             "protocolVersion": craftkit_a2ui::catalog::PROTOCOL_VERSION,
@@ -562,11 +558,21 @@ impl Server {
             renderer["inlineCatalogs"] =
                 json!([self.catalogue().map_err(|fault| fault.message().to_string())?]);
         }
-        Ok(json!({
+        let mut result = json!({
             "protocolVersion": PROTOCOL_VERSION,
             "serverInfo": { "name": SERVER_NAME, "version": env!("CARGO_PKG_VERSION") },
             "a2uiRendererCapabilities": renderer,
-        }))
+        });
+        // An absent capability is **undeclared**, not unsupported: the
+        // door carries on without the catalogue and names in its answer the
+        // capability it wants.
+        if !declared {
+            result["notice"] = json!(
+                "the agent declared neither `acceptsInlineCatalogs` nor `acceptsCatalogFiles`; \
+                 the catalogue is not published until one of them is accepted"
+            );
+        }
+        Ok(result)
     }
 
     /// **`agentFunctionResponse`**: the agent's answer to a call the
@@ -1135,9 +1141,11 @@ mod tests {
         assert!(capabilities["supportedCatalogIds"].is_array(), "and the catalogue is named");
     }
 
-    /// An agent that accepts **neither** is refused.
+    /// An agent that declares **neither** route is not refused: an absent
+    /// capability is undeclared, and the door names the capability it
+    /// wants and carries on without the catalogue.
     #[test]
-    fn an_agent_that_accepts_neither_is_refused() {
+    fn an_agent_that_declares_neither_route_is_answered_and_told_what_is_wanted() {
         let mut server = server();
         let request = Request {
             id: Some(json!(1)),
@@ -1145,8 +1153,13 @@ mod tests {
             params: json!({ "capabilities": {} }),
         };
         let answer = server.handle(&request);
-        assert!(answer["error"]["message"].is_string(), "{answer}");
-        assert_eq!(answer["error"]["code"], json!(-32602), "{answer}");
+        assert!(answer.get("error").is_none(), "not refused: {answer}");
+        let capabilities = &answer["result"]["a2uiRendererCapabilities"];
+        assert!(capabilities.get("inlineCatalogs").is_none(), "no catalogue is published: {answer}");
+        let notice = answer["result"]["notice"].as_str().expect("the door says what it wants");
+        assert!(notice.contains("acceptsInlineCatalogs"), "{notice}");
+        assert!(notice.contains("acceptsCatalogFiles"), "{notice}");
+        assert!(capabilities["supportedCatalogIds"].is_array(), "and it names the catalogue it serves");
     }
 
     /// A surface that names a catalogue the door does not serve is

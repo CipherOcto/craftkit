@@ -10,7 +10,7 @@ use craftkit_derive::Command;
 use craftkit_sdk::params::Doc;
 use craftkit_sdk::prompt::Question;
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, Outcome, Session};
+use craftkit_sdk::{CancelReason, EngineError, Outcome, Session};
 
 /// The ecosystem the tests drive.
 fn ecosystem() -> craftkit_sdk::Ecosystem {
@@ -223,6 +223,55 @@ fn giving_up_costs_nothing() {
     assert!(session.pending().is_none());
     assert_eq!(session.document().nodes.len(), 0, "and the document is as it was");
     assert!(!session.cancel(), "there is nothing to give up now");
+}
+
+/// A question the host **gives up** is a cancelled question: the next
+/// reply that mentions that command's id says it was cancelled and
+/// **declined**, once, and then the command may be run again.
+#[test]
+fn a_declined_question_is_reported_once_and_named_declined() {
+    let mut session = ecosystem().session();
+    session.execute("doc.ask", &json!({ "question": "why?" })).expect("the command is waiting");
+    assert!(session.cancel(), "there was something to give up");
+    let error = session
+        .execute("doc.ask", &json!({ "question": "why?", "answer": "because" }))
+        .expect_err("the cancelled question is reported");
+    assert_eq!(
+        error,
+        EngineError::Cancelled { id: "doc.ask".to_string(), reason: CancelReason::Declined },
+        "{error}"
+    );
+    assert!(error.to_string().contains("declined"), "the reply says why: {error}");
+    assert_eq!(session.document().nodes.len(), 0, "and nothing changed");
+    let outcome = session
+        .execute("doc.ask", &json!({ "question": "why?", "answer": "because" }))
+        .expect("the command may run again after the cancellation is reported");
+    assert!(outcome.changed, "{outcome:?}");
+    assert_eq!(session.document().nodes.len(), 1);
+}
+
+/// A question **dropped** because another command ran is a cancelled
+/// question, and the reply says **superseded** — not declined — once.
+#[test]
+fn a_superseded_question_is_reported_once_and_named_superseded() {
+    let mut session = ecosystem().session();
+    session.execute("doc.ask", &json!({ "question": "why?" })).expect("the command is waiting");
+    session.execute("tool.hold", &json!({ "tool": "a tool" })).expect("the other command runs");
+    assert!(session.pending().is_none(), "the waiting command was dropped");
+    let error = session
+        .execute("doc.ask", &json!({ "question": "why?", "answer": "because" }))
+        .expect_err("the cancelled question is reported");
+    assert_eq!(
+        error,
+        EngineError::Cancelled { id: "doc.ask".to_string(), reason: CancelReason::Superseded },
+        "{error}"
+    );
+    assert!(error.to_string().contains("superseded"), "the reply says why: {error}");
+    assert_eq!(session.document().nodes.len(), 0, "the dropped command changed nothing");
+    let outcome = session
+        .execute("doc.ask", &json!({ "question": "why?", "answer": "because" }))
+        .expect("the command may run again after the cancellation is reported");
+    assert!(outcome.changed, "{outcome:?}");
 }
 
 /// Answering when nothing is waiting is refused.

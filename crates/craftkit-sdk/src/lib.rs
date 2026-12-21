@@ -119,7 +119,7 @@ pub use document::{
     Segment, Stroke, SubPath,
 };
 pub use ecosystem::{Ecosystem, EcosystemError, MenuEntry, MenuNode, Projection};
-pub use error::{EngineError, Outcome, ParamDoc, ParamError};
+pub use error::{CancelReason, EngineError, Outcome, ParamDoc, ParamError};
 pub use evaluator::EvaluatorSpec;
 pub use format::{FormatSpec, FormatValue, MigrationSpec};
 pub use history::{History, HistoryNode};

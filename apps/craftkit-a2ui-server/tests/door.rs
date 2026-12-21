@@ -77,13 +77,20 @@ fn the_inline_catalogue_is_only_published_when_it_is_accepted() {
     assert!(capabilities.get("inlineCatalogs").is_none(), "{answer}");
 }
 
-/// An agent that accepts **neither** is refused.
+/// An agent that declares **neither** route is not refused: an absent
+/// capability is undeclared, not unsupported, and the door names the
+/// capability it wants and carries on without publishing the catalogue.
 #[test]
-fn an_agent_that_accepts_neither_is_refused() {
+fn an_agent_that_declares_neither_route_is_answered_and_told_what_is_wanted() {
     let mut server = server();
     let answer = server.handle(&request("initialize", json!({ "capabilities": {} })));
-    assert!(answer["error"]["message"].is_string(), "{answer}");
-    assert_eq!(answer["error"]["code"], json!(-32602), "{answer}");
+    assert!(answer.get("error").is_none(), "an absent capability is not an error: {answer}");
+    let capabilities = &answer["result"]["a2uiRendererCapabilities"];
+    assert!(capabilities.get("inlineCatalogs").is_none(), "no catalogue is published: {answer}");
+    let notice = answer["result"]["notice"].as_str().expect("the door says what it wants");
+    assert!(notice.contains("acceptsInlineCatalogs"), "{notice}");
+    assert!(notice.contains("acceptsCatalogFiles"), "{notice}");
+    assert!(capabilities["supportedCatalogIds"].is_array(), "and it names the catalogue it serves");
 }
 
 /// The catalogue the door serves is the **layer's own**.
