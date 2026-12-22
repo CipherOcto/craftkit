@@ -844,6 +844,7 @@ fn answer(
                 &request.id,
                 "the state",
                 Some(json!({
+                    "version": session.revision(),
                     "nodes": nodes,
                     "selection": selection,
                     "history": {

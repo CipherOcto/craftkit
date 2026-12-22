@@ -339,3 +339,41 @@ fn a_request_is_decoded_checked_then_refused_or_run() {
     drop(client);
     drop(server);
 }
+
+/// The state carries the document's version, and the snapshot and the
+/// patch travel over the door: a snapshot's version is the state's, a
+/// change moves it, the patch names the node that was added, and a
+/// version the session did not last give is refused by name.
+#[test]
+fn a_snapshot_and_its_patch_travel_over_the_channel() {
+    let (server, address) = a_server("secret");
+    let mut client = a_client(address, "secret");
+    let state = client.call(Method::State, json!({})).expect("the state is reported");
+    let before = state["version"].as_u64().expect("the state carries the version: {state}");
+    let snapshot = client
+        .call(Method::Execute, json!({ "command": "session.snapshot", "params": {} }))
+        .expect("the snapshot is taken");
+    let version = snapshot["data"]["version"].as_u64().expect("the snapshot carries its version");
+    assert_eq!(version, before, "the snapshot is the state's version");
+    assert!(snapshot["data"]["document"].is_object(), "and the document: {snapshot}");
+    client
+        .call(Method::Execute, json!({ "command": "core.layer.add", "params": { "name": "layer" } }))
+        .expect("the layer is added");
+    let patch = client
+        .call(Method::Execute, json!({ "command": "session.patch", "params": { "version": version } }))
+        .expect("the patch is emitted");
+    assert_eq!(patch["data"]["from"], json!(version), "the patch names its base: {patch}");
+    let changes = patch["data"]["changes"].as_array().expect("a list of changes");
+    assert!(
+        changes.iter().any(|change| change["kind"] == json!("node.added")),
+        "the layer is an addition: {changes:?}"
+    );
+    let after = client.call(Method::State, json!({})).expect("the state is reported");
+    assert!(after["version"].as_u64().expect("a version") > before, "the change moved the version: {after}");
+    let refused = client
+        .call(Method::Execute, json!({ "command": "session.patch", "params": { "version": version + 50 } }))
+        .expect_err("a version the session did not give is refused");
+    assert!(refused.to_string().contains("last gave"), "{refused}");
+    drop(client);
+    drop(server);
+}

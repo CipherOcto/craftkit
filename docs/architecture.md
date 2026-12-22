@@ -123,7 +123,12 @@ is stored, it is not stored.
   that panics is a command that did not happen;
 - refuses a command that changed the document when it promised not to
   (`mutates`), and refuses a document that grew past `MAX_DOCUMENT_BYTES`;
-- records the command in the journal and, when it is undoable, in the history.
+- records the command in the journal and, when it is undoable, in the history;
+- advances the document's **version** when the document changes and answers
+  `session.snapshot` and `session.patch` from the SDK's `delta` module: a
+  snapshot carries the version, and a patch is a typed report of what changed
+  since the snapshot the session last gave (refused against any other base,
+  and applied by nothing).
 
 ### 3.4 The evaluator
 
@@ -279,8 +284,12 @@ ones in the tree.
 
 Token-authenticated JSON lines over loopback, for driving a **running** program
 (the window). Its methods are `engine.execute`, `engine.describe`,
-`session.state`, `diagnostics.list`, `ping`, `shutdown`, `ui.render`,
-`ui.click` and `ui.drag`. The first request on a connection carries the
+`session.state` (which carries the document's version as well as the node
+count, the selection, the history and the pending question),
+`diagnostics.list`, `ping`, `shutdown`, `ui.render`, `ui.click` and
+`ui.drag`; the snapshot and the patch are the SDK's `session.snapshot` and
+`session.patch` commands, reached through `engine.execute` like every
+other command. The first request on a connection carries the
 launch token and the client's protocol version, and the first answer carries
 the channel's own. The wire format and the request's order are in
 `crates/craftkit-control/src/lib.rs`.

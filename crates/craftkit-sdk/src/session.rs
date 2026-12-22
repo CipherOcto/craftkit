@@ -214,6 +214,15 @@ pub struct Session {
     /// mentions that command's id, and says whether it was declined or
     /// superseded. See [`crate::EngineError::Cancelled`].
     cancelled: std::collections::BTreeMap<String, crate::CancelReason>,
+    /// The version of the document: it advances whenever the document
+    /// changes, and a snapshot carries the version it was taken at.
+    revision: u64,
+    /// The snapshot the session last gave out, if it has given one.
+    ///
+    /// A patch is emitted only against this snapshot: a base the session
+    /// did not last serve is a resync, not a delta. The snapshot shares
+    /// its nodes with the current document.
+    given_snapshot: Option<crate::delta::Snapshot>,
     /// How much memory the session may hold.
     memory_budget: usize,
 }
@@ -244,6 +253,8 @@ impl Session {
             running: None,
             pending: None,
             cancelled: std::collections::BTreeMap::new(),
+            revision: 0,
+            given_snapshot: None,
             memory_budget: MAX_SESSION_BYTES,
         }
     }
@@ -636,7 +647,84 @@ impl Session {
     /// not an edit: nothing is undone and nothing is logged, because
     /// there was no edit.
     pub(crate) fn set_document(&mut self, document: Document) {
+        if self.document != document {
+            self.revision = self.revision.saturating_add(1);
+        }
         self.document = document;
+    }
+
+    /// The **version** of the document.
+    ///
+    /// It advances whenever the document changes — by a command, by undo
+    /// or redo, or by a document being put into the session — and a
+    /// snapshot carries the version it was taken at. A consumer diffs two
+    /// snapshots by their versions.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    /// Take a **snapshot** of the document, with the version on it.
+    ///
+    /// The session remembers this as the snapshot it last gave: a patch is
+    /// emitted only against it. See [`crate::delta`].
+    pub fn snapshot(&mut self) -> crate::delta::Snapshot {
+        let snapshot = crate::delta::Snapshot::new(self.revision, self.document.clone());
+        self.given_snapshot = Some(snapshot.clone());
+        snapshot
+    }
+
+    /// The **patch** from a snapshot to the document now.
+    ///
+    /// The snapshot has to be the one the session last gave: an older
+    /// snapshot, or one from another session, is refused by name with the
+    /// version the session last gave. The patch is a report and nothing
+    /// applies it.
+    pub fn patch(&self, snapshot: &crate::delta::Snapshot) -> Result<crate::delta::Patch, EngineError> {
+        match &self.given_snapshot {
+            Some(given)
+                if given.version() == snapshot.version() && given.document() == snapshot.document() =>
+            {
+                Ok(crate::delta::diff(given.document(), &self.document, given.version(), self.revision))
+            }
+            Some(given) => Err(self.not_the_last_snapshot(snapshot.version(), given.version())),
+            None => Err(self.no_snapshot_given(snapshot.version())),
+        }
+    }
+
+    /// The **patch** from the snapshot the session last gave, by its
+    /// version.
+    ///
+    /// The command path: a caller names the version the snapshot carried,
+    /// and the session answers for the snapshot it last gave or refuses.
+    pub fn patch_at(&self, version: u64) -> Result<crate::delta::Patch, EngineError> {
+        match &self.given_snapshot {
+            Some(given) if given.version() == version => {
+                Ok(crate::delta::diff(given.document(), &self.document, given.version(), self.revision))
+            }
+            Some(given) => Err(self.not_the_last_snapshot(version, given.version())),
+            None => Err(self.no_snapshot_given(version)),
+        }
+    }
+
+    /// The refusal for a snapshot that is not the one the session last
+    /// gave.
+    fn not_the_last_snapshot(&self, asked: u64, last: u64) -> EngineError {
+        EngineError::Failed {
+            id: "session.patch".to_string(),
+            message: format!(
+                "the snapshot at version {asked} is not the snapshot this session last gave (version {last}); take a new snapshot"
+            ),
+        }
+    }
+
+    /// The refusal for a session that has given no snapshot yet.
+    fn no_snapshot_given(&self, asked: u64) -> EngineError {
+        EngineError::Failed {
+            id: "session.patch".to_string(),
+            message: format!(
+                "the session has given no snapshot; a patch applies only to the snapshot it last gave, and version {asked} was not given"
+            ),
+        }
     }
 
     /// What the document means, as the kinds say it.
@@ -757,6 +845,9 @@ impl Session {
         let document = node.document.clone();
         let selection = node.selection.clone();
         let tool = node.tool.clone();
+        if self.document != document {
+            self.revision = self.revision.saturating_add(1);
+        }
         self.document = document;
         self.selection = selection;
         self.tool = tool;
@@ -1052,6 +1143,7 @@ impl Session {
         let selection_snapshot = self.selection.clone();
         let tool_snapshot = self.tool.clone();
         let states_before = self.states_made;
+        let revision_before = self.revision;
         // The command that was running before, if there was one: a
         // command that runs another command gives the claim on the
         // document back when it is done, and the claim is the outer
@@ -1067,6 +1159,7 @@ impl Session {
                     // The command promised not to change the document and
                     // changed it. The promise is a promise.
                     self.document = snapshot;
+                    self.revision = revision_before;
                     let error = EngineError::Failed {
                         id: id.to_string(),
                         message: "the command changed the document but does not mutate".to_string(),
@@ -1087,6 +1180,7 @@ impl Session {
                         self.document = snapshot;
                         self.selection = selection_snapshot;
                         self.tool = tool_snapshot;
+                        self.revision = revision_before;
                         let error = EngineError::Failed {
                             id: id.to_string(),
                             message: format!(
@@ -1118,6 +1212,10 @@ impl Session {
                             self.tool.clone(),
                         );
                     }
+                    // The document changed: its version advances. A
+                    // command that ran another command has already moved
+                    // it, and one change is one version.
+                    self.revision = self.revision.max(revision_before.saturating_add(1));
                 }
                 self.note(format!("{id}: {}", outcome.message));
                 if spec.journal {
@@ -1132,6 +1230,9 @@ impl Session {
                 Ok(outcome)
             }
             Err(error) => {
+                // The command did not commit: the revision is the one it
+                // started at, whether it is put back here or by `waiting`.
+                self.revision = revision_before;
                 if let EngineError::NeedsInput { question, .. } = &error {
                     return self.waiting(
                         id,
@@ -1145,6 +1246,7 @@ impl Session {
                 self.document = snapshot;
                 self.selection = selection_snapshot;
                 self.tool = tool_snapshot;
+                self.revision = revision_before;
                 self.pending = None;
                 self.note(format!("{id}: refused ({error})"));
                 Err(error)
@@ -1222,6 +1324,7 @@ impl Session {
         let snapshot = self.document.clone();
         let selection_snapshot = self.selection.clone();
         let tool_snapshot = self.tool.clone();
+        let revision_before = self.revision;
         let depth = self.depth;
         self.depth = depth + 1;
         let result = body(self);
@@ -1241,6 +1344,7 @@ impl Session {
                         self.selection.clone(),
                         self.tool.clone(),
                     );
+                    self.revision = self.revision.max(revision_before.saturating_add(1));
                 }
                 Ok(value)
             }
@@ -1249,6 +1353,7 @@ impl Session {
                 self.document = snapshot;
                 self.selection = selection_snapshot;
                 self.tool = tool_snapshot;
+                self.revision = revision_before;
                 Err(error)
             }
         }

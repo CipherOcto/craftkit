@@ -4916,6 +4916,7 @@ so.
 | **the agent-UI survey's port and later verdicts are ground-checked, and none has arrived** | **recorded.** `docs/survey-ag-ui.md` §10 checks the seven port rows and six later rows of §5 and proposal 6.9 against the tree at §1442: none of the thirteen has arrived, the trust sentence is in README §1184's own record and is neither a rule in `AGENTS.md` nor true of every door (the MCP crate's `handle_line` takes an unbounded `&str` while its app holds four MiB), the gate now has ten rules rather than nine (the tenth, a picture read within a bound, landed after the survey — §6.7 corrected in place), and the survey stays a survey with no plan, no reserved section and no code; the correction to §1184's claim is in KNOWN-GAPS §7 (§1443) | §1443 |
 | **a door's input is versioned, ordered, bounded and named untrusted** | **built.** the control channel's first request carries the client's protocol version beside the token (`PROTOCOL_VERSION`, `"1"`) and a first request that names none is refused by name with the kind `no-version`, while the first answer carries the channel's own version and a later answer does not; the request's order — decode, check, refuse or run — is written in the module docs and proved by a test that an unknown envelope field is accepted, an undeclared parameter and a wrong kind are refused by name, and a refused request changes nothing; `craftkit-mcp` publishes `MAX_MCP_LINE` (four mebibytes) and refuses an over-long line itself naming the length and the limit, and `apps/craftkit-mcp-server` reads with that constant; and `AGENTS.md` states the trust rule that what comes in over a door is untrusted input, bounded before it is read, typed before it is run and never trusted because it came from an agent (§1444) | §1444 |
 | **a dropped question is a cancelled question, and an absent capability is undeclared** | **built.** `EngineError::Cancelled { id, reason }` with `CancelReason::Declined` (the host gave the waiting command up through `Session::cancel`) and `CancelReason::Superseded` (another command ran) is carried once in the next reply that names that command's id — the control channel gives it the kind `cancelled`, the MCP door reports it as an error naming the command and the reason — and the command may run again after; the a2ui door no longer refuses an agent that declares neither catalogue route: it carries on without publishing the inline catalogue and its `initialize` result carries a `notice` naming `acceptsInlineCatalogs` and `acceptsCatalogFiles`, with the compatibility plan corrected in place (§1445) | §1445 |
+| **the state a consumer diffs against is a versioned snapshot and a patch is a typed report** | **built.** `craftkit-sdk`'s `delta` module gives `Snapshot` — the document with the version `Session::revision` stands at, advancing whenever the document changes and not when a command changes nothing — and `Patch` with `Change` over the typed document: `node.added` (with parent, place and own fields), `node.removed`, `node.moved`, `node.changed` (id and typed field name and value), `relation.added`/`relation.removed`, `asset.added`/`asset.removed` and `document.changed`; the patch is emitted only against the snapshot the session last gave — an older snapshot, another session's or a version never given is refused by name — and nothing applies it; `session.snapshot` and `session.patch` are commands every door reaches, and the control channel's `session.state` carries the document's `version` (§1446) | §1446 |
 
 ### The list of things that are honestly not there: empty
 
@@ -92185,3 +92186,91 @@ a range, shifting it and nudging it.
   not a README claim; the compatibility note records the change, and no
   version number changed because the protocol version the door speaks is
   unchanged.
+
+## 1446. the state a consumer diffs against is a versioned snapshot, and a patch is a typed report
+
+### What was built
+
+- **A versioned snapshot in the SDK.** `craftkit-sdk` gains `delta` with
+  `Snapshot` — the document with the version it stands at — and
+  `Session::revision`, which advances whenever the document changes (a
+  command, an undo or redo, a document put into the session) and stays put
+  when it does not. `Session::snapshot` takes one and remembers it as the
+  snapshot the session last gave; `Snapshot`'s fields are private, so a
+  snapshot a session sees is always one it gave.
+- **A patch over typed nodes.** `Change` names each difference by what it
+  is — `NodeAdded` (with its parent and place and its own fields),
+  `NodeRemoved`, `NodeMoved` (parent and place), `NodeChanged` (id and the
+  typed field's name and value), `RelationAdded`/`RelationRemoved`,
+  `AssetAdded`/`AssetRemoved`, and `DocumentChanged` for `name`, `data` and
+  `unknown` — and `Patch` carries the `from` and `to` versions and the
+  changes. The comparison is over the typed `Document` and `Node`, never
+  two JSON trees compared for equality. A patch is a **report**: nothing
+  applies it, and the document is still changed by a command and by
+  nothing else.
+- **The refusal.** `Session::patch(&snapshot)` and `Session::patch_at(version)`
+  emit a patch only against the snapshot the session last gave: an older
+  snapshot, a snapshot from another session, or a version the session never
+  gave is refused by name with the version it did last give. Eight tests
+  beside the SDK prove the version and its movement, every kind of change,
+  the move and the removal, the refusal of a non-last and of a no-snapshot
+  base, the empty patch after an undo, and the two commands' shapes.
+- **Two commands, so every door reaches them.** `session.snapshot` answers
+  the version and the document; `session.patch` takes the version and
+  answers the patch. Both are queries (`no_journal`, nothing changed). The
+  control channel's `session.state` now carries the document's `version`,
+  and a test beside the channel takes a snapshot over the door, runs a
+  command, reads the patch and watches a non-last version refused.
+
+### What the port found
+
+- **The tree had no named base.** `session.state` answered counts and the
+  history's position, the MCP door served a summary of the design as a
+  resource, and the session's own snapshot was the rollback copy the
+  executor takes before a command. None of them was a state a consumer
+  could diff against, and a diff with no named base cannot say which one it
+  applies to.
+- **The patch had to be typed.** The survey's open question was whether a
+  patch is RFC 6902 JSON or over typed nodes. A node is named by its id and
+  a field by its own name; comparing typed fields says `rect` changed, not
+  that a sub-object of an array changed at a path. The representation is
+  the `Change` enum, written out with `kind`, `id` and `field`.
+- **One last-given snapshot, not a log of them.** The rule is that a patch
+  applies to the snapshot the kit last gave that consumer; the session
+  keeps exactly that snapshot (a document clone, sharing its nodes) and
+  refuses any other base. A consumer that fell behind takes a new snapshot
+  — the resync the rule asks for.
+
+### What it cost
+
+- **A new SDK module, two session fields, two commands and four tests.**
+  `crates/craftkit-sdk/src/delta.rs` (new), `session.rs` (the revision
+  and the last-given snapshot, the bump sites in `execute`, `batch`,
+  `restore_state`, `set_document` and the waiting path, and the snapshot
+  and patch methods), `lib.rs`'s module list and re-export, a new SDK test
+  file, one test beside the control channel, the control channel's
+  `session.state` gaining `version`, the playbook and architecture notes,
+  README section 1446 and its claim row, and the next-section note moved to
+  §1446. The counted block is unchanged: no new cap, kind, crate or
+  dependency; two new commands and no change to the batteries' counts.
+
+### What it does not settle
+
+- **The stream.** A patch is answered when asked for; the doors still
+  answer one request at a time and there is no channel that pushes a patch
+  when the document changes. The survey's stream question is still the
+  owner's.
+- **A selection is not in the snapshot.** The snapshot is the document; the
+  selection and the tool are session state and remain in `session.state`.
+- **The held snapshot is not in the memory count.** The session keeps one
+  snapshot document, sharing nodes with the current one; after a change the
+  old nodes stay alive until the next snapshot replaces it, and
+  `session.memory` does not count it separately. The budget covers the
+  documents the session names, not the whole allocator.
+- **One consumer's last snapshot.** The session keeps one last-given
+  snapshot, so two consumers sharing a session invalidate each other's
+  base: the door holding a shared session takes a new snapshot after the
+  other has taken one.
+- **The patch is not applied by the kit.** A consumer that wants to apply it
+  writes its own applier, and there is no test of a patch round-trip
+  through one; the tests check the patch's own description of the change.

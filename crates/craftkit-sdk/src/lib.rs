@@ -66,6 +66,7 @@ pub mod bytes;
 pub mod camera;
 pub mod command;
 pub mod contribution;
+pub mod delta;
 pub mod document;
 pub mod ecosystem;
 pub mod error;
@@ -113,6 +114,7 @@ pub use bundle::{Bundle, File};
 pub use camera::{Camera, OrbitSixDof, SixDof};
 pub use command::{CommandRun, CommandSpec, DynamicRun};
 pub use contribution::{CatalogEntry, Contribution, Registration, Registry, RegistryError};
+pub use delta::{Change, Patch, Snapshot};
 pub use document::{
     Appearance, Asset, BlendMode, Canvas, Cap, Colour, Document, Fill, FillRule, Gradient, GradientGeometry,
     GradientKind, GradientStop, Join, Node, NodeKindSpec, Path, Point, RecordingCanvas, Rect, Relation,

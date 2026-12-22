@@ -179,7 +179,7 @@ refused by name (a name that is not known is an error).
 | `ping` | — | answers `pong` |
 | `engine.describe` | — | the catalogue: every command (id, label, area, capability, doc, shortcut) and every node kind |
 | `engine.execute` | `command`, `params` | run one command |
-| `session.state` | — | the node count, the selection, the history, the pending question |
+| `session.state` | — | the document's version, the node count, the selection, the history, the pending question |
 | `diagnostics.list` | — | the session's log and the journal's length |
 | `ui.render` | — | the picture the program is showing, as PNG bytes, base64-encoded |
 | `ui.click` | `x`, `y` | a click, in the world's units |
@@ -286,6 +286,17 @@ mentions that command's id says `cancelled` and whether it was **declined** by
 the host or **superseded** by another command (the control channel's kind is
 `cancelled`; the MCP door reports it as an error with the same words). After
 that one reply the command may be run again.
+
+**A snapshot is the state a patch applies to.** `session.snapshot` answers
+the document with the version it stands at; `session.patch` takes that
+version and answers what changed since — nodes added, removed, moved and
+changed (by id and field), relations and assets added and removed, and the
+document's own fields. The session remembers the snapshot it last gave: a
+version it did not last give is refused by name, and the answer is to take a
+new snapshot. A patch is a **report** — nothing applies it — and a command is
+still the only thing that changes the document. The version is also in the
+control channel's `session.state`, and the two commands are commands like
+any other, so every door reaches them.
 
 **The plan** (`plan`, `doc.plan`) is what the document means: the node kinds
 say what their own nodes are, and the evaluators say what the document is as
