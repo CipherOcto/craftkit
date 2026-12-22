@@ -168,6 +168,17 @@ These are the README's own honest notes, and they are still true of the tree:
   which a name rule points a reader at. What would reopen it is a claim
   that no test proves, where a stronger rule would be written for that
   claim alone.
+- **A protocol test's breaking change is a name, and making the change is
+  the writer's** (§1447). The eleventh rule holds `PROTOCOL_TESTS` to the
+  doors' and transports' test files in both directions — a listed file
+  not in the tree and a door's test not listed are both findings — and
+  holds every row to a non-empty change that would break the test, a
+  sorted listing and no file twice. It does not make the change and watch
+  the test go red: that is the human check the upstream's conformance rule
+  asks for and the gate's own spirit asks for elsewhere, and a text rule
+  cannot run a test. The set is every test file under the `tests/` of the
+  six doors and the two transports, and a test that lives in a library
+  crate (a battery, the studio) is not a protocol test of a door.
 - **The linker is part of the design.** The anchor macro is what keeps a
   plugin in the binary. Without it, the plugin's contributions are missing and
   nothing says so.
@@ -893,7 +904,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1446.
+  §1447.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

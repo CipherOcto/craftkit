@@ -9,7 +9,7 @@
 //! therefore **rules and not gates**: they were true, and nothing said
 //! so.
 //!
-//! This crate is the gate. It has ten rules:
+//! This crate is the gate. It has eleven rules:
 //!
 //! 1. **The deny attribute is the house one.** Every crate root carries
 //!    the same six lints, in the same order, so that a deny list that
@@ -55,6 +55,13 @@
 //!     without a bound — the length is checked before the file is read,
 //!     and a file that is too big is refused before a byte of it is
 //!     read.
+//! 11. **The doors' protocol tests are listed and name their breaking
+//!     change.** Every test file of the six doors and the two transports
+//!     is listed in [`PROTOCOL_TESTS`] with the one change that would
+//!     make it fail, and the listing is checked both ways: a listed test
+//!     that is not in the tree is a finding, a door's test that is not
+//!     listed is a finding, the listing is sorted and holds no file
+//!     twice, and a test with no change named is a finding.
 //!
 //! # The rule that moved, and why
 //!
@@ -464,6 +471,119 @@ pub const BATTERIES: &[&str] = &[
     "craftkit-plugin-vector",
 ];
 
+/// The crates whose tests are the doors' **protocol tests**: the six doors
+/// and the two transports they speak over.
+///
+/// A door's tests are its protocol tests — what it answers, and what it
+/// refuses, at the boundary a caller looks at. The transports
+/// (`craftkit-control` and `craftkit-mcp`) are not doors, because they keep
+/// no session of their own, and their tests are the protocol tests of the
+/// doors that speak over them.
+pub const DOOR_CRATES: &[&str] = &[
+    "craftkit-a2ui-server",
+    "craftkit-bridge",
+    "craftkit-control",
+    "craftkit-mcp",
+    "craftkit-mcp-server",
+    "craftkit-repl",
+    "craftkit-wasm",
+    "craftkit-window",
+];
+
+/// One protocol test of a door: the test file, and the one change that
+/// would break it.
+///
+/// The upstream's conformance corpus carries, per fixture, the one-line
+/// change that must make it fail, because a fixture that cannot fail is
+/// worse than no fixture. The tree is Rust only, so the fixture is a test
+/// file and the name lives here, in the listing the gate reads.
+#[derive(Debug, Clone, Copy)]
+pub struct ProtocolTest {
+    /// The test file, relative to the root of the tree.
+    pub file: &'static str,
+    /// The one change that would make the test fail.
+    pub breaks: &'static str,
+}
+
+/// The doors' protocol tests, sorted by file: each test file with the one
+/// change that would break it.
+///
+/// **Checked both ways** by rule 11: a listed file that is not in the tree
+/// is a finding, and a door's test file that is not listed is a finding.
+/// The person who adds a row makes the change named beside it and watches
+/// the test go red — the gate holds the name to be there, and the red test
+/// is the human check the upstream asks for.
+pub const PROTOCOL_TESTS: &[ProtocolTest] = &[
+    ProtocolTest {
+        file: "apps/craftkit-a2ui-server/tests/door.rs",
+        breaks: "the door answers a call that names another protocol version instead of refusing it",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-a2ui-server/tests/names.rs",
+        breaks: "the door renames a name that breaks the identifier rules instead of refusing it by name",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-a2ui-server/tests/protocol.rs",
+        breaks: "a call the door refuses is followed by a rendererFunctionResponse carrying its functionCallId",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-a2ui-server/tests/render.rs",
+        breaks: "a click on a component edits the document directly instead of running its command",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-a2ui-server/tests/stream.rs",
+        breaks: "an over-long request line is answered on the stream instead of refused",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-bridge/tests/bridge.rs",
+        breaks: "the bridge runs a command its tool list pruned away",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-mcp-server/tests/protocol.rs",
+        breaks: "a notification from the client is answered instead of left unanswered",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-mcp-server/tests/registry.rs",
+        breaks: "a battery stops being linked into the MCP server, so its commands are not counted",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-repl/tests/repl.rs",
+        breaks: "an unknown command at the prompt is ignored instead of refused",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-wasm/tests/door.rs",
+        breaks: "a command longer than the door's bound is read instead of refused",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-window/tests/pointer.rs",
+        breaks: "a drag on a resize handle moves the node instead of resizing it",
+    },
+    ProtocolTest {
+        file: "apps/craftkit-window/tests/window.rs",
+        breaks: "the window changes the document itself instead of running a command through the registry",
+    },
+    ProtocolTest {
+        file: "crates/craftkit-control/tests/channel.rs",
+        breaks: "a first request that names no protocol version is answered instead of refused",
+    },
+    ProtocolTest {
+        file: "crates/craftkit-mcp/tests/limits.rs",
+        breaks: "a line over MAX_MCP_LINE is answered instead of refused by name",
+    },
+    ProtocolTest {
+        file: "crates/craftkit-mcp/tests/prompts.rs",
+        breaks: "a prompt argument is not put into the prompt's message",
+    },
+    ProtocolTest {
+        file: "crates/craftkit-mcp/tests/resources.rs",
+        breaks: "a resource read changes the document, or a URI that names nothing is answered empty",
+    },
+    ProtocolTest {
+        file: "crates/craftkit-mcp/tests/tools.rs",
+        breaks: "a tool's schema stops being the JSON Schema the SDK builds for the command",
+    },
+];
+
 /// What the gate found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Finding {
@@ -661,6 +781,90 @@ pub fn check(root: &Path) -> Vec<Finding> {
     // Rule 10: a picture is read within a bound.
     pictures_are_read_within_a_bound(root, &mut findings);
 
+    // Rule 11: the doors' protocol tests are listed and name their
+    // breaking change.
+    protocol_tests_are_listed(root, &mut findings);
+
+    findings
+}
+
+/// Rule 11: **the doors' protocol tests are listed and name their
+/// breaking change**.
+fn protocol_tests_are_listed(root: &Path, findings: &mut Vec<Finding>) {
+    findings.extend(protocol_test_findings(root, PROTOCOL_TESTS));
+}
+
+/// The findings of rule 11 for a listing.
+///
+/// Public so that a test can hand it a listing that is unsorted, names a
+/// file that is not in the tree, or leaves a door's test out, and watch the
+/// rule bite.
+pub fn protocol_test_findings(root: &Path, listing: &[ProtocolTest]) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    // The doors and transports this root holds. A tree that holds no door
+    // at all is a fragment (a test's own tree), and the listing is about
+    // the doors and not about the fragment; a tree that holds one is
+    // checked in both directions.
+    let doors: Vec<(String, PathBuf)> =
+        test_crates(root).into_iter().filter(|(name, _)| DOOR_CRATES.contains(&name.as_str())).collect();
+    let mut previous: Option<&str> = None;
+    for entry in listing {
+        if entry.breaks.trim().is_empty() {
+            findings.push(Finding {
+                rule: "protocol-test",
+                crate_: "craftkit-gates".to_string(),
+                message: format!("the protocol test `{}` names no change that would break it", entry.file),
+            });
+        }
+        match previous {
+            Some(previous) if previous == entry.file => findings.push(Finding {
+                rule: "protocol-test",
+                crate_: "craftkit-gates".to_string(),
+                message: format!("the protocol test `{}` is listed twice", entry.file),
+            }),
+            Some(previous) if previous > entry.file => findings.push(Finding {
+                rule: "protocol-test",
+                crate_: "craftkit-gates".to_string(),
+                message: format!(
+                    "the protocol tests are not listed in sorted order: `{}` comes after `{previous}`",
+                    entry.file
+                ),
+            }),
+            _ => {}
+        }
+        previous = Some(entry.file);
+        if !doors.is_empty() && !root.join(entry.file).is_file() {
+            findings.push(Finding {
+                rule: "protocol-test",
+                crate_: "craftkit-gates".to_string(),
+                message: format!("the listed protocol test `{}` is not in the tree", entry.file),
+            });
+        }
+    }
+    for (name, dir) in doors {
+        let Ok(entries) = std::fs::read_dir(dir.join("tests")) else { continue };
+        let mut files: Vec<String> = Vec::new();
+        for entry in entries.filter_map(|entry| entry.ok()) {
+            let path = entry.path();
+            if path.extension().and_then(|extension| extension.to_str()) != Some("rs") {
+                continue;
+            }
+            let relative = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
+            files.push(relative);
+        }
+        files.sort();
+        for file in files {
+            if !listing.iter().any(|entry| entry.file == file) {
+                findings.push(Finding {
+                    rule: "protocol-test",
+                    crate_: name.clone(),
+                    message: format!(
+                        "the door's protocol test `{file}` is not listed in PROTOCOL_TESTS: a test that is not listed names no change that would break it"
+                    ),
+                });
+            }
+        }
+    }
     findings
 }
 

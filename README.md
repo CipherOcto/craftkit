@@ -4917,6 +4917,7 @@ so.
 | **a door's input is versioned, ordered, bounded and named untrusted** | **built.** the control channel's first request carries the client's protocol version beside the token (`PROTOCOL_VERSION`, `"1"`) and a first request that names none is refused by name with the kind `no-version`, while the first answer carries the channel's own version and a later answer does not; the request's order — decode, check, refuse or run — is written in the module docs and proved by a test that an unknown envelope field is accepted, an undeclared parameter and a wrong kind are refused by name, and a refused request changes nothing; `craftkit-mcp` publishes `MAX_MCP_LINE` (four mebibytes) and refuses an over-long line itself naming the length and the limit, and `apps/craftkit-mcp-server` reads with that constant; and `AGENTS.md` states the trust rule that what comes in over a door is untrusted input, bounded before it is read, typed before it is run and never trusted because it came from an agent (§1444) | §1444 |
 | **a dropped question is a cancelled question, and an absent capability is undeclared** | **built.** `EngineError::Cancelled { id, reason }` with `CancelReason::Declined` (the host gave the waiting command up through `Session::cancel`) and `CancelReason::Superseded` (another command ran) is carried once in the next reply that names that command's id — the control channel gives it the kind `cancelled`, the MCP door reports it as an error naming the command and the reason — and the command may run again after; the a2ui door no longer refuses an agent that declares neither catalogue route: it carries on without publishing the inline catalogue and its `initialize` result carries a `notice` naming `acceptsInlineCatalogs` and `acceptsCatalogFiles`, with the compatibility plan corrected in place (§1445) | §1445 |
 | **the state a consumer diffs against is a versioned snapshot and a patch is a typed report** | **built.** `craftkit-sdk`'s `delta` module gives `Snapshot` — the document with the version `Session::revision` stands at, advancing whenever the document changes and not when a command changes nothing — and `Patch` with `Change` over the typed document: `node.added` (with parent, place and own fields), `node.removed`, `node.moved`, `node.changed` (id and typed field name and value), `relation.added`/`relation.removed`, `asset.added`/`asset.removed` and `document.changed`; the patch is emitted only against the snapshot the session last gave — an older snapshot, another session's or a version never given is refused by name — and nothing applies it; `session.snapshot` and `session.patch` are commands every door reaches, and the control channel's `session.state` carries the document's `version` (§1446) | §1446 |
+| **the doors' protocol tests are listed and name the change that would break them** | **built.** `craftkit-gates` gains `ProtocolTest`, `DOOR_CRATES` (the six doors and the two transports) and the sorted `PROTOCOL_TESTS` listing of all 17 door test files, each with the one change that would break it; the gate's eleventh rule (`protocol_tests_are_listed`) reports a listed test not in the tree, a door's test not listed, a listing out of order or listing a file twice, and a row with no change named, and five tests beside the gate prove the rule bites on a tree broken on purpose and that the tree's own listing is satisfied (§1447) | §1447 |
 
 ### The list of things that are honestly not there: empty
 
@@ -92274,3 +92275,74 @@ a range, shifting it and nudging it.
 - **The patch is not applied by the kit.** A consumer that wants to apply it
   writes its own applier, and there is no test of a patch round-trip
   through one; the tests check the patch's own description of the change.
+
+## 1447. the doors' protocol tests are listed and name the change that would break them
+
+### What was built
+
+- **A listing in the gate crate, as a Rust constant.** `craftkit-gates`
+  gains `ProtocolTest { file, breaks }`, `DOOR_CRATES` — the six doors and
+  the two transports (`craftkit-control` and `craftkit-mcp`) — and the
+  sorted `PROTOCOL_TESTS` listing of all **17** test files under the doors'
+  and transports' `tests/` directories, each with the one change that would
+  break it. The listing is a constant and not a text file, because the tree
+  is Rust only and a `.txt` would fail the assets gate with no exception to
+  point at.
+- **The gate's eleventh rule.** `protocol_tests_are_listed` — through the
+  public `protocol_test_findings(root, listing)` — reports: a listed test
+  that is not in the tree; a door's or transport's test file that is not
+  listed; a listing out of sorted order or listing one file twice; and a
+  row that names no breaking change. The listing is checked **both ways**
+  against the doors a root holds; a synthetic tree that holds no door at all
+  is a fragment, and the listing is about the doors and not about the
+  fragment.
+- **The rule bites.** Five tests in `crates/craftkit-gates/tests/protocol.rs`
+  prove the tree's own listing is satisfied and that the rule catches an
+  unlisted door test, a listed test missing from the tree, a row with no
+  breaking change, and a listing out of order or with a file twice — each
+  on a tree built in the scratch and broken on purpose.
+
+### What the port found
+
+- **The tree had no such listing and no such name.** The survey's two rows
+  were the upstream's conformance corpus naming, per fixture, the change
+  that must make it fail, and its sorted fixture manifest checked in both
+  directions. This tree has no JSON fixtures — its protocol tests are Rust
+  test files under the crates — so the one artifact is a listing of files
+  with the breaking change named per row, in the gate crate that reads it.
+- **The set had to be named.** The six doors and the two transports are
+  already named in the gate and in `docs/door-parity.md`; the tests under
+  their `tests/` are `DOOR_CRATES`' protocol tests. A test in a library
+  crate (a battery, the studio) is not a door's protocol test and is left
+  to the rules that own it.
+- **The red check stays human.** The gate requires the name and the
+  both-ways listing; it does not make the change and run the test. That is
+  the person's check — the upstream's rule asks for exactly that — and
+  KNOWN-GAPS §5 says so plainly.
+
+### What it cost
+
+- **One rule, one listing and one test file.** `crates/craftkit-gates/src/lib.rs`
+  gains `DOOR_CRATES`, `ProtocolTest`, `PROTOCOL_TESTS`,
+  `protocol_tests_are_listed` and `protocol_test_findings`, and its module
+  doc says eleven rules; `crates/craftkit-gates/tests/protocol.rs` is new.
+  `AGENTS.md`, `docs/architecture.md` and KNOWN-GAPS §5 name the rule, and
+  KNOWN-GAPS's next-section note moves to §1447; README section 1447 and
+  its claim row. The counted block is unchanged: no new cap, crate or
+  dependency, and no change to a door.
+
+### What it does not settle
+
+- **The change is not made by the gate.** Making the named change and
+  watching the test go red is the writer's check; the rule holds the name
+  to be there and the listing to hold both ways, not that the change was
+  ever tried.
+- **A row names a file, not a test inside it.** A file with ten tests gets
+  one breaking change; the change that breaks one test may not break the
+  others.
+- **A door test outside `tests/` is not listed.** A unit test inside a
+  door's `src/` is not a file this listing reaches; the rule is about the
+  test files of the doors and transports.
+- **The listing is the gate crate's, and a new tree of doors would carry
+  its own.** The constant is the tree's, not a general manifest; the rule
+  compares it with the doors a given root holds.

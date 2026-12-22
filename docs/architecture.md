@@ -344,7 +344,11 @@ camera rather than hand-rolling its own input.
   back when the thread that asked for it ends) and "every test file is a test
   the tree runs" (a file under a crate's `tests/` that cargo does not
   compile is a file that looks like coverage and is not, and a test file
-  that is a copy of another is not a test). The rule that **the numbers
+  that is a copy of another is not a test), and "the doors' protocol tests
+  are listed and name their breaking change" (every test file of the six
+  doors and the two transports is in `PROTOCOL_TESTS` with the one change
+  that would make it fail; the listing is checked both ways, sorted and
+  with a name for every row). The rule that **the numbers
   agree with the prose**
   lives where the code is — `apps/craftkit-studio/tests/bounds.rs` — because
   it compares the README's number with the constant the compiler has already
