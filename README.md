@@ -4918,6 +4918,7 @@ so.
 | **a dropped question is a cancelled question, and an absent capability is undeclared** | **built.** `EngineError::Cancelled { id, reason }` with `CancelReason::Declined` (the host gave the waiting command up through `Session::cancel`) and `CancelReason::Superseded` (another command ran) is carried once in the next reply that names that command's id — the control channel gives it the kind `cancelled`, the MCP door reports it as an error naming the command and the reason — and the command may run again after; the a2ui door no longer refuses an agent that declares neither catalogue route: it carries on without publishing the inline catalogue and its `initialize` result carries a `notice` naming `acceptsInlineCatalogs` and `acceptsCatalogFiles`, with the compatibility plan corrected in place (§1445) | §1445 |
 | **the state a consumer diffs against is a versioned snapshot and a patch is a typed report** | **built.** `craftkit-sdk`'s `delta` module gives `Snapshot` — the document with the version `Session::revision` stands at, advancing whenever the document changes and not when a command changes nothing — and `Patch` with `Change` over the typed document: `node.added` (with parent, place and own fields), `node.removed`, `node.moved`, `node.changed` (id and typed field name and value), `relation.added`/`relation.removed`, `asset.added`/`asset.removed` and `document.changed`; the patch is emitted only against the snapshot the session last gave — an older snapshot, another session's or a version never given is refused by name — and nothing applies it; `session.snapshot` and `session.patch` are commands every door reaches, and the control channel's `session.state` carries the document's `version` (§1446) | §1446 |
 | **the doors' protocol tests are listed and name the change that would break them** | **built.** `craftkit-gates` gains `ProtocolTest`, `DOOR_CRATES` (the six doors and the two transports) and the sorted `PROTOCOL_TESTS` listing of all 17 door test files, each with the one change that would break it; the gate's eleventh rule (`protocol_tests_are_listed`) reports a listed test not in the tree, a door's test not listed, a listing out of order or listing a file twice, and a row with no change named, and five tests beside the gate prove the rule bites on a tree broken on purpose and that the tree's own listing is satisfied (§1447) | §1447 |
+| **the agent-UI survey's later rows are decided** | **recorded.** KNOWN-GAPS §8 closes the six later rows of `docs/survey-ag-ui.md` §5 with reasons and what would reopen each: the doors answer once and a task is the durable handle (no stream); the prompt seam (`ask`/`resume`) is the tree's offer of a tool to the agent (no second tool list); there is no run inside a run and a disagreeing continuation is already superseded and named (§1445); wire ids are exact method names refused by name, and a retirement list is written at the first retirement; no opaque provider file handle is carried — the bundle carries the bytes a document needs and the model call belongs to the host; the tree refuses rather than strips (`Params::deny_unknown` and the bounds); each entry names what would reopen it (§1448) | §1448 |
 
 ### The list of things that are honestly not there: empty
 
@@ -92346,3 +92347,88 @@ a range, shifting it and nudging it.
 - **The listing is the gate crate's, and a new tree of doors would carry
   its own.** The constant is the tree's, not a general manifest; the rule
   compares it with the doors a given root holds.
+
+## 1448. the agent-UI survey's later rows are decided
+
+### What was built
+
+- **The six later rows are closed as decisions, each with its reason and
+  what would reopen it.** KNOWN-GAPS §8, now "What the surveys left
+  open", carries the answers beside the a2ui survey's O6, O7, O9 and
+  O10:
+  - **The stream of events: no stream.** The doors answer one request
+    with one reply, the interruption is `needs_input`, the delta is asked
+    for (`session.snapshot` and `session.patch`), and a long command's
+    durable handle is a task asked about rather than a stream pushed.
+  - **The application offers tools to the agent: the prompt seam is the
+    offer.** A command asks a `Question` and the host answers in the
+    next call (`crates/craftkit-sdk/src/resume.rs`), and every command is
+    already a tool through the MCP door; `ui.*` is a private way into a
+    running window and not a second tool list.
+  - **The subagent attribution: no run inside a run.** A disagreeing
+    continuation is already the `Superseded` cancellation, reported once
+    and named (§1445).
+  - **The wire numbers are append-only, and a retired shape names its
+    replacement: the wire ids are names.** `Method` in
+    `crates/craftkit-control/src/lib.rs` is a closed set of exact names
+    that refuses an unknown name by name; no numeric table is kept while
+    nothing is retired, and the retirement list is written at the first
+    retirement.
+  - **Multi-modal content and provider file handles: no opaque handle.**
+    The kit holds no model context and makes no model call; the bundle
+    carries the bytes a document needs
+    (`crates/craftkit-sdk/src/bundle.rs`), and a handle into an agent's
+    context belongs to the host.
+  - **The enforcement/strip stage: the tree refuses rather than
+    strips.** `Params::deny_unknown` and the bounds refuse by name; the
+    upstream's strip belongs to a forgiving receiver this tree
+    deliberately is not.
+- **The survey's port rows are named as arrived.** README section 1443
+  ground-checked the verdicts at §1442 and found none arrived; the
+  port rows arrived in §1444–§1447, and §8's intro says so beside the
+  later rows it closes here.
+
+### What the port found
+
+- **The six were decisions about the doors, not missing code.** Each
+  reads as a gap only if the tree were the upstream protocol; the tree
+  has its own shape for each question — a durable task for progress, a
+  prompt for the host's answer, a pending command for a continuation, a
+  closed set of wire names, a bundle of file bytes, and refusal by name
+  — and the arc records why the shape stays.
+- **Two rules already had the substance.** The prompt seam
+  (`resume.rs`) is the tree's offer of a tool to an agent, and the
+  cancellation path of §1445 already names a continuation that
+  disagrees with its opener: another command supersedes the waiting one
+  and the next reply says so. What was missing was the record, not a
+  mechanism.
+- **The wire is names, not numbers.** The control channel's method set
+  is exact and closed; an unknown name is refused with the methods that
+  exist (`Method::all`), and nothing has been retired, so an append-only
+  numeric table would be a second vocabulary beside the names. The
+  retirement rule is recorded for the first name that is retired.
+- **Refusal is the tree's rule, not an omission.** The upstream's strip
+  stage makes a forgiving receiver; this tree tells its peers what they
+  may send and refuses an undeclared name by name.
+
+### What it cost
+
+- **No code, command, kind, cap, crate or dependency changed in this
+  arc.** The work is KNOWN-GAPS §8 (its heading and the six entries),
+  README section 1448 and its claim row, and the next-section note moved
+  to §1448. The counted block is unchanged.
+
+### What it does not settle
+
+- **A decision is not checked by a gate.** Nothing keeps the reason an
+  entry gives in step with the tree; a later change that breaks it is a
+  new arc that corrects the note in place.
+- **The ground check is not rewritten.** `docs/survey-ag-ui.md` §10 is a
+  snapshot at 314487ea and still says none of the thirteen had arrived;
+  the port rows arrived in §1444–§1447 and the later rows are decided
+  here, and the survey's own verdicts stand as its reading of the
+  upstream.
+- **The six are limits, not behaviour changes.** No stream, no
+  advertised tool list, no run nesting, no numeric wire table, no
+  opaque file handle and no stripping stage are built; each entry in
+  KNOWN-GAPS §8 names the change that would reopen it.

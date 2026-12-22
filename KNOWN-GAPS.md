@@ -904,22 +904,22 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1447.
+  §1448.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
 
 ---
 
-## 8. What the survey left open
+## 8. What the surveys left open
 
-The a2ui survey read this tree against a2ui and found opportunities as
-well as defects. The defects are repaired and the opportunities that need
-no product decision are taken (`docs/survey-a2ui.md` §6). What was left
-**waited for a question nobody had answered**. The owner has answered
-them, and the last one — O10 — is decided in §1442; the answers are here
-with their reasons, so that a reader who disagrees knows what to argue
-with:
+The **a2ui survey** read this tree against a2ui and found opportunities
+as well as defects. The defects are repaired and the opportunities that
+need no product decision are taken (`docs/survey-a2ui.md` §6). What was
+left **waited for a question nobody had answered**. The owner has
+answered them, and the last one — O10 — is decided in §1442; the answers
+are here with their reasons, so that a reader who disagrees knows what
+to argue with:
 
 - **O6 — the registry reconciles against itself: closed, and the version
   counter is not wanted.** The **sharpest case** was closed first: a
@@ -983,3 +983,68 @@ with:
   consumer that needs machine-readable contracts: then the release
   workflow is the first step and the extraction replaces the README prose
   and the gate's reading of it together.
+
+The **agent-UI survey** (`docs/survey-ag-ui.md`) read this tree's doors
+against the AG-UI protocol and found **seven port** rows and **six later**
+rows (§5). The port rows arrived in §1444–§1447: the control channel's
+version, the request's order and the trust rule with `MAX_MCP_LINE`; the
+cancelled question reported once and the undeclared capability answered
+with a notice; the versioned snapshot and the typed patch; and the doors'
+protocol test listing with the breaking change named per row. The six
+**later** rows waited on the open questions of the survey's §8, and the
+owner has decided them here in §1448; the reasons are the record, and
+what would reopen each is named:
+
+- **The stream of events: closed, and the doors answer once.** AG-UI's
+  stream is the substrate its interruptions, pending calls, per-run
+  version and deltas are defined on; this tree's doors answer one
+  request with one reply, its interruption is `needs_input` and its
+  delta is asked for (`session.snapshot` and `session.patch`). A long
+  command's durable handle is a **task** (`crates/craftkit-sdk/src/tasks.rs`),
+  asked about rather than pushed to a consumer. What would reopen this
+  is a door whose protocol requires progress events before its answer,
+  or a command that takes long enough that an agent needs progress
+  mid-run; then the shape is re-derived, and §6.1 and §6.3 with it,
+  because the upstream declares its version and its delta per run.
+- **The application offers tools to the agent: closed, and the prompt
+  seam is the offer.** A command that needs something from the host
+  asks a `Question` and the host answers in the next call
+  (`crates/craftkit-sdk/src/resume.rs`), and every command is already a
+  tool to an agent through the MCP door. The control channel's `ui.*`
+  methods are a private way into a running window and not an advertised
+  tool list; a second list is refused by the one-registry rule. What
+  would reopen this is a host that needs a front end to execute a
+  client-side tool call mid-run; then the prompt seam is the shape to
+  extend rather than a list to add.
+- **The subagent attribution: closed, and there is no run inside a run.**
+  An opener is the pending command; a continuation is the next call
+  carrying the answer, and a continuation that names another command is
+  the `Superseded` cancellation, reported once and named (§1445). There
+  is no second run to attribute and no nested opener to disagree with.
+  What would reopen this is nested runs; then the opener's run id travels
+  with the continuation and a disagreement is refused by name.
+- **The wire numbers are append-only, and a retired shape names its
+  replacement: closed, and the wire ids are names.** The control
+  channel's methods are a closed set of exact names (`Method` in
+  `crates/craftkit-control/src/lib.rs`), and an unknown name is refused
+  by name. No numeric table is kept while nothing is retired; a retired
+  name is never reused, and the retirement list — written at the first
+  retirement in the same crate — names the replacement and when the shim
+  expires. What would reopen this is the first retirement of a wire name
+  or shape.
+- **Multi-modal content and provider file handles: closed, and the kit
+  carries no opaque handle.** The kit holds no model context and makes
+  no model call; the bundle carries the bytes of the files a document
+  needs (`crates/craftkit-sdk/src/bundle.rs`), and there is no opaque
+  provider handle. A picture or a handle into an agent's context belongs
+  to the host that talks to a model. What would reopen this is a door
+  whose protocol requires carrying a provider file handle; then it is a
+  bounded, never-fetched type in the bundle and not an SDK fetch.
+- **The enforcement/strip stage: closed, and the tree refuses rather
+  than strips.** `Params::deny_unknown` refuses an undeclared parameter
+  by name and the bounds refuse (`MAX_JSON_NODES`, `MAX_JSON_DEPTH`,
+  `MAX_TEXT_CHARACTERS` in `crates/craftkit-sdk/src/params.rs`). The
+  upstream's strip belongs to a forgiving receiver this tree
+  deliberately is not, because its peers are told what they may send.
+  What would reopen this is a peer the tree cannot tell, which is not
+  the tree's design.
