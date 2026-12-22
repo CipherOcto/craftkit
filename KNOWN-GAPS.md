@@ -792,19 +792,18 @@ have been overtaken by later sections. The ones that matter to a reader who
 comes to the tree cold:
 
 - **"A trust statement for the doors" was listed as built.** README §1184's
-  "What was built" names a trust statement for the doors; the sentence is
-  written there and nowhere else, so it is a survey record and not a house
-  rule: `AGENTS.md` states that input-derived numbers are hostile and names
-  two trust boundaries, and it says nothing about what a door's input is
-  bounded by before it is read. The survey's own caveat also still holds:
-  the bound lives in the application for the MCP door
-  (`apps/craftkit-mcp-server/src/main.rs:34`, four MiB) while
-  `crates/craftkit-mcp/src/lib.rs:211`'s `handle_line` takes an unbounded
-  `&str`; the other doors hold theirs in their own crates or apps. The
-  ground check in §1443 records each of the agent-UI survey's port and later
-  rows and says none had arrived (§10 of `docs/survey-ag-ui.md`); this note
-  corrects the claim, and the rule became a house rule in §1444 — with
-  `MAX_MCP_LINE` in the MCP crate itself.
+  "What was built" named a trust statement for the doors; until §1444 the
+  sentence lived in that record only and was not a house rule, and it was
+  not true of every door: the bound lived in the application for the MCP
+  door (`apps/craftkit-mcp-server/src/main.rs`, four MiB) while
+  `crates/craftkit-mcp/src/lib.rs`'s `handle_line` took an unbounded
+  `&str`, and the other doors held theirs in their own crates or apps. The
+  ground check in §1443 records that none of the survey's rows had arrived
+  (§10 of `docs/survey-ag-ui.md`); the rule became a house rule in §1444 —
+  what comes in over a door is untrusted input, bounded before it is read
+  and typed before it is run — and `craftkit-mcp` publishes
+  `MAX_MCP_LINE` and refuses an over-long line itself, so the sentence is
+  true of every door now.
 
 - **"A commit points at the section that describes it."** `CONTRIBUTING.md`
   says the message ends with the README section's number — `feat(cad): the
@@ -904,7 +903,7 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. What remains
   open in the tree is the list in this file, and the next section is
-  §1448.
+  §1449.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

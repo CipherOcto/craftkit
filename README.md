@@ -4919,6 +4919,7 @@ so.
 | **the state a consumer diffs against is a versioned snapshot and a patch is a typed report** | **built.** `craftkit-sdk`'s `delta` module gives `Snapshot` — the document with the version `Session::revision` stands at, advancing whenever the document changes and not when a command changes nothing — and `Patch` with `Change` over the typed document: `node.added` (with parent, place and own fields), `node.removed`, `node.moved`, `node.changed` (id and typed field name and value), `relation.added`/`relation.removed`, `asset.added`/`asset.removed` and `document.changed`; the patch is emitted only against the snapshot the session last gave — an older snapshot, another session's or a version never given is refused by name — and nothing applies it; `session.snapshot` and `session.patch` are commands every door reaches, and the control channel's `session.state` carries the document's `version` (§1446) | §1446 |
 | **the doors' protocol tests are listed and name the change that would break them** | **built.** `craftkit-gates` gains `ProtocolTest`, `DOOR_CRATES` (the six doors and the two transports) and the sorted `PROTOCOL_TESTS` listing of all 17 door test files, each with the one change that would break it; the gate's eleventh rule (`protocol_tests_are_listed`) reports a listed test not in the tree, a door's test not listed, a listing out of order or listing a file twice, and a row with no change named, and five tests beside the gate prove the rule bites on a tree broken on purpose and that the tree's own listing is satisfied (§1447) | §1447 |
 | **the agent-UI survey's later rows are decided** | **recorded.** KNOWN-GAPS §8 closes the six later rows of `docs/survey-ag-ui.md` §5 with reasons and what would reopen each: the doors answer once and a task is the durable handle (no stream); the prompt seam (`ask`/`resume`) is the tree's offer of a tool to the agent (no second tool list); there is no run inside a run and a disagreeing continuation is already superseded and named (§1445); wire ids are exact method names refused by name, and a retirement list is written at the first retirement; no opaque provider file handle is carried — the bundle carries the bytes a document needs and the model call belongs to the host; the tree refuses rather than strips (`Params::deny_unknown` and the bounds); each entry names what would reopen it (§1448) | §1448 |
+| **the trust-statement note names what later arcs settled** | **corrected.** KNOWN-GAPS §7's note on README §1184 no longer says in the present tense that the MCP crate's `handle_line` is unbounded or that `AGENTS.md` says nothing about a door's bound: it records the state before §1444, says the ground check of §1443 found none of the survey's rows arrived, and says the rule became a house rule in §1444 with `MAX_MCP_LINE` in `craftkit-mcp`, so the sentence is true of every door now (§1449) | §1449 |
 
 ### The list of things that are honestly not there: empty
 
@@ -92432,3 +92433,42 @@ a range, shifting it and nudging it.
   advertised tool list, no run nesting, no numeric wire table, no
   opaque file handle and no stripping stage are built; each entry in
   KNOWN-GAPS §8 names the change that would reopen it.
+
+## 1449. the trust-statement note names what later arcs settled
+
+### What was built
+
+- **KNOWN-GAPS §7's trust-statement note is correct in the present
+  tense.** It said the survey's caveat also still holds and named an
+  unbounded `handle_line` and an `AGENTS.md` with no door-bound rule,
+  while its own last sentence said §1444 had made the rule a house rule
+  with `MAX_MCP_LINE` in the MCP crate. The note now records the state
+  before §1444 — the sentence in README §1184's record only, the MCP
+  bound in the app and `handle_line` taking an unbounded `&str` — names
+  the ground check of §1443 that found none of the survey's rows
+  arrived, and says the house rule of §1444 and `MAX_MCP_LINE` make the
+  sentence true of every door now.
+
+### What the port found
+
+- **A correction that left the old fact standing.** §1444 corrected the
+  tree and appended its rule to the note; it did not rewrite the
+  sentences before them, so a reader who stopped half way read a caveat
+  the same note called closed. Truthfulness beats tidiness: the false
+  present-tense sentences are corrected in place.
+
+### What it cost
+
+- **No code, command, kind, cap, crate or dependency changed in this
+  arc.** The work is KNOWN-GAPS §7's one bullet, README section 1449 and
+  its claim row, and the next-section note moved to §1449. The counted
+  block is unchanged.
+
+### What it does not settle
+
+- **Other historical notes are dated by their sections, not rewritten.**
+  The note still records that the ground check said none had arrived; it
+  is a snapshot of §1443 and the later arcs are named in §7 and §8.
+- **A note is not checked by a gate.** Nothing keeps KNOWN-GAPS §7 in
+  step with the tree; a later change that makes a sentence in it false
+  again is another arc that corrects it in place.
