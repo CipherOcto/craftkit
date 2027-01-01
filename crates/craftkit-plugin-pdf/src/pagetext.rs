@@ -97,6 +97,10 @@ pub struct Piece {
     pub mode: Option<u32>,
     /// The **font** the text is shown in: the name the page gives it.
     pub font: Option<String>,
+    /// The **size** the text is shown at, in the page's own space: the
+    /// font's size times the scale of the text matrix and the transform
+    /// of the page.
+    pub size: Option<f64>,
 }
 
 impl Piece {
@@ -115,6 +119,7 @@ impl Piece {
             "advance": self.advance.map(|advance| json!(advance)).unwrap_or(Json::Null),
             "mode": self.mode.map(|mode| json!(mode)).unwrap_or(Json::Null),
             "font": self.font.clone().map(|font| json!(font)).unwrap_or(Json::Null),
+            "size": self.size.map(|size| json!(size)).unwrap_or(Json::Null),
         })
     }
 }
@@ -463,6 +468,20 @@ impl Place {
         (e, f, width)
     }
 
+    /// The **size** the text is shown at: the font's size times the
+    /// scale the text matrix and the transform of the page give it.
+    fn shown_size(&self, ctm: &crate::content::Matrix) -> Option<f64> {
+        if !self.size.is_finite() || self.size <= 0.0 {
+            return None;
+        }
+        let rendering = crate::content::Matrix([self.size * self.scale, 0.0, 0.0, self.size, 0.0, 0.0])
+            .then(&crate::content::Matrix(self.text))
+            .then(ctm);
+        let [_, _, c, d, _, _] = rendering.0;
+        let size = (c * c + d * d).sqrt();
+        (size.is_finite() && size > 0.0).then_some(size)
+    }
+
     /// The **box** the text takes: from the descent of the font to
     /// its ascent.
     ///
@@ -735,6 +754,7 @@ pub(crate) fn pieces_with(
                     advance: advance.map(|(_, glyph)| glyph),
                     mode: (render != 0).then_some(render),
                     font: font.clone(),
+                    size: placed.then_some(place.shown_size(&ctm)).flatten(),
                 });
             }
             "TJ" => {
@@ -791,6 +811,7 @@ pub(crate) fn pieces_with(
                     advance: Some(em_advance),
                     mode: (render != 0).then_some(render),
                     font: font.clone(),
+                    size: placed.then_some(place.shown_size(&ctm)).flatten(),
                 });
             }
             "'" | "\"" => {
@@ -821,6 +842,7 @@ pub(crate) fn pieces_with(
                     advance: advance.map(|(_, glyph)| glyph),
                     mode: (render != 0).then_some(render),
                     font: font.clone(),
+                    size: placed.then_some(place.shown_size(&ctm)).flatten(),
                 });
             }
             _ => {}

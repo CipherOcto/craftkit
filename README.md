@@ -4899,6 +4899,7 @@ so.
 | **spot inks can be converted to process colour through their tint transforms, and the separation is replaced by the process values** | **built.** `pdf.ink.spots` converts every `Separation` colour space of the pages' own resources whose alternate is `DeviceGray`, `DeviceRGB` or `DeviceCMYK` (or the one ink `name` names): the resource's colour space becomes the alternate's name, every `sc`/`scn`/`SC`/`SCN` that set a tint in it becomes the process operator (`g`/`G`, `rg`/`RG`, `k`/`K`) with the values of the type 2 tint transform at that tint, and a type-2 refusal, a wrong component count, a filtered stream and an unknown or non-process named ink are refused (§1453) | §1453 |
 | **the opacity of an image or placed artwork can be set, and the value is written as an ExtGState** | **built.** `pdf.image.opacity` takes a page, the resource name of an image or form XObject and an opacity from 0 to 1, writes an `ExtGState` named `PCAlpha` (or the next free `PCAlphaN` when that name holds a different value) with `/CA` and `/ca`, wraps the drawing of the XObject in `q` / `gs` / `Do` / `Q` in the page's content, replaces the state of an existing `PCAlpha` scope on a second call instead of nesting, and refuses an opacity outside zero to one, a name the page does not hold, an XObject that is not an image or form, and a filtered content stream (§1454) | §1454 |
 | **a media-box change reports the page boxes it leaves outside the paper, and nothing is silently clipped without a report** | **built.** `pdf.page.box` returns an `outside` list of the page boxes (`CropBox`, `BleedBox`, `TrimBox`, `ArtBox`) whose stored rectangle its media box does not contain, in the tree's order, within an edge tolerance of 1e-6; `pdf.page.boxes` reports the same list on read, so a box clipped in the view is named as stored outside; the report changes nothing and a larger media box shows the stored box again (§1455) | §1455 |
+| **a proposed outline can be suggested from the headings and layout, and reading a suggestion changes nothing** | **built.** `pdf.outline.suggest` proposes a bookmark tree from the document's tagged `H` and `H1`–`H6` structure elements when it has them, and otherwise infers headings from the layout: lines in one style down a page are one block, the body style is the size carrying the most characters, a short block 15% larger than the body or bold where the body is not is a heading, captions lead-named with a number are left out, levels rank heading styles largest first and never skip, each entry names its level, title, page node and the displayed left and top, and the answer says `source`, `inferred`, `pages`, `pages_read` and `truncated`; the command is a query and changes nothing (§1456) | §1456 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56510,7 +56511,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 154 |
+| pdf | 155 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -56554,7 +56555,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-image | 3 | 2 |
 | craftkit-plugin-layout | 5 | 13 |
 | craftkit-plugin-maths | 1 | 0 |
-| craftkit-plugin-pdf | 4 | 17 |
+| craftkit-plugin-pdf | 4 | 24 |
 | craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-solid | 0 | 17 |
 | craftkit-plugin-sound | 4 | 24 |
@@ -56577,7 +56578,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 269 | 288 |
+| the tree | 269 | 295 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -92855,4 +92856,72 @@ a range, shifting it and nudging it.
   not followed by `rect_of`.
 - **Other pages are not checked.** Only the page named by the command
   is reported.
+
+## 1456. a proposed outline is suggested from the headings and the layout
+
+### What was built
+
+- **The command `pdf.outline.suggest`** in
+  `crates/craftkit-plugin-pdf/src/outlinesuggest.rs`. It proposes a
+  bookmark tree for review and writes nothing: the command is a query
+  and the document's revision does not move.
+- **Tagged headings come first.** When the structure tree has `H` or
+  `H1`–`H6` elements the suggestion is read from the tree: each
+  element's title (or the text under it when it has no title) and its
+  page node.
+- **Otherwise the layout is read.** The lines of the first pages' text
+  are read from the page's pieces, grouped onto their baselines, and
+  grouped into blocks of one style. The body style is the size carrying
+  the most characters; a block of at most three lines and two hundred
+  characters with a letter is a heading when it is 15% larger than the
+  body, or bold where the body is not bold at no less than 90% of the
+  body size on at most two lines.
+- **Wrapped headings join and captions drop out.** A heading that wraps
+  is one bookmark; a block beginning `Figure`, `Fig.`, `Table`,
+  `Chart`, `Exhibit` or `Plate` and a number is not a heading.
+- **Levels never skip.** Heading styles are ranked over the document
+  largest first, capped at level six, and a heading is at most one
+  level deeper than the heading before it.
+- **The answer says what it inferred.** It names the source
+  (`structure` or `layout`), whether the result was inferred, the pages
+  and pages read, and whether a cap was hit.
+- **A piece now says its size.** `crate::pagetext::Piece` gains `size`:
+  the font size times the scale of the text matrix and the page's
+  transform, so the layout rules read the size the text is shown at.
+- **Four tests** in `crates/craftkit-plugin-pdf/tests/outlinesuggest.rs`
+  cover the layout suggestion with a wrapped heading and a caption, the
+  structure suggestion winning over the layout, the read changing
+  nothing and a document with no heading.
+
+### What the port found
+
+- **Upstream announces the suggestion before it is applied.** The
+  suggestion is a value for review, and this command returns it and
+  writes nothing.
+- **The tree's text pieces already carry the place.** `x`, `y` and the
+  font's metrics were there; the shown size was not, and adding it to
+  the piece was cheaper than reading the content stream a second time.
+- **Bold is read from the font's name.** The BaseFont of a page's font
+  says `Bold`, `Black`, `Heavy` or `Demi`; the layout rule uses that.
+
+### What it cost
+
+- **One module and one command.** `outlinesuggest.rs` is added to the
+  pdf battery, exported as `PdfOutlineSuggest` and named in the plugin
+  anchor; `pagetext.rs` gains the piece's size; `tests/outlinesuggest.rs`
+  is new; the port manifest gains its row for §1456, the claim table
+  its row, and KNOWN-GAPS §7's next-section note moves to §1457. The
+  counted block is written again: the pdf battery now carries **155**
+  commands and the MCP server **1167**. No new crate, cap or dependency.
+
+### What it does not settle
+
+- **The structure tree's role map is not read.** A heading whose
+  element is a custom name mapped to `H1` is not seen as one.
+- **A bold word alone on a line inside a sentence is not filtered.**
+  The line's style is the style of the piece carrying the most
+  characters; a sentence split across lines can still offer a bold
+  word as a heading.
+- **Page rotation is not applied.** The layout is read in the page's own
+  coordinates.
 

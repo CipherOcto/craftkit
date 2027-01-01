@@ -200,6 +200,7 @@ mod ocr;
 mod optimize;
 mod optional;
 mod outline;
+mod outlinesuggest;
 mod pagecopy;
 mod pagefonts;
 mod pageimport;
@@ -309,6 +310,7 @@ pub use number::PdfObjectNumber;
 pub use optimize::PdfOptimize;
 pub use optional::{PdfLayersRead, PdfLayersSet};
 pub use outline::{PdfOutlineAdd, PdfOutlineRead};
+pub use outlinesuggest::PdfOutlineSuggest;
 pub use scriptrun::PdfScriptsRun;
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -2515,6 +2517,7 @@ craftkit_sdk::plugin_anchor!(
     PdfImagesExport,
     PdfImpose,
     PdfImageOpacity,
+    PdfOutlineSuggest,
     PdfExport,
     PdfOptimize,
     PdfPageEnhance,

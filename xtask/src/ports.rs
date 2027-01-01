@@ -5353,6 +5353,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/boxes.rs",
         section: "§1455",
     },
+    Port {
+        rule: "a proposed outline can be suggested from the headings and layout, and reading a suggestion changes nothing",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/outlinesuggest.rs",
+        command: "pdf.outline.suggest",
+        test: "crates/craftkit-plugin-pdf/tests/outlinesuggest.rs",
+        section: "§1456",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
