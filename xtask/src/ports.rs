@@ -5389,6 +5389,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/optimize.rs",
         section: "§1459",
     },
+    Port {
+        rule: "Bates numbers alone can be removed, leaving other header/footer text in place",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/marks.rs",
+        command: "pdf.page.marks.bates.remove",
+        test: "crates/craftkit-plugin-pdf/tests/bates.rs",
+        section: "§1460",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

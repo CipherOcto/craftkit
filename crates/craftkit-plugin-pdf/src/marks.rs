@@ -108,6 +108,39 @@ fn without_marks(content: &str, mark: &str) -> (String, usize) {
     (out, taken)
 }
 
+/// The **Bates marks** in a content, and the content without them.
+///
+/// A Bates mark is a header/footer mark that says `/PCBates true` in
+/// its artifact dictionary. Every other mark is kept.
+fn without_bates(content: &str) -> (String, usize) {
+    let closing = "EMC\nQ\n";
+    let mut out = String::new();
+    let mut rest = content;
+    let mut taken = 0usize;
+    while let Some(at) = rest.find("q\n/Artifact") {
+        let after = &rest[at..];
+        let Some(bdc) = after.find("BDC") else {
+            out.push_str(rest);
+            return (out, taken);
+        };
+        let Some(end) = after.find(closing) else {
+            out.push_str(rest);
+            return (out, taken);
+        };
+        out.push_str(&rest[..at]);
+        let opening = &after[..bdc];
+        let block_end = end + closing.len();
+        if opening.contains("/PCMark /HeaderFooter") && opening.contains("/PCBates true") {
+            taken += 1;
+        } else {
+            out.push_str(&after[..block_end]);
+        }
+        rest = &after[block_end..];
+    }
+    out.push_str(rest);
+    (out, taken)
+}
+
 commands! {
     /// **Take away** the marks of a page: the watermark, the header, the
     /// footer or the background.
@@ -177,6 +210,63 @@ commands! {
                 "removed": taken,
             })))
 
+        }
+    }
+    /// **Take away only the Bates number** marks of a page.
+    ///
+    /// A header or footer that drew a Bates number says `/PCBates true`
+    /// in its artifact dictionary; those marks are cut out, and every
+    /// other header, footer, watermark and background is left in place.
+    pdf.page.marks.bates.remove {
+        area: "pdf",
+        layer: "pdf",
+        icon: "trash",
+        mutates,
+        undoable,
+        params: {
+            /// The page the Bates numbers are taken away from.
+            page: NodeRef,
+        },
+        run: {
+            let id = "pdf.page.marks.bates.remove".to_string();
+            let Some(node) = session.document().node(self.page.0) else {
+                return Err(EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{}`", self.page.0),
+                });
+            };
+            let streams = content_streams(session.document(), node);
+            let mut removed = 0usize;
+            for stream in streams {
+                let stream_node = session.document().node(stream).ok_or_else(|| EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("there is no node `{stream}`"),
+                })?;
+                let Some(path) = stream_node.stream.clone() else {
+                    continue;
+                };
+                let limits = crate::filters::Limits::default();
+                let bytes =
+                    craftkit_sdk::files::read_bounded(std::path::Path::new(&path), limits.max_input as u64)
+                        .map_err(|message| EngineError::Failed {
+                            id: id.clone(),
+                            message: format!("the page's content cannot be read: {message}"),
+                        })?;
+                let content = String::from_utf8_lossy(&bytes).to_string();
+                let (without, count) = without_bates(&content);
+                if count == 0 {
+                    continue;
+                }
+                removed += count;
+                std::fs::write(&path, without.as_bytes()).map_err(|error| EngineError::Failed {
+                    id: id.clone(),
+                    message: format!("the page's content cannot be written: {error}"),
+                })?;
+            }
+            Ok(Outcome::changed(format!("{removed} Bates mark(s) taken away")).with_data(json!({
+                "page": self.page.0,
+                "removed": removed,
+            })))
         }
     }
 }

@@ -169,7 +169,13 @@ fn content_of(
 ) -> String {
     let (width, height) = page_size;
     let mut out = String::new();
-    out.push_str("q\n/Artifact <</Type /Pagination /Subtype /Header /PCMark /HeaderFooter>> BDC\n");
+    // A header or footer that draws a **Bates number** says so, so that
+    // the command that removes Bates numbers can tell it from the rest.
+    let bates_mark =
+        if slots.texts().iter().any(|text| bates_start(text).is_some()) { " /PCBates true" } else { "" };
+    out.push_str(&format!(
+        "q\n/Artifact <</Type /Pagination /Subtype /Header /PCMark /HeaderFooter{bates_mark}>> BDC\n"
+    ));
     out.push_str(&format!(
         "BT\n/PCHelv {} Tf\n{} {} {} rg\n",
         number(settings.size),

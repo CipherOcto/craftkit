@@ -306,7 +306,7 @@ pub use listbox::PdfFieldListAdd;
 pub use look::PdfFieldLookSet;
 pub use markadd::PdfAnnotMarkAdd;
 pub use marked::PdfMarkedRead;
-pub use marks::PdfPageMarksRemove;
+pub use marks::{PdfPageMarksBatesRemove, PdfPageMarksRemove};
 pub use markup::PdfMarkupAdd;
 pub use metadata::PdfMetadataWrite;
 pub use number::PdfObjectNumber;
@@ -2516,6 +2516,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPageWatermark,
     PdfPageBackground,
     PdfPageMarksRemove,
+    PdfPageMarksBatesRemove,
     PdfA11yCheck,
     PdfColourConvert,
     PdfImagesExport,

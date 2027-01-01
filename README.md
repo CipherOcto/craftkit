@@ -4903,6 +4903,7 @@ so.
 | **running headers and footers and leftover untagged content can be marked as artifacts, and the answer says what was inferred** | **built.** `pdf.a11y.artifacts.running` marks a text object wholly in the top or bottom 15% of a page as a `/Header` or `/Footer` artifact when its text, digits and a lone roman numeral folded to `#`, repeats at the same distance from the edge on at least 40% of pages and at least two, skipping a changing heading sequence and a text object already in marked content; `pdf.a11y.artifacts.untagged` requires a structure tree and wraps painted content of a tagged page outside claimed marked content and artifacts in `/Artifact BMC` … `EMC`; both write the content stream, skip and name a page with no single unfiltered stream, and say `inferred`, `complete` and `skipped` (§1457) | §1457 |
 | **the preflight checks the rendering intents PDF/A-2/-3 6.2.6 requires** | **built.** `pdf.preflight.intents` checks every rendering intent a document names — a graphics state's `/RI` in a page's or inherited `/ExtGState` resources, an image XObject's `/Intent`, a content stream's `ri` operator and an inline image's `/Intent` — against the four of ISO 32000-1 Table 70 (`AbsoluteColorimetric`, `RelativeColorimetric`, `Saturation`, `Perceptual`), reports each unknown name by kind and whether a value was not a name, says `valid` and `complete`, and changes nothing (§1458) | §1458 |
 | **optimize compresses image streams with Flate and PNG prediction, and the document still says what it said** | **built.** `pdf.optimize` re-encodes every reachable unfiltered image XObject as a Flate stream, with `/Predictor 15` and `/DecodeParms` (`Predictor`, `Colors`, `BitsPerComponent`, `Columns`) when the image's layout is known and the `predictor` parameter is `png` (the default) or `auto` chooses it; the Flate stream is a valid zlib stream of stored blocks because the tree has an inflate and no entropy-coder; `off` writes plain Flate, an unknown predictor is refused by name, and the optimized file loads back with the same text, pages and image samples (§1459) | §1459 |
+| **Bates numbers alone can be removed, leaving other header/footer text in place** | **built.** a header or footer that draws a Bates number writes `/PCBates true` in its artifact dictionary; `pdf.page.marks.bates.remove` cuts out each content block that is both `/PCMark /HeaderFooter` and `/PCBates true` on the page, keeps every other header, footer, watermark and background, and says `page` and `removed` (§1460) | §1460 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56513,7 +56514,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 158 |
+| pdf | 159 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -93123,3 +93124,50 @@ a range, shifting it and nudging it.
 - **Object streams are not written.** The optimized file still writes
   objects one by one.
 
+
+## 1460. Bates numbers alone can be removed, leaving other header/footer text in place
+
+### What was built
+
+- **A Bates mark says so.** A header or footer whose template draws a
+  Bates number now writes `/PCBates true` in its artifact dictionary
+  beside `/PCMark /HeaderFooter`, so a later command can tell it from a
+  plain header or footer.
+- **`pdf.page.marks.bates.remove`** takes a `page` node and cuts out
+  every content block whose opening dictionary is both
+  `/PCMark /HeaderFooter` and `/PCBates true`. Every other header,
+  footer, watermark and background is left in place, and the answer
+  says `page` and `removed`.
+- **The page's content streams are rewritten** through the tree's
+  content rewrite path, and a page with no Bates mark is left untouched.
+- **Three tests** in `crates/craftkit-plugin-pdf/tests/bates.rs` check a
+  Bates footer removed beside a retained header, a plain footer left
+  alone, and a Bates header and footer both removed.
+
+### What the port found
+
+- **The tree's headers carried no marker to tell a Bates mark from the
+  rest.** The port adds `/PCBates true` to the artifact dictionary when
+  any slot template contains a Bates token, so removal has a fact to
+  read rather than a guess about the text.
+- **A header/footer written before this change has no marker** and is
+  not removed by the new command; `pdf.page.marks.remove` still takes
+  the whole header/footer away.
+
+### What it cost
+
+- **One new command, no new module or crate.** `src/marks.rs` gains
+  `without_bates` and `pdf.page.marks.bates.remove`;
+  `src/headerfooter.rs` writes the Bates marker; `src/lib.rs` exports
+  `PdfPageMarksBatesRemove` and anchors it. The pdf battery now
+  carries **159** commands and the MCP server **1171**. The port manifest gains
+  its row for §1460, the claim table its row, the registry snapshot its
+  row, and KNOWN-GAPS §7's next-section note moves to §1461.
+
+### What it does not settle
+
+- **Only the tree's own marks carry `/PCBates true`.** A Bates mark
+  written by another producer is not recognized unless it says the same
+  marker.
+- **The command does not list what it removed** or where on the page
+  the mark was.
