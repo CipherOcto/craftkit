@@ -5335,6 +5335,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/spottoprocess.rs",
         section: "§1453",
     },
+    Port {
+        rule: "the opacity of an image or placed artwork can be set, and the value is written as an ExtGState",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/imageopacity.rs",
+        command: "pdf.image.opacity",
+        test: "crates/craftkit-plugin-pdf/tests/imageopacity.rs",
+        section: "§1454",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

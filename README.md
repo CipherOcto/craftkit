@@ -4897,6 +4897,7 @@ so.
 | **the preflight names every separation and DeviceN ink the document names, and the pages that draw from them** | **built.** `pdf.preflight.inks` reads every `Separation` and `DeviceN` colour space in the document at a bounded depth, lists each ink with whether it is a process colorant (`Cyan`, `Magenta`, `Yellow` or `Black`, listed first in plate order), the alternate spaces it is defined with, and the object numbers of the pages whose resources, forms, patterns or annotation appearances name it, following references within a bound and never across a page; it is a report and changes nothing (§1451) | §1451 |
 | **a spot ink can be renamed across the document's colour spaces, and the old name is gone from the document** | **built.** `pdf.ink.rename` rewrites every `Separation` and `DeviceN` colour space naming the old ink, the attribute dictionaries keyed by it (`Colorants`, `Solidities`, `DotGain`, `PrintingOrder`) and a page's `SeparationInfo /DeviceColorant`; it refuses an empty name, a name over 127 bytes, `All` and `None`, a process colorant, the same name, and a `DeviceN` space naming both inks (changing nothing); renaming to an ink the file already names merges the two and says `merged` (§1452) | §1452 |
 | **spot inks can be converted to process colour through their tint transforms, and the separation is replaced by the process values** | **built.** `pdf.ink.spots` converts every `Separation` colour space of the pages' own resources whose alternate is `DeviceGray`, `DeviceRGB` or `DeviceCMYK` (or the one ink `name` names): the resource's colour space becomes the alternate's name, every `sc`/`scn`/`SC`/`SCN` that set a tint in it becomes the process operator (`g`/`G`, `rg`/`RG`, `k`/`K`) with the values of the type 2 tint transform at that tint, and a type-2 refusal, a wrong component count, a filtered stream and an unknown or non-process named ink are refused (§1453) | §1453 |
+| **the opacity of an image or placed artwork can be set, and the value is written as an ExtGState** | **built.** `pdf.image.opacity` takes a page, the resource name of an image or form XObject and an opacity from 0 to 1, writes an `ExtGState` named `PCAlpha` (or the next free `PCAlphaN` when that name holds a different value) with `/CA` and `/ca`, wraps the drawing of the XObject in `q` / `gs` / `Do` / `Q` in the page's content, replaces the state of an existing `PCAlpha` scope on a second call instead of nesting, and refuses an opacity outside zero to one, a name the page does not hold, an XObject that is not an image or form, and a filtered content stream (§1454) | §1454 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56508,7 +56509,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 153 |
+| pdf | 154 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92740,4 +92741,62 @@ a range, shifting it and nudging it.
 - **A pattern colour space is left alone.** An operand that is a pattern
   name rather than a tint is not converted, and a separation used only
   through a pattern keeps its resource.
+
+## 1454. the opacity of an image or placed artwork is set
+
+### What was built
+
+- **The command `pdf.image.opacity`** in
+  `crates/craftkit-plugin-pdf/src/imageopacity.rs`, with a page, the
+  resource name of an image or form XObject, and an opacity from 0 to 1.
+  A number that is not finite or outside that range is refused.
+- **The value is written as an ExtGState.** The page's `<ExtGState>`
+  resources gain a state named `PCAlpha` — or the next free `PCAlphaN`
+  when that name already holds a different value — with `/Type
+  /ExtGState`, `/CA` and `/ca`. The drawing of the XObject in the page's
+  content is wrapped in `q` / `gs` / `Do` / `Q`.
+- **A second call replaces the first.** When the drawing is already
+  inside a `PCAlpha` scope, the state the `gs` names is changed; the
+  scope is not nested, and a test checks the stream has one `gs` after
+  two calls.
+- **The XObject has to be drawn.** The name must be a key of the page's
+  own `<XObject>` resources whose subtype is `Image` or `Form`, and the
+  content must have a `Do` for it; otherwise the command is refused by
+  name. A filtered content stream is refused too.
+- **Four tests** in `crates/craftkit-plugin-pdf/tests/imageopacity.rs`
+  cover the ExtGState and the wrapped drawing, the replacement on a
+  second call, the opacity range refusal and the unknown name refusal.
+
+### What the port found
+
+- **The upstream sets the opacity once and replaces it later.** The
+  state name carries the value and an existing `PCAlpha` scope is found
+  and rewritten, so two calls do not stack two scopes.
+- **The tree writes an inline ExtGState, or into a referenced one.** The
+  resources may hold the ExtGState dictionary inline or by reference, and
+  both are found and written back by the tree's own dictionary rule.
+- **The value is one graphics state of the page, not a stored property.**
+  The opacity is the `/CA` and `/ca` of a state the page already has, and
+  the answer says which state was used.
+
+### What it cost
+
+- **One module, one command and one test file.** `imageopacity.rs` is
+  added to the pdf battery, exported as `PdfImageOpacity` and named in
+  the plugin anchor; `tests/imageopacity.rs` is new; the port manifest
+  gains its row for §1454, the claim table its row, and KNOWN-GAPS §7's
+  next-section note moves to §1455. The counted block gains the command.
+  The pdf battery now carries **154** commands and the MCP server
+  **1166**. No new crate, cap or dependency.
+
+### What it does not settle
+
+- **A soft mask or a transparency group is not counted.** Only the
+  graphics state's `/CA` and `/ca` are set and read.
+- **A page's inherited resources are not rewritten.** Only the resources
+  the page itself holds are changed; a page with no resources of its own
+  is refused.
+- **A form XObject's own content is not inspected.** The scope is put
+  around the `Do` that draws the form; a form that sets its own opacity
+  replaces the one around it, and the command does not refuse that.
 

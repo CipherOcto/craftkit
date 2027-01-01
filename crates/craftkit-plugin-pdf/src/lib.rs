@@ -174,6 +174,7 @@ mod hidden;
 mod image;
 mod imageexport;
 mod imagefield;
+mod imageopacity;
 mod impose;
 mod information;
 mod inkadd;
@@ -289,6 +290,7 @@ pub use freetextadd::PdfAnnotFreetextAdd;
 pub use headerfooter::{PdfPageFooter, PdfPageHeader};
 pub use imageexport::PdfImagesExport;
 pub use imagefield::PdfFieldImageAdd;
+pub use imageopacity::PdfImageOpacity;
 pub use impose::PdfImpose;
 pub use information::{PdfInfoRead, PdfInfoSet};
 pub use inkadd::PdfAnnotInkAdd;
@@ -2512,6 +2514,7 @@ craftkit_sdk::plugin_anchor!(
     PdfColourConvert,
     PdfImagesExport,
     PdfImpose,
+    PdfImageOpacity,
     PdfExport,
     PdfOptimize,
     PdfPageEnhance,
