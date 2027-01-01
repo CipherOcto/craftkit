@@ -4893,6 +4893,7 @@ so.
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
+| **a page's contents can be scaled to a new size, fit or fill, and its annotation geometry, destinations and measure factors move with it; a page that cannot be placed is refused** | **built.** `pdf.page.scale` writes the scale matrix into the page's content as `cm`, sets the media box to the new size and scales the boxes the page names itself, turns the rectangle and quadrilateral points of the page's annotations, scales the coordinates of the `XYZ`, `FitH`, `FitV` and `FitR` destinations that point at the page, divides the measure dictionary's `/R` by the scale of its axis, and refuses an unknown mode by name, a size smaller than a point, a node that is not a page and a filtered content stream (§1450) | §1450 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56504,7 +56505,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 149 |
+| pdf | 150 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92472,3 +92473,73 @@ a range, shifting it and nudging it.
 - **A note is not checked by a gate.** Nothing keeps KNOWN-GAPS §7 in
   step with the tree; a later change that makes a sentence in it false
   again is another arc that corrects it in place.
+
+## 1450. a page's contents are scaled to a new size
+
+### What was built
+
+- **The command `pdf.page.scale`** in `crates/craftkit-plugin-pdf/src/pagescale.rs`:
+  `page`, `width` and `height` in points, and a `mode` of `fit` (the
+  default), `fill` or `stretch`. One matrix is computed from the page's
+  media box and the new size: `stretch` scales the two axes apart, `fit`
+  keeps the proportions inside the new size and `fill` keeps them over it,
+  each centred. An unknown mode is refused by name with the three modes.
+- **The contents move with it.** The matrix is written in front of each of
+  the page's content streams as `a b c d e f cm`, and the media box becomes
+  the new size. The crop, bleed, trim and art boxes the page names itself
+  are turned by the same matrix and cut back to the new paper.
+- **The page's annotations move with it.** The `/Rect` and `/QuadPoints` of
+  every annotation whose page is this one are turned by the matrix.
+- **Its destinations and measure factors move with it.** Every destination
+  array that names the page in the `XYZ`, `FitH`, `FitBH`, `FitV`, `FitBV`
+  or `FitR` form has its coordinates scaled (the zoom is left alone), and a
+  measure dictionary of the page has its `/R` divided by the scale of its
+  axis.
+- **A page that cannot be placed is refused.** A node that is not a page, a
+  page smaller than a point, a new size that is not two finite numbers of
+  at least one point, a matrix that does not come out finite, and a
+  filtered content stream are each refused with the reason.
+- **Six tests** in `crates/craftkit-plugin-pdf/tests/pagescale.rs` cover
+  stretch, fit, the unknown mode, the filtered stream, a size below a
+  point and a node that is not a page.
+
+### What the port found
+
+- **The upstream scales every part of the page.** It walks the resources
+  and the annotation appearances, copies what another page draws and
+  rewrites appearance streams. Here the page's own content is given one
+  matrix, and the annotation's geometry is moved; the appearance stream is
+  the file's own.
+- **The command is one matrix over the page tree.** PDF has a single way
+  to move everything a page draws — the `cm` operator at the top of its
+  content — and the tree's boxes, annotations, destinations and measure
+  dictionary are restored from that matrix, so there is no second scale
+  factor stored anywhere.
+- **Fit and fill are the two ways to place a page in a size.** Keeping the
+  proportions with a centring offset is what both mean; the third mode,
+  `stretch`, is written because a page whose axes must be scaled apart is
+  a page the caller can still ask for.
+
+### What it cost
+
+- **One module, one command and one test file.** `pagescale.rs` is added to
+  the pdf battery, exported as `PdfPageScale` and named in the plugin
+  anchor; `tests/pagescale.rs` is new; the port manifest gains its row for
+  §1450, the claim table its row, and KNOWN-GAPS §7's next-section note
+  moves to §1451. The counted block gains the command. The pdf battery now
+  carries **150** commands and the MCP server **1162**. No new crate, cap
+  or dependency.
+
+### What it does not settle
+
+- **Images and form XObjects are not rewritten.** They keep their own
+  bytes; the matrix at the top of the page's content moves where they are
+  drawn, not what they contain.
+- **A page's inherited boxes are not rewritten.** A crop or media box that
+  comes from the page tree is still inherited after the scale; what the
+  page names itself is what is moved, and the media box is always written
+  out.
+- **The appearance streams of annotations are not scaled internally.** An
+  annotation's `/Rect` moves and the reader scales its appearance to fit
+  it; the appearance's own operators are untouched.
+

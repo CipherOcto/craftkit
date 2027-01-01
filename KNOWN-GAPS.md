@@ -901,9 +901,12 @@ comes to the tree cold:
   claim table, and the reservation is filled. **One plan was withdrawn**
   — the vector project's proof of concept — and its two sections went
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
-  section that no plan holds is a section nobody will fill. What remains
-  open in the tree is the list in this file, and the next section is
-  §1449.
+  section that no plan holds is a section nobody will fill. The
+  **pdfcraft delta plan** (`docs/plans/pdfcraft-delta.md`) reserves
+  §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and one of them
+  has landed (§1450); what remains open in the tree is the list in this file
+  and the eleven arcs that are still to land, and the README's next section
+  is §1451.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

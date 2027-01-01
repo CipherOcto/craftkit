@@ -204,6 +204,7 @@ mod pageinsert;
 mod pagenumbers;
 mod pageorder;
 mod pages;
+mod pagescale;
 mod pagetext;
 mod patterns;
 mod polygonadd;
@@ -322,6 +323,7 @@ pub use pageinsert::PdfPageBlankInsert;
 pub use pagenumbers::PdfMarksNumber;
 pub use pageorder::{PdfPagesMove, PdfPagesReverse};
 pub use pages::PdfPageRemove;
+pub use pagescale::PdfPageScale;
 pub use pagetext::PdfPageText;
 pub use patterns::{PdfRedactPatternFind, PdfRedactPatterns};
 pub use polygonadd::PdfAnnotPolygonAdd;
@@ -2560,6 +2562,7 @@ craftkit_sdk::plugin_anchor!(
     PdfEntryRemove,
     PdfPageAdd,
     PdfPageRemove,
+    PdfPageScale,
     PdfPageAttributes,
     PdfStreamDecode,
     PdfContentOperators,

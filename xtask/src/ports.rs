@@ -5299,6 +5299,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-prose/tests/fonts.rs",
         section: "§1420",
     },
+    Port {
+        rule: "a page's contents can be scaled to a new size, fit or fill, and its annotation geometry, destinations and measure factors move with it; a page that cannot be placed is refused",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/pagescale.rs",
+        command: "pdf.page.scale",
+        test: "crates/craftkit-plugin-pdf/tests/pagescale.rs",
+        section: "§1450",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

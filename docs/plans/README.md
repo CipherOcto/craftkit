@@ -24,6 +24,7 @@ or decide (§6 of each plan).
 | plan | the upstream | the battery | arcs | README sections |
 |---|---|---|---|---|
 | [`pdfcraft.md`](pdfcraft.md) | the document-format project | `craftkit-plugin-pdf`, and the cad battery for the measure | 25 | §1185–§1308 |
+| [`pdfcraft-delta.md`](pdfcraft-delta.md) | the document-format project, the delta since the 2026-11-25 sync | `craftkit-plugin-pdf`, and `craftkit-numeric` | 12 | §1450–§1461 |
 | [`wordcraft.md`](wordcraft.md) | the prose project | `craftkit-plugin-prose` | 17 | §1199–§1313 |
 | [`effectcraft.md`](effectcraft.md) | the compositing project | `craftkit-plugin-fx`, the vector, text and film batteries, and the shared library | 19 | §1211–§1326 |
 | [`cadcraft.md`](cadcraft.md) | the drawing project | `craftkit-plugin-cad` | 15 | §1217–§1331 |
@@ -38,6 +39,12 @@ or decide (§6 of each plan).
 
 **Two hundred and thirty-six arcs, two hundred and thirty-six reserved
 sections**, from §1185 to §1420, with no gap and no repeat.
+
+**The pdfcraft delta plan adds twelve arcs**, §1450 to §1461, for the
+capabilities pdfcraft added between the 2026-11-25 sync and the 2026-12-27
+sync (`../survey-sync-2026-12.md` §2.2). It sits beside `pdfcraft.md` and is
+the same project's delta, not a second project; with it the thirteen plans
+hold **248 arcs** and reserve **248 sections**.
 
 **Each plan holds two waves.** The **first wave** is the survey's *port*
 rows: the gaps that are commands over facts the batteries already hold. The
@@ -122,7 +129,7 @@ three-dimensional document in it.
 
 **What the order does not say.** It does not say that a battery's arcs land
 together, and it does not say that a plan's arcs land at all. The rule the
-tree already holds applies to each of the two hundred and thirty-six arcs
+tree already holds applies to each of the two hundred and forty-eight arcs
 separately: an arc lands when it is written, tested and green.
 
 ---
@@ -171,7 +178,7 @@ it, with the reason. The whole of it, gathered:
   answer lives in one place, and a plan says where.
 
 **What is not refused.** Every other capability the family has is an arc in
-one of the twelve plans — 236 arcs in all — and the second wave of each plan
+one of the thirteen plans — 248 arcs in all — and the second wave of each plan
 is where the hard ones are: the models that do not exist yet (a solid body,
 a face inside a path, a mesh gradient, a cell with a border, a table style),
 the dependencies that must be added (the maths engine, the colour
