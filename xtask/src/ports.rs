@@ -5326,6 +5326,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/inkrename.rs",
         section: "§1452",
     },
+    Port {
+        rule: "spot inks can be converted to process colour through their tint transforms, and the separation is replaced by the process values",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/spottoprocess.rs",
+        command: "pdf.ink.spots",
+        test: "crates/craftkit-plugin-pdf/tests/spottoprocess.rs",
+        section: "§1453",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

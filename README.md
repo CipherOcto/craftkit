@@ -4896,6 +4896,7 @@ so.
 | **a page's contents can be scaled to a new size, fit or fill, and its annotation geometry, destinations and measure factors move with it; a page that cannot be placed is refused** | **built.** `pdf.page.scale` writes the scale matrix into the page's content as `cm`, sets the media box to the new size and scales the boxes the page names itself, turns the rectangle and quadrilateral points of the page's annotations, scales the coordinates of the `XYZ`, `FitH`, `FitV` and `FitR` destinations that point at the page, divides the measure dictionary's `/R` by the scale of its axis, and refuses an unknown mode by name, a size smaller than a point, a node that is not a page and a filtered content stream (§1450) | §1450 |
 | **the preflight names every separation and DeviceN ink the document names, and the pages that draw from them** | **built.** `pdf.preflight.inks` reads every `Separation` and `DeviceN` colour space in the document at a bounded depth, lists each ink with whether it is a process colorant (`Cyan`, `Magenta`, `Yellow` or `Black`, listed first in plate order), the alternate spaces it is defined with, and the object numbers of the pages whose resources, forms, patterns or annotation appearances name it, following references within a bound and never across a page; it is a report and changes nothing (§1451) | §1451 |
 | **a spot ink can be renamed across the document's colour spaces, and the old name is gone from the document** | **built.** `pdf.ink.rename` rewrites every `Separation` and `DeviceN` colour space naming the old ink, the attribute dictionaries keyed by it (`Colorants`, `Solidities`, `DotGain`, `PrintingOrder`) and a page's `SeparationInfo /DeviceColorant`; it refuses an empty name, a name over 127 bytes, `All` and `None`, a process colorant, the same name, and a `DeviceN` space naming both inks (changing nothing); renaming to an ink the file already names merges the two and says `merged` (§1452) | §1452 |
+| **spot inks can be converted to process colour through their tint transforms, and the separation is replaced by the process values** | **built.** `pdf.ink.spots` converts every `Separation` colour space of the pages' own resources whose alternate is `DeviceGray`, `DeviceRGB` or `DeviceCMYK` (or the one ink `name` names): the resource's colour space becomes the alternate's name, every `sc`/`scn`/`SC`/`SCN` that set a tint in it becomes the process operator (`g`/`G`, `rg`/`RG`, `k`/`K`) with the values of the type 2 tint transform at that tint, and a type-2 refusal, a wrong component count, a filtered stream and an unknown or non-process named ink are refused (§1453) | §1453 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56507,7 +56508,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 152 |
+| pdf | 153 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92672,4 +92673,71 @@ a range, shifting it and nudging it.
   agree.** Merging two inks with different alternates shows the ink as
   the first definition the reader meets; the answer says `merged`, not
   whether the alternates differed.
+
+## 1453. spot inks are converted to process through their tint transforms
+
+### What was built
+
+- **The command `pdf.ink.spots`** in
+  `crates/craftkit-plugin-pdf/src/spottoprocess.rs`, with an optional
+  `name`. Without it every `Separation` colour space of the pages' own
+  resources whose alternate is a process colour space is converted; with
+  it only that ink, and a name no page's resources have is refused.
+- **The tint transform is evaluated.** A type 2 exponential function's
+  `C0`, `C1`, `N` and `Domain` are read, clipped to the domain and
+  blended at the tint; the values must have the alternate's number of
+  components, checked at both ends of the tint before anything changes.
+- **The separation becomes the process space.** The resource's colour
+  space value is replaced by the alternate's name, and every painting
+  operator that set a tint in that resource becomes the process operator
+  with the computed values — `g`/`G`, `rg`/`RG` or `k`/`K`, fill or
+  stroke as the original was. The page's content stream is written again
+  through the content writer.
+- **Refusals are by name.** A named ink that is not there, a named ink
+  whose alternate is not process (`CalRGB` and the rest), a tint
+  transform that is not type 2, one whose `C0` and `C1` disagree in
+  length, one that is not finite, one whose values do not match the
+  alternate's components, and a filtered content stream are each refused.
+  The component check runs before anything is written, and a test checks
+  the revision is unchanged.
+- **Five tests** in `crates/craftkit-plugin-pdf/tests/spottoprocess.rs`
+  cover a CMYK separation converted at a tint, a stroke converted to RGB,
+  an unknown named ink, a non-process alternate and a wrong component
+  count.
+
+### What the port found
+
+- **The upstream converts the spot through its tint transform.** The
+  same shape is here: evaluate the function at each tint the content uses
+  and write the process operator with the result, so the page looks the
+  same without the spot plate.
+- **The alternate decides the operator.** `DeviceGray`, `DeviceRGB` and
+  `DeviceCMYK` are the three process spaces the battery knows, and each
+  has one fill and one stroke operator; the values are the alternate's
+  components.
+- **The content is rewritten with the tree's own reader and writer.**
+  The operations are parsed, only the painting operators in the converted
+  resource's colour space change, and the stream is written by
+  `content::write_operations`; a filtered stream is refused because its
+  bytes are not the content.
+
+### What it cost
+
+- **One module, one command and one test file.** `spottoprocess.rs` is
+  added to the pdf battery, exported as `PdfInkSpots` and named in the
+  plugin anchor; `tests/spottoprocess.rs` is new; the port manifest gains
+  its row for §1453, the claim table its row, and KNOWN-GAPS §7's
+  next-section note moves to §1454. The counted block gains the command.
+  The pdf battery now carries **153** commands and the MCP server
+  **1165**. No new crate, cap or dependency.
+
+### What it does not settle
+
+- **A `DeviceN` space is not converted.** Its tint transform takes more
+  than one input; only a `Separation`'s one-input transform is evaluated.
+- **A page's inherited resources are not rewritten.** Only the resources
+  the page itself holds are converted.
+- **A pattern colour space is left alone.** An operand that is a pattern
+  name rather than a tint is not converted, and a separation used only
+  through a pattern keeps its resource.
 

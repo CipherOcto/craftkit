@@ -228,6 +228,7 @@ mod sha2;
 mod sign;
 mod signaturefield;
 mod signatures;
+mod spottoprocess;
 mod stampadd;
 mod structure;
 mod tabs;
@@ -342,6 +343,7 @@ pub use rotation::{PdfPageRotate, PdfPageRotation};
 pub use sign::PdfSign;
 pub use signaturefield::PdfFieldSignatureAdd;
 pub use signatures::PdfSignaturesRead;
+pub use spottoprocess::PdfInkSpots;
 pub use stampadd::PdfAnnotStampAdd;
 pub use structure::PdfStructureRead;
 pub use tabs::{PdfPageTabs, PdfTabOrder};
@@ -2484,6 +2486,7 @@ craftkit_sdk::plugin_anchor!(
     PdfPreflightColour,
     PdfPreflightInks,
     PdfInkRename,
+    PdfInkSpots,
     PdfFonts,
     PdfTrailerRead,
     PdfConvert,
