@@ -4902,7 +4902,7 @@ so.
 | **a proposed outline can be suggested from the headings and layout, and reading a suggestion changes nothing** | **built.** `pdf.outline.suggest` proposes a bookmark tree from the document's tagged `H` and `H1`–`H6` structure elements when it has them, and otherwise infers headings from the layout: lines in one style down a page are one block, the body style is the size carrying the most characters, a short block 15% larger than the body or bold where the body is not is a heading, captions lead-named with a number are left out, levels rank heading styles largest first and never skip, each entry names its level, title, page node and the displayed left and top, and the answer says `source`, `inferred`, `pages`, `pages_read` and `truncated`; the command is a query and changes nothing (§1456) | §1456 |
 | **running headers and footers and leftover untagged content can be marked as artifacts, and the answer says what was inferred** | **built.** `pdf.a11y.artifacts.running` marks a text object wholly in the top or bottom 15% of a page as a `/Header` or `/Footer` artifact when its text, digits and a lone roman numeral folded to `#`, repeats at the same distance from the edge on at least 40% of pages and at least two, skipping a changing heading sequence and a text object already in marked content; `pdf.a11y.artifacts.untagged` requires a structure tree and wraps painted content of a tagged page outside claimed marked content and artifacts in `/Artifact BMC` … `EMC`; both write the content stream, skip and name a page with no single unfiltered stream, and say `inferred`, `complete` and `skipped` (§1457) | §1457 |
 | **the preflight checks the rendering intents PDF/A-2/-3 6.2.6 requires** | **built.** `pdf.preflight.intents` checks every rendering intent a document names — a graphics state's `/RI` in a page's or inherited `/ExtGState` resources, an image XObject's `/Intent`, a content stream's `ri` operator and an inline image's `/Intent` — against the four of ISO 32000-1 Table 70 (`AbsoluteColorimetric`, `RelativeColorimetric`, `Saturation`, `Perceptual`), reports each unknown name by kind and whether a value was not a name, says `valid` and `complete`, and changes nothing (§1458) | §1458 |
-
+| **optimize compresses image streams with Flate and PNG prediction, and the document still says what it said** | **built.** `pdf.optimize` re-encodes every reachable unfiltered image XObject as a Flate stream, with `/Predictor 15` and `/DecodeParms` (`Predictor`, `Colors`, `BitsPerComponent`, `Columns`) when the image's layout is known and the `predictor` parameter is `png` (the default) or `auto` chooses it; the Flate stream is a valid zlib stream of stored blocks because the tree has an inflate and no entropy-coder; `off` writes plain Flate, an unknown predictor is refused by name, and the optimized file loads back with the same text, pages and image samples (§1459) | §1459 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -93055,4 +93055,71 @@ a range, shifting it and nudging it.
   decoded is skipped.
 - **The content budget is counted in the parsed operations**, not in
   decoded bytes, so the cap is approximate.
+
+## 1459. optimize stores images with Flate and PNG prediction
+
+### What was built
+
+- **`pdf.optimize` re-encodes unfiltered image streams.** Every
+  reachable image XObject whose stream is not filtered is stored as
+  `/FlateDecode`. With the new optional `predictor` parameter — `off`,
+  `png` or `auto`, `png` when it is not named — the samples are
+  predicted row by row first: each row is prefixed by the PNG filter
+  (None, Sub, Up, Average or Paeth) that leaves the smallest sum of
+  absolute signed differences, and the stream's `/DecodeParms` says
+  `/Predictor 15`, `/Colors`, `/BitsPerComponent` and `/Columns`. The
+  command refuses a predictor that is not one of the three by name.
+- **The Flate stream is valid, not entropy-coded.** The tree has an
+  inflate and no compressor, so the zlib stream the command writes is
+  a valid stream of **stored** DEFLATE blocks with the Adler-32
+  checksum the tree already has. The prediction and the filter choice
+  are real and the reader decodes back the samples the image had.
+- **`auto` keeps the smaller stored form**, and `off` stores plain
+  Flate with no `/DecodeParms`.
+- **`/DecodeParms` is now read from the loader's dictionary shape.**
+  The predictor reader accepted only a raw list of pairs, while the PDF
+  loader holds a nested dictionary as an `entries` dictionary; it now
+  accepts both, so `pdf.stream.decode` undoes a stream's predictor from
+  the dictionary it wrote.
+- **Four tests** in `crates/craftkit-plugin-pdf/tests/optimize.rs` add
+  an image fixture and check the Flate and PNG-predicted stream decodes
+  to the same samples, the `off` predictor, the `auto` choice and the
+  refusal of an unknown predictor.
+
+### What the port found
+
+- **Upstream re-encodes images and predicts before Flate.** The port
+  keeps the same filter choice and `/DecodeParms` values, inside the
+  limits of a tree without a DEFLATE encoder.
+- **The predictor reader was half-wired.** A stream the optimize
+  command wrote could be decoded by `pdf.stream.decode`, but the
+  `/DecodeParms` dictionary was not seen because it is held as an
+  `entries` dictionary; both spellings are now read.
+- **The optimized file still says what it said.** The tests load the
+  optimized file back, read its page text and decode its image samples
+  to the bytes the original held.
+
+### What it cost
+
+- **No new command, module, crate or cap.** `optimize.rs` gains the
+  zlib stored-block writer, the PNG predictor and the `predictor`
+  parameter; `predictors.rs` accepts the `entries` dictionary; the
+  registry snapshot is written again for the new parameter; the port
+  manifest gains its row for §1459, the claim table its row, and
+  KNOWN-GAPS §7's next-section note moves to §1460. The pdf battery
+  stays at **158** commands and the MCP server at **1170**. No new
+  crate, cap or dependency.
+
+### What it does not settle
+
+- **The Flate stream does not shrink.** It is stored blocks, so the
+  predicted form adds one byte per row plus block headers; `auto`
+  therefore picks the plain form for small images. A real DEFLATE
+  encoder is still absent from the tree.
+- **Only unfiltered image streams are re-encoded.** An image already
+  stored with a filter is written as it was, and an image whose
+  colour-space component count is not read (an ICC-based or indexed
+  array the command does not parse) gets plain Flate.
+- **Object streams are not written.** The optimized file still writes
+  objects one by one.
 

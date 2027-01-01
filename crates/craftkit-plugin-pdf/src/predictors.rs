@@ -151,9 +151,14 @@ fn pairs_of(value: &Json) -> Option<Vec<(String, Json)>> {
     None
 }
 
-/// The pairs of a **dictionary**: a list of two-element lists.
+/// The pairs of a **dictionary**: a list of two-element lists, or the
+/// `entries` dictionary the loader holds one as.
 fn dictionary_of(value: &Json) -> Option<Vec<(String, Json)>> {
-    let list = value.as_array()?;
+    let list = match value {
+        Json::Array(list) => list,
+        Json::Object(map) => map.get("entries")?.as_array()?,
+        _ => return None,
+    };
     let mut pairs = Vec::with_capacity(list.len());
     for item in list {
         let pair = item.as_array()?;
