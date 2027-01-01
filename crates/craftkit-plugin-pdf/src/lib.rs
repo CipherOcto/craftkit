@@ -130,6 +130,7 @@ mod aes;
 mod annot;
 mod annotappearance;
 mod appearance;
+mod artifacts;
 mod attachmentadd;
 mod attachments;
 mod autotag;
@@ -252,6 +253,7 @@ pub use a11y::PdfA11yCheck;
 pub use annot::PdfAnnotFlags;
 pub use annotappearance::PdfAnnotAppearanceWrite;
 pub use appearance::{PdfFieldAppearance, PdfFieldAppearanceWrite};
+pub use artifacts::{PdfA11yArtifactsRunning, PdfA11yArtifactsUntagged};
 pub use attachmentadd::PdfAnnotAttachmentAdd;
 pub use attachments::PdfAttachmentsRead;
 pub use autotag::PdfAutotag;
@@ -2518,6 +2520,8 @@ craftkit_sdk::plugin_anchor!(
     PdfImpose,
     PdfImageOpacity,
     PdfOutlineSuggest,
+    PdfA11yArtifactsRunning,
+    PdfA11yArtifactsUntagged,
     PdfExport,
     PdfOptimize,
     PdfPageEnhance,

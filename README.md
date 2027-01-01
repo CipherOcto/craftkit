@@ -4900,6 +4900,7 @@ so.
 | **the opacity of an image or placed artwork can be set, and the value is written as an ExtGState** | **built.** `pdf.image.opacity` takes a page, the resource name of an image or form XObject and an opacity from 0 to 1, writes an `ExtGState` named `PCAlpha` (or the next free `PCAlphaN` when that name holds a different value) with `/CA` and `/ca`, wraps the drawing of the XObject in `q` / `gs` / `Do` / `Q` in the page's content, replaces the state of an existing `PCAlpha` scope on a second call instead of nesting, and refuses an opacity outside zero to one, a name the page does not hold, an XObject that is not an image or form, and a filtered content stream (§1454) | §1454 |
 | **a media-box change reports the page boxes it leaves outside the paper, and nothing is silently clipped without a report** | **built.** `pdf.page.box` returns an `outside` list of the page boxes (`CropBox`, `BleedBox`, `TrimBox`, `ArtBox`) whose stored rectangle its media box does not contain, in the tree's order, within an edge tolerance of 1e-6; `pdf.page.boxes` reports the same list on read, so a box clipped in the view is named as stored outside; the report changes nothing and a larger media box shows the stored box again (§1455) | §1455 |
 | **a proposed outline can be suggested from the headings and layout, and reading a suggestion changes nothing** | **built.** `pdf.outline.suggest` proposes a bookmark tree from the document's tagged `H` and `H1`–`H6` structure elements when it has them, and otherwise infers headings from the layout: lines in one style down a page are one block, the body style is the size carrying the most characters, a short block 15% larger than the body or bold where the body is not is a heading, captions lead-named with a number are left out, levels rank heading styles largest first and never skip, each entry names its level, title, page node and the displayed left and top, and the answer says `source`, `inferred`, `pages`, `pages_read` and `truncated`; the command is a query and changes nothing (§1456) | §1456 |
+| **running headers and footers and leftover untagged content can be marked as artifacts, and the answer says what was inferred** | **built.** `pdf.a11y.artifacts.running` marks a text object wholly in the top or bottom 15% of a page as a `/Header` or `/Footer` artifact when its text, digits and a lone roman numeral folded to `#`, repeats at the same distance from the edge on at least 40% of pages and at least two, skipping a changing heading sequence and a text object already in marked content; `pdf.a11y.artifacts.untagged` requires a structure tree and wraps painted content of a tagged page outside claimed marked content and artifacts in `/Artifact BMC` … `EMC`; both write the content stream, skip and name a page with no single unfiltered stream, and say `inferred`, `complete` and `skipped` (§1457) | §1457 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56511,7 +56512,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 155 |
+| pdf | 157 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92924,4 +92925,74 @@ a range, shifting it and nudging it.
   word as a heading.
 - **Page rotation is not applied.** The layout is read in the page's own
   coordinates.
+
+## 1457. running headers, footers and untagged content are marked as artifacts
+
+### What was built
+
+- **The command `pdf.a11y.artifacts.running`** in
+  `crates/craftkit-plugin-pdf/src/artifacts.rs`. A text object
+  (`BT` … `ET`) wholly inside the top or bottom 15% of the page whose
+  text, compared lowercase with whitespace collapsed and each run of
+  digits — and a roman numeral standing alone or after `page` — folded
+  to `#`, repeats within 4 points of the same distance from the edge
+  on at least 40% of pages and at least two is wrapped in
+  `/Artifact <</Type /Pagination /Subtype /Header>> BDC` … `EMC`, or
+  `/Footer` at the bottom edge.
+- **Running text is found by repetition.** Position alone never makes
+  running text. A group whose text changes from page to page and is
+  all heading-sized on every page, with letters and not reading as a
+  page number, is a sequence of headings and is left alone. A text
+  object already inside marked content is not marked again, so a
+  second run marks nothing.
+- **The command `pdf.a11y.artifacts.untagged`**. A document without a
+  structure tree is refused. On a page that has tags (`StructParents`
+  or a `/Pg` claim in the structure tree), painted content outside
+  marked content the structure tree claims and outside an artifact
+  already — a text object, a path and its painting, an image draw, a
+  shading, an inline image — is wrapped in `/Artifact BMC` … `EMC`.
+  The content inside a claimed or artifact sequence is left alone.
+- **The answer says what was inferred.** Both commands return
+  `inferred: true`, `complete`, the marked pages and the skipped pages
+  with the reason: a page with more than one content stream or a
+  filtered content stream is skipped and named.
+- **Six tests** in `crates/craftkit-plugin-pdf/tests/artifacts.rs`
+  cover the running header and the untouched body, page numbers that
+  change, the second run marking nothing, the untagged content of a
+  tagged page, content already an artifact, and the refusal of an
+  untagged document.
+
+### What the port found
+
+- **The tree's text rule already groups text into objects.** The
+  piece list carries the operation index, so a `BT` … `ET` span and
+  its text are found without reading the content stream a second time.
+- **The tree's content writer carries the artifact marker.** A `BDC`
+  operation with a name and a dictionary operand is written back by
+  the tree's own writer, and the inline images keep their bytes.
+- **A tagged page is named by its structure tree or its
+  `StructParents` entry**, and either is enough to call it tagged.
+
+### What it cost
+
+- **One module and two commands.** `artifacts.rs` is added to the pdf
+  battery, exported as `PdfA11yArtifactsRunning` and
+  `PdfA11yArtifactsUntagged` and named in the plugin anchor;
+  `tests/artifacts.rs` is new; the port manifest gains its row for
+  §1457, the claim table its row, and KNOWN-GAPS §7's next-section
+  note moves to §1458. The counted block is written again: the pdf
+  battery now carries **157** commands and the MCP server **1169**. No
+  new crate, cap or dependency.
+
+### What it does not settle
+
+- **A page with more than one content stream or a filtered stream is
+  not rewritten.** Both commands skip such a page and name it rather
+  than merging streams or decoding them.
+- **The structure tree's claimed content is not read for the untagged
+  command beyond what the page says.** Content claimed by an
+  `/MCID` in a `BDC` is left alone; an unmarked form XObject it draws
+  is wrapped whole rather than read.
+- **Page rotation is not applied.** The band is computed on the crop
+  box in the page's own coordinates.
 

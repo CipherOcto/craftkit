@@ -5362,6 +5362,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/outlinesuggest.rs",
         section: "§1456",
     },
+    Port {
+        rule: "running headers and footers and leftover untagged content can be marked as artifacts, and the answer says what was inferred",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/artifacts.rs",
+        command: "pdf.a11y.artifacts.running",
+        test: "crates/craftkit-plugin-pdf/tests/artifacts.rs",
+        section: "§1457",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
