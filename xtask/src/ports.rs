@@ -5308,6 +5308,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/pagescale.rs",
         section: "§1450",
     },
+    Port {
+        rule: "the preflight names every separation and DeviceN ink the document names, and the pages that draw from them",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/inks.rs",
+        command: "pdf.preflight.inks",
+        test: "crates/craftkit-plugin-pdf/tests/inks.rs",
+        section: "§1451",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

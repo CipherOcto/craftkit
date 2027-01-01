@@ -4894,6 +4894,7 @@ so.
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
 | **a page's contents can be scaled to a new size, fit or fill, and its annotation geometry, destinations and measure factors move with it; a page that cannot be placed is refused** | **built.** `pdf.page.scale` writes the scale matrix into the page's content as `cm`, sets the media box to the new size and scales the boxes the page names itself, turns the rectangle and quadrilateral points of the page's annotations, scales the coordinates of the `XYZ`, `FitH`, `FitV` and `FitR` destinations that point at the page, divides the measure dictionary's `/R` by the scale of its axis, and refuses an unknown mode by name, a size smaller than a point, a node that is not a page and a filtered content stream (§1450) | §1450 |
+| **the preflight names every separation and DeviceN ink the document names, and the pages that draw from them** | **built.** `pdf.preflight.inks` reads every `Separation` and `DeviceN` colour space in the document at a bounded depth, lists each ink with whether it is a process colorant (`Cyan`, `Magenta`, `Yellow` or `Black`, listed first in plate order), the alternate spaces it is defined with, and the object numbers of the pages whose resources, forms, patterns or annotation appearances name it, following references within a bound and never across a page; it is a report and changes nothing (§1451) | §1451 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56505,7 +56506,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 150 |
+| pdf | 151 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92542,4 +92543,69 @@ a range, shifting it and nudging it.
 - **The appearance streams of annotations are not scaled internally.** An
   annotation's `/Rect` moves and the reader scales its appearance to fit
   it; the appearance's own operators are untouched.
+
+## 1451. the preflight names every separation and DeviceN ink
+
+### What was built
+
+- **The command `pdf.preflight.inks`** in
+  `crates/craftkit-plugin-pdf/src/inks.rs`, with no parameters. It reads
+  every `Separation` and `DeviceN` colour space the document holds, at a
+  depth bounded by the battery's `MAX_ANCESTORS`, and `All` and `None` are
+  not inks.
+- **Each ink says what it is.** `name`, `process` (one of `Cyan`,
+  `Magenta`, `Yellow` or `Black`), its `alternates` (the alternate spaces
+  it is defined with, read from a name or the first name of an array), and
+  its `pages`: the object numbers of the pages whose resources name it,
+  ascending. The process inks are listed first in plate order and the spot
+  inks after them by name.
+- **The pages are found through what they draw from.** A page's resources
+  are read from its own dictionary or the one it inherits; a reference is
+  followed to the node it names, a node is looked at once, and a reference
+  that reaches another page stops. Annotations' appearances and the forms,
+  patterns and shadings the resources hold are followed the same way.
+- **The answer says whether the walk was complete.** `complete` is false
+  when the tree of pages was cut or a walk passed the depth bound.
+- **The command is a report.** It does not mutate, and a test checks the
+  session's revision is the same after it.
+- **Three tests** in `crates/craftkit-plugin-pdf/tests/inks.rs` cover a
+  separation and a `DeviceN` through a form on two pages with an unused
+  ink, a document with no ink, and the unchanged revision.
+
+### What the port found
+
+- **The upstream has a library type with its own caps.** `InkList` lists
+  at most 1024 inks, keeps a count of dropped names, and carries `complete`
+  for a walk cut at a visit or depth limit. Here the battery lists every
+  ink the document names at the bounded depth it already keeps for the
+  page tree, and `complete` reports a cut tree or a cut walk, with no new
+  cap and no dropped count.
+- **The upstream scans every object, then walks each page.** Here the same
+  two passes: one over the document's values for the ink names and their
+  alternates, one per page through its resources and annotations for the
+  pages that draw from them.
+- **The tree's rule is that a derived answer is not stored.** The ink list
+  is computed from the colour spaces every time it is asked for; nothing
+  is written into the document.
+
+### What it cost
+
+- **One module, one command and one test file.** `inks.rs` is added to the
+  pdf battery, exported as `PdfPreflightInks` and named in the plugin
+  anchor; `tests/inks.rs` is new; the port manifest gains its row for
+  §1451, the claim table its row, and KNOWN-GAPS §7's next-section note
+  moves to §1452. The counted block gains the command. The pdf battery now
+  carries **151** commands and the MCP server **1163**. No new crate, cap
+  or dependency.
+
+### What it does not settle
+
+- **A page is listed when its resources name the ink, not only when its
+  content paints with it.** That is the upstream's rule too; a resource
+  that is defined and unused still names the ink.
+- **The ink names are the file's plain strings.** A PDF name with an
+  escaped byte is read as the loader holds it; the `#XX` spelling of the
+  upstream's ink-name text is not decoded here.
+- **The report does not say which object a colour space is in.** It says
+  the ink and the pages, not the objects that name it.
 

@@ -177,6 +177,7 @@ mod imagefield;
 mod impose;
 mod information;
 mod inkadd;
+mod inks;
 mod intent;
 mod javascript;
 mod labels;
@@ -316,6 +317,7 @@ pub use scriptrun::PdfScriptsRun;
 pub use image::MAX_PDF_IMAGE_PIXELS;
 pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
+pub use inks::PdfPreflightInks;
 pub use links::{PdfLinksAdd, PdfLinksDelete, PdfLinksEdit, PdfLinksList};
 pub use pagecopy::PdfPagesDuplicate;
 pub use pageimport::PdfPagesImport;
@@ -2478,6 +2480,7 @@ craftkit_sdk::plugin_anchor!(
     PdfAnnotAppearanceWrite,
     PdfPreflight,
     PdfPreflightColour,
+    PdfPreflightInks,
     PdfFonts,
     PdfTrailerRead,
     PdfConvert,
