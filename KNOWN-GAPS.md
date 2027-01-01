@@ -888,7 +888,7 @@ comes to the tree cold:
   batteries' caps and the arcs after it gave more crates their caps:
   the tree keeps a published cap in **forty-four** crates, and the
   count of its caps is in the README's counted block, which the gate
-  checks (§1180): **269** published caps and **288** private caps
+  checks (§1180): **270** published caps and **295** private caps
   (§1429, §1439, §1444). The claim rows were corrected in place; the history
   of the claim is not in the README.
 
@@ -903,10 +903,9 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. The
   **pdfcraft delta plan** (`docs/plans/pdfcraft-delta.md`) reserves
-  §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and eleven of them
-  have landed (§1450–§1460); what remains open in the tree is the list in
-  this file and the one arc that is still to land, and the README's
-  next section is §1461.
+  §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and **all twelve
+  have landed** (§1450–§1461); what remains open in the tree is the list in
+  this file alone.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

@@ -46,6 +46,10 @@
 )]
 #![forbid(unsafe_code)]
 
+mod parse;
+
+pub use parse::{LengthError, MAX_LENGTH_TEXT};
+
 /// The furthest length the model will hold: a billion millimetres,
 /// which is a thousand kilometres.
 pub const MAX_MILLIMETRES: f64 = 1_000_000_000.0;

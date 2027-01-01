@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and sixty-nine caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info and of the MCP door's line (§1156, §1173) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and seventy caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info, of a typed length and of the MCP door's line (§1156, §1173, §1461) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4889,7 +4889,7 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
-| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 269 published caps and 288 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 270 published caps and 295 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
@@ -4904,6 +4904,7 @@ so.
 | **the preflight checks the rendering intents PDF/A-2/-3 6.2.6 requires** | **built.** `pdf.preflight.intents` checks every rendering intent a document names — a graphics state's `/RI` in a page's or inherited `/ExtGState` resources, an image XObject's `/Intent`, a content stream's `ri` operator and an inline image's `/Intent` — against the four of ISO 32000-1 Table 70 (`AbsoluteColorimetric`, `RelativeColorimetric`, `Saturation`, `Perceptual`), reports each unknown name by kind and whether a value was not a name, says `valid` and `complete`, and changes nothing (§1458) | §1458 |
 | **optimize compresses image streams with Flate and PNG prediction, and the document still says what it said** | **built.** `pdf.optimize` re-encodes every reachable unfiltered image XObject as a Flate stream, with `/Predictor 15` and `/DecodeParms` (`Predictor`, `Colors`, `BitsPerComponent`, `Columns`) when the image's layout is known and the `predictor` parameter is `png` (the default) or `auto` chooses it; the Flate stream is a valid zlib stream of stored blocks because the tree has an inflate and no entropy-coder; `off` writes plain Flate, an unknown predictor is refused by name, and the optimized file loads back with the same text, pages and image samples (§1459) | §1459 |
 | **Bates numbers alone can be removed, leaving other header/footer text in place** | **built.** a header or footer that draws a Bates number writes `/PCBates true` in its artifact dictionary; `pdf.page.marks.bates.remove` cuts out each content block that is both `/PCMark /HeaderFooter` and `/PCBates true` on the page, keeps every other header, footer, watermark and background, and says `page` and `removed` (§1460) | §1460 |
+| **a length typed as a drawing writes it (`55 5/8"`, `4'-7 1/2"`, `1200mm`) is parsed into a typed length, and an unknown notation is refused by name** | **built.** `craftkit-numeric::Length::parse` reads a fraction, a mixed number, feet and inches (with a hyphen, a space or nothing between), metric, imperial and bare numbers in millimetres, accepts typographic primes and curly quotes and commas as thousands separators, refuses zero, negative, zero denominators, inch parts of twelve or more, unreadable notation by name with its input, and text over `MAX_LENGTH_TEXT` (§1461) | §1461 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56545,7 +56546,7 @@ are checked now by asking the tree what it has.
 | craftkit-mesh | 14 | 4 |
 | craftkit-metafile | 10 | 0 |
 | craftkit-midi | 3 | 1 |
-| craftkit-numeric | 1 | 0 |
+| craftkit-numeric | 2 | 0 |
 | craftkit-ods | 2 | 2 |
 | craftkit-pdf-writer | 0 | 5 |
 | craftkit-plugin-a2ui | 1 | 0 |
@@ -56581,7 +56582,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 269 | 295 |
+| the tree | 270 | 295 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -93171,3 +93172,63 @@ a range, shifting it and nudging it.
   marker.
 - **The command does not list what it removed** or where on the page
   the mark was.
+
+## 1461. A typed length is read from the notation a drawing writes
+
+### What was built
+
+- **`craftkit-numeric::Length::parse`** reads a positive length from
+  the notation a drawing writes: `55 5/8"`, `4'-7 1/2"`, `12'`,
+  `1200mm`, `1.2 m`, `2 yd`, `2 mi`, or a bare `55.625` in the tree's
+  own unit, the millimetre.
+- **The notation picks the unit**, and the answer is a `Length` in
+  millimetres; the fraction, the mixed number, the feet and inches, the
+  metric and imperial suffixes and a comma as a thousands separator only
+  between whole groups of three are all read.
+- **Typographic primes and curly quotes** count as `'` and `"`, and a
+  hyphen after the feet separates feet from inches, so
+  `4'-7 1/2"` is four feet and seven and a half inches.
+- **Anything not read in full is refused by name**: an empty text, text
+  over `MAX_LENGTH_TEXT`, an unreadable notation carrying its input, a
+  zero denominator, a length that is not positive, an inch part of
+  twelve or more, and a length past any drawing.
+- **Seventeen tests** in `crates/craftkit-numeric/tests/length.rs`
+  prove the notations, the refusals, the cap and multibyte input.
+
+### What the port found
+
+- **The crate had units and no notation.** `craftkit-numeric` could
+  convert a number in a named unit and had no reader for the way a
+  drawing writes a length; the port lands that reader in `src/parse.rs`
+  beside the type it returns.
+- **The measurement is the tree's own.** The parser returns the
+  crate's `Length`, so the range check is the model's
+  `MAX_MILLIMETRES`, and a value that cannot be a length is `TooLarge`
+  rather than a wrapped or clamped number.
+- **The parser does not panic on hostile text**: it reads by character
+  boundary with `get`, refuses `inf` and `nan` as text, and caps the
+  input at `MAX_LENGTH_TEXT`, 64 characters, named by a test beside it.
+
+### What it cost
+
+- **One new module, one new public cap, no new crate or dependency.**
+  `crates/craftkit-numeric/src/parse.rs` holds the parser, the
+  `LengthError` type and `MAX_LENGTH_TEXT`; `src/lib.rs` declares the
+  module and re-exports the error and the cap. The port manifest gains
+  its row for §1461, the claim table its row, the counted block is
+  written again (the tree's **270** published caps), and KNOWN-GAPS §7's
+  next-section note says the plan's twelve arcs have all landed.
+- **No new command**: the pdf battery stays at **159** commands and the
+  MCP server at **1171**. `craftkit-numeric` now publishes **2** caps.
+
+### What it does not settle
+
+- **Only lengths are read.** An angle has no notation parser, and the
+  command parameter reader still splits `2.5cm` by unit; a command that
+  wants `55 5/8"` in a length parameter does not reach this parser yet.
+- **A bare number is always millimetres.** The parser has no caller's
+  unit to fall back on, and a caller that means feet or inches writes
+  the unit or the feet-and-inches notation.
+- **The parser normalizes a length the text names and does not repair
+  a wrongly written one**: an inch part of twelve or more is refused
+  rather than carried into the feet.

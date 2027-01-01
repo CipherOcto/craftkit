@@ -5398,6 +5398,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/bates.rs",
         section: "§1460",
     },
+    Port {
+        rule: "a length typed as a drawing writes it (`55 5/8\"`, `4'-7 1/2\"`, `1200mm`) is parsed into a typed length, and an unknown notation is refused by name",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-numeric",
+        module: "src/parse.rs",
+        command: "craftkit-numeric::Length::parse",
+        test: "crates/craftkit-numeric/tests/length.rs",
+        section: "§1461",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
