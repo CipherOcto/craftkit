@@ -903,10 +903,10 @@ comes to the tree cold:
   with it: §1272 and §1273 are the sound plan's first two arcs, and a
   section that no plan holds is a section nobody will fill. The
   **pdfcraft delta plan** (`docs/plans/pdfcraft-delta.md`) reserves
-  §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and two of them
-  have landed (§1450–§1451); what remains open in the tree is the list in
-  this file and the ten arcs that are still to land, and the README's next
-  section is §1452.
+  §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and three of them
+  have landed (§1450–§1452); what remains open in the tree is the list in
+  this file and the nine arcs that are still to land, and the README's next
+  section is §1453.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

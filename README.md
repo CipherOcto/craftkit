@@ -4895,6 +4895,7 @@ so.
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
 | **a page's contents can be scaled to a new size, fit or fill, and its annotation geometry, destinations and measure factors move with it; a page that cannot be placed is refused** | **built.** `pdf.page.scale` writes the scale matrix into the page's content as `cm`, sets the media box to the new size and scales the boxes the page names itself, turns the rectangle and quadrilateral points of the page's annotations, scales the coordinates of the `XYZ`, `FitH`, `FitV` and `FitR` destinations that point at the page, divides the measure dictionary's `/R` by the scale of its axis, and refuses an unknown mode by name, a size smaller than a point, a node that is not a page and a filtered content stream (§1450) | §1450 |
 | **the preflight names every separation and DeviceN ink the document names, and the pages that draw from them** | **built.** `pdf.preflight.inks` reads every `Separation` and `DeviceN` colour space in the document at a bounded depth, lists each ink with whether it is a process colorant (`Cyan`, `Magenta`, `Yellow` or `Black`, listed first in plate order), the alternate spaces it is defined with, and the object numbers of the pages whose resources, forms, patterns or annotation appearances name it, following references within a bound and never across a page; it is a report and changes nothing (§1451) | §1451 |
+| **a spot ink can be renamed across the document's colour spaces, and the old name is gone from the document** | **built.** `pdf.ink.rename` rewrites every `Separation` and `DeviceN` colour space naming the old ink, the attribute dictionaries keyed by it (`Colorants`, `Solidities`, `DotGain`, `PrintingOrder`) and a page's `SeparationInfo /DeviceColorant`; it refuses an empty name, a name over 127 bytes, `All` and `None`, a process colorant, the same name, and a `DeviceN` space naming both inks (changing nothing); renaming to an ink the file already names merges the two and says `merged` (§1452) | §1452 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56506,7 +56507,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 151 |
+| pdf | 152 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92608,4 +92609,67 @@ a range, shifting it and nudging it.
   upstream's ink-name text is not decoded here.
 - **The report does not say which object a colour space is in.** It says
   the ink and the pages, not the objects that name it.
+
+## 1452. a spot ink is renamed across the document
+
+### What was built
+
+- **The command `pdf.ink.rename`** in
+  `crates/craftkit-plugin-pdf/src/inkrename.rs`, with `from` and `to` as
+  text. It walks every object and stream of the document and rewrites the
+  names in:
+  - a `Separation` colour space's ink name and a `DeviceN` space's
+    colorant list;
+  - the attribute dictionaries keyed by ink name — `Colorants`,
+    `Solidities`, `DotGain` and `PrintingOrder`, whose keys are the inks;
+  - a page's `SeparationInfo /DeviceColorant`.
+- **The alternate and the tint transform stay as they were**, so the page
+  looks the same on screen.
+- **The refusals are by name and change nothing.** An empty name, a name
+  longer than 127 bytes, `All` or `None`, a process colorant
+  (`Cyan`/`Magenta`/`Yellow`/`Black`), the same name twice, and a
+  `DeviceN` space that names both the old and the new ink are each
+  refused; the last is refused before any object is written, and a test
+  checks the revision is unchanged.
+- **A merge is said.** Renaming to an ink the file already names merges
+  the two plates and the answer's `merged` is true.
+- **Five tests** in `crates/craftkit-plugin-pdf/tests/inkrename.rs` cover
+  the full rename with the old name gone, the merge, the process ink
+  refusal, the `DeviceN`-names-both refusal and the name refusals.
+
+### What the port found
+
+- **The upstream refuses a `DeviceN` space naming both inks.** Renaming
+  one component of such a space would give it two components of one ink;
+  the check is made before anything is written, so the document is not
+  half-renamed.
+- **The upstream carries `#XX` names as bytes.** Here the ink name is the
+  file's plain string and the `#XX` spelling is not decoded; the names
+  compared are the strings the loader holds.
+- **The rename is over the document's own dictionaries.** The tree's
+  colour spaces are arrays of the dictionaries, and the rename walks those
+  values; the content streams name colour spaces by resource name, not by
+  ink, so they are not rewritten.
+
+### What it cost
+
+- **One module, one command and one test file.** `inkrename.rs` is added
+  to the pdf battery, exported as `PdfInkRename` and named in the plugin
+  anchor; `tests/inkrename.rs` is new; the port manifest gains its row for
+  §1452, the claim table its row, and KNOWN-GAPS §7's next-section note
+  moves to §1453. The counted block gains the command. The pdf battery now
+  carries **152** commands and the MCP server **1164**. No new crate, cap
+  or dependency.
+
+### What it does not settle
+
+- **An inline image's own colour space is not rewritten.** Its inline
+  colour space is bytes inside a content stream, and the content streams
+  are not read here.
+- **A name escaped in the file is not decoded.** `Spot#20One` is a
+  different string from `Spot One` when this command compares them.
+- **The rename does not check that the alternate spaces of the two inks
+  agree.** Merging two inks with different alternates shows the ink as
+  the first definition the reader meets; the answer says `merged`, not
+  whether the alternates differed.
 
