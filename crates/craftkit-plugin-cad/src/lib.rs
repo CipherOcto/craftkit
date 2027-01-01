@@ -159,7 +159,7 @@ pub use svgimport::CadImportSvg;
 pub use tables::{
     CadTableAdd, CadTableDeleteRow, CadTableInsertRow, CadTableMerge, CadTableSet, CadTableUnmerge,
 };
-pub use text::CadEntityTextAdd;
+pub use text::{CadEntityTextAdd, CadTextCase, CadTextNumber};
 
 /// The CAD layer.
 ///
@@ -1370,6 +1370,8 @@ craftkit_sdk::plugin_anchor!(
     CadEntityLineAdd,
     CadEntityCircleAdd,
     CadEntityTextAdd,
+    CadTextCase,
+    CadTextNumber,
     CadEntityInsertAdd,
     CadEntityEllipseAdd,
     CadEntityPolylineAdd,

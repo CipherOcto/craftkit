@@ -5416,6 +5416,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/svgexport.rs",
         section: "§1462",
     },
+    Port {
+        rule: "the text of entities can be re-cased and numbered in a sequence",
+        from: "docs/plans/cadcraft-delta.md",
+        to: "craftkit-plugin-cad",
+        module: "src/text.rs",
+        command: "cad.text.case",
+        test: "crates/craftkit-plugin-cad/tests/text.rs",
+        section: "§1463",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

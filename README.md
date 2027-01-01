@@ -4906,6 +4906,7 @@ so.
 | **Bates numbers alone can be removed, leaving other header/footer text in place** | **built.** a header or footer that draws a Bates number writes `/PCBates true` in its artifact dictionary; `pdf.page.marks.bates.remove` cuts out each content block that is both `/PCMark /HeaderFooter` and `/PCBates true` on the page, keeps every other header, footer, watermark and background, and says `page` and `removed` (§1460) | §1460 |
 | **a length typed as a drawing writes it (`55 5/8"`, `4'-7 1/2"`, `1200mm`) is parsed into a typed length, and an unknown notation is refused by name** | **built.** `craftkit-numeric::Length::parse` reads a fraction, a mixed number, feet and inches (with a hyphen, a space or nothing between), metric, imperial and bare numbers in millimetres, accepts typographic primes and curly quotes and commas as thousands separators, refuses zero, negative, zero denominators, inch parts of twelve or more, unreadable notation by name with its input, and text over `MAX_LENGTH_TEXT` (§1461) | §1461 |
 | **a drawing exported as SVG can be written at its true size in millimetres with a transparent background** | **built.** `cad.export.svg` takes `background`, `white` (the default, a white page behind the drawing) or `transparent` (no page rectangle, an unknown name refused by name), and `true_size`, which writes the extents exactly with no margin and `width`/`height` in millimetres (the tree's drawing unit), grows a short side below one millimetre to one so a flat drawing is drawn, caps the stroke at 0.1 mm and refuses a drawing with no geometry to size; the answer reports `background` and `true_size` (§1462) | §1462 |
+| **the text of entities can be re-cased and numbered in a sequence** | **built.** `cad.text.case` re-cases every text entity of a block in `sentence`, `lower`, `upper`, `title` or `toggle` and refuses an unknown case by name; `cad.text.number` numbers the texts of a block in the order `select` (the block's order), `x` or `y`, with a start and increment that may keep zeros (`"01"`) and a place `prefix`, `suffix`, `overwrite` or `find`, where a text without the text to find is passed over and takes no number; both check the layer is editable before writing, refuse a block with no text, and return `changed` and what they wrote (§1463) | §1463 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56519,7 +56520,7 @@ are checked now by asking the tree what it has.
 | pdf | 159 |
 | film | 127 |
 | layout | 127 |
-| cad | 79 |
+| cad | 81 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -93290,3 +93291,66 @@ a range, shifting it and nudging it.
   the ink of a line is still its layer's colour.
 - **A drawing atom by atom is unchanged**: there is no layer grouping,
   no plot filter and no page size other than the extents.
+
+## 1463. The text of a drawing can be re-cased and numbered
+
+### What was built
+
+- **`cad.text.case`** re-cases every text entity of a block in one of
+  five cases: `sentence`, `lower`, `upper`, `title` and `toggle`. A case
+  that is not one of them is refused by name, and a block with no text
+  to re-case is refused.
+- **`cad.text.number`** numbers the text entities of a block in a
+  sequence: `sort` is `select` (the block's own order, the default),
+  `x` (left to right) or `y` (top to bottom); `start` and `increment`
+  are numbers or decimals, and a text start keeps its zeros (`"01"`,
+  `"02"`); the `place` is `prefix`, `suffix`, `overwrite` or `find`,
+  with `separator` between the number and the text for prefix and
+  suffix. A text without the text to find is passed over and takes no
+  number, and the next text takes the number it would have had.
+- **Every text of the block is checked before anything is written**: a
+  text on a locked or frozen layer refuses the whole command, and the
+  paragraphs are written back into the payload only after every check.
+- **The answer says what was done**, `changed` and the texts or numbers
+  with their entities, and the skipped entities for `find`.
+- **Six tests** in `crates/craftkit-plugin-cad/tests/text.rs` prove the
+  five cases and the refusal, numbering in `x` order with a zero-padded
+  start, a suffix in `y` order, a text passed over by `find`, overwrite
+  and the unknown-option refusals, and the locked layer that writes
+  nothing.
+
+### What the port found
+
+- **The tree has a text entity, not a selection.** The upstream TCASE
+  and TCOUNT work on selected texts, and a selection is a front end's
+  fact; here a command names the **block**, which is the container the
+  drawing model already has, and the text entities of that block are
+  the texts it changes.
+- **The tree's text is a list of paragraphs.** Re-casing and numbering
+  keep the paragraphs; `overwrite` replaces the text with the number,
+  `prefix` and `suffix` touch the first and last paragraph, and `find`
+  rewrites every occurrence in each paragraph.
+- **A number's zeros are part of what it says.** Upstream's start may be
+  the text `"01"` to keep two digits; the port keeps the same width for
+  the whole series, so `"01"`, `"02"`, `"03"`.
+
+### What it cost
+
+- **Two new commands, no new module, crate, dependency or cap.**
+  `src/text.rs` gains the case, the decimal series, the places and the
+  two commands; the registry snapshot is written again for them; the
+  port manifest gains its row for §1463, the claim table its row, and
+  KNOWN-GAPS §7's next-section note moves to §1464. The cad battery now
+  carries **81** commands and the MCP server **1173**.
+
+### What it does not settle
+
+- **Only `cad.entity.text` is changed.** The texts of dimensions, table
+  cells, multileaders, block attributes and inserts have their own
+  models and are not touched by these two commands.
+- **A format code or a symbol font is not known here.** The text model
+  holds plain paragraphs, so there is no markup to leave alone or GDT
+  symbol to skip.
+- **Case is the Unicode case of a character**, with the sentence and
+  word rules applying to letters and punctuation; a locale's own casing
+  rules (Turkish dotted and dotless I, for example) are not applied.
