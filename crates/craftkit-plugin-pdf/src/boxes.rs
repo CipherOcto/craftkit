@@ -181,6 +181,49 @@ pub fn boxes_of(session: &Session, id: u64) -> [Value; 5] {
     ]
 }
 
+/// How far an edge may pass the media box and still count as
+/// **inside**: far below anything a page can show, and far above the
+/// error of arithmetic on page sizes.
+const EDGE_TOLERANCE: f64 = 1e-6;
+
+/// Whether `outer` contains `inner`, edges included, within the
+/// tolerance.
+fn contains(outer: [f64; 4], inner: [f64; 4]) -> bool {
+    let t = EDGE_TOLERANCE;
+    inner[0] >= outer[0] - t
+        && inner[1] >= outer[1] - t
+        && inner[2] <= outer[2] + t
+        && inner[3] <= outer[3] + t
+}
+
+/// The **boxes** a page stores that its media box does not contain.
+///
+/// The crop box is the page's own or an inherited one; bleed, trim and
+/// art are not inheritable, so only the page's own count. A box that
+/// is not a rectangle with a positive width and height frames nothing
+/// and is skipped. The report is in the tree's own order and changes
+/// nothing.
+pub fn outside_of(session: &Session, id: u64) -> Vec<Value> {
+    let media = own_or_inherited(session, id, "MediaBox").and_then(|value| rect_of(&value)).unwrap_or(LETTER);
+    let mut out = Vec::new();
+    for key in ["CropBox", "BleedBox", "TrimBox", "ArtBox"] {
+        let Some(rect) = own_or_inherited(session, id, key).and_then(|value| rect_of(&value)) else {
+            continue;
+        };
+        let (width, height) = (rect[2] - rect[0], rect[3] - rect[1]);
+        if width <= 0.0 || height <= 0.0 || !width.is_finite() || !height.is_finite() {
+            continue;
+        }
+        if !contains(media, rect) {
+            out.push(serde_json::json!({
+                "box": key,
+                "rect": rect.iter().map(|number| serde_json::json!(number)).collect::<Vec<_>>(),
+            }));
+        }
+    }
+    out
+}
+
 commands! {
     /// The **boxes** of a page.
     ///
@@ -227,6 +270,7 @@ commands! {
                     "id": page,
                     "boxes": boxes,
                     "from": from,
+                    "outside": outside_of(session, page),
                 }),
             ))
 
@@ -305,8 +349,9 @@ commands! {
                 None => entries.push((key.to_string(), value.clone())),
             }
             node.data = entries_into(&node.data, &entries);
+            let outside = outside_of(session, page);
             Ok(Outcome::changed(format!("the `{key}` of the page `{page}` is set"))
-                .with_data(serde_json::json!({ "id": page, "box": key, "rect": value })))
+                .with_data(serde_json::json!({ "id": page, "box": key, "rect": value, "outside": outside })))
 
         }
     }

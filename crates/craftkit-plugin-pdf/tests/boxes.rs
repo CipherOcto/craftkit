@@ -174,3 +174,98 @@ fn the_boxes_are_saved_with_the_page() {
         entries.iter().find(|entry| entry[0].as_str() == Some("MediaBox")).expect("the media box is there");
     assert_eq!(media[1].as_array().expect("the box is a rectangle").len(), 4, "the box is saved");
 }
+
+/// The **outside** report of an outcome, by box name.
+fn outside_of(outcome: &craftkit_sdk::Outcome) -> Vec<(String, Vec<f64>)> {
+    outcome.data["outside"]
+        .as_array()
+        .expect("the outside report is there")
+        .iter()
+        .map(|entry| {
+            let box_name = entry["box"].as_str().expect("the box has a name").to_string();
+            let rect = entry["rect"]
+                .as_array()
+                .expect("the box has a rectangle")
+                .iter()
+                .map(|number| number.as_f64().expect("the rectangle has numbers"))
+                .collect();
+            (box_name, rect)
+        })
+        .collect()
+}
+
+/// A **media-box change** reports the boxes it leaves outside the paper.
+#[test]
+fn a_media_box_change_reports_the_boxes_left_outside() {
+    let mut session = session();
+    let page = a_page(&mut session);
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 595, 842] }))
+        .expect("the media box is set");
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "CropBox", "rect": [10, 10, 500, 800] }))
+        .expect("the crop box is set");
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "BleedBox", "rect": [0, 0, 400, 400] }))
+        .expect("the bleed box is set");
+    let outcome = session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 300, 400] }))
+        .expect("the media box is set");
+    let outside = outside_of(&outcome);
+    assert_eq!(
+        outside,
+        vec![
+            ("CropBox".to_string(), vec![10.0, 10.0, 500.0, 800.0]),
+            ("BleedBox".to_string(), vec![0.0, 0.0, 400.0, 400.0]),
+        ],
+        "the crop and bleed boxes reach past the new media box"
+    );
+}
+
+/// A box **within the tolerance** of the media box is inside.
+#[test]
+fn a_box_within_the_tolerance_is_inside() {
+    let mut session = session();
+    let page = a_page(&mut session);
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 612, 792] }))
+        .expect("the media box is set");
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "CropBox", "rect": [0, 0, 612, 792] }))
+        .expect("the crop box is set");
+    let outcome = session
+        .execute(
+            "pdf.page.box",
+            &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 611.9999995, 791.9999995] }),
+        )
+        .expect("the media box is set");
+    assert!(outside_of(&outcome).is_empty(), "an edge within the tolerance is inside");
+}
+
+/// The report **changes nothing**: the stored boxes are kept and a
+/// larger media box shows them again.
+#[test]
+fn the_outside_report_changes_nothing() {
+    let mut session = session();
+    let page = a_page(&mut session);
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 612, 792] }))
+        .expect("the media box is set");
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "CropBox", "rect": [10, 10, 500, 700] }))
+        .expect("the crop box is set");
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 300, 400] }))
+        .expect("the media box is shrunk");
+    let read = session.execute("pdf.page.boxes", &json!({ "page": page })).expect("the boxes are read");
+    assert_eq!(outside_of(&read).len(), 1, "the read reports the crop box outside");
+    assert_eq!(
+        box_at(&mut session, page, 1),
+        vec![10.0, 10.0, 300.0, 400.0],
+        "the read clips it to the paper"
+    );
+    session
+        .execute("pdf.page.box", &json!({ "page": page, "which": "MediaBox", "rect": [0, 0, 612, 792] }))
+        .expect("the media box is restored");
+    assert_eq!(box_at(&mut session, page, 1), vec![10.0, 10.0, 500.0, 700.0], "the stored crop box was kept");
+}

@@ -5344,6 +5344,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/imageopacity.rs",
         section: "§1454",
     },
+    Port {
+        rule: "a media-box change reports the page boxes it leaves outside the paper, and nothing is silently clipped without a report",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/boxes.rs",
+        command: "pdf.page.box",
+        test: "crates/craftkit-plugin-pdf/tests/boxes.rs",
+        section: "§1455",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
