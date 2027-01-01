@@ -5371,6 +5371,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-pdf/tests/artifacts.rs",
         section: "§1457",
     },
+    Port {
+        rule: "the preflight checks the rendering intents PDF/A-2/-3 6.2.6 requires",
+        from: "docs/plans/pdfcraft-delta.md",
+        to: "craftkit-plugin-pdf",
+        module: "src/intents.rs",
+        command: "pdf.preflight.intents",
+        test: "crates/craftkit-plugin-pdf/tests/intents.rs",
+        section: "§1458",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

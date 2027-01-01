@@ -4901,6 +4901,7 @@ so.
 | **a media-box change reports the page boxes it leaves outside the paper, and nothing is silently clipped without a report** | **built.** `pdf.page.box` returns an `outside` list of the page boxes (`CropBox`, `BleedBox`, `TrimBox`, `ArtBox`) whose stored rectangle its media box does not contain, in the tree's order, within an edge tolerance of 1e-6; `pdf.page.boxes` reports the same list on read, so a box clipped in the view is named as stored outside; the report changes nothing and a larger media box shows the stored box again (§1455) | §1455 |
 | **a proposed outline can be suggested from the headings and layout, and reading a suggestion changes nothing** | **built.** `pdf.outline.suggest` proposes a bookmark tree from the document's tagged `H` and `H1`–`H6` structure elements when it has them, and otherwise infers headings from the layout: lines in one style down a page are one block, the body style is the size carrying the most characters, a short block 15% larger than the body or bold where the body is not is a heading, captions lead-named with a number are left out, levels rank heading styles largest first and never skip, each entry names its level, title, page node and the displayed left and top, and the answer says `source`, `inferred`, `pages`, `pages_read` and `truncated`; the command is a query and changes nothing (§1456) | §1456 |
 | **running headers and footers and leftover untagged content can be marked as artifacts, and the answer says what was inferred** | **built.** `pdf.a11y.artifacts.running` marks a text object wholly in the top or bottom 15% of a page as a `/Header` or `/Footer` artifact when its text, digits and a lone roman numeral folded to `#`, repeats at the same distance from the edge on at least 40% of pages and at least two, skipping a changing heading sequence and a text object already in marked content; `pdf.a11y.artifacts.untagged` requires a structure tree and wraps painted content of a tagged page outside claimed marked content and artifacts in `/Artifact BMC` … `EMC`; both write the content stream, skip and name a page with no single unfiltered stream, and say `inferred`, `complete` and `skipped` (§1457) | §1457 |
+| **the preflight checks the rendering intents PDF/A-2/-3 6.2.6 requires** | **built.** `pdf.preflight.intents` checks every rendering intent a document names — a graphics state's `/RI` in a page's or inherited `/ExtGState` resources, an image XObject's `/Intent`, a content stream's `ri` operator and an inline image's `/Intent` — against the four of ISO 32000-1 Table 70 (`AbsoluteColorimetric`, `RelativeColorimetric`, `Saturation`, `Perceptual`), reports each unknown name by kind and whether a value was not a name, says `valid` and `complete`, and changes nothing (§1458) | §1458 |
 
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
@@ -56512,7 +56513,7 @@ are checked now by asking the tree what it has.
 |---|---|
 | grid | 280 |
 | prose | 155 |
-| pdf | 157 |
+| pdf | 158 |
 | film | 127 |
 | layout | 127 |
 | cad | 79 |
@@ -92995,4 +92996,63 @@ a range, shifting it and nudging it.
   is wrapped whole rather than read.
 - **Page rotation is not applied.** The band is computed on the crop
   box in the page's own coordinates.
+
+## 1458. the preflight checks the rendering intents
+
+### What was built
+
+- **The command `pdf.preflight.intents`** in
+  `crates/craftkit-plugin-pdf/src/intents.rs`, checking every
+  rendering intent a document names against the four of ISO 32000-1
+  Table 70: `AbsoluteColorimetric`, `RelativeColorimetric`,
+  `Saturation` and `Perceptual`.
+- **The four places an intent is named are read.** A graphics state's
+  `/RI` in a page's or inherited `/ExtGState` resources, an image
+  XObject's `/Intent`, the `ri` operator of a page's content streams,
+  and an inline image's `/Intent` in the `BI` dictionary. Form
+  XObjects' content streams are read too.
+- **The report names what it did not recognise.** Unknown names are
+  listed by kind — content, image and graphics state — each capped at
+  64 names, and a value that is not a name (a number, a string, an
+  array) is reported as `*_not_name`. `valid` is true when nothing was
+  found and `complete` says whether a cap was hit.
+- **The check is a report.** It changes nothing and carries no
+  `mutates`.
+- **Five tests** in `crates/craftkit-plugin-pdf/tests/intents.rs`
+  cover the four valid intents, an unknown `ri` name, an unknown image
+  and graphics state intent, a value that is not a name, and an inline
+  image's `/Intent`.
+
+### What the port found
+
+- **The tree's content reader already reads `ri` and `BI`.** The
+  operator list carries inline image dictionaries as the `BI`
+  operation's operands, so an inline image's `/Intent` is read without
+  a second parser.
+- **A name is a name.** A numeric-looking token such as `/42` is a
+  valid PDF name, and the check reports it as an unknown intent name
+  rather than as a non-name.
+- **Inherited resources matter.** A page that names its intents only on
+  an ancestor's `/Resources` is checked through the page-order walk.
+
+### What it cost
+
+- **One module and one command.** `intents.rs` is added to the pdf
+  battery, exported as `PdfPreflightIntents` and named in the plugin
+  anchor; `tests/intents.rs` is new; the port manifest gains its row
+  for §1458, the claim table its row, and KNOWN-GAPS §7's
+  next-section note moves to §1459. The counted block is written
+  again: the pdf battery now carries **158** commands and the MCP
+  server **1170**. No new crate, cap or dependency.
+
+### What it does not settle
+
+- **Other content streams are not walked.** Annotation appearance
+  streams and Type 3 glyph procedures are not read for `ri`; only
+  page content streams and Form XObjects are.
+- **A `/DecodeParms` that is given by reference is not followed for
+  `ri` content streams**, and a content stream whose filters cannot be
+  decoded is skipped.
+- **The content budget is counted in the parsed operations**, not in
+  decoded bytes, so the cap is approximate.
 

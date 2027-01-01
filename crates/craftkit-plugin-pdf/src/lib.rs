@@ -182,6 +182,7 @@ mod inkadd;
 mod inkrename;
 mod inks;
 mod intent;
+mod intents;
 mod javascript;
 mod labels;
 mod lineadd;
@@ -327,6 +328,7 @@ pub use outline::{MAX_OUTLINE_DEPTH, MAX_OUTLINE_ITEMS};
 
 pub use inkrename::PdfInkRename;
 pub use inks::PdfPreflightInks;
+pub use intents::PdfPreflightIntents;
 pub use links::{PdfLinksAdd, PdfLinksDelete, PdfLinksEdit, PdfLinksList};
 pub use pagecopy::PdfPagesDuplicate;
 pub use pageimport::PdfPagesImport;
@@ -2519,6 +2521,7 @@ craftkit_sdk::plugin_anchor!(
     PdfImagesExport,
     PdfImpose,
     PdfImageOpacity,
+    PdfPreflightIntents,
     PdfOutlineSuggest,
     PdfA11yArtifactsRunning,
     PdfA11yArtifactsUntagged,
