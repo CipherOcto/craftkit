@@ -4905,6 +4905,7 @@ so.
 | **optimize compresses image streams with Flate and PNG prediction, and the document still says what it said** | **built.** `pdf.optimize` re-encodes every reachable unfiltered image XObject as a Flate stream, with `/Predictor 15` and `/DecodeParms` (`Predictor`, `Colors`, `BitsPerComponent`, `Columns`) when the image's layout is known and the `predictor` parameter is `png` (the default) or `auto` chooses it; the Flate stream is a valid zlib stream of stored blocks because the tree has an inflate and no entropy-coder; `off` writes plain Flate, an unknown predictor is refused by name, and the optimized file loads back with the same text, pages and image samples (§1459) | §1459 |
 | **Bates numbers alone can be removed, leaving other header/footer text in place** | **built.** a header or footer that draws a Bates number writes `/PCBates true` in its artifact dictionary; `pdf.page.marks.bates.remove` cuts out each content block that is both `/PCMark /HeaderFooter` and `/PCBates true` on the page, keeps every other header, footer, watermark and background, and says `page` and `removed` (§1460) | §1460 |
 | **a length typed as a drawing writes it (`55 5/8"`, `4'-7 1/2"`, `1200mm`) is parsed into a typed length, and an unknown notation is refused by name** | **built.** `craftkit-numeric::Length::parse` reads a fraction, a mixed number, feet and inches (with a hyphen, a space or nothing between), metric, imperial and bare numbers in millimetres, accepts typographic primes and curly quotes and commas as thousands separators, refuses zero, negative, zero denominators, inch parts of twelve or more, unreadable notation by name with its input, and text over `MAX_LENGTH_TEXT` (§1461) | §1461 |
+| **a drawing exported as SVG can be written at its true size in millimetres with a transparent background** | **built.** `cad.export.svg` takes `background`, `white` (the default, a white page behind the drawing) or `transparent` (no page rectangle, an unknown name refused by name), and `true_size`, which writes the extents exactly with no margin and `width`/`height` in millimetres (the tree's drawing unit), grows a short side below one millimetre to one so a flat drawing is drawn, caps the stroke at 0.1 mm and refuses a drawing with no geometry to size; the answer reports `background` and `true_size` (§1462) | §1462 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -93232,3 +93233,60 @@ a range, shifting it and nudging it.
 - **The parser normalizes a length the text names and does not repair
   a wrongly written one**: an inch part of twelve or more is refused
   rather than carried into the feet.
+
+## 1462. An SVG export can be written at its true size with a transparent background
+
+### What was built
+
+- **`cad.export.svg` takes two options of its own.** `background` is
+  `white` (the default, which draws a white page rectangle behind the
+  drawing) or `transparent` (which leaves the page out), and a name that
+  is neither is refused by name. `true_size` writes the drawing at its
+  **true size** in millimetres: the extents exactly, with no margin,
+  `width` and `height` in `mm`, and a short side below one millimetre
+  grown to one so that a flat drawing is still drawn.
+- **The true-size stroke is capped at 0.1 mm**, and a drawing whose
+  extents are larger than a billion millimetres is refused rather than
+  written with numbers that cannot hold it.
+- **A drawing with no geometry has no true size to write**, and the
+  command refuses it by name; without `true_size` an empty drawing still
+  writes the one-unit picture it wrote before.
+- **The answer reports the options**, `background` and `true_size`, and
+  the four tests added beside the battery prove the true-size box and
+  millimetre width and height, the transparent and white grounds, the
+  grown short side of a flat drawing, and the two refusals.
+
+### What the port found
+
+- **The tree's drawing is in millimetres**, so the true size needs no
+  `INSUNITS` lookup: the drawing's own unit is the millimetre, and the
+  width and height written in `mm` are its extents.
+- **The upstream's true-size export draws only the layers that plot.**
+  The tree's layer model has no plot flag — its own layer-settings
+  documentation says the plot flag is the host's business — so every
+  entity the picture already draws is written at its true size.
+- **The transparent background removes only the page rectangle.** The
+  entities, their colours and the flip of the world are the same as for
+  a white page.
+
+### What it cost
+
+- **No new command, module, crate or cap.** `src/svgexport.rs` gains the
+  two optional parameters, the true-size box and the ground choice; the
+  registry snapshot is written again for the new parameters; the port
+  manifest gains its row for §1462, the claim table its row, and the new
+  `docs/plans/cadcraft-delta.md` reserves §1462–§1467 beside this arc.
+  KNOWN-GAPS §7's note says the cadcraft delta plan's first arc has
+  landed and moves the next section to §1463. The cad battery stays at
+  **79** commands and the MCP server at **1171**. No new crate,
+  dependency or published cap.
+
+### What it does not settle
+
+- **The background is white or transparent and nothing else.** A named
+  colour or an image ground is not an option a picture has here.
+- **True size does not change what the picture draws.** Text and other
+  entities the SVG export cannot draw are still left out and named, and
+  the ink of a line is still its layer's colour.
+- **A drawing atom by atom is unchanged**: there is no layer grouping,
+  no plot filter and no page size other than the extents.

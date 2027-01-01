@@ -228,3 +228,103 @@ fn a_node_that_is_not_a_drawing_is_refused() {
         .expect_err("a file has a path");
     assert!(error.to_string().contains("has a path"), "the refusal says why: {error}");
 }
+
+/// A drawing written at its **true size** is in millimetres with no
+/// margin around it.
+#[test]
+fn a_true_size_svg_writes_millimetres_with_no_margin() {
+    let mut session = session();
+    let (drawing, _block, _entity) = a_drawing(&mut session);
+    let path = a_path("truesize");
+    let outcome = session
+        .execute("cad.export.svg", &json!({ "path": path, "drawing": drawing, "true_size": true }))
+        .expect("the drawing is written");
+    assert_eq!(outcome.data["true_size"], json!(true), "the answer says the picture is true size");
+    let text = std::fs::read_to_string(&path).expect("the file is there");
+    assert!(
+        text.contains("viewBox=\"0 0 3.000000 4.000000\""),
+        "the box is the extents, without a margin: {text}"
+    );
+    assert!(text.contains("width=\"3.000000mm\""), "the width is in millimetres: {text}");
+    assert!(text.contains("height=\"4.000000mm\""), "and so is the height: {text}");
+    assert!(text.contains("M0.000000 4.000000"), "the world is still turned over: {text}");
+    assert!(text.contains("L3.000000 0.000000"), "and the line ends at the other end: {text}");
+}
+
+/// A **transparent** background leaves the white page out; the default
+/// still has one.
+#[test]
+fn a_transparent_svg_leaves_the_ground_out() {
+    let mut session = session();
+    let (drawing, _block, _entity) = a_drawing(&mut session);
+    let path = a_path("transparent");
+    let outcome = session
+        .execute("cad.export.svg", &json!({ "path": path, "drawing": drawing, "background": "transparent" }))
+        .expect("the drawing is written");
+    assert_eq!(outcome.data["background"], json!("transparent"), "the answer says the background");
+    let text = std::fs::read_to_string(&path).expect("the file is there");
+    assert!(!text.contains("<rect"), "there is no white page: {text}");
+    assert!(text.contains("<path"), "and the line is still drawn: {text}");
+    let path = a_path("white");
+    let outcome = session
+        .execute("cad.export.svg", &json!({ "path": path, "drawing": drawing, "background": "white" }))
+        .expect("the drawing is written");
+    assert_eq!(outcome.data["background"], json!("white"));
+    let text = std::fs::read_to_string(&path).expect("the file is there");
+    assert!(text.contains("<rect width=\"100%\" height=\"100%\" fill=\"white\"/>"), "white has its page");
+}
+
+/// A flat drawing at its true size gets a millimetre in its short side,
+/// so a viewer draws it.
+#[test]
+fn a_flat_drawing_at_true_size_gets_a_millimetre_in_its_short_side() {
+    let mut session = session();
+    let outcome =
+        session.execute("cad.drawing.add", &json!({ "name": "the flat drawing" })).expect("the drawing");
+    let drawing = outcome.data["id"].as_u64().expect("the drawing has an id");
+    let outcome = session
+        .execute("cad.block.add", &json!({ "drawing": drawing, "name": "*Model_Space" }))
+        .expect("the block is added");
+    let block = outcome.data["id"].as_u64().expect("the block has an id");
+    session
+        .execute(
+            "cad.entity.line.add",
+            &json!({
+                "block": block,
+                "name": "the level",
+                "from": { "x": 1.0, "y": 2.0 },
+                "to": { "x": 4.0, "y": 2.0 },
+            }),
+        )
+        .expect("the line is added");
+    let path = a_path("flat");
+    session
+        .execute("cad.export.svg", &json!({ "path": path, "drawing": drawing, "true_size": true }))
+        .expect("the drawing is written");
+    let text = std::fs::read_to_string(&path).expect("the file is there");
+    assert!(text.contains("viewBox=\"0 0 3.000000 1.000000\""), "the short side is one millimetre: {text}");
+    assert!(text.contains("height=\"1.000000mm\""), "and the height says so: {text}");
+    assert!(text.contains("M0.000000 0.500000"), "with the line centred: {text}");
+}
+
+/// An unknown background is refused by name, and a drawing with no
+/// geometry has no true size to write.
+#[test]
+fn an_unknown_background_and_an_empty_true_size_are_refused() {
+    let mut session = session();
+    let (drawing, _block, _entity) = a_drawing(&mut session);
+    let error = session
+        .execute(
+            "cad.export.svg",
+            &json!({ "path": a_path("badbg"), "drawing": drawing, "background": "canvas" }),
+        )
+        .expect_err("canvas is not a background");
+    assert!(error.to_string().contains("not a background"), "the refusal says why: {error}");
+    assert!(error.to_string().contains("canvas"), "and names the background: {error}");
+    let outcome = session.execute("cad.drawing.add", &json!({ "name": "no geometry" })).expect("the drawing");
+    let empty = outcome.data["id"].as_u64().expect("the drawing has an id");
+    let error = session
+        .execute("cad.export.svg", &json!({ "path": a_path("empty"), "drawing": empty, "true_size": true }))
+        .expect_err("an empty drawing has no true size");
+    assert!(error.to_string().contains("no geometry") || error.to_string().contains("no true size"));
+}

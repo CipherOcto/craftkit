@@ -5407,6 +5407,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-numeric/tests/length.rs",
         section: "§1461",
     },
+    Port {
+        rule: "a drawing exported as SVG can be written at its true size in millimetres with a transparent background",
+        from: "docs/plans/cadcraft-delta.md",
+        to: "craftkit-plugin-cad",
+        module: "src/svgexport.rs",
+        command: "cad.export.svg",
+        test: "crates/craftkit-plugin-cad/tests/svgexport.rs",
+        section: "§1462",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

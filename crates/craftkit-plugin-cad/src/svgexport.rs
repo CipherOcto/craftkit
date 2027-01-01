@@ -37,7 +37,7 @@
 use craftkit_derive::commands;
 
 use craftkit_sdk::serde_json::{Value as Json, json};
-use craftkit_sdk::{EngineError, Node, NodeRef, Outcome, Text};
+use craftkit_sdk::{Bool, EngineError, Node, NodeRef, Outcome, Text};
 
 /// The name of the command, in the messages.
 const COMMAND: &str = "cad.export.svg";
@@ -48,6 +48,10 @@ const WIDTH: f64 = 1600.0;
 /// The **margin** of the picture, as a fraction of the larger side:
 /// the tree's own.
 const MARGIN: f64 = 0.02;
+
+/// The **largest** true-size extent in millimetres: no drawing measures
+/// more, and the numbers still hold a hundredth of a millimetre.
+const LARGEST_TRUE_SIZE_MM: f64 = 1e9;
 
 /// The **number** a geometry holds.
 fn number_of(geometry: &Json, name: &str) -> Option<f64> {
@@ -217,8 +221,30 @@ commands! {
             path: Text,
             /// The drawing to write.
             drawing: NodeRef,
+            /// The background of the picture: `white` (the default) draws a
+            /// white page behind the drawing, and `transparent` leaves the
+            /// page out.
+            background: Option<Text>,
+            /// Whether to write the picture at its **true size** in
+            /// millimetres: the drawing is in millimetres, so the width and
+            /// height are in `mm` with no margin, for a cutter.
+            true_size: Option<Bool>,
         },
         run: {
+            let background = match self.background.as_ref().map(|background| background.0.trim().to_ascii_lowercase())
+            {
+                None => "white".to_string(),
+                Some(name) if name == "white" || name == "transparent" => name,
+                Some(name) => {
+                    return Err(EngineError::Failed {
+                        id: COMMAND.to_string(),
+                        message: format!(
+                            "`{name}` is not a background: the backgrounds are white and transparent"
+                        ),
+                    });
+                }
+            };
+            let true_size = self.true_size.as_ref().map(|flag| flag.0).unwrap_or(false);
             let path = self.path.0.trim().to_string();
             if path.is_empty() {
                 return Err(EngineError::Failed {
@@ -263,27 +289,65 @@ commands! {
                 }
             }
             let empty = !min_x.is_finite() || !max_x.is_finite();
-            let (width, height) =
-                if empty { (1.0, 1.0) } else { ((max_x - min_x).max(1e-9), (max_y - min_y).max(1e-9)) };
-            let margin = width.max(height) * MARGIN;
-            let (x0, y1) = if empty { (0.0, 1.0) } else { (min_x - margin, max_y + margin) };
-            let view_width = width + 2.0 * margin;
-            let view_height = height + 2.0 * margin;
+            if true_size && empty {
+                return Err(EngineError::Failed {
+                    id: COMMAND.to_string(),
+                    message: "the drawing has no geometry, so there is no true size to write".to_string(),
+                });
+            }
+            let (x0, y1, view_width, view_height) = if true_size {
+                // **True size**: the extents exactly, with no margin, and a
+                // short side below a millimetre grown to one so that a viewer
+                // draws a flat drawing.
+                let (width, height) = ((max_x - min_x).max(0.0), (max_y - min_y).max(0.0));
+                let grow_x = (1.0 - width).max(0.0) / 2.0;
+                let grow_y = (1.0 - height).max(0.0) / 2.0;
+                let (left, right) = (min_x - grow_x, max_x + grow_x);
+                let (bottom, top) = (min_y - grow_y, max_y + grow_y);
+                let (view_width, view_height) = (right - left, top - bottom);
+                if !(view_width.is_finite() && view_height.is_finite())
+                    || view_width.max(view_height) > LARGEST_TRUE_SIZE_MM
+                {
+                    return Err(EngineError::Failed {
+                        id: COMMAND.to_string(),
+                        message: "the drawing is too large for its true size in millimetres".to_string(),
+                    });
+                }
+                (left, top, view_width, view_height)
+            } else {
+                let (width, height) =
+                    if empty { (1.0, 1.0) } else { ((max_x - min_x).max(1e-9), (max_y - min_y).max(1e-9)) };
+                let margin = width.max(height) * MARGIN;
+                let (x0, y1) = if empty { (0.0, 1.0) } else { (min_x - margin, max_y + margin) };
+                (x0, y1, width + 2.0 * margin, height + 2.0 * margin)
+            };
             // The **stroke** and the **decimals**: the tree's own rules.
             let stroke = view_width.max(view_height) / 1500.0;
+            let stroke = if true_size { stroke.min(0.1) } else { stroke };
             let decimals = (3.0 - stroke.log10().floor()).clamp(6.0, 15.0) as usize;
             // The **world turned over**: the tree's Y is up and an SVG's Y
             // is down.
             let tx = |x: f64| x - x0;
             let ty = |y: f64| y1 - y;
+            let (width_attr, height_attr) = if true_size {
+                (
+                    format!("{}mm", number_text(view_width, 6)),
+                    format!("{}mm", number_text(view_height, 6)),
+                )
+            } else {
+                (format!("{WIDTH:.0}"), format!("{:.0}", (WIDTH * view_height / view_width).round()))
+            };
             let mut out = String::new();
             out.push_str(&format!(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {} {}\" width=\"{}\" height=\"{}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {} {}\" width=\"{}\" height=\"{}\">",
                 number_text(view_width, decimals),
                 number_text(view_height, decimals),
-                WIDTH,
-                (WIDTH * view_height / view_width).round(),
+                width_attr,
+                height_attr,
             ));
+            if background == "white" {
+                out.push_str("<rect width=\"100%\" height=\"100%\" fill=\"white\"/>");
+            }
             for primitive in &primitives {
                 match primitive.kind {
                     "path" => {
@@ -375,6 +439,8 @@ commands! {
                 "entities": primitives.len(),
                 "left_out": left_out,
                 "bytes": out.len(),
+                "background": background,
+                "true_size": true_size,
             })))
 
         }
