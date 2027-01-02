@@ -5551,6 +5551,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/ltc.rs",
         section: "§1477",
     },
+    Port {
+        rule: "a step of one pitch of a MIDI clip is turned on or off and the grid is read back",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/stepgrid.rs",
+        command: "sound.clip.midi.step.set",
+        test: "crates/craftkit-plugin-sound/tests/stepgrid.rs",
+        section: "§1478",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

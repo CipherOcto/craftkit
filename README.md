@@ -4921,6 +4921,7 @@ so.
 | **a clip is set as the session's room tone and fills the empty stretches of a range** | **built.** `sound.room.tone.set` stores a clip's window of its source in the session, cut to the source's frames and refused when the clip is of notes, stretched, shorter than a tenth of a second or plays nothing; `sound.room.tone.read` reads it back and `sound.room.tone.clear` removes it; `sound.room.tone.fill` lays ordinary `Room Tone` clips of the window, crossfaded where a gap is longer than the tone and edge-faded at the gap's edges, into every gap of a range on the named tracks or every audio track, skipping gaps under the minimum and planning every track before writing so an oversized fill changes nothing (§1475) | §1475 |
 | **a track's output is routed into another track, and a send is moved or copied with its lanes** | **built.** `sound.route.move` routes a track's output onto the bus its destination reads (giving a destination with no input a bus named after it, numbered when the name is taken and as wide as the track) and moves the source's old route off it, refusing a master or VCA source, a second route on the source, an inactive or self destination and a routing that would make a loop, and leaving a route that already goes there unchanged with its redo history; `sound.send.move` moves or copies a send to another track with its settings and its automation lanes, can point it at another bus, and refuses a reader destination, a send that already feeds that track and bus, and a move or copy that would feed the destination back into itself (§1476) | §1476 |
 | **linear timecode is encoded to samples and decoded back, and a timecode says the frame it is** | **built.** `sound.ltc.encode` writes SMPTE 12M LTC as a mono 16-bit WAV at a named or the session's frame rate (the six rates LTC supports, drop-frame labels with a semicolon), refusing a frame past the rate's count, a dropped label, an unsupported rate, a level outside minus sixty to zero decibels and an encode past the sample cap; `sound.ltc.decode` reads one channel of a WAV and reports each frame's timecode, rate, direction, sample, parity and measured rate, finding the rate when none is named, following a playback speed from a quarter to four times, and refusing an out-of-range channel, speed or cap and a file outside the byte and frame bounds (§1477) | §1477 |
+| **a step of one pitch of a MIDI clip is turned on or off and the grid is read back** | **built.** `sound.clip.midi.step.set` turns a step of a pitch on (one note one step long at the step's start, default velocity 100 or the given one; a step that holds one changes only its velocity) or off (removing the notes of that pitch in the step across channels), counting steps from the bar line nearest the clip start on a `1/1` to `1/64` grid (`1/16` by default), assigning a note to its nearest step, refusing a frame out of range and leaving a no-op with no undo step; `sound.clip.midi.step.grid` reports the grid, step count, origin, bar step and the steps holding a note of each pitch (§1478) | §1478 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56536,7 +56537,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 214 |
+| sound | 216 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -94294,3 +94295,66 @@ a range, shifting it and nudging it.
 - **More than one LTC stream in one file channel** is not separated.
 - **Writing a file that already exists** replaces it, as the battery's
   render does.
+
+## 1478. A step of one pitch of a MIDI clip is turned on or off and the grid is read back
+
+### What was built
+
+- **`sound.clip.midi.step.set`** turns one step of one pitch on or off on a
+  step grid named `1/1` to `1/64` (a sixteenth without a name). The steps
+  are counted from the bar line nearest the clip's start, not from the
+  clip's head, and run at even distances also past a bar the grid does not
+  fill; step 0 is that nearest line (negative when it lies before the clip)
+  and the count follows the clip's span. A note belongs to the step whose
+  start is nearest its own, the earlier step on a tie.
+- **On** adds one note of that pitch, one step long, at the step's start —
+  trimmed by the part before the clip when step 0 starts before it — at
+  velocity 100 or the velocity given; a step that already holds a note
+  changes only its velocity, when one is given. **Off** removes the notes of
+  that pitch in the step, across channels.
+- **`sound.clip.midi.step.grid`** reports the grid's label, the step count,
+  where step 0 starts counted from the clip's start, how many steps into its
+  bar step 0 is, and one row per pitch with only the steps that hold a note
+  and their velocities.
+- **A write that changes nothing leaves no undo step** and keeps the redo
+  history; after a change the notes are sorted the battery's way and the
+  clip's length is worked out again, so a note in the last step that reaches
+  past the end makes the clip longer.
+- **Seven tests** in `crates/craftkit-plugin-sound/tests/stepgrid.rs` prove
+  the on, the off, the velocity change, the grid read, the off-grid clip
+  counting from the bar with its trimmed first step and growing length, the
+  nearest-step assignment and off across channels, a 3/4 bar and another
+  grid value, the too-short clip, the refusals and the kept redo history.
+
+### What the port found
+
+- **A step grid is the note-value denominator named here**, not the
+  session's grid: the session's grid can be dotted, a triplet or a whole
+  bar, where the step grid's steps are a plain `1/N` of a whole note.
+- **A note has a channel here**: a step adds its note on channel 0 as
+  upstream does, and turning a step off removes the pitch's notes in the
+  step on every channel, as upstream does.
+- **There is no note map in the answer.** Upstream names every note that
+  moved for the editor's selection; a note here has no id, so the answer
+  names the clip, the step and the counts.
+- **The clip's length is worked out again** after a change, the battery's
+  MIDI rule that a note past the end makes the clip longer.
+
+### What it cost
+
+- **Two commands in one new module** (`src/stepgrid.rs`), the plugin's doc
+  bullet and anchor list updated, the sound registry snapshot rewritten for
+  **216** commands, a port and claim row added and KNOWN-GAPS §7's note moved
+  on to §1479. The sound battery now carries **216** commands and the MCP
+  server **1208**. No new crate, dependency or cap.
+
+### What it does not settle
+
+- **A dotted or triplet step grid** is not offered: the parameter is a plain
+  note-value denominator, as upstream's.
+- **A clip across a meter change** puts its step grid on the bar lines of
+  the meter in force at the clip's start and the meter changes after it, as
+  upstream does; a pattern spanning a rebarred bar is not split at the
+  change here.
+- **Step input** (§ the sound battery's `sound.step.input`) remains the
+  session-grid note writer and is not replaced by this grid.
