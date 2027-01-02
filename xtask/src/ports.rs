@@ -5434,6 +5434,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/vertex.rs",
         section: "§1464",
     },
+    Port {
+        rule: "an entity can be scaled by independent X and Y factors about a point",
+        from: "docs/plans/cadcraft-delta.md",
+        to: "craftkit-plugin-cad",
+        module: "src/modify.rs",
+        command: "cad.entity.scale",
+        test: "crates/craftkit-plugin-cad/tests/modify.rs",
+        section: "§1465",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

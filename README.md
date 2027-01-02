@@ -4908,6 +4908,7 @@ so.
 | **a drawing exported as SVG can be written at its true size in millimetres with a transparent background** | **built.** `cad.export.svg` takes `background`, `white` (the default, a white page behind the drawing) or `transparent` (no page rectangle, an unknown name refused by name), and `true_size`, which writes the extents exactly with no margin and `width`/`height` in millimetres (the tree's drawing unit), grows a short side below one millimetre to one so a flat drawing is drawn, caps the stroke at 0.1 mm and refuses a drawing with no geometry to size; the answer reports `background` and `true_size` (§1462) | §1462 |
 | **the text of entities can be re-cased and numbered in a sequence** | **built.** `cad.text.case` re-cases every text entity of a block in `sentence`, `lower`, `upper`, `title` or `toggle` and refuses an unknown case by name; `cad.text.number` numbers the texts of a block in the order `select` (the block's order), `x` or `y`, with a start and increment that may keep zeros (`"01"`) and a place `prefix`, `suffix`, `overwrite` or `find`, where a text without the text to find is passed over and takes no number; both check the layer is editable before writing, refuse a block with no text, and return `changed` and what they wrote (§1463) | §1463 |
 | **the vertices of lines and polylines can be moved by a vector, chosen by window or by index** | **built.** `cad.entity.vertex.move` moves chosen vertices of a line or a polyline entity by `delta`; a vertex is chosen by a window (`first` and `second`) or by an explicit list of `{entity, index}` (index numbered from nothing), both at once refused, a vertex outside the selection or past the end refused, an entity that is neither a line nor a polyline refused by name, a move that selects no vertex refused, more than 50 000 vertices refused, every entity's layer checked editable before anything is written, and a displacement that makes a coordinate not finite refused; the rest of the geometry stays and the answer reports `vertices` and `entities` (§1464) | §1464 |
+| **an entity can be scaled by independent X and Y factors about a point** | **built.** `cad.entity.scale` takes a `factor` for both axes, or an `x` and a `y` for the two axes separately (a factor with an x or y, an x without a y and neither are refused by name); a line, polyline, text or insert scales its points per axis and a text's height along y; an equal pair keeps a circle a circle, an arc an arc and an ellipse's ratio, and an unequal pair turns a circle or an arc into an ellipse (the longer semicomponent is the major axis, the shorter over the longer the ratio, the arc's ends mapped to the new parameters) and reads a scaled ellipse back from its scaled major and minor vectors, so its major axis may turn and its two axes may swap; a uniform scale of an ellipse now scales its major vector by the factor, not by the distance from the origin; the answer reports `entity`, `x`, `y` and `factor` when the factors are equal (§1465) | §1465 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -93420,3 +93421,78 @@ a range, shifting it and nudging it.
 - **The move is one vector for every chosen vertex.** Different
   vertices cannot be nudged by different displacements in one call;
   a second call moves the rest.
+
+## 1465. An entity can be scaled by independent X and Y factors
+
+### What was built
+
+- **`cad.entity.scale`** takes the factors of a scale two ways: a
+  `factor` for both axes, or an `x` and a `y` for the two axes
+  separately. A factor with an x or a y, an x without a y, a y without
+  an x and neither at all are refused by name, and every factor is a
+  number above nothing.
+- **A line, a polyline, a text or an insert** scales its points per
+  axis about the point, and a text's height scales along y. A pair of
+  equal factors behaves as before: a circle stays a circle, an arc
+  stays an arc, an ellipse keeps its ratio and a text is a bigger text.
+- **A pair of unequal factors turns a circle or an arc into an
+  ellipse.** The longer of the two scaled radii is the major axis, the
+  shorter over the longer is the ratio, and an arc's ends are mapped
+  to the new ellipse's parameters so it still runs from end to end the
+  way it did. The entity's kind becomes `cad.entity.ellipse`.
+- **An ellipse scaled by unequal factors is read back from its scaled
+  major and minor vectors**: its major axis may turn and the two axes
+  may exchange places, so a stretched ellipse can become a circle. The
+  scaled geometry is refused when a radius is no longer above nothing
+  or past the numbers a coordinate holds.
+- **The answer reports `entity`, `x` and `y`**, and `factor` as well
+  when the two factors are equal.
+- **Five new tests** in `crates/craftkit-plugin-cad/tests/modify.rs`
+  (nineteen in all) prove the independent factors on a line, a circle
+  becoming an ellipse, an arc becoming an elliptical arc, an ellipse
+  scaled about a point away from the origin and an ellipse stretched
+  into a circle, and the refused combinations of factors.
+
+### What the port found
+
+- **An ellipse's major axis is a vector, and a uniform scale had been
+  scaling it as if it were a point.** The old rule subtracted the
+  scaled centre from the scaled major vector, which is right only for
+  a centre at the origin; an ellipse at (10, 0) with a major vector of
+  5 scaled by 2 about the origin came out with a major vector of -10.
+  The vector now scales by the factor itself, and a test pins it.
+- **An unequal scale can change what kind of thing an entity is.** A
+  node's kind is an open string here, so a circle or an arc becomes an
+  ellipse by writing its new geometry and its new kind together.
+- **Upstream refuses an unequal scale of a rotated block, a radius or
+  diameter dimension and a constrained or associative circle.** This
+  tree's insert carries no scale or rotation and has no associative
+  dims or hatches, so those refusals have no counterpart here; a
+  rotated **text** is not sheared either — it moves and grows taller by
+  y and keeps its angle.
+- **Upstream bounds a factor to 1e-6..=1e6.** Here a factor is bounded
+  the way the tree's scale already was: a finite number above nothing.
+
+### What it cost
+
+- **One command's parameters, no new command, module, crate,
+  dependency or cap.** `src/modify.rs` gains the factor reader, the
+  axis-aligned ellipse conversion, the general ellipse re-read and the
+  changed command; the registry snapshot is written again for the new
+  parameters; the port manifest gains its row for §1465, the claim
+  table its row, and KNOWN-GAPS §7's next-section note moves to
+  §1466. The cad battery stays at **82** commands and the MCP server
+  at **1174**.
+
+### What it does not settle
+
+- **Only the kinds that already scaled are scaled.** A rect, a
+  polygon, a spline, a hatch and a dimension are still refused as
+  thing being scaled; dimensions in particular are measures and would
+  have to re-measure by their own rules.
+- **A block insert moves but its block does not scale.** This tree's
+  insert carries no scale, so independent factors move its insertion
+  point and have nothing else to scale; there is no shear to refuse.
+- **A rotated text is not sheared.** Scaling it by unequal factors
+  moves its anchor and scales its height by y, and leaves its angle
+  alone, because a text here has no shear.

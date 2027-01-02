@@ -165,66 +165,278 @@ pub(crate) fn turned(kind: &str, geometry: &Json, about: (f64, f64), degrees: f6
     Some(out)
 }
 
-/// The **geometry** of an entity, scaled about a point.
-fn scaled(kind: &str, geometry: &Json, about: (f64, f64), factor: f64) -> Option<Json> {
+/// Why a geometry could not be scaled.
+enum NoScale {
+    /// The kind of entity has no scaling rule here.
+    Kind,
+    /// The numbers ran past what a coordinate holds.
+    Limits,
+}
+
+/// What a scale did: the kind, when it changed, and the geometry.
+struct Scaled {
+    /// The new kind, when an unequal scale turns a circle or an arc
+    /// into an ellipse.
+    kind: Option<&'static str>,
+    /// The scaled geometry.
+    geometry: Json,
+}
+
+/// The **sweep** from one angle to another, from nothing to a whole turn.
+fn sweep_between(start: f64, end: f64) -> f64 {
+    let mut sweep = end - start;
+    while sweep < 0.0 {
+        sweep += std::f64::consts::TAU;
+    }
+    while sweep > std::f64::consts::TAU {
+        sweep -= std::f64::consts::TAU;
+    }
+    sweep
+}
+
+/// An **angle** folded into nothing up to a whole turn.
+fn folded(angle: f64) -> f64 {
+    angle.rem_euclid(std::f64::consts::TAU)
+}
+
+/// The **major vector**, **ratio** and **parameter offset** of a circle
+/// scaled into an ellipse by the half axes `sx` and `sy`.
+///
+/// The major axis is the longer of the two, and the ratio is the shorter
+/// over the longer; an axis that is not above nothing has no ratio.
+fn ellipse_basis(sx: f64, sy: f64) -> Result<((f64, f64), f64, f64), NoScale> {
+    if !sx.is_finite() || !sy.is_finite() || sx <= 0.0 || sy <= 0.0 {
+        return Err(NoScale::Limits);
+    }
+    if sx >= sy {
+        Ok(((sx, 0.0), sy / sx, 0.0))
+    } else {
+        Ok(((0.0, sy), sx / sy, -std::f64::consts::FRAC_PI_2))
+    }
+}
+
+/// The **geometry** of an entity, scaled about a point by the factors
+/// `x` and `y`: the same factor on both axes, or one each.
+fn scaled(kind: &str, geometry: &Json, about: (f64, f64), x: f64, y: f64) -> Result<Scaled, NoScale> {
     let mut out = geometry.clone();
-    let scale = |x: f64, y: f64| -> (f64, f64) {
-        (about.0 + (x - about.0) * factor, about.1 + (y - about.1) * factor)
+    let at = |px: f64, py: f64| -> Result<(f64, f64), NoScale> {
+        let (nx, ny) = (about.0 + (px - about.0) * x, about.1 + (py - about.1) * y);
+        if !nx.is_finite() || !ny.is_finite() {
+            return Err(NoScale::Limits);
+        }
+        Ok((nx, ny))
     };
+    let uniform = x == y;
+    let mut next_kind: Option<&'static str> = None;
     match kind {
         "cad.entity.line" => {
             for key in ["from", "to"] {
-                let point = point_in(&out, key)?;
-                let (x, y) = scale(point.0, point.1);
-                *out.get_mut(key)? = written(x, y);
+                let point = point_in(&out, key).ok_or(NoScale::Kind)?;
+                let (px, py) = at(point.0, point.1)?;
+                *out.get_mut(key).ok_or(NoScale::Kind)? = written(px, py);
             }
         }
-        "cad.entity.circle" | "cad.entity.arc" => {
-            let center = point_in(&out, "center")?;
-            let (x, y) = scale(center.0, center.1);
-            out["center"] = written(x, y);
+        "cad.entity.circle" if uniform => {
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let (px, py) = at(center.0, center.1)?;
+            out["center"] = written(px, py);
             // A circle that is scaled gets a bigger radius.
             if let Some(radius) = out.get("radius").and_then(|radius| radius.as_f64()) {
-                out["radius"] = json!(radius * factor);
-            }
-            if kind == "cad.entity.arc" {
-                for key in ["start", "end"] {
-                    let point = point_in(&out, key)?;
-                    let (x, y) = scale(point.0, point.1);
-                    *out.get_mut(key)? = written(x, y);
+                let radius = radius * x;
+                if !radius.is_finite() || radius <= 0.0 {
+                    return Err(NoScale::Limits);
                 }
+                out["radius"] = json!(radius);
             }
+        }
+        "cad.entity.circle" => {
+            // An unequal scale turns a circle into an ellipse.
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let radius = out.get("radius").and_then(|radius| radius.as_f64()).ok_or(NoScale::Kind)?;
+            if !radius.is_finite() || radius <= 0.0 {
+                return Err(NoScale::Kind);
+            }
+            let (px, py) = at(center.0, center.1)?;
+            let (major, ratio, _offset) = ellipse_basis(radius * x, radius * y)?;
+            out = json!({
+                "center": written(px, py),
+                "major": written(major.0, major.1),
+                "ratio": ratio,
+                "start": 0.0,
+                "end": std::f64::consts::TAU,
+            });
+            next_kind = Some("cad.entity.ellipse");
+        }
+        "cad.entity.arc" if uniform => {
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let (px, py) = at(center.0, center.1)?;
+            out["center"] = written(px, py);
+            if let Some(radius) = out.get("radius").and_then(|radius| radius.as_f64()) {
+                let radius = radius * x;
+                if !radius.is_finite() || radius <= 0.0 {
+                    return Err(NoScale::Limits);
+                }
+                out["radius"] = json!(radius);
+            }
+            for key in ["start", "end"] {
+                let point = point_in(&out, key).ok_or(NoScale::Kind)?;
+                let (sx, sy) = at(point.0, point.1)?;
+                *out.get_mut(key).ok_or(NoScale::Kind)? = written(sx, sy);
+            }
+        }
+        "cad.entity.arc" => {
+            // An unequal scale turns an arc into an elliptical arc, and
+            // its ends are the parameters the new ellipse runs from.
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let radius = crate::arcs::arc_radius(&out).ok_or(NoScale::Kind)?;
+            let start = point_in(&out, "start").ok_or(NoScale::Kind)?;
+            let end = point_in(&out, "end").ok_or(NoScale::Kind)?;
+            let first = (start.1 - center.1).atan2(start.0 - center.0);
+            let last = (end.1 - center.1).atan2(end.0 - center.0);
+            let (px, py) = at(center.0, center.1)?;
+            let (major, ratio, offset) = ellipse_basis(radius * x, radius * y)?;
+            out = json!({
+                "center": written(px, py),
+                "major": written(major.0, major.1),
+                "ratio": ratio,
+                "start": folded(first + offset),
+                "end": folded(last + offset),
+            });
+            next_kind = Some("cad.entity.ellipse");
+        }
+        "cad.entity.ellipse" if uniform => {
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let (px, py) = at(center.0, center.1)?;
+            out["center"] = written(px, py);
+            // The major axis is a **vector** from the centre, and the
+            // **ratio** is not scaled: the minor axis is still the same
+            // part of the major one.
+            let major = point_in(&out, "major").ok_or(NoScale::Kind)?;
+            let (mx, my) = (major.0 * x, major.1 * y);
+            if !mx.is_finite() || !my.is_finite() {
+                return Err(NoScale::Limits);
+            }
+            out["major"] = written(mx, my);
         }
         "cad.entity.ellipse" => {
-            let center = point_in(&out, "center")?;
-            let (x, y) = scale(center.0, center.1);
-            out["center"] = written(x, y);
-            // The major axis is scaled and the **ratio** is not: the
-            // minor axis is still the same part of the major one.
-            let major = point_in(&out, "major")?;
-            let (mx, my) = scale(major.0, major.1);
-            out["major"] = written(mx - x, my - y);
+            // The major axis is a vector from the centre and the minor one
+            // is it turned a quarter and made shorter by the ratio: the
+            // two are scaled as vectors and the ellipse is read back from
+            // the pair. The major axis may turn, and the two axes may
+            // exchange places.
+            let center = point_in(&out, "center").ok_or(NoScale::Kind)?;
+            let major = point_in(&out, "major").ok_or(NoScale::Kind)?;
+            let ratio = out.get("ratio").and_then(|ratio| ratio.as_f64()).ok_or(NoScale::Kind)?;
+            if !ratio.is_finite() || ratio <= 0.0 || ratio > 1.0 {
+                return Err(NoScale::Kind);
+            }
+            let start = out.get("start").and_then(|start| start.as_f64()).unwrap_or(0.0);
+            let end = out.get("end").and_then(|end| end.as_f64()).unwrap_or(std::f64::consts::TAU);
+            let (cx, cy) = at(center.0, center.1)?;
+            let u = (major.0 * x, major.1 * y);
+            let v = (-major.1 * ratio * x, major.0 * ratio * y);
+            let xx = u.0 * u.0 + v.0 * v.0;
+            let yy = u.1 * u.1 + v.1 * v.1;
+            let xy = u.0 * u.1 + v.0 * v.1;
+            let major_radius = ((xx + yy + (xx - yy).hypot(2.0 * xy)) * 0.5).sqrt();
+            if !major_radius.is_finite() || major_radius <= 0.0 {
+                return Err(NoScale::Limits);
+            }
+            let minor_radius = (u.0 * v.1 - u.1 * v.0).abs() / major_radius;
+            if !minor_radius.is_finite() || minor_radius <= 0.0 {
+                return Err(NoScale::Limits);
+            }
+            let angle = 0.5 * (2.0 * xy).atan2(xx - yy);
+            let (sin, cos) = angle.sin_cos();
+            let new_major = (cos * major_radius, sin * major_radius);
+            let new_ratio = minor_radius / major_radius;
+            if !new_major.0.is_finite() || !new_major.1.is_finite() || !new_ratio.is_finite() {
+                return Err(NoScale::Limits);
+            }
+            let whole = (sweep_between(start, end) - std::f64::consts::TAU).abs() < 1e-9;
+            let (new_start, new_end) = if whole {
+                (0.0, std::f64::consts::TAU)
+            } else {
+                let param = |t: f64| -> Result<f64, NoScale> {
+                    let p = (u.0 * t.cos() + v.0 * t.sin(), u.1 * t.cos() + v.1 * t.sin());
+                    let along = p.0 * cos + p.1 * sin;
+                    let across = -p.0 * sin + p.1 * cos;
+                    let value = (across / minor_radius).atan2(along / major_radius);
+                    if value.is_finite() { Ok(folded(value)) } else { Err(NoScale::Limits) }
+                };
+                (param(start)?, param(end)?)
+            };
+            out = json!({
+                "center": written(cx, cy),
+                "major": written(new_major.0, new_major.1),
+                "ratio": new_ratio,
+                "start": new_start,
+                "end": new_end,
+            });
         }
         "cad.entity.polyline" => {
-            let points = out.get_mut("points")?.as_array_mut()?;
+            let points = out.get_mut("points").ok_or(NoScale::Kind)?.as_array_mut().ok_or(NoScale::Kind)?;
             for point in points.iter_mut() {
-                let (x, y) = point_value(point)?;
-                let (x, y) = scale(x, y);
-                *point = written(x, y);
+                let (px, py) = point_value(point).ok_or(NoScale::Kind)?;
+                let (nx, ny) = at(px, py)?;
+                *point = written(nx, ny);
             }
         }
         "cad.entity.text" | "cad.entity.insert" => {
-            let at = point_in(&out, "at")?;
-            let (x, y) = scale(at.0, at.1);
-            out["at"] = written(x, y);
-            // A text that is scaled is a bigger text.
-            if let Some(height) = out.get("height").and_then(|height| height.as_f64()) {
-                out["height"] = json!(height * factor);
+            let point = point_in(&out, "at").ok_or(NoScale::Kind)?;
+            let (px, py) = at(point.0, point.1)?;
+            out["at"] = written(px, py);
+            // A text that is scaled is a bigger text, its height along y.
+            if kind == "cad.entity.text"
+                && let Some(height) = out.get("height").and_then(|height| height.as_f64())
+            {
+                let height = height * y;
+                if !height.is_finite() || height <= 0.0 {
+                    return Err(NoScale::Limits);
+                }
+                out["height"] = json!(height);
             }
         }
-        _ => return None,
+        _ => return Err(NoScale::Kind),
     }
-    Some(out)
+    Ok(Scaled { kind: next_kind, geometry: out })
+}
+
+/// The **two factors** of a scale: one factor for both axes, or an x and
+/// a y.
+fn scale_factors(
+    factor: Option<Number>,
+    x: Option<Number>,
+    y: Option<Number>,
+    id: &str,
+) -> Result<(f64, f64), EngineError> {
+    let above_nothing = |value: f64| -> Result<f64, EngineError> {
+        if !value.is_finite() || value <= 0.0 {
+            return Err(EngineError::Failed {
+                id: id.to_string(),
+                message: "a factor is a number above nothing".to_string(),
+            });
+        }
+        Ok(value)
+    };
+    match (factor, x, y) {
+        (Some(factor), None, None) => {
+            let value = above_nothing(factor.0)?;
+            Ok((value, value))
+        }
+        (None, Some(x), Some(y)) => Ok((above_nothing(x.0)?, above_nothing(y.0)?)),
+        (Some(_), _, _) => Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "give a factor or an x and a y, not both".to_string(),
+        }),
+        (None, Some(_), None) | (None, None, Some(_)) => {
+            Err(EngineError::Failed { id: id.to_string(), message: "give both an x and a y".to_string() })
+        }
+        (None, None, None) => Err(EngineError::Failed {
+            id: id.to_string(),
+            message: "give a factor, or an x and a y".to_string(),
+        }),
+    }
 }
 
 /// The **entity** a node is, if it is one.
@@ -500,8 +712,14 @@ commands! {
             entity: NodeRef,
             /// The point it scales about.
             about: Json,
-            /// The factor: above nothing.
-            factor: Number,
+            /// The factor when both axes scale alike: above nothing.
+            factor: Option<Number>,
+            /// The factor along x, when the axes scale by different
+            /// amounts: above nothing.
+            x: Option<Number>,
+            /// The factor along y, when the axes scale by different
+            /// amounts: above nothing.
+            y: Option<Number>,
         },
         run: {
             let id = "cad.entity.scale".to_string();
@@ -509,23 +727,27 @@ commands! {
             let node = the_entity(session, &id, entity)?;
             crate::editable::may_edit(session.document(), entity, &id)?;
             let about = point_of(&self.about, &id, "the point")?;
-            if !self.factor.0.is_finite() || self.factor.0 <= 0.0 {
-                return Err(EngineError::Failed {
-                    id,
-                    message: "a factor is a number above nothing".to_string(),
-                });
-            }
+            let (x, y) = scale_factors(self.factor, self.x, self.y, &id)?;
             let Some(geometry) = node.data.get("geometry") else {
                 return Err(EngineError::Failed {
                     id,
                     message: format!("the entity `{entity}` has no geometry"),
                 });
             };
-            let Some(new) = scaled(&node.kind, geometry, about, self.factor.0) else {
-                return Err(EngineError::Failed {
-                    id,
-                    message: format!("an entity of the kind `{}` may not be scaled", node.kind),
-                });
+            let new = match scaled(&node.kind, geometry, about, x, y) {
+                Ok(new) => new,
+                Err(NoScale::Kind) => {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: format!("an entity of the kind `{}` may not be scaled", node.kind),
+                    });
+                }
+                Err(NoScale::Limits) => {
+                    return Err(EngineError::Failed {
+                        id,
+                        message: "the scaled geometry exceeds numeric limits".to_string(),
+                    });
+                }
             };
             let Some(node) = session.document_mut()?.node_mut(entity) else {
                 return Err(EngineError::Failed {
@@ -533,9 +755,15 @@ commands! {
                     message: format!("there is no entity `{entity}`"),
                 });
             };
-            node.data["geometry"] = new;
-            Ok(Outcome::changed(format!("scaled the entity `{entity}`"))
-                .with_data(json!({ "entity": entity, "factor": self.factor.0 })))
+            node.data["geometry"] = new.geometry;
+            if let Some(kind) = new.kind {
+                node.kind = kind.to_string();
+            }
+            let mut data = json!({ "entity": entity, "x": x, "y": y });
+            if x == y {
+                data["factor"] = json!(x);
+            }
+            Ok(Outcome::changed(format!("scaled the entity `{entity}`")).with_data(data))
 
         }
     }

@@ -324,3 +324,167 @@ fn an_extension_that_meets_nothing_is_refused() {
         .expect_err("the edge is not in the way");
     assert!(error.to_string().contains("nothing extends"), "and the error says why: {error}");
 }
+
+/// The **kind** of an entity.
+fn kind_of(session: &Session, entity: u64) -> String {
+    session.document().node(entity).expect("the entity is there").kind.clone()
+}
+
+/// An ellipse in a block, about a point away from the origin.
+fn an_ellipse(session: &mut Session, block: u64) -> u64 {
+    let outcome = session
+        .execute(
+            "cad.entity.ellipse.add",
+            &json!({
+                "block": block,
+                "name": "the ellipse",
+                "center": { "x": 10.0, "y": 0.0 },
+                "major": { "x": 5.0, "y": 0.0 },
+                "ratio": 0.5,
+            }),
+        )
+        .expect("the ellipse is added");
+    outcome.data["id"].as_u64().expect("the ellipse has an id")
+}
+
+/// An entity may be **scaled by independent factors**.
+#[test]
+fn an_entity_may_be_scaled_by_independent_factors() {
+    let mut session = session();
+    let (block, _line, _circle) = a_block(&mut session);
+    let line = a_line(&mut session, block, "the bar", (0.0, 0.0), (10.0, 5.0));
+    let outcome = session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": line, "about": { "x": 0.0, "y": 0.0 }, "x": 2.0, "y": 3.0 }),
+        )
+        .expect("the entity is scaled");
+    assert_eq!(outcome.data["x"], json!(2.0), "the answer says the x factor");
+    assert_eq!(outcome.data["y"], json!(3.0), "and the y factor");
+    let geometry = geometry_of(&mut session, line);
+    assert_eq!(geometry["to"]["x"], json!(20.0), "the line is twice as long across");
+    assert_eq!(geometry["to"]["y"], json!(15.0), "and three times as tall");
+}
+
+/// A **circle** scaled by unequal factors becomes an **ellipse**.
+#[test]
+fn a_circle_scaled_by_unequal_factors_becomes_an_ellipse() {
+    let mut session = session();
+    let (_block, _line, circle) = a_block(&mut session);
+    session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": circle, "about": { "x": 0.0, "y": 0.0 }, "x": 2.0, "y": 1.0 }),
+        )
+        .expect("the entity is scaled");
+    assert_eq!(kind_of(&session, circle), "cad.entity.ellipse", "the circle became an ellipse");
+    let geometry = geometry_of(&mut session, circle);
+    assert_eq!(geometry["major"]["x"], json!(10.0), "the major axis is the wider one");
+    assert_eq!(geometry["major"]["y"], json!(0.0), "and it lies across");
+    assert_eq!(geometry["ratio"], json!(0.5), "the ratio is the shorter over the longer");
+}
+
+/// An **arc** scaled by unequal factors becomes an elliptical arc.
+#[test]
+fn an_arc_scaled_by_unequal_factors_becomes_an_ellipse() {
+    let mut session = session();
+    let (block, _line, _circle) = a_block(&mut session);
+    let outcome = session
+        .execute(
+            "cad.entity.arc.add",
+            &json!({
+                "block": block,
+                "name": "the arc",
+                "center": { "x": 0.0, "y": 0.0 },
+                "radius": 5.0,
+                "start": 0.0,
+                "end": std::f64::consts::FRAC_PI_2,
+            }),
+        )
+        .expect("the arc is added");
+    let arc = outcome.data["id"].as_u64().expect("the arc has an id");
+    session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": arc, "about": { "x": 0.0, "y": 0.0 }, "x": 2.0, "y": 1.0 }),
+        )
+        .expect("the arc is scaled");
+    assert_eq!(kind_of(&session, arc), "cad.entity.ellipse", "the arc became an ellipse");
+    let geometry = geometry_of(&mut session, arc);
+    assert_eq!(geometry["major"]["x"], json!(10.0), "the major axis is twice the radius");
+    assert_eq!(geometry["ratio"], json!(0.5), "and the ratio is a half");
+    let start = geometry["start"].as_f64().expect("a start parameter");
+    let end = geometry["end"].as_f64().expect("an end parameter");
+    assert!(start.abs() < 1e-9, "the arc starts where it did: {start}");
+    assert!((end - std::f64::consts::FRAC_PI_2).abs() < 1e-9, "and ends where it did: {end}");
+}
+
+/// An **ellipse** scaled about a point away from the origin keeps its axes.
+#[test]
+fn an_ellipse_scaled_about_a_point_keeps_its_axes() {
+    let mut session = session();
+    let (block, _line, _circle) = a_block(&mut session);
+    let ellipse = an_ellipse(&mut session, block);
+    session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": ellipse, "about": { "x": 0.0, "y": 0.0 }, "factor": 2.0 }),
+        )
+        .expect("the ellipse is scaled");
+    let geometry = geometry_of(&mut session, ellipse);
+    assert_eq!(geometry["center"]["x"], json!(20.0), "the centre moved twice as far");
+    assert_eq!(geometry["major"]["x"], json!(10.0), "the major vector doubled");
+    assert_eq!(geometry["major"]["y"], json!(0.0), "and did not turn");
+    assert_eq!(geometry["ratio"], json!(0.5), "and the ratio is not scaled");
+}
+
+/// An **ellipse** scaled by unequal factors may become a **circle**.
+#[test]
+fn an_ellipse_scaled_by_unequal_factors_finds_its_new_axes() {
+    let mut session = session();
+    let (block, _line, _circle) = a_block(&mut session);
+    let ellipse = an_ellipse(&mut session, block);
+    session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": ellipse, "about": { "x": 10.0, "y": 0.0 }, "x": 2.0, "y": 4.0 }),
+        )
+        .expect("the ellipse is scaled");
+    let geometry = geometry_of(&mut session, ellipse);
+    // The half axes were five and two and a half; twice the longer and
+    // four times the shorter makes both ten, so the ellipse is a circle.
+    assert_eq!(geometry["center"]["x"], json!(10.0), "the centre is on the point scaled about");
+    let major = geometry["major"].as_object().expect("a major vector");
+    let mx = major["x"].as_f64().expect("a number");
+    let my = major["y"].as_f64().expect("a number");
+    assert!((mx * mx + my * my).sqrt() - 10.0 < 1e-9, "the major axis is ten: {mx}, {my}");
+    assert_eq!(geometry["ratio"], json!(1.0), "and the ellipse is a circle");
+}
+
+/// A scale with a **mixed** or a **half-given** factor is refused.
+#[test]
+fn a_scale_refuses_a_mixed_or_half_given_factor() {
+    let mut session = session();
+    let (block, _line, _circle) = a_block(&mut session);
+    let line = a_line(&mut session, block, "the bar", (0.0, 0.0), (10.0, 0.0));
+    let about = json!({ "x": 0.0, "y": 0.0 });
+    let error = session
+        .execute(
+            "cad.entity.scale",
+            &json!({ "entity": line, "about": about, "factor": 2.0, "x": 2.0, "y": 2.0 }),
+        )
+        .expect_err("a factor with an x and a y is refused");
+    assert!(error.to_string().contains("not both"), "and the error says why: {error}");
+    let error = session
+        .execute("cad.entity.scale", &json!({ "entity": line, "about": about, "x": 2.0 }))
+        .expect_err("an x without a y is refused");
+    assert!(error.to_string().contains("both an x and a y"), "and the error says why: {error}");
+    let error = session
+        .execute("cad.entity.scale", &json!({ "entity": line, "about": about }))
+        .expect_err("no factor at all is refused");
+    assert!(error.to_string().contains("give a factor"), "and the error says why: {error}");
+    let error = session
+        .execute("cad.entity.scale", &json!({ "entity": line, "about": about, "x": 0.0, "y": 1.0 }))
+        .expect_err("a factor of nothing is refused");
+    assert!(error.to_string().contains("nothing"), "and the error says why: {error}");
+}
