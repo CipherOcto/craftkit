@@ -4920,6 +4920,7 @@ so.
 | **overlapping notes of a pitch and channel are trimmed apart, and exact properties are set on several notes at once** | **built.** `sound.clip.midi.notes.overlaps.fix` trims the earlier note of overlapping notes on one channel and pitch to stop where the next begins and removes the shorter of two notes struck together, leaving notes that only touch or are on another channel and refusing a malformed or missing-note index without widening the edit; `sound.clip.midi.notes.set` writes exact pitch, start, length, velocity and channel on the named notes, refuses a value outside its range or a call naming no property, names the notes again after the sort, and a write that changes nothing leaves no undo step (§1474) | §1474 |
 | **a clip is set as the session's room tone and fills the empty stretches of a range** | **built.** `sound.room.tone.set` stores a clip's window of its source in the session, cut to the source's frames and refused when the clip is of notes, stretched, shorter than a tenth of a second or plays nothing; `sound.room.tone.read` reads it back and `sound.room.tone.clear` removes it; `sound.room.tone.fill` lays ordinary `Room Tone` clips of the window, crossfaded where a gap is longer than the tone and edge-faded at the gap's edges, into every gap of a range on the named tracks or every audio track, skipping gaps under the minimum and planning every track before writing so an oversized fill changes nothing (§1475) | §1475 |
 | **a track's output is routed into another track, and a send is moved or copied with its lanes** | **built.** `sound.route.move` routes a track's output onto the bus its destination reads (giving a destination with no input a bus named after it, numbered when the name is taken and as wide as the track) and moves the source's old route off it, refusing a master or VCA source, a second route on the source, an inactive or self destination and a routing that would make a loop, and leaving a route that already goes there unchanged with its redo history; `sound.send.move` moves or copies a send to another track with its settings and its automation lanes, can point it at another bus, and refuses a reader destination, a send that already feeds that track and bus, and a move or copy that would feed the destination back into itself (§1476) | §1476 |
+| **linear timecode is encoded to samples and decoded back, and a timecode says the frame it is** | **built.** `sound.ltc.encode` writes SMPTE 12M LTC as a mono 16-bit WAV at a named or the session's frame rate (the six rates LTC supports, drop-frame labels with a semicolon), refusing a frame past the rate's count, a dropped label, an unsupported rate, a level outside minus sixty to zero decibels and an encode past the sample cap; `sound.ltc.decode` reads one channel of a WAV and reports each frame's timecode, rate, direction, sample, parity and measured rate, finding the rate when none is named, following a playback speed from a quarter to four times, and refusing an out-of-range channel, speed or cap and a file outside the byte and frame bounds (§1477) | §1477 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56535,7 +56536,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 212 |
+| sound | 214 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -56577,7 +56578,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-pdf | 4 | 24 |
 | craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-solid | 0 | 17 |
-| craftkit-plugin-sound | 4 | 25 |
+| craftkit-plugin-sound | 4 | 32 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 19 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56597,7 +56598,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 270 | 297 |
+| the tree | 270 | 304 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -94234,3 +94235,62 @@ a range, shifting it and nudging it.
   numbered send slots in this battery.
 - **A destination that is an inactive track** is refused by `route.move`, as
   upstream refuses one; `send.move` does not check the destination's voice.
+
+## 1477. Linear timecode is encoded to samples and decoded back, and a timecode says the frame it is
+
+### What was built
+
+- **`sound.ltc.encode`** writes SMPTE 12M linear timecode into a mono
+  16-bit WAV at `path`: `frames` frames from the timecode given, at a frame
+  rate named or the session's own (the six rates LTC supports: `23.976`,
+  `24`, `25`, `29.97`, `29.97 Drop` and `30`), at a sample rate from 8 000 to
+  384 000 and a level from −60 to 0 dBFS (default −20). The timecode's frame
+  number is checked against the rate — a frame past the rate's count and a
+  dropped label in an ordinary minute are refused — and the answer reports
+  the path, bytes, sample rate, rate, timecode, frames, samples,
+  frame length and level.
+- **`sound.ltc.decode`** reads one channel of a WAV and reports every frame
+  it finds: its timecode, rate, forward or reverse direction, starting
+  sample, parity and measured rate, with the frames seen, first and last
+  timecode, directions, parity and bit errors, lock, speed and whether the
+  list was truncated at `max_frames`. Without a `rate` it tries the six
+  rates over the first ten seconds and keeps the one that decodes the most
+  frames; `speed` runs from a quarter to four times; the file is bounded to
+  64 MiB and 8 million frames.
+- **Eight tests** in `crates/craftkit-plugin-sound/tests/ltc.rs` prove the
+  round trip of a WAV with right parity, every supported rate round-tripping,
+  the drop-frame semicolon labels and skipped labels, reverse playback
+  descending, half speed with its hint, the automatic rate and capped list,
+  the timecode and bounds refusals, and the missing, unreadable, out-of-range
+  and silent cases.
+
+### What the port found
+
+- **A level out of range is refused**, where the upstream pulls it into
+  −60 to 0 dB: a number from outside is an error here.
+- **The samples are a WAV file.** A command hands back a path, so encode
+  writes a file and decode reads one, with the file's size and frames
+  bounded before it is read.
+- **A timecode says the frame it is**: the frame field is validated against
+  the rate and the drop-frame rule both when encoding and when reading.
+- **The decoder's speed is refused out of range** rather than clamped, and
+  so are the channel and `max_frames`.
+- **Only the six rates the codec handles are accepted.** The session's other
+  nine rates are refused by name as unsupported by LTC.
+
+### What it cost
+
+- **Two commands in one new module** (`src/ltc.rs`), the plugin's doc bullet
+  and anchor list updated, the sound registry snapshot rewritten for **214**
+  commands, a port and claim row added and KNOWN-GAPS §7's note moved on to
+  §1478. The sound battery now carries **214** commands and the MCP server
+  **1206**. No new crate, dependency or cap.
+
+### What it does not settle
+
+- **Biphase-mark polarity and level restoration** are handled by the
+  decoder's filter and envelope, but a signal with a very large DC bias is
+  only tolerated within the reader's input bounds.
+- **More than one LTC stream in one file channel** is not separated.
+- **Writing a file that already exists** replaces it, as the battery's
+  render does.

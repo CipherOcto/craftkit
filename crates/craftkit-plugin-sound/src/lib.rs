@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **two hundred and twelve commands**, one for each thing a person does to a
+//! - **two hundred and fourteen commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -57,7 +57,7 @@
 //!   the overlapping notes apart and **set** several notes at once, **set**,
 //!   **read** and **clear** the session's **room tone** and **fill** the gaps
 //!   of a range with it, **route** a track into another and **move** or **copy**
-//!   a send with its lanes, **split**
+//!   a send with its lanes, **encode** and **decode** linear timecode, **split**
 //!   a note and read its **chords**, **add**, **edit** and
 //!   **remove** the controllers of one and take the duplicate notes
 //!   out of it, **heal** the clips that
@@ -543,6 +543,9 @@ mod roomtone;
 // The **moves** of a route and a send: routing into a track, and moving or copying a send.
 mod route_move;
 
+// The **linear timecode** codec: SMPTE 12M encoded to samples and decoded back.
+mod ltc;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -650,6 +653,7 @@ pub use interchange::SoundInterchangeAnalyze;
 pub use keys::{KeyKind, SoundKeyRead, SoundKeySet};
 pub use locks::{SoundClipLockEdit, SoundClipLockTime};
 pub use loudness::SoundClipLoudnessRead;
+pub use ltc::{SoundLtcDecode, SoundLtcEncode};
 pub use markers::{SoundMarkerNext, SoundMarkerPrevious, SoundMarkerRecall};
 pub use marks::SoundClipRating;
 pub use meter::SoundMeterRead;
@@ -8677,6 +8681,8 @@ craftkit_sdk::plugin_anchor!(
     SoundRoomToneRead,
     SoundRouteMove,
     SoundSendMove,
+    SoundLtcEncode,
+    SoundLtcDecode,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,

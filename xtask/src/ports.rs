@@ -5542,6 +5542,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/route_move.rs",
         section: "§1476",
     },
+    Port {
+        rule: "linear timecode is encoded to samples and decoded back, and a timecode says the frame it is",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/ltc.rs",
+        command: "sound.ltc.encode",
+        test: "crates/craftkit-plugin-sound/tests/ltc.rs",
+        section: "§1477",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
