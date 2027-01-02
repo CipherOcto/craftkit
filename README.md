@@ -4915,6 +4915,7 @@ so.
 | **two or more paths slide along an axis until their outlines touch** | **built.** `vector.path.push.together` reduces each selected path to its far and near silhouettes along the axis, slides the paths in the order their outlines start until they touch (with `spacing` between them and a negative spacing allowing overlap), keeps the `key` path (or the first with an outline) where it is and places the others from both sides, stops a path that leans over another in its way just after the other's start, leaves a path that meets none where it is, and refuses by name an unknown axis, a key that is not selected and a selection of fewer than two paths with an outline (§1469) | §1469 |
 | **a path is repeated into a grid of copies, by rows and columns or to fill a sheet** | **built.** `vector.path.step.repeat` repeats a path into a `rows` by `columns` grid of cells (the path itself the first cell, copies placed by the `gap` between their bounds, `gap_x` across and `gap_y` down, each defaulting to `gap`, a negative gap overlapping neighbours while keeping the pitch positive); with `fill` the path is moved to the `sheet`'s corner plus `margin` and the grid becomes as many cells as fit there; with `rotate` every other column or row is turned a half turn about the centre of its cell; the answer reports `path`, `ids`, `rows`, `columns` and `count`; an unknown rotation, a sheet without fill, a margin without fill, a negative margin, a fill with no sheet or one the path does not fit, a count that is not a whole number from one to 10000, a grid of more than 10000 cells and a gap that closes the pitch are refused by name (§1470) | §1470 |
 | **a connector is routed between two points or two ports, and its route is read back** | **built.** `vector.connector.create` makes a connector node whose payload holds the route (`straight`, `curved` or `elbow`), the two ends (a free point `[x, y]` or a port `top`, `right`, `bottom`, `left`, `center` on a vector path) and `arrow`, and `vector.connector.get` reports `id`, `route`, `start`, `end`, `points` and `arrow` with the ends resolved against the current document; the line itself is derived, so the kind draws, hit-tests and evaluates the route from where the bound path is now and a connector follows a move; an unknown route, an unknown port, an end that names a missing node or one that is not a vector path, two ends at the same position and a node that is not a connector are refused by name (§1471) | §1471 |
+| **an object can be aligned by the centre of its enclosed area** | **built.** `vector.align.objects` takes `by`: `bounds` (the default, the bounds centre) or `area`, the centroid of the path's enclosed area (closed contours summed signed, so a hole subtracts), falling back to the bounds centre when a path encloses no area; on the key line the key's area centre is the target, and on the selection line the centres are weighed by area when any object has an area centre (else the common box centre); `by: area` is only used with `centre` and `middle`, and an unknown centre or the area centre with an edge alignment is refused by name (§1472) | §1472 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -93925,3 +93926,65 @@ a range, shifting it and nudging it.
 - **The node's stored box is not moved when a bound path moves**: the
   drawn route and the plan are current, while the node's `rect` is the
   box the route had when it was made.
+
+
+## 1472. An object can be aligned by the centre of its enclosed area
+
+### What was built
+
+- **`vector.align.objects`** gains `by`: `bounds` (the default) is the
+  centre of the path's bounds as before, and `area` is the **centre of
+  the path's enclosed area** — the upstream's optical centre.
+- **The area centre is worked out from the contours.** Every contour is
+  flattened and its signed area and first moments are summed; a hole
+  winds the other way and subtracts, as it does in the tree's own area.
+  A path whose signed area is zero or not finite has no area centre and
+  **falls back to its bounds centre**, as the upstream does.
+- **On the key line** the target is the key's centre (its area centre,
+  or its bounds centre when it has none). **On the selection line** the
+  centres are weighed by area when any object has an area centre: each
+  unusable object is weighed by its bounds area, and if none is usable
+  the common bounds centre is the target. The key object still stays put,
+  as it always did.
+- **`by: area` is only used with `centre` and `middle`**, the two
+  alignments that place an object by its centre; with an edge alignment
+  it is refused by name, as an unknown centre is.
+- **Five tests** in `crates/craftkit-plugin-vector/tests/align.rs` prove
+  an L shape aligned on the key line by its area centre (across and
+  down), a path with no enclosed area falling back to its bounds centre,
+  the selection line weighing the centres by area, and the refusals.
+
+### What the port found
+
+- **The upstream's optical centre uses painted outlines** — the union of
+  the path's fill and its stroke, brushes and glyphs — and falls back to
+  the bounds centre. Here the centre is the centroid of the filled
+  contours; there is no stroke outline, brush or effect to union, and the
+  fallback is the same.
+- **The upstream's align command has a `prefs.alignOpticalCenters`
+  preference** and a separate alignment mode for anchor points. Here the
+  choice is an explicit `by` parameter on the one command, there are no
+  anchor-point alignments, and the bounds default is unchanged.
+- **The upstream chooses its selection centre by outline or bounds
+  area.** Here that rule is kept for `by: area`: centres are weighed by
+  area when any object has an area centre, otherwise the common bounds
+  centre is used.
+
+### What it cost
+
+- **No new command, module, crate, dependency or cap.** `src/align.rs`
+  gains the area-centre sum, the fallback and the `by` parameter; the
+  registry snapshot is written again for the changed parameter; the port
+  manifest gains its row for §1472, the claim table its row, and
+  KNOWN-GAPS §7's note records that all five arcs of the vectorcraft
+  delta plan have landed. The vector battery stays at **107** commands
+  and the MCP server at **1182**.
+
+### What it does not settle
+
+- **The area centre is the filled contours' centroid**, not the optical
+  centre of the painted outline with its stroke and effects.
+- **A self-intersecting contour whose signed area cancels** has no area
+  centre and falls back to its bounds centre.
+- **Only `centre` and `middle` use the area centre**; the four edge
+  alignments are bounds edges.

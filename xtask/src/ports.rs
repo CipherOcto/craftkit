@@ -5497,6 +5497,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/connector.rs",
         section: "§1471",
     },
+    Port {
+        rule: "an object can be aligned by the centre of its enclosed area",
+        from: "docs/plans/vectorcraft-delta.md",
+        to: "craftkit-plugin-vector",
+        module: "src/align.rs",
+        command: "vector.align.objects",
+        test: "crates/craftkit-plugin-vector/tests/align.rs",
+        section: "§1472",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
