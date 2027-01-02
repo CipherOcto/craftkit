@@ -116,6 +116,7 @@ mod svgexport;
 mod svgimport;
 mod tables;
 mod text;
+mod vertex;
 
 pub use arcs::CadEntityArcAdd;
 pub use audits::CadAudit;
@@ -160,6 +161,7 @@ pub use tables::{
     CadTableAdd, CadTableDeleteRow, CadTableInsertRow, CadTableMerge, CadTableSet, CadTableUnmerge,
 };
 pub use text::{CadEntityTextAdd, CadTextCase, CadTextNumber};
+pub use vertex::CadEntityVertexMove;
 
 /// The CAD layer.
 ///
@@ -1372,6 +1374,7 @@ craftkit_sdk::plugin_anchor!(
     CadEntityTextAdd,
     CadTextCase,
     CadTextNumber,
+    CadEntityVertexMove,
     CadEntityInsertAdd,
     CadEntityEllipseAdd,
     CadEntityPolylineAdd,

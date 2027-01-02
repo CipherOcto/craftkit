@@ -4907,6 +4907,7 @@ so.
 | **a length typed as a drawing writes it (`55 5/8"`, `4'-7 1/2"`, `1200mm`) is parsed into a typed length, and an unknown notation is refused by name** | **built.** `craftkit-numeric::Length::parse` reads a fraction, a mixed number, feet and inches (with a hyphen, a space or nothing between), metric, imperial and bare numbers in millimetres, accepts typographic primes and curly quotes and commas as thousands separators, refuses zero, negative, zero denominators, inch parts of twelve or more, unreadable notation by name with its input, and text over `MAX_LENGTH_TEXT` (§1461) | §1461 |
 | **a drawing exported as SVG can be written at its true size in millimetres with a transparent background** | **built.** `cad.export.svg` takes `background`, `white` (the default, a white page behind the drawing) or `transparent` (no page rectangle, an unknown name refused by name), and `true_size`, which writes the extents exactly with no margin and `width`/`height` in millimetres (the tree's drawing unit), grows a short side below one millimetre to one so a flat drawing is drawn, caps the stroke at 0.1 mm and refuses a drawing with no geometry to size; the answer reports `background` and `true_size` (§1462) | §1462 |
 | **the text of entities can be re-cased and numbered in a sequence** | **built.** `cad.text.case` re-cases every text entity of a block in `sentence`, `lower`, `upper`, `title` or `toggle` and refuses an unknown case by name; `cad.text.number` numbers the texts of a block in the order `select` (the block's order), `x` or `y`, with a start and increment that may keep zeros (`"01"`) and a place `prefix`, `suffix`, `overwrite` or `find`, where a text without the text to find is passed over and takes no number; both check the layer is editable before writing, refuse a block with no text, and return `changed` and what they wrote (§1463) | §1463 |
+| **the vertices of lines and polylines can be moved by a vector, chosen by window or by index** | **built.** `cad.entity.vertex.move` moves chosen vertices of a line or a polyline entity by `delta`; a vertex is chosen by a window (`first` and `second`) or by an explicit list of `{entity, index}` (index numbered from nothing), both at once refused, a vertex outside the selection or past the end refused, an entity that is neither a line nor a polyline refused by name, a move that selects no vertex refused, more than 50 000 vertices refused, every entity's layer checked editable before anything is written, and a displacement that makes a coordinate not finite refused; the rest of the geometry stays and the answer reports `vertices` and `entities` (§1464) | §1464 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56520,7 +56521,7 @@ are checked now by asking the tree what it has.
 | pdf | 159 |
 | film | 127 |
 | layout | 127 |
-| cad | 81 |
+| cad | 82 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -93354,3 +93355,68 @@ a range, shifting it and nudging it.
 - **Case is the Unicode case of a character**, with the sentence and
   word rules applying to letters and punctuation; a locale's own casing
   rules (Turkish dotted and dotless I, for example) are not applied.
+
+## 1464. The vertices of a line or a polyline can be moved on their own
+
+### What was built
+
+- **`cad.entity.vertex.move`** moves chosen vertices of lines and
+  polylines by a vector `delta`: `entities` names the lines and
+  polylines the move may touch, and the vertices are chosen either by
+  a window (`first` and `second`, both corners given) or by an explicit
+  list of `{entity, index}` with the index numbered from nothing.
+- **A line has two vertices**, its ends, and a **polyline** has its
+  points in order. An entity that is neither is refused by name, a
+  vertex outside the selection or past the end of its entity is
+  refused, both a window and a list at once is refused, and a move
+  that selects no vertex is refused.
+- **Nothing is written before every check**: every entity's layer is
+  checked with `may_edit` (a locked or frozen layer refuses the whole
+  move), the vertex count is bounded at 50 000, and a displacement
+  that would make a coordinate not finite is refused before any
+  geometry is written.
+- **The rest of the geometry stays.** A chosen vertex moves by the
+  vector and every other vertex, and every other field of the
+  geometry, is kept. The answer reports the number of vertices moved
+  and the entities changed.
+- **Five tests** in `crates/craftkit-plugin-cad/tests/vertex.rs`
+  prove that a chosen end of a line moves and the other stays, a
+  window moves the vertices of a polyline inside it, moving a vertex
+  keeps the rest of the geometry, what cannot be moved is refused by
+  name, and a locked layer refuses the move and writes nothing.
+
+### What the port found
+
+- **The tree names entities by node, not by a selection.** Upstream's
+  vertex editing works on a pick set; here the command names the
+  lines and polylines it may edit as a list of node ids, and a window
+  chooses among their vertices without any front-end selection.
+- **The displacement is one vector for the move.** Upstream's
+  vertex-stretch drag is a vector from a base point; the port takes
+  `delta` directly and applies it to every chosen vertex, so there is
+  no stored base point to disagree with the drawing.
+- **A vertex is an index into the geometry's own list**, numbered
+  from nothing: `0` and `1` for a line's `from` and `to`, and the
+  point's position for a polyline.
+
+### What it cost
+
+- **One new command and one new module, no new crate, dependency or
+  cap.** `src/vertex.rs` holds the vertex choice, the moved geometry
+  and the command; the registry snapshot is written again for it; the
+  port manifest gains its row for §1464, the claim table its row, and
+  KNOWN-GAPS §7's next-section note moves to §1465. The cad battery
+  now carries **82** commands and the MCP server **1174**.
+
+### What it does not settle
+
+- **Only a line and a polyline have vertices here.** The control
+  points of a spline, the corners of an arc, the vertices of a hatch
+  or a hatch boundary and the grips of a block insert are their own
+  models and are not moved by this command.
+- **A vertex moves, it is not inserted or removed.** Adding a vertex
+  to a segment or welding two vertices into one is not part of this
+  command.
+- **The move is one vector for every chosen vertex.** Different
+  vertices cannot be nudged by different displacements in one call;
+  a second call moves the rest.
