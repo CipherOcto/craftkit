@@ -908,10 +908,10 @@ comes to the tree cold:
   (`docs/plans/cadcraft-delta.md`) reserves §1462–§1467 for the six arcs of
   the same sync, and **all six have landed** (§1462–§1467). The **vectorcraft
   delta plan** (`docs/plans/vectorcraft-delta.md`) reserves §1468–§1472 for
-  the five arcs of the same sync, and three of them have landed
-  (§1468–§1470); what remains open in the tree is the list in this file and
-  the two arcs that are still to land, and the README's next section is
-  §1471.
+  the five arcs of the same sync, and four of them have landed
+  (§1468–§1471); what remains open in the tree is the list in this file and
+  the one arc that is still to land, and the README's next section is
+  §1472.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

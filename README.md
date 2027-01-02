@@ -4914,6 +4914,7 @@ so.
 | **the outline length of a path is measured, and a path can be scaled to a length** | **built.** `vector.path.length` reports the outline length of a path as it is drawn (its modifiers applied and its transform put on, the closing edge of a closed contour counted), and `vector.path.set.length` scales a path evenly about a point (the centre of its bounds when `about` is not said) so its drawn length is the length asked for (0.01 or more), returning `path`, the measured `length`, `factor` and `about`; a length below 0.01, a path of no length, a missing node, a point without both coordinates and a scale that does not hold finite numbers are refused by name (§1468) | §1468 |
 | **two or more paths slide along an axis until their outlines touch** | **built.** `vector.path.push.together` reduces each selected path to its far and near silhouettes along the axis, slides the paths in the order their outlines start until they touch (with `spacing` between them and a negative spacing allowing overlap), keeps the `key` path (or the first with an outline) where it is and places the others from both sides, stops a path that leans over another in its way just after the other's start, leaves a path that meets none where it is, and refuses by name an unknown axis, a key that is not selected and a selection of fewer than two paths with an outline (§1469) | §1469 |
 | **a path is repeated into a grid of copies, by rows and columns or to fill a sheet** | **built.** `vector.path.step.repeat` repeats a path into a `rows` by `columns` grid of cells (the path itself the first cell, copies placed by the `gap` between their bounds, `gap_x` across and `gap_y` down, each defaulting to `gap`, a negative gap overlapping neighbours while keeping the pitch positive); with `fill` the path is moved to the `sheet`'s corner plus `margin` and the grid becomes as many cells as fit there; with `rotate` every other column or row is turned a half turn about the centre of its cell; the answer reports `path`, `ids`, `rows`, `columns` and `count`; an unknown rotation, a sheet without fill, a margin without fill, a negative margin, a fill with no sheet or one the path does not fit, a count that is not a whole number from one to 10000, a grid of more than 10000 cells and a gap that closes the pitch are refused by name (§1470) | §1470 |
+| **a connector is routed between two points or two ports, and its route is read back** | **built.** `vector.connector.create` makes a connector node whose payload holds the route (`straight`, `curved` or `elbow`), the two ends (a free point `[x, y]` or a port `top`, `right`, `bottom`, `left`, `center` on a vector path) and `arrow`, and `vector.connector.get` reports `id`, `route`, `start`, `end`, `points` and `arrow` with the ends resolved against the current document; the line itself is derived, so the kind draws, hit-tests and evaluates the route from where the bound path is now and a connector follows a move; an unknown route, an unknown port, an end that names a missing node or one that is not a vector path, two ends at the same position and a node that is not a connector are refused by name (§1471) | §1471 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56530,7 +56531,7 @@ are checked now by asking the tree what it has.
 | cad | 84 |
 | fx | 92 |
 | sound | 196 |
-| vector | 105 |
+| vector | 107 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -93849,3 +93850,78 @@ a range, shifting it and nudging it.
 - **The spacing is between bounds**, not between contours.
 - **There is no cut layer, cut stroke or bridges.**
 - **One path at a time is repeated**, not a selection.
+
+
+## 1471. A connector is routed between two points or two ports, and its route is read back
+
+### What was built
+
+- **`vector.connector.create`** makes a node of the kind
+  `vector.connector` whose payload holds what does not change: the
+  **route** (`straight`, the default, `curved` or `elbow`), the two
+  **ends** and whether the end carries an **arrowhead**.
+- **An end** is a free point `[x, y]` or a **port** on a vector path:
+  `{"object": id, "port": "top"}`, with the ports `top`, `right`,
+  `bottom`, `left` and `center` on the path's place. An edge port carries
+  the direction out of it, and the centre port has no direction.
+- **The line is derived.** The `vector.connector` kind draws the route
+  from where its ends are now, tests a point for a hit within four units
+  of it, and evaluates to its route, ends, points and arrow. A connector
+  bound to a path follows that path when it moves, with no stored
+  geometry and no hook into the command that moved it.
+- **The routes**: `straight` joins the ends with a line; `curved` uses
+  each end's direction as the direction of its handle, a third of the
+  distance long, with a free end pointing toward the other; `elbow` turns
+  at the middle height between two vertical ends, at the middle width
+  between two horizontal ends, and at the corner between one of each.
+- **`vector.connector.get`** reads a connector back: `id`, `route`,
+  `start`, `end`, `points` (`[[x, y], [x, y]]`, the two ends resolved
+  against the current document) and `arrow`.
+- **Refusals by name**: an unknown route, an unknown port, an end that
+  names a missing node or a node that is not a vector path, two ends at
+  the same position, and a node that is not a connector.
+- **Five tests** in `crates/craftkit-plugin-vector/tests/connector.rs`
+  prove a straight connector between free points, a bound end sitting on
+  its port and following the path when it moves (both by the command and
+  in the plan), every port on its side, the curved and elbow routes and
+  the arrowhead, and the refusals.
+
+### What the port found
+
+- **The upstream resolves ports through each shape's own frame** — a
+  live shape's local box, a turned or reflected path's box, a symbol
+  instance's art, a placed file, a projection, and a line's straight
+  segment. Here an object is a path and its place is the axis-aligned
+  box of the path as drawn; a port's direction is the side of that box.
+- **The upstream rewrites a connector's path inside the edit that moved
+  a bound object**, and detaches an end that is edited directly. Here
+  nothing is stored to rewrite: the kind draws and evaluates the route
+  from its bindings, so a connector follows a move with no hook, and it
+  has no anchors for a direct edit to detach.
+- **The upstream takes the stroke and width from the session's current
+  paint** and gives the arrowhead a triangle. Here the stroke is the
+  node's appearance when it has one, else a black one-point line, and
+  `arrow` draws a triangle head at the end.
+- **The upstream selects the new connector.** A selection is a front
+  end's fact; the command makes the node and the caller can select it.
+
+### What it cost
+
+- **One new module with one node kind and two commands, no new crate,
+  dependency or cap.** `src/connector.rs` holds the ports, ends, routes
+  and the kind; `src/lib.rs` exports the kind and the commands and adds
+  them to the anchor list and the module doc bullet; the registry
+  snapshot is written again for them; the port manifest gains its row
+  for §1471, the claim table its row, and KNOWN-GAPS §7's next-section
+  note moves to §1472. The vector battery now carries **107** commands
+  and the MCP server **1182**.
+
+### What it does not settle
+
+- **Ports are on the axis-aligned box of the path as drawn**, not on a
+  rotated shape frame or a perspective projection.
+- **An end cannot be bound to a connector**, a symbol instance, a shape
+  node or any node that is not a `vector.path`.
+- **The node's stored box is not moved when a bound path moves**: the
+  drawn route and the plan are current, while the node's `rect` is the
+  box the route had when it was made.
