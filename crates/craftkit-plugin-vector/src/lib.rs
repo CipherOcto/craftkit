@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **one hundred and three commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **one hundred and four commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -133,6 +133,7 @@ mod blob;
 mod canvas;
 mod colour;
 mod components;
+mod contact;
 mod convert;
 mod cutpath;
 mod dashes;
@@ -209,6 +210,7 @@ pub use arrowheads::{VectorStrokeArrowheads, VectorStrokeArrowheadsGet};
 pub use blob::VectorPathBlob;
 pub use colour::{VectorColourConvert, VectorColourGamut};
 pub use components::components;
+pub use contact::VectorPathPushTogether;
 pub use convert::VectorPathAnchorsConvert;
 pub use cutpath::VectorPathCut;
 pub use dashes::VectorPathDash;
@@ -3008,6 +3010,7 @@ craftkit_sdk::plugin_anchor!(
     VectorPathCap,
     VectorPathDash,
     VectorPathLength,
+    VectorPathPushTogether,
     VectorPathSetLength,
     VectorPathSmooth,
     VectorPathOutline,

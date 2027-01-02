@@ -4912,6 +4912,7 @@ so.
 | **two lines can be checked for parallelism, with the angle, offset and distance reported** | **built.** `cad.measure.parallel` compares two line entities and answers `parallel`, `exact`, `angle` (degrees from zero to a right angle, with proportional directions exactly zero), `offset` (how far the second line moves sideways over its own length), `length` (the second line), `distanceStart` and `distanceEnd` (from the first line extended to the second line's ends) and `tolerance`; the default tolerance is the rounding of the coordinates (a small factor of the largest coordinate, grown over the second line's length and added to the second line's own rounding) and a caller's tolerance replaces it; the cross products and the default ratio are taken in an overflow-safe order so tiny and huge lines are measured without underflow or overflow, a pair whose answer would not be finite is refused, a line of no length, an entity that is not a line, a missing entity and a negative tolerance are refused by name, and the answer names `first` and `second` (§1466) | §1466 |
 | **the analytical mass properties of a region are reported: area, perimeter, bounding box, centroid, moments and principal axes** | **built.** `cad.measure.massprop` reads a region's loops and reports analytically `area` (the solid less its holes, each loop's signed area added), `perimeter` (all loops), `boundingBox` (`[[min x, min y], [max x, max y]]`), `centroid` (`[x, y]`), `momentsOfInertia` (`[ixx, iyy]` about the origin), `productOfInertia` (about the origin), `radiiOfGyration` (`[sqrt(abs(ixx)/area), sqrt(abs(iyy)/area)]`), `principalMoments` and `principalDirections` about the centroid, and names the region in `entity`; the sums are taken about the lower corner of the bounding box and moved back, so a region at survey coordinates keeps its centroid and centroidal moments; a region of no area, a loop of fewer than three points, a node that is not a region, a missing region and a region past the point bound or the numbers' limits are refused by name (§1467) | §1467 |
 | **the outline length of a path is measured, and a path can be scaled to a length** | **built.** `vector.path.length` reports the outline length of a path as it is drawn (its modifiers applied and its transform put on, the closing edge of a closed contour counted), and `vector.path.set.length` scales a path evenly about a point (the centre of its bounds when `about` is not said) so its drawn length is the length asked for (0.01 or more), returning `path`, the measured `length`, `factor` and `about`; a length below 0.01, a path of no length, a missing node, a point without both coordinates and a scale that does not hold finite numbers are refused by name (§1468) | §1468 |
+| **two or more paths slide along an axis until their outlines touch** | **built.** `vector.path.push.together` reduces each selected path to its far and near silhouettes along the axis, slides the paths in the order their outlines start until they touch (with `spacing` between them and a negative spacing allowing overlap), keeps the `key` path (or the first with an outline) where it is and places the others from both sides, stops a path that leans over another in its way just after the other's start, leaves a path that meets none where it is, and refuses by name an unknown axis, a key that is not selected and a selection of fewer than two paths with an outline (§1469) | §1469 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56528,7 +56529,7 @@ are checked now by asking the tree what it has.
 | cad | 84 |
 | fx | 92 |
 | sound | 196 |
-| vector | 103 |
+| vector | 104 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -93706,3 +93707,75 @@ a range, shifting it and nudging it.
   gradient and a text box are not scaled by this command; the tree's
   transform already says that strokes and effects scale with the shape,
   and this one scales the path.
+
+## 1469. Two or more paths slide along an axis until their outlines touch
+
+### What was built
+
+- **`vector.path.push.together`** slides the selected whole paths along
+  an axis (`horizontal`, the default, or `vertical`) until their outlines
+  touch. Each path is reduced to two piecewise-linear **silhouettes**
+  along the axis: the farthest point of its outline at every position
+  across it, seen from either end. Two paths touch where the far
+  silhouette of one meets the near silhouette of the other, so slanted
+  and curved sides meet and the bounding boxes may overlap.
+- **The paths keep the order their outlines start in** along the axis.
+  The `key` path stays put and the others come to it from both sides;
+  without a key, or when the key has no outline, the first path with an
+  outline stays put. One that leans over another in its way stops with
+  their starts `1e-3` apart, so paths in each other's way keep their
+  order even when they do not touch yet. A path that meets none stays
+  where it is.
+- **`spacing`** is added where the outlines touch; a negative value lets
+  them overlap by that much. The default is zero.
+- **Refusals by name**: an axis that is not `horizontal` or `vertical`, a
+  `key` that is not one of the selected paths, a selection of fewer than
+  two paths, fewer than two paths with an outline, a coordinate that is
+  not finite, and a shift that is not finite.
+- **The answer** reports `axis`, `spacing`, `key` and the moved ids.
+- **The occupied spans are indexed in rows** (about the square root of
+  the count) so a large selection does not compare every pair; outlines
+  spanning more than eight rows are stored once.
+- **Nine tests** in `crates/craftkit-plugin-vector/tests/contact.rs` prove
+  two rectangles pushed together, a positive spacing, the vertical axis,
+  a corner meeting a slanted side, a point going into a notch, the key
+  staying put with the paths before it coming to it, a path not passing
+  the start of the one before it, two paths that only share an edge
+  across the axis not touching, and the refusals.
+
+### What the port found
+
+- **The upstream measures preview or geometric outlines** including
+  strokes, effects, groups, symbols, text, images, clip groups and live
+  objects, and falls back to a bounding box with a warning when an
+  object is too complex. Here the selection is paths; the outline is the
+  path as drawn with its modifiers and transform, the stroke is not in
+  it, and a selected node that is not a path is refused rather than
+  boxed.
+- **The upstream works within a budget** and cancels on request. Here
+  the flattening keeps each subpath to at most 256 samples a curve, and
+  a coordinate that is not finite is refused before anything moves.
+- **The upstream snaps pixel-aligned objects to the pixel grid** after
+  the move. The tree has no pixel grid.
+- **The upstream's pattern switch** transforms pattern tiles with the
+  art. Moving a path is a translation, and the pattern travels with it.
+
+### What it cost
+
+- **One new module, one command, no new crate, dependency or cap.**
+  `src/contact.rs` holds the silhouettes, the contact search and the
+  placement index; `src/lib.rs` exports `VectorPathPushTogether` and adds
+  it to the anchor list and the module doc bullet; the registry snapshot
+  is written again for it; the port manifest gains its row for §1469,
+  the claim table its row, and KNOWN-GAPS §7's next-section note moves to
+  §1470. The vector battery now carries **104** commands and the MCP
+  server **1179**.
+
+### What it does not settle
+
+- **No preview or geometric bounds choice.** Only the path's geometry
+  counts; the stroke and effects are not measured.
+- **No groups, symbols, text or images.** The selection is whole paths;
+  a node that is not a path is refused.
+- **Curves are flattened before measuring.** A curved side meets the
+  other outline at the flattened samples' tolerance, not analytically.

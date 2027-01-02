@@ -5470,6 +5470,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/length.rs",
         section: "§1468",
     },
+    Port {
+        rule: "two or more paths slide along an axis until their outlines touch",
+        from: "docs/plans/vectorcraft-delta.md",
+        to: "craftkit-plugin-vector",
+        module: "src/contact.rs",
+        command: "vector.path.push.together",
+        test: "crates/craftkit-plugin-vector/tests/contact.rs",
+        section: "§1469",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
