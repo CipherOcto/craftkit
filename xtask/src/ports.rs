@@ -5479,6 +5479,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/contact.rs",
         section: "§1469",
     },
+    Port {
+        rule: "a path is repeated into a grid of copies, by rows and columns or to fill a sheet",
+        from: "docs/plans/vectorcraft-delta.md",
+        to: "craftkit-plugin-vector",
+        module: "src/stepandrepeat.rs",
+        command: "vector.path.step.repeat",
+        test: "crates/craftkit-plugin-vector/tests/stepandrepeat.rs",
+        section: "§1470",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

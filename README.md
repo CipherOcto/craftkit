@@ -4913,6 +4913,7 @@ so.
 | **the analytical mass properties of a region are reported: area, perimeter, bounding box, centroid, moments and principal axes** | **built.** `cad.measure.massprop` reads a region's loops and reports analytically `area` (the solid less its holes, each loop's signed area added), `perimeter` (all loops), `boundingBox` (`[[min x, min y], [max x, max y]]`), `centroid` (`[x, y]`), `momentsOfInertia` (`[ixx, iyy]` about the origin), `productOfInertia` (about the origin), `radiiOfGyration` (`[sqrt(abs(ixx)/area), sqrt(abs(iyy)/area)]`), `principalMoments` and `principalDirections` about the centroid, and names the region in `entity`; the sums are taken about the lower corner of the bounding box and moved back, so a region at survey coordinates keeps its centroid and centroidal moments; a region of no area, a loop of fewer than three points, a node that is not a region, a missing region and a region past the point bound or the numbers' limits are refused by name (§1467) | §1467 |
 | **the outline length of a path is measured, and a path can be scaled to a length** | **built.** `vector.path.length` reports the outline length of a path as it is drawn (its modifiers applied and its transform put on, the closing edge of a closed contour counted), and `vector.path.set.length` scales a path evenly about a point (the centre of its bounds when `about` is not said) so its drawn length is the length asked for (0.01 or more), returning `path`, the measured `length`, `factor` and `about`; a length below 0.01, a path of no length, a missing node, a point without both coordinates and a scale that does not hold finite numbers are refused by name (§1468) | §1468 |
 | **two or more paths slide along an axis until their outlines touch** | **built.** `vector.path.push.together` reduces each selected path to its far and near silhouettes along the axis, slides the paths in the order their outlines start until they touch (with `spacing` between them and a negative spacing allowing overlap), keeps the `key` path (or the first with an outline) where it is and places the others from both sides, stops a path that leans over another in its way just after the other's start, leaves a path that meets none where it is, and refuses by name an unknown axis, a key that is not selected and a selection of fewer than two paths with an outline (§1469) | §1469 |
+| **a path is repeated into a grid of copies, by rows and columns or to fill a sheet** | **built.** `vector.path.step.repeat` repeats a path into a `rows` by `columns` grid of cells (the path itself the first cell, copies placed by the `gap` between their bounds, `gap_x` across and `gap_y` down, each defaulting to `gap`, a negative gap overlapping neighbours while keeping the pitch positive); with `fill` the path is moved to the `sheet`'s corner plus `margin` and the grid becomes as many cells as fit there; with `rotate` every other column or row is turned a half turn about the centre of its cell; the answer reports `path`, `ids`, `rows`, `columns` and `count`; an unknown rotation, a sheet without fill, a margin without fill, a negative margin, a fill with no sheet or one the path does not fit, a count that is not a whole number from one to 10000, a grid of more than 10000 cells and a gap that closes the pitch are refused by name (§1470) | §1470 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56529,7 +56530,7 @@ are checked now by asking the tree what it has.
 | cad | 84 |
 | fx | 92 |
 | sound | 196 |
-| vector | 104 |
+| vector | 105 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -56572,7 +56573,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-solid | 0 | 17 |
 | craftkit-plugin-sound | 4 | 24 |
 | craftkit-plugin-text | 1 | 1 |
-| craftkit-plugin-vector | 14 | 18 |
+| craftkit-plugin-vector | 14 | 19 |
 | craftkit-plugin-vst3 | 0 | 2 |
 | craftkit-psd | 5 | 1 |
 | craftkit-raster | 2 | 1 |
@@ -56590,7 +56591,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 270 | 295 |
+| the tree | 270 | 296 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -93779,3 +93780,72 @@ a range, shifting it and nudging it.
   a node that is not a path is refused.
 - **Curves are flattened before measuring.** A curved side meets the
   other outline at the flattened samples' tolerance, not analytically.
+
+
+## 1470. A path is repeated into a grid of copies, by rows and columns or to fill a sheet
+
+### What was built
+
+- **`vector.path.step.repeat`** repeats a path into a `rows` by
+  `columns` grid of cells, read left to right and top to bottom, with the
+  path itself as the first cell and every other cell a copy of its own
+  with a new id and a transform that says where it is. Neighbours are
+  spaced by the `gap` between their **bounds**: `gap_x` across and
+  `gap_y` down, each defaulting to `gap` (zero when not said). A negative
+  gap lets neighbours overlap, and must be smaller than the width or
+  height it is between so the pitch stays positive.
+- **`fill`** makes the grid as many cells as fit in a `sheet`
+  (`{x, y, width, height}`), ignoring `rows` and `columns`, and moves
+  the path itself to the sheet's top-left corner plus `margin` (zero by
+  default, never negative). The tree has no artboard, so the sheet is
+  given explicitly and a fill without one is refused.
+- **`rotate`** is `none` (the default), `columns` or `rows`: every other
+  column or every other row is turned a half turn about the centre of
+  its cell, with copies moved by whole spans and the gaps exact.
+- **Refusals by name**: an unknown rotation, a sheet or margin without
+  `fill`, a negative margin, a fill with no sheet or a path that does not
+  fit the sheet, a count that is not a whole number from one to `10_000`,
+  a grid of more than `10_000` cells, a path with no area to repeat and a
+  gap that closes the pitch.
+- **The answer** reports `path`, `ids` (the path first, then the copies
+  in reading order), `rows`, `columns` and `count`. One cell that moves
+  nothing reports `changed_if(false)`, so no undo step is spent on a
+  document that did not change.
+- **Six tests** in `crates/craftkit-plugin-vector/tests/stepandrepeat.rs`
+  prove a two-by-three grid laid out in reading order, separate gaps
+  across and down with a negative gap overlapping, filling a sheet and
+  moving the path to its margin, turning every other column a half turn,
+  one cell leaving the path where it is, and the refusals.
+
+### What the port found
+
+- **The upstream repeats the whole selection** and groups several roots
+  before copying, and has a cut layer, cut stroke, bridges and contour
+  spacing for print-and-cut work. Here there is no cutting add-on, no
+  layers and no contour spacing: one path is repeated, and the spacing is
+  between the bounds.
+- **The upstream uses an artboard as a default sheet and snaps
+  pixel-aligned objects.** The tree has no artboard and no pixel grid:
+  `sheet` is explicit and the gaps are exact.
+- **The upstream counts every object inside every copy** against a limit
+  of `250_000` copied objects. Here a copy is one node and the bound is
+  the tree's own `10_000` cells.
+- **The upstream's one-cell no-op adds no undo step.** Here the outcome
+  says nothing changed, which is the tree's way of saying the same thing.
+
+### What it cost
+
+- **One new module, one command, no new crate, dependency or cap.**
+  `src/stepandrepeat.rs` holds the fit arithmetic, the layout and the
+  command; `src/lib.rs` exports `VectorPathStepRepeat` and adds it to the
+  anchor list and the module doc bullet; the registry snapshot is written
+  again for it; the port manifest gains its row for §1470, the claim
+  table its row, and KNOWN-GAPS §7's next-section note moves to §1471.
+  The vector battery now carries **105** commands and the MCP server
+  **1180**.
+
+### What it does not settle
+
+- **The spacing is between bounds**, not between contours.
+- **There is no cut layer, cut stroke or bridges.**
+- **One path at a time is repeated**, not a selection.

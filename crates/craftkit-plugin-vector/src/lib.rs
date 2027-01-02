@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **one hundred and four commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **one hundred and five commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -170,6 +170,7 @@ mod reshape;
 mod shapes;
 mod slices;
 mod spline;
+mod stepandrepeat;
 mod svgexport;
 mod svgimport;
 mod symbols;
@@ -256,6 +257,7 @@ pub use shapes::{
 };
 pub use slices::VectorExportSlices;
 pub use spline::VectorPathSpline;
+pub use stepandrepeat::VectorPathStepRepeat;
 pub use svgexport::VectorExportSvg;
 pub use svgimport::VectorImportSvg;
 pub use symbols::{
@@ -3012,6 +3014,7 @@ craftkit_sdk::plugin_anchor!(
     VectorPathLength,
     VectorPathPushTogether,
     VectorPathSetLength,
+    VectorPathStepRepeat,
     VectorPathSmooth,
     VectorPathOutline,
     VectorPathTransform,
