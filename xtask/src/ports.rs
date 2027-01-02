@@ -5443,6 +5443,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/modify.rs",
         section: "§1465",
     },
+    Port {
+        rule: "two lines can be checked for parallelism, with the angle, offset and distance reported",
+        from: "docs/plans/cadcraft-delta.md",
+        to: "craftkit-plugin-cad",
+        module: "src/parallel.rs",
+        command: "cad.measure.parallel",
+        test: "crates/craftkit-plugin-cad/tests/parallel.rs",
+        section: "§1466",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

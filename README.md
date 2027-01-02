@@ -4909,6 +4909,7 @@ so.
 | **the text of entities can be re-cased and numbered in a sequence** | **built.** `cad.text.case` re-cases every text entity of a block in `sentence`, `lower`, `upper`, `title` or `toggle` and refuses an unknown case by name; `cad.text.number` numbers the texts of a block in the order `select` (the block's order), `x` or `y`, with a start and increment that may keep zeros (`"01"`) and a place `prefix`, `suffix`, `overwrite` or `find`, where a text without the text to find is passed over and takes no number; both check the layer is editable before writing, refuse a block with no text, and return `changed` and what they wrote (§1463) | §1463 |
 | **the vertices of lines and polylines can be moved by a vector, chosen by window or by index** | **built.** `cad.entity.vertex.move` moves chosen vertices of a line or a polyline entity by `delta`; a vertex is chosen by a window (`first` and `second`) or by an explicit list of `{entity, index}` (index numbered from nothing), both at once refused, a vertex outside the selection or past the end refused, an entity that is neither a line nor a polyline refused by name, a move that selects no vertex refused, more than 50 000 vertices refused, every entity's layer checked editable before anything is written, and a displacement that makes a coordinate not finite refused; the rest of the geometry stays and the answer reports `vertices` and `entities` (§1464) | §1464 |
 | **an entity can be scaled by independent X and Y factors about a point** | **built.** `cad.entity.scale` takes a `factor` for both axes, or an `x` and a `y` for the two axes separately (a factor with an x or y, an x without a y and neither are refused by name); a line, polyline, text or insert scales its points per axis and a text's height along y; an equal pair keeps a circle a circle, an arc an arc and an ellipse's ratio, and an unequal pair turns a circle or an arc into an ellipse (the longer semicomponent is the major axis, the shorter over the longer the ratio, the arc's ends mapped to the new parameters) and reads a scaled ellipse back from its scaled major and minor vectors, so its major axis may turn and its two axes may swap; a uniform scale of an ellipse now scales its major vector by the factor, not by the distance from the origin; the answer reports `entity`, `x`, `y` and `factor` when the factors are equal (§1465) | §1465 |
+| **two lines can be checked for parallelism, with the angle, offset and distance reported** | **built.** `cad.measure.parallel` compares two line entities and answers `parallel`, `exact`, `angle` (degrees from zero to a right angle, with proportional directions exactly zero), `offset` (how far the second line moves sideways over its own length), `length` (the second line), `distanceStart` and `distanceEnd` (from the first line extended to the second line's ends) and `tolerance`; the default tolerance is the rounding of the coordinates (a small factor of the largest coordinate, grown over the second line's length and added to the second line's own rounding) and a caller's tolerance replaces it; the cross products and the default ratio are taken in an overflow-safe order so tiny and huge lines are measured without underflow or overflow, a pair whose answer would not be finite is refused, a line of no length, an entity that is not a line, a missing entity and a negative tolerance are refused by name, and the answer names `first` and `second` (§1466) | §1466 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56522,7 +56523,7 @@ are checked now by asking the tree what it has.
 | pdf | 159 |
 | film | 127 |
 | layout | 127 |
-| cad | 82 |
+| cad | 83 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -93496,3 +93497,72 @@ a range, shifting it and nudging it.
 - **A rotated text is not sheared.** Scaling it by unequal factors
   moves its anchor and scales its height by y, and leaves its angle
   alone, because a text here has no shear.
+
+## 1466. Two lines can be checked for parallelism
+
+### What was built
+
+- **`cad.measure.parallel`** compares two line entities and reports how
+  parallel they are: `parallel` (the offset is within the tolerance),
+  `exact` (the offset is exactly nothing), `angle` in degrees from zero
+  to a right angle, `offset` (how far the second line moves sideways
+  over its own length), `length` of the second line, `distanceStart`
+  and `distanceEnd` (the perpendicular distance from the first line,
+  extended both ways, to the second line's ends), and `tolerance`.
+- **The default tolerance is the rounding of the coordinates**: a
+  small factor of the larger coordinate, grown over the second line's
+  length and added to the second line's own rounding, so two lines
+  drawn parallel at survey coordinates are parallel and a hundredth of
+  a millimetre is not. A `tolerance` the caller gives replaces it, and
+  a negative or non-finite one is refused.
+- **Tiny and huge lines are measured without underflow or overflow.**
+  The cross products take the plain order when it is safe and are taken
+  again from scaled vectors when a product would lose itself; the
+  default ratio is taken in whichever order stays finite; and a pair
+  whose offset, distance, tolerance or angle would not be a finite
+  number is refused rather than reported as infinite.
+- **What cannot be checked is refused by name**: a line whose ends are
+  the same point, an entity that is not a line, an entity that is not
+  there, and a tolerance below zero.
+- **Six tests** in `crates/craftkit-plugin-cad/tests/parallel.rs`
+  prove two parallel lines and their distances, a tilted line and a
+  tolerance that accepts it, a reversed second line, proportional
+  directions that are exactly parallel, tiny and huge lines and the
+  refusals.
+
+### What the port found
+
+- **A direction does not have a way round.** The second line may run
+  either way and the angle is the same; the answer takes the absolute
+  values of the cross product and the dot product, so the angle is
+  never more than a right angle and a proportional pair is exactly
+  zero.
+- **This tree names the entity, not a picked segment.** Upstream can
+  pick the nearest straight segment of a polyline; here a front end
+  picks and a command names, and the entity with one direction is a
+  line, so anything else is refused by name.
+- **The rounding of the coordinates is part of the answer.** Two lines
+  at survey coordinates are not exactly proportional even when they
+  were drawn parallel; the default tolerance is the port's way of
+  saying so without hiding a real turn.
+
+### What it cost
+
+- **One new command and one new module, no new crate, dependency or
+  cap.** `src/parallel.rs` holds the report, the safe products and the
+  command; the registry snapshot is written again for it; the port
+  manifest gains its row for §1466, the claim table its row, and
+  KNOWN-GAPS §7's next-section note moves to §1467. The cad battery
+  now carries **83** commands and the MCP server **1175**.
+
+### What it does not settle
+
+- **Only two lines are compared.** A circle, an arc, a polyline, a
+  spline and a dimension have no single direction here and are refused
+  by name; a parallel check between polylines' segments would need a
+  pick the command does not take.
+- **The parallel constraint is a different fact.** `cad.constraint.add`
+  already records that two lines are parallel to solve; this command
+  only measures what the drawing holds and writes nothing.
+- **The answer is in the drawing's plane and units.** There is no
+  projected or non-planar view in this battery and no unit conversion.

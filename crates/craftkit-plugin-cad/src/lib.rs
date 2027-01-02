@@ -107,6 +107,7 @@ mod modify;
 mod multileader;
 mod offset;
 mod order;
+mod parallel;
 mod pdfexport;
 mod polygons;
 mod projection;
@@ -150,6 +151,7 @@ pub use modify::{
 pub use multileader::CadEntityMultileaderAdd;
 pub use offset::CadEntityOffset;
 pub use order::{CadEntityBack, CadEntityBackward, CadEntityForward, CadEntityFront, CadEntityList};
+pub use parallel::CadMeasureParallel;
 pub use pdfexport::CadExportPdf;
 pub use polygons::CadEntityPolygonAdd;
 pub use projection::CadDrawingProject;
@@ -1422,6 +1424,7 @@ craftkit_sdk::plugin_anchor!(
     CadMeasureArea,
     CadMeasureRadius,
     CadMeasureAngle,
+    CadMeasureParallel,
     CadMeasurePathDistance,
     CadMeasurePathPerimeter,
     CadMeasurePathArea,
