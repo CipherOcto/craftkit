@@ -5560,6 +5560,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/stepgrid.rs",
         section: "§1478",
     },
+    Port {
+        rule: "several tracks are renamed in one step, with a preview that plans the same names",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/batchrename.rs",
+        command: "sound.track.rename.batch",
+        test: "crates/craftkit-plugin-sound/tests/batchrename.rs",
+        section: "§1479",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

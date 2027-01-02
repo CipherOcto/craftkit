@@ -4922,6 +4922,7 @@ so.
 | **a track's output is routed into another track, and a send is moved or copied with its lanes** | **built.** `sound.route.move` routes a track's output onto the bus its destination reads (giving a destination with no input a bus named after it, numbered when the name is taken and as wide as the track) and moves the source's old route off it, refusing a master or VCA source, a second route on the source, an inactive or self destination and a routing that would make a loop, and leaving a route that already goes there unchanged with its redo history; `sound.send.move` moves or copies a send to another track with its settings and its automation lanes, can point it at another bus, and refuses a reader destination, a send that already feeds that track and bus, and a move or copy that would feed the destination back into itself (§1476) | §1476 |
 | **linear timecode is encoded to samples and decoded back, and a timecode says the frame it is** | **built.** `sound.ltc.encode` writes SMPTE 12M LTC as a mono 16-bit WAV at a named or the session's frame rate (the six rates LTC supports, drop-frame labels with a semicolon), refusing a frame past the rate's count, a dropped label, an unsupported rate, a level outside minus sixty to zero decibels and an encode past the sample cap; `sound.ltc.decode` reads one channel of a WAV and reports each frame's timecode, rate, direction, sample, parity and measured rate, finding the rate when none is named, following a playback speed from a quarter to four times, and refusing an out-of-range channel, speed or cap and a file outside the byte and frame bounds (§1477) | §1477 |
 | **a step of one pitch of a MIDI clip is turned on or off and the grid is read back** | **built.** `sound.clip.midi.step.set` turns a step of a pitch on (one note one step long at the step's start, default velocity 100 or the given one; a step that holds one changes only its velocity) or off (removing the notes of that pitch in the step across channels), counting steps from the bar line nearest the clip start on a `1/1` to `1/64` grid (`1/16` by default), assigning a note to its nearest step, refusing a frame out of range and leaving a no-op with no undo step; `sound.clip.midi.step.grid` reports the grid, step count, origin, bar step and the steps holding a note of each pitch (§1478) | §1478 |
+| **several tracks are renamed in one step, with a preview that plans the same names** | **built.** `sound.track.rename.batch` renames the named tracks (by id or by a name that belongs to one track) through the stages replace (or clear), trim, add a prefix and suffix, and number, in that order; the rows follow the document's track order and numbering counts them so, a plan row with an empty name, a name over 256 characters or a stage past its bound refuses the whole apply and changes nothing, and a batch whose names all stay the same leaves no undo step; `sound.track.rename.preview` returns the same plan without changing anything (§1479) | §1479 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56537,7 +56538,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 216 |
+| sound | 218 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -56579,7 +56580,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-pdf | 4 | 24 |
 | craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-solid | 0 | 17 |
-| craftkit-plugin-sound | 4 | 32 |
+| craftkit-plugin-sound | 4 | 35 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 19 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56599,7 +56600,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 270 | 304 |
+| the tree | 270 | 307 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -94358,3 +94359,70 @@ a range, shifting it and nudging it.
   change here.
 - **Step input** (§ the sound battery's `sound.step.input`) remains the
   session-grid note writer and is not replaced by this grid.
+
+## 1479. Several tracks are renamed in one step, with a preview that plans the same names
+
+### What was built
+
+- **`sound.track.rename.batch`** renames several tracks in one undo step.
+  The targets are `track` or `tracks`, each an integer track id or a name
+  that belongs to exactly one track, and a track may appear only once. The
+  stages run in one order — **replace** (all occurrences of `find` replaced
+  with `with`, or `clear` to empty the name), **trim** characters from the
+  beginning and the end, **add** a prefix and suffix, and **numbering**
+  (digits at the beginning or the end, before or after the name's text, with
+  `start`, `increment`, `places` from 1 to 20 and a separator of at most one
+  Unicode scalar) — and the result is trimmed of surrounding spaces.
+- **`sound.track.rename.preview`** plans from the same parameters and the
+  same planner, returning `valid`, `changed` and a row for each target with
+  its old name, new name and the reason it cannot take it.
+- **The rows are in the document's track order**, whatever order the targets
+  were named in, and numbering counts them in that order. An empty name, a
+  name over 256 characters and an intermediate name past 1024 bytes are row
+  errors, and any error row refuses the whole apply with nothing changed.
+- **A batch that changes nothing leaves no undo step** and keeps the redo
+  history; one undo takes the whole rename back.
+- **Bounds are named and refused, not clamped**: at most 4096 targets, 256
+  UTF-8 bytes of find, replacement, prefix and suffix text, 1024 bytes for a
+  target name and for an intermediate name, 1024 for a trim count, and a
+  stage field that is not known is refused by name.
+- **Nine tests** in `crates/craftkit-plugin-sound/tests/batchrename.rs`
+  prove the batch and its undo and redo, numbering in document order with
+  padded digits, the stage order, a cleared name rebuilt by later stages and
+  an empty result refused, the over-long name refusing the apply, the preview
+  agreeing with the apply and changing nothing, naming by id or a unique name
+  with a shared name and a repeated target refused, the malformed and
+  out-of-bound requests, and the kept redo history.
+
+### What the port found
+
+- **There is no selection to rename.** The upstream renames the selected
+  tracks when no target is named; a command here has no selection, so
+  `track` or `tracks` names the targets.
+- **There is no session revision to guard the apply.** The upstream preview
+  carries a revision and an apply refuses a stale one; here the preview and
+  the apply plan from the parameters and the document as it is now.
+- **Names may repeat.** The tree's names are labels and its ids are the
+  identity, and the battery's single rename allows two tracks with one name,
+  so a batch does not refuse a collision; it refuses an empty name and one
+  longer than the tree's bound of 256 characters, where the upstream bound
+  is 64.
+- **No folder bus is renamed.** Upstream renames a folder's input bus with
+  the folder; a folder here is a node that groups tracks and has no bus.
+
+### What it cost
+
+- **Two commands in one new module** (`src/batchrename.rs`), the plugin's
+  doc bullet and anchor list updated, the sound registry snapshot rewritten
+  for **218** commands, a port and claim row added and KNOWN-GAPS §7's note
+  moved on to §1480. The sound battery now carries **218** commands and the
+  MCP server **1210**. No new crate, dependency or cap.
+
+### What it does not settle
+
+- **A guard against a stale preview** is not offered: the preview carries no
+  revision and the apply plans again from the document it finds.
+- **Uniqueness of names** is not enforced, in keeping with the single
+  rename.
+- **A folder's bus** is not renamed with the folder, since a folder has no
+  bus here.

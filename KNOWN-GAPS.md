@@ -911,10 +911,10 @@ comes to the tree cold:
   the five arcs of the same sync, and **all five have landed**
   (§1468–§1472). The **soundcraft delta plan**
   (`docs/plans/soundcraft-delta.md`) reserves §1473–§1480 for the eight arcs
-  of the same sync, and its first six arcs have landed (§1473–§1478). What
-  remains open in the tree is the list in this file, the two remaining arcs
+  of the same sync, and its first seven arcs have landed (§1473–§1479). What
+  remains open in the tree is the list in this file, the one remaining arc
   of the soundcraft delta plan and the families the 2026-12-27 sync still
-  owes, and the README's next section is §1479.
+  owes, and the README's next section is §1480.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

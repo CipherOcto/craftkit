@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **two hundred and sixteen commands**, one for each thing a person does to a
+//! - **two hundred and eighteen commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -550,6 +550,9 @@ mod ltc;
 // The **step grid** of a MIDI clip: one step of one pitch turned on or off, and read back.
 mod stepgrid;
 
+// The **batch rename** of tracks: several names planned once and applied in one step.
+mod batchrename;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -626,6 +629,7 @@ pub use audiomidi::SoundAudioToMidi;
 pub use automation::SoundSendAutomationCopy;
 pub use automationmodes::SoundAutomationModeSet;
 pub use autoname::{SoundClipAutoname, SoundClipAutonameRead};
+pub use batchrename::{SoundTrackRenameBatch, SoundTrackRenamePreview};
 pub use beat::{SoundClipSyncRead, SoundClipSyncRemove, SoundClipSyncSet};
 pub use clip::{SoundClipCapture, SoundClipColor, SoundClipPlace, SoundClipRegroup};
 pub use clipboard::{
@@ -8690,6 +8694,8 @@ craftkit_sdk::plugin_anchor!(
     SoundLtcDecode,
     SoundClipMidiStepSet,
     SoundClipMidiStepGrid,
+    SoundTrackRenamePreview,
+    SoundTrackRenameBatch,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,
