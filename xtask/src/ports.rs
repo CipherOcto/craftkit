@@ -5533,6 +5533,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/roomtone.rs",
         section: "§1475",
     },
+    Port {
+        rule: "a track's output or a send is routed into another track, and a send is moved or copied with its lanes",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/route_move.rs",
+        command: "sound.route.move",
+        test: "crates/craftkit-plugin-sound/tests/route_move.rs",
+        section: "§1476",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

@@ -4919,6 +4919,7 @@ so.
 | **the notes and a tick range of a MIDI clip can be copied, cut, pasted, duplicated, deleted and inserted** | **built.** `sound.clip.midi.notes.copy` and `sound.clip.midi.notes.cut` put the selected notes in the note clipboard apart from the clip clipboard and keep their spacing, `sound.clip.midi.notes.paste` lays them at a tick and releases a pasted pedal or bend at the paste's end, and `sound.clip.midi.notes.duplicate` copies them by their own span or a tick and names the copies; `sound.clip.midi.range.copy` and `sound.clip.midi.range.cut` clip the notes to a tick range and carry the controllers inside it with those in force at its start, keeping a program with its bank and dropping an action, `sound.clip.midi.range.delete` cuts the notes crossing the range and optionally shifts the rest, and `sound.clip.midi.range.insert` splits a note at the tick and makes room; a note past the end makes the clip longer and is reported in past_end, a copy that would start before the clip is refused, and a write that changes nothing leaves no undo step (§1473) | §1473 |
 | **overlapping notes of a pitch and channel are trimmed apart, and exact properties are set on several notes at once** | **built.** `sound.clip.midi.notes.overlaps.fix` trims the earlier note of overlapping notes on one channel and pitch to stop where the next begins and removes the shorter of two notes struck together, leaving notes that only touch or are on another channel and refusing a malformed or missing-note index without widening the edit; `sound.clip.midi.notes.set` writes exact pitch, start, length, velocity and channel on the named notes, refuses a value outside its range or a call naming no property, names the notes again after the sort, and a write that changes nothing leaves no undo step (§1474) | §1474 |
 | **a clip is set as the session's room tone and fills the empty stretches of a range** | **built.** `sound.room.tone.set` stores a clip's window of its source in the session, cut to the source's frames and refused when the clip is of notes, stretched, shorter than a tenth of a second or plays nothing; `sound.room.tone.read` reads it back and `sound.room.tone.clear` removes it; `sound.room.tone.fill` lays ordinary `Room Tone` clips of the window, crossfaded where a gap is longer than the tone and edge-faded at the gap's edges, into every gap of a range on the named tracks or every audio track, skipping gaps under the minimum and planning every track before writing so an oversized fill changes nothing (§1475) | §1475 |
+| **a track's output is routed into another track, and a send is moved or copied with its lanes** | **built.** `sound.route.move` routes a track's output onto the bus its destination reads (giving a destination with no input a bus named after it, numbered when the name is taken and as wide as the track) and moves the source's old route off it, refusing a master or VCA source, a second route on the source, an inactive or self destination and a routing that would make a loop, and leaving a route that already goes there unchanged with its redo history; `sound.send.move` moves or copies a send to another track with its settings and its automation lanes, can point it at another bus, and refuses a reader destination, a send that already feeds that track and bus, and a move or copy that would feed the destination back into itself (§1476) | §1476 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56534,7 +56535,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 210 |
+| sound | 212 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -94174,3 +94175,62 @@ a range, shifting it and nudging it.
   empty stretches of the range become tone.
 - **Individual fill clips are not marked as generated**, so undo and delete
   treat them as ordinary clips.
+
+## 1476. A track's output is routed into another track, and a send is moved or copied with its lanes
+
+### What was built
+
+- **`sound.route.move`** routes a track's output into another track. The
+  destination reads a bus: its input bus when it has one, and a new bus named
+  after the destination — numbered when that name is taken, and as wide as the
+  destination — when it has none; the source's output route is moved onto it.
+  A master or VCA source has no output, a track that feeds more than one bus
+  is refused rather than losing the other routes, an inactive or the same
+  destination is refused, and a routing that would make a loop is refused by
+  name before anything changes. Routing where it already goes changes nothing
+  and keeps the redo history, and one undo removes a bus it created.
+- **`sound.send.move`** moves or (with `copy`) copies a send to another track,
+  keeping its level, pan, mute, pre-fader setting and surround pan; the
+  automation lanes under the send travel with it, and a copy gets lanes of its
+  own. With `to_bus` the send points at another bus, on its own track or
+  another. A destination track that reads a bus has no sends, a send already
+  on that track and bus, a missing or non-send node, and a move or copy whose
+  bus would feed the destination back into itself are refused by name.
+- **Eight tests** in `crates/craftkit-plugin-sound/tests/route_move.rs` prove
+  the made bus and its undo, the destination's own bus with the old route
+  moved off, a taken name numbered, the unchanged route keeping redo, the
+  refusals and the loop, the moved send with its lane, the copy with a lane of
+  its own, the retarget, and the refused send moves.
+
+### What the port found
+
+- **A destination with no input gets a bus of its own.** As upstream, the bus
+  takes the destination's name (the destination's own name does not count as
+  taken), is numbered when a node holds that name in any case, and takes the
+  destination's width.
+- **A track has one output here.** A track that already feeds more than one
+  bus is refused by name instead of quietly dropping the extra routes.
+- **No numeric send slots.** A send is a node under its track, so moving it
+  means another track or another bus; its lanes are children of the send and
+  move or copy with it, and there is no slot number to name.
+- **A loop is refused by name before anything changes**, following the
+  readers, routes and sends that lead from the bus back to the source track.
+
+### What it cost
+
+- **Two commands in one new module** (`src/route_move.rs`), the track
+  payload's channels opened to the crate, the plugin's doc bullet and anchor
+  list updated, the sound registry snapshot rewritten for **212** commands, a
+  port and claim row added and KNOWN-GAPS §7's note moved on to §1477. The
+  sound battery now carries **212** commands and the MCP server **1204**. No
+  new crate, dependency or cap.
+
+### What it does not settle
+
+- **A track with no output of its own into a track that reads nothing** needs
+  the destination's input; a track that is a reader takes no sends here, so a
+  reader is not a destination for `sound.send.move`.
+- **Moving a send by its order among the sends** is not offered: there are no
+  numbered send slots in this battery.
+- **A destination that is an inactive track** is refused by `route.move`, as
+  upstream refuses one; `send.move` does not check the destination's voice.
