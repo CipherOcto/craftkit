@@ -5569,6 +5569,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/batchrename.rs",
         section: "§1479",
     },
+    Port {
+        rule: "an audio source is loaded as the impulse response of an insert, cleared, listed and stepped through a folder, and convolved with a sound",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/impulse.rs",
+        command: "sound.insert.impulse.load",
+        test: "crates/craftkit-plugin-sound/tests/impulse.rs",
+        section: "§1480",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

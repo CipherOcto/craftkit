@@ -68,8 +68,16 @@ fn transform(samples: &[f64]) -> Vec<Complex> {
         return Vec::new();
     }
     let mut values: Vec<Complex> = samples.iter().map(|sample| Complex { re: *sample, im: 0.0 }).collect();
-    if n < 2 {
-        return values;
+    folded(&mut values);
+    values
+}
+
+/// The **folds** of the classic transform over a frame of complex
+/// numbers, in place. The length must be a power of two.
+fn folded(values: &mut [Complex]) {
+    let n = values.len();
+    if n < 2 || !is_power_of_two(n) {
+        return;
     }
     // The **bit-reversed order**: the samples are put where the folding
     // expects them, so that the distance between the two that are added
@@ -107,7 +115,48 @@ fn transform(samples: &[f64]) -> Vec<Complex> {
         }
         width *= 2;
     }
-    values
+}
+
+/// The **inverse** of the transform, in place: the frame the spectrum
+/// came from, divided by its length.
+fn inverse(values: &mut [Complex]) {
+    let n = values.len();
+    if n == 0 || !is_power_of_two(n) {
+        return;
+    }
+    for value in values.iter_mut() {
+        value.im = -value.im;
+    }
+    folded(values);
+    let scale = 1.0 / n as f64;
+    for value in values.iter_mut() {
+        value.re *= scale;
+        value.im = -value.im * scale;
+    }
+}
+
+/// The **convolution** of two frames whose sum fits in `n`, a power of
+/// two: the response of the one to the other.
+///
+/// The response is in the time domain, the first `a.len() + b.len() - 1`
+/// samples of the frame, and it is empty when `n` is not a power of two.
+pub(crate) fn convolution(a: &[f32], b: &[f32], n: usize) -> Vec<f32> {
+    if !is_power_of_two(n) {
+        return Vec::new();
+    }
+    let mut left = vec![0.0_f64; n];
+    for (slot, value) in left.iter_mut().zip(a.iter()) {
+        *slot = f64::from(*value);
+    }
+    let mut right = vec![0.0_f64; n];
+    for (slot, value) in right.iter_mut().zip(b.iter()) {
+        *slot = f64::from(*value);
+    }
+    let one = transform(&left);
+    let two = transform(&right);
+    let mut product: Vec<Complex> = one.iter().zip(two.iter()).map(|(x, y)| x.mul(*y)).collect();
+    inverse(&mut product);
+    product.iter().map(|value| value.re as f32).collect()
 }
 
 /// The **power** of each frequency of a frame: how much of the frame

@@ -118,6 +118,11 @@ pub enum Error {
         /// The number of frames the sound would have had.
         frames: i64,
     },
+    /// The convolution would be longer than its bound.
+    ConvolveTooLong {
+        /// The number of frames it would have had.
+        frames: usize,
+    },
 }
 
 impl std::fmt::Display for Error {
@@ -130,6 +135,9 @@ impl std::fmt::Display for Error {
             }
             Error::SoundTooLong { frames } => {
                 write!(f, "a sound of {frames} frames is longer than the limits allow")
+            }
+            Error::ConvolveTooLong { frames } => {
+                write!(f, "a convolution of {frames} frames is longer than the limits allow")
             }
         }
     }
@@ -582,6 +590,60 @@ fn resample_by_taps(
         }
     }
     out
+}
+
+/// The most frames a convolution may produce: two million, about
+/// forty-one seconds at forty-eight thousand a second.
+///
+/// The transform behind the convolution holds a power of two of that
+/// many complex numbers, and the bound keeps it from growing with a
+/// hostile pair of sounds.
+pub const MAX_CONVOLVE_FRAMES: usize = 2_000_000;
+
+/// The **convolution** of a sound with a response: the sound heard
+/// through the thing that answered it.
+///
+/// Both sounds are interleaved. The result has the sound's channels, and
+/// it is as long as the two sounds together less one frame: the response
+/// answers for as long after the sound ends as it is long. An impulse
+/// with fewer channels than the sound gives its first channel to the
+/// rest, and one with more keeps only the channels the sound has. A sound
+/// or a response with no frames has no answer, and a convolution longer
+/// than `MAX_CONVOLVE_FRAMES` is refused.
+pub fn convolve(
+    samples: &[f32],
+    channels: usize,
+    impulse: &[f32],
+    impulse_channels: usize,
+) -> Result<Vec<f32>, Error> {
+    let channels = channels.max(1);
+    let impulse_channels = impulse_channels.max(1);
+    if !samples.len().is_multiple_of(channels) || !impulse.len().is_multiple_of(impulse_channels) {
+        return Ok(Vec::new());
+    }
+    let frames = samples.len() / channels;
+    let response = impulse.len() / impulse_channels;
+    if frames == 0 || response == 0 {
+        return Ok(Vec::new());
+    }
+    let out_frames = frames.saturating_add(response).saturating_sub(1);
+    if out_frames > MAX_CONVOLVE_FRAMES {
+        return Err(Error::ConvolveTooLong { frames: out_frames });
+    }
+    let n = out_frames.next_power_of_two();
+    let mut out = vec![0.0_f32; out_frames * channels];
+    for channel in 0..channels {
+        let one: Vec<f32> = (0..frames).map(|frame| samples[frame * channels + channel]).collect();
+        let source = if channel < impulse_channels { channel } else { 0 };
+        let two: Vec<f32> = (0..response).map(|frame| impulse[frame * impulse_channels + source]).collect();
+        let answer = fft::convolution(&one, &two, n);
+        for (frame, value) in answer.iter().enumerate().take(out_frames) {
+            if let Some(slot) = out.get_mut(frame * channels + channel) {
+                *slot = *value;
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The sound **backwards**.

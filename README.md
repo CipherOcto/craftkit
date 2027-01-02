@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and seventy caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info, of a typed length and of the MCP door's line (§1156, §1173, §1461) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and seventy-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info, of a typed length and of the MCP door's line (§1156, §1173, §1461) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4889,7 +4889,7 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
-| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 270 published caps and 295 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 273 published caps and 307 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
@@ -4923,6 +4923,7 @@ so.
 | **linear timecode is encoded to samples and decoded back, and a timecode says the frame it is** | **built.** `sound.ltc.encode` writes SMPTE 12M LTC as a mono 16-bit WAV at a named or the session's frame rate (the six rates LTC supports, drop-frame labels with a semicolon), refusing a frame past the rate's count, a dropped label, an unsupported rate, a level outside minus sixty to zero decibels and an encode past the sample cap; `sound.ltc.decode` reads one channel of a WAV and reports each frame's timecode, rate, direction, sample, parity and measured rate, finding the rate when none is named, following a playback speed from a quarter to four times, and refusing an out-of-range channel, speed or cap and a file outside the byte and frame bounds (§1477) | §1477 |
 | **a step of one pitch of a MIDI clip is turned on or off and the grid is read back** | **built.** `sound.clip.midi.step.set` turns a step of a pitch on (one note one step long at the step's start, default velocity 100 or the given one; a step that holds one changes only its velocity) or off (removing the notes of that pitch in the step across channels), counting steps from the bar line nearest the clip start on a `1/1` to `1/64` grid (`1/16` by default), assigning a note to its nearest step, refusing a frame out of range and leaving a no-op with no undo step; `sound.clip.midi.step.grid` reports the grid, step count, origin, bar step and the steps holding a note of each pitch (§1478) | §1478 |
 | **several tracks are renamed in one step, with a preview that plans the same names** | **built.** `sound.track.rename.batch` renames the named tracks (by id or by a name that belongs to one track) through the stages replace (or clear), trim, add a prefix and suffix, and number, in that order; the rows follow the document's track order and numbering counts them so, a plan row with an empty name, a name over 256 characters or a stage past its bound refuses the whole apply and changes nothing, and a batch whose names all stay the same leaves no undo step; `sound.track.rename.preview` returns the same plan without changing anything (§1479) | §1479 |
+| **an audio source is loaded as the impulse response of an insert, cleared, listed and stepped through a folder, and convolved with a sound** | **built.** `sound.insert.impulse.load` reads a WAV file and refuses one that is silent, wider than two channels or longer than thirty seconds before the session is touched, then makes a source node named after the file and points the `ir_reverb` insert at it with an `impulse` relation (refusing an insert of another plugin); `sound.insert.impulse.clear` removes the response and leaves a no-op with no undo step; `sound.insert.impulse.list` lists a folder of WAV responses by name, folder by folder, hidden files left out and a folder with one response giving it its name; `sound.insert.impulse.step` loads the response a number of places on or back in that order, passing over what cannot be loaded and naming it in `skipped`, and stops at the ends; `sound.impulse.convolve` convolves a clip's sound (its window at its own gain) with an insert's response, resampling a response at another rate, and writes a WAV file of the sound's channels as long as the sound and the response together less one frame, refusing a convolution past two million frames (§1480) | §1480 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56538,7 +56539,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 218 |
+| sound | 223 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -56552,7 +56553,7 @@ are checked now by asking the tree what it has.
 | craftkit-atomic | 2 | 0 |
 | craftkit-au-abi | 5 | 0 |
 | craftkit-au-fixture | 1 | 0 |
-| craftkit-audio | 5 | 2 |
+| craftkit-audio | 6 | 2 |
 | craftkit-clap | 0 | 4 |
 | craftkit-cms | 3 | 0 |
 | craftkit-codec | 3 | 1 |
@@ -56580,7 +56581,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-pdf | 4 | 24 |
 | craftkit-plugin-prose | 50 | 8 |
 | craftkit-plugin-solid | 0 | 17 |
-| craftkit-plugin-sound | 4 | 35 |
+| craftkit-plugin-sound | 6 | 35 |
 | craftkit-plugin-text | 1 | 1 |
 | craftkit-plugin-vector | 14 | 19 |
 | craftkit-plugin-vst3 | 0 | 2 |
@@ -56600,7 +56601,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 270 | 307 |
+| the tree | 273 | 307 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -94426,3 +94427,99 @@ a range, shifting it and nudging it.
   rename.
 - **A folder's bus** is not renamed with the folder, since a folder has no
   bus here.
+
+## 1480. An audio source is loaded as the impulse response of an insert, cleared, listed and stepped through a folder, and convolved with a sound
+
+### What was built
+
+- **`sound.insert.impulse.load`** reads a WAV file and checks it to be a
+  response the IR Reverb insert plays: one or two channels, not silent,
+  and at most thirty seconds long — every check before the session is
+  touched, and a refusal names the file. The response becomes a
+  `sound.source` node named after the file, and the insert (whose plugin
+  must be `ir_reverb`) points at it with an `impulse` relation; a
+  response the insert held is replaced. The answer names the insert,
+  source, name, frames, channels and sample rate.
+- **`sound.insert.impulse.clear`** removes the relation. An insert that
+  holds no response is not changed, makes no undo step and keeps the redo
+  history; the answer says `cleared: null`.
+- **`sound.insert.impulse.list`** lists the WAV files of a folder and its
+  folders, in the order the step goes through them: hidden files and
+  other files left out, by name folder by folder, a folder that holds one
+  response giving it the folder's name, and two responses that would
+  share a name going by their whole file names. Each row is a name, an
+  optional category (the top-level folder), a path and an optional error;
+  the folder is looked through at most fifty thousand entries.
+- **`sound.insert.impulse.step`** loads the response `by` places further
+  on (negative: back; one by default), finding the response the insert
+  plays by its file and starting from the end the step goes from when it
+  plays none of them. Files that cannot be loaded are passed over and
+  named in `skipped`; the answer gives the place and how many there are,
+  and stops at the ends with `source: null`.
+- **`sound.impulse.convolve`** reads a clip's window of its source at the
+  clip's own gain, resamples the insert's response to the sound's rate
+  when the rates differ, and writes the convolution to a WAV file at
+  `path`: the sound's channels, as long as the sound and the response
+  together less one frame. A clip of notes, a stretched clip, a clip
+  that plays no audio, an insert with no response, an empty path and a
+  convolution past two million frames are all refused by name.
+- **The convolution is the kit's own** (`craftkit_audio::convolve`):
+  the transform of a power of two of the output's frames, bounded by
+  `MAX_CONVOLVE_FRAMES` (two million frames), with each channel of the
+  sound convolved with its own channel of the response, and a mono
+  response answering on every channel of the sound. It is proved by four
+  tests in `crates/craftkit-audio/tests/convolve.rs`.
+- **Seven tests** in `crates/craftkit-plugin-sound/tests/impulse.rs`
+  prove the load, replace, clear and undo; the refused files and inserts
+  changing nothing; the no-op clear keeping the redo history; the
+  library's order and naming; the step forwards and back with a silent
+  file skipped and the ends stopping; a click convolved to a later click
+  at the product of the levels written to a file; and a response at
+  another rate keeping its timing with the bad convolutions refused.
+
+### What the port found
+
+- **A response is a source node and a relation.** The tree stores the
+  response as a source id on the insert; here a source is a node of its
+  own and the insert reaches it with an `impulse` relation, the way a clip
+  reaches its source.
+- **The kit reads WAV.** The tree's reader takes WAV, AIFF, FLAC, MP3 and
+  OGG; the kit's own reader reads WAV, so a library is its WAV files and a
+  file that is not WAV is refused by name.
+- **The response is bounded, not cut.** The tree plays the first thirty
+  seconds of a longer response; here a file longer than thirty seconds is
+  refused, and a response more than two channels wide is refused too.
+- **The response is resampled when it is used.** The tree resamples a
+  response to the session's rate when it is loaded; here the source keeps
+  its file's rate and the convolution resamples it to the sound's rate.
+- **Each step is one undo step.** The tree joins steps in a row into one
+  undo step; here a command is one undo step.
+- **A convolution is bounded.** The tree's reverb is a partitioned
+  transform over any length; here the convolution is one transform of the
+  output's frames, at most two million frames, and a longer pair is
+  refused by name.
+
+### What it cost
+
+- **Five commands in one new module** (`src/impulse.rs`), the
+  convolution and its bound in `craftkit-audio`, the plugin's doc bullet
+  and anchor list updated, the sound registry snapshot rewritten for
+  **223** commands, a port and claim row added and KNOWN-GAPS §7's note
+  moved on to §1481. The sound battery now carries **223** commands and
+  the MCP server **1215**. No new crate or dependency; three caps named
+  (`IR_REVERB`, `MAX_IMPULSE_SECONDS`, `MAX_LOOKED_AT`) and one in
+  `craftkit-audio` (`MAX_CONVOLVE_FRAMES`).
+
+### What it does not settle
+
+- **The mixer does not run the IR Reverb insert yet.** The response is
+  held on the insert and applied by `sound.impulse.convolve` to a clip
+  and written to a file; an insert of plugin `ir_reverb` is not in the
+  audio plugin catalogue, so a mix render that runs the insert chain
+  refuses it.
+- **True-stereo response sets** of four mono files are listed as four
+  responses, not grouped as one response that cannot be played yet.
+- **A response is not dropped from the document** when another replaces
+  it or when it is cleared: the source node stays, as the document
+  keeps its other sources.
+- **Steps in a row are separate undo steps**, where the tree joins them.

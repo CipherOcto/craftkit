@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **two hundred and eighteen commands**, one for each thing a person does to a
+//! - **two hundred and twenty-three commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -553,6 +553,9 @@ mod stepgrid;
 // The **batch rename** of tracks: several names planned once and applied in one step.
 mod batchrename;
 
+// The **impulse responses** of the IR Reverb insert and the convolution of a sound with one.
+mod impulse;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -655,6 +658,10 @@ pub use group::{
     SoundTrackUngroup,
 };
 pub use heal::SoundClipHeal;
+pub use impulse::{
+    IR_REVERB, MAX_IMPULSE_SECONDS, MAX_LOOKED_AT, SoundImpulseConvolve, SoundInsertImpulseClear,
+    SoundInsertImpulseList, SoundInsertImpulseLoad, SoundInsertImpulseStep,
+};
 pub use inactive::SoundTrackInactive;
 pub use instrument::SoundTrackInstrumentSet;
 pub use interchange::SoundInterchangeAnalyze;
@@ -8696,6 +8703,11 @@ craftkit_sdk::plugin_anchor!(
     SoundClipMidiStepGrid,
     SoundTrackRenamePreview,
     SoundTrackRenameBatch,
+    SoundInsertImpulseLoad,
+    SoundInsertImpulseClear,
+    SoundInsertImpulseList,
+    SoundInsertImpulseStep,
+    SoundImpulseConvolve,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,
