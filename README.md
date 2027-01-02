@@ -4604,7 +4604,7 @@ so.
 | **the zip crate's caps are named** | **built.** The size of a part and the total of a package are each named by a test beside the crate; the cap on the number of the entries was above the count the format's sixteen-bit record can hold and is removed, with the marker count refused as ZIP64 (§1153, §1428) | §1153 |
 | **the xml crate's caps are named** | **built.** The depth of a part and the number of the elements of a part are each named by a test beside the crate (§1154) | §1154 |
 | **the batteries and the libraries name their caps** | **built.** Forty-four crates keep a published cap; each of them is named by a test beside the crate that keeps it (§1155, §1159) | §1155 |
-| **every published cap in the tree is named by a test** | **built.** The two hundred and seventy-three caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info, of a typed length and of the MCP door's line (§1156, §1173, §1461) | §1156 |
+| **every published cap in the tree is named by a test** | **built.** The two hundred and seventy-six caps of the tree are all named, the last of them by the fixtures, the kit, the three head bounds, the four bounds of a picture, the bounds of a mesh, of a pattern, of a cut, of a name, of an AU class info, of a typed length and of the MCP door's line (§1156, §1173, §1461) | §1156 |
 | **the rule can see a unit test** | **built.** The reader hands back the tests as well as the production code, and a cap named only by a unit test is no longer invisible (§1157) | §1157 |
 | **the rule holds every crate to its own caps** | **built.** Every cap of every crate is named by a test of that crate, and the rule says the ones that are not (§1158) | §1158 |
 | **the batteries publish their caps and the rule asks for code** | **built.** Sixty-nine caps that only a comment named are now used in code by the test that proves them (§1159) | §1159 |
@@ -4889,7 +4889,7 @@ so.
 | **a panicking test's scratch comes back when its thread ends** | **built.** a thread that calls the scratch and then panics still ends, its own storage is dropped as it dies, and the file it asked for is removed with it; a test beside the scratch crate spawns a thread that writes a scratch file and panics, joins it, and proves the file is gone (§1426) | §1426 |
 | **the notes no longer name gaps the gates closed** | **built.** KNOWN-GAPS's section on what the tree's own gate cannot see no longer claims that a bound whose number cannot be worked out is skipped — that rule moved in §850 to the studio's bounds test, where a number that cannot be worked out is a failure — and its note on limits no longer says the battery caps are out of the rule's reach; both say what the code does now (§1427) | §1427 |
 | **the zip crate keeps no cap the format cannot reach** | **built.** the zip crate's `MAX_ENTRIES` cap of two hundred thousand is removed with its check: the directory's count is a sixteen-bit number, a package whose count fills it is the ZIP64 record this reader refuses, and a non-ZIP64 package cannot hold more entries than the format's own number allows, so the format is the bound on the count and a test proves a package at the marker is refused as ZIP64 (§1428) | §1428 |
-| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 273 published caps and 307 private caps, matching the counted block the gate checks (§1429) | §1429 |
+| **the notes' counts are the tree's counts** | **built.** KNOWN-GAPS's note on commits that name a section now counts the tree as it is — 2 846 commits, 2 520 carrying a section in the subject, 326 not, the 326 being 215 in October, 65 in November and 46 in December — and its note on how many crates keep a published cap says forty-four crates, 276 published caps and 307 private caps, matching the counted block the gate checks (§1429) | §1429 |
 | **the notes match the tree on the clamps and the private caps** | **built.** KNOWN-GAPS counts the tree's deliberate clamps as three — the art battery's rate, the sound battery's repeat count and the camera's zoom — and says each answers `clamped` when it held its value; and its note on the one-name rule says the rule read only public caps when §1144 wrote it and reads every cap of a crate, published or private, since §1160 (§1430) | §1430 |
 | **the commit-count note is a snapshot of its section** | **built.** KNOWN-GAPS's note on commits that name a section states the counts as they were when §1429 counted the history — 2 846 commits, 2 520 carrying a section, 326 not — and says a later arc moves them, so the note is a snapshot and does not go stale with each arc that lands (§1431) | §1431 |
 | **an empty test file is a finding of the tree's own gate** | **built.** the tree's own gate catches a test file that holds only whitespace — it carries no test, and a test file with no test is a lie about coverage — with a finding naming the file; two tests beside the gate prove an empty file and a whitespace-only file are caught, and the tree's own test files are all non-empty (§1432) | §1432 |
@@ -4924,6 +4924,7 @@ so.
 | **a step of one pitch of a MIDI clip is turned on or off and the grid is read back** | **built.** `sound.clip.midi.step.set` turns a step of a pitch on (one note one step long at the step's start, default velocity 100 or the given one; a step that holds one changes only its velocity) or off (removing the notes of that pitch in the step across channels), counting steps from the bar line nearest the clip start on a `1/1` to `1/64` grid (`1/16` by default), assigning a note to its nearest step, refusing a frame out of range and leaving a no-op with no undo step; `sound.clip.midi.step.grid` reports the grid, step count, origin, bar step and the steps holding a note of each pitch (§1478) | §1478 |
 | **several tracks are renamed in one step, with a preview that plans the same names** | **built.** `sound.track.rename.batch` renames the named tracks (by id or by a name that belongs to one track) through the stages replace (or clear), trim, add a prefix and suffix, and number, in that order; the rows follow the document's track order and numbering counts them so, a plan row with an empty name, a name over 256 characters or a stage past its bound refuses the whole apply and changes nothing, and a batch whose names all stay the same leaves no undo step; `sound.track.rename.preview` returns the same plan without changing anything (§1479) | §1479 |
 | **an audio source is loaded as the impulse response of an insert, cleared, listed and stepped through a folder, and convolved with a sound** | **built.** `sound.insert.impulse.load` reads a WAV file and refuses one that is silent, wider than two channels or longer than thirty seconds before the session is touched, then makes a source node named after the file and points the `ir_reverb` insert at it with an `impulse` relation (refusing an insert of another plugin); `sound.insert.impulse.clear` removes the response and leaves a no-op with no undo step; `sound.insert.impulse.list` lists a folder of WAV responses by name, folder by folder, hidden files left out and a folder with one response giving it its name; `sound.insert.impulse.step` loads the response a number of places on or back in that order, passing over what cannot be loaded and naming it in `skipped`, and stops at the ends; `sound.impulse.convolve` convolves a clip's sound (its window at its own gain) with an insert's response, resampling a response at another rate, and writes a WAV file of the sound's channels as long as the sound and the response together less one frame, refusing a convolution past two million frames (§1480) | §1480 |
+| **a button form field holds events, each with an ordered list of actions** | **built.** `layout.button.action.kinds` names the eight events (`releaseOrTap`, `release`, `tap`, `click`, `rollOver`, `rollOff`, `focus`, `blur`) and the fifteen action kinds with their parameters; `layout.button.read` reads a button form field's events in that order with each action's `enabled` flag and fields; `layout.button.action.add` adds an action object (`{action: kind, …}`) at an index or the end of an event's list, filling in the defaults its kind takes; `layout.button.action.set` writes given fields over an action's own, keeps what a new kind takes, switches it off or on, and leaves a no-op with no undo step; `layout.button.action.remove` removes an action and drops an event whose list empties; `layout.button.action.move` reorders an event's list; an unknown event, action kind or field, a value out of its table, an unsafe URL, a climbing path, a Show/Hide target that names no node and a field that is not a button are refused by name, a button is never its own Show/Hide target, and at most 64 actions, 256 targets and 4096 UTF-8 bytes of text are allowed (§1481) | §1481 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56536,7 +56537,7 @@ are checked now by asking the tree what it has.
 | prose | 155 |
 | pdf | 159 |
 | film | 127 |
-| layout | 127 |
+| layout | 133 |
 | cad | 84 |
 | fx | 92 |
 | sound | 223 |
@@ -56576,7 +56577,7 @@ are checked now by asking the tree what it has.
 | craftkit-plugin-fx | 6 | 13 |
 | craftkit-plugin-grid | 41 | 60 |
 | craftkit-plugin-image | 3 | 2 |
-| craftkit-plugin-layout | 5 | 13 |
+| craftkit-plugin-layout | 8 | 13 |
 | craftkit-plugin-maths | 1 | 0 |
 | craftkit-plugin-pdf | 4 | 24 |
 | craftkit-plugin-prose | 50 | 8 |
@@ -56601,7 +56602,7 @@ are checked now by asking the tree what it has.
 | craftkit-xlsx | 7 | 9 |
 | craftkit-xml | 2 | 0 |
 | craftkit-zip | 2 | 0 |
-| the tree | 273 | 307 |
+| the tree | 276 | 307 |
 <!-- the counts of the tree: end -->
 
 ### What the port found
@@ -94523,3 +94524,89 @@ a range, shifting it and nudging it.
   it or when it is cleared: the source node stays, as the document
   keeps its other sources.
 - **Steps in a row are separate undo steps**, where the tree joins them.
+
+## 1481. A button form field holds events, each with an ordered list of actions
+
+### What was built
+
+- **The button model.** A button is the battery's form field of kind
+  `button`. Its events live on the field's own data under `button.events`:
+  at most one entry per event, in the fixed order of the eight events
+  (`releaseOrTap`, `release`, `tap`, `click`, `rollOver`, `rollOff`,
+  `focus`, `blur`), and an entry whose action list empties is removed. Each
+  action is the tree's flat object — it names its kind in `action` and
+  gives its parameters beside it — with an `enabled` flag.
+- **`layout.button.action.kinds`** reads the closed tables: the events
+  with their labels and the fifteen action kinds with their labels and
+  parameters.
+- **`layout.button.read`** reads a button's events in order, each action
+  with its index, `enabled` flag and stored fields.
+- **`layout.button.action.add`** adds an action at an index or at the end
+  of an event's list (the first event when none is named, `enabled` true
+  unless given), filling in the defaults its kind takes.
+- **`layout.button.action.set`** writes given fields over the action's
+  own, so a page action keeps its zoom when only its page is given and a
+  kind changed to another keeps what the new kind takes; `enabled` switches
+  the action off or on. A command that says nothing to change, or a change
+  that changes nothing, leaves no undo step.
+- **`layout.button.action.remove`** removes an action and drops the event
+  when its list empties; **`layout.button.action.move`** moves one action
+  within its list, and a move to where it already is leaves no undo step.
+- **The rules are checked before anything is written**: a field that is
+  not a form field, a form field that is not a button, an unknown event, an
+  unknown action kind, an unknown field of a kind, a value outside its
+  table, a missing required field, a URL whose scheme is not `http`,
+  `https` or `mailto`, a file path that climbs with `..`, a Show/Hide
+  target or a destination that names a node not in the document, and text
+  past `MAX_ACTION_TEXT` (4096 bytes) are all refused by name. A button is
+  never its own Show/Hide target: a target naming it is left out. An event
+  holds at most `MAX_ACTIONS_PER_EVENT` (64) actions and a Show/Hide action
+  at most `MAX_TARGETS` (256) targets.
+- **Eight tests** in `crates/craftkit-plugin-layout/tests/buttons.rs`
+  prove the kinds table, adding and reading in order with defaults, a
+  changed action keeping its fields and a new kind keeping what it takes,
+  switching off, removing and emptying an event with undo, moving and the
+  no-op move keeping the redo history, the Show/Hide target rules, every
+  refusal changing nothing, and the no-undo no-op.
+
+### What the port found
+
+- **The tree's button is an item; here it is a form field.** The tree
+  stores `Item::button` beside a form field; here a button is the form
+  field of kind `button` the battery already holds, and its events are kept
+  on the field's data.
+- **There is no export target here.** The tree says which of PDF, EPUB,
+  HTML and the preview carries each event and action; the layout battery
+  has no export target for button actions, so the kinds table names the
+  events and actions with their parameters and no support matrix.
+- **There is no preview state and no press.** The tree presses a button in
+  a preview and reports the actions an export leaves out; neither exists
+  here.
+- **An action is the tree's flat object**: its kind in `action` and its
+  parameters beside it, and a destination names `anchor_name` in the
+  battery's underscore spelling.
+- **One action per edit.** The tree edits the same action of several
+  selected buttons at once; here a command names one field.
+
+### What it cost
+
+- **Six commands in one new module** (`src/buttons.rs`) and the
+  designcraft delta plan (`docs/plans/designcraft-delta.md`, reserving
+  §1481–§1488), the plugin's anchor list updated, the layout registry
+  snapshot rewritten for **133** commands, a port and claim row added and
+  KNOWN-GAPS §7's note moved on to §1482. The layout battery now carries
+  **133** commands and the MCP server **1221**. No new crate or
+  dependency; three caps named (`MAX_ACTIONS_PER_EVENT`,
+  `MAX_ACTION_TEXT`, `MAX_TARGETS`).
+
+### What it does not settle
+
+- **No export target support matrix** and no report of the actions an
+  export leaves out.
+- **No preview state or press**: the actions are the model the document
+  holds, and nothing plays them.
+- **No hidden-until-triggered flag** on the button, and no command that
+  replaces an event's whole list with one action (the tree's `button.set`
+  and `button.clear`): the list is built with add, set, remove and move.
+- **No editing of several buttons together**: the tree requires the
+  selected buttons to hold the same list and edits it as one.

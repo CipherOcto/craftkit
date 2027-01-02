@@ -5578,6 +5578,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/impulse.rs",
         section: "§1480",
     },
+    Port {
+        rule: "a button form field holds events, each with an ordered list of actions",
+        from: "docs/plans/designcraft-delta.md",
+        to: "craftkit-plugin-layout",
+        module: "src/buttons.rs",
+        command: "layout.button.action.add",
+        test: "crates/craftkit-plugin-layout/tests/buttons.rs",
+        section: "§1481",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

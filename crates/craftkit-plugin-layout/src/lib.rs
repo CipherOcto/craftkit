@@ -62,6 +62,7 @@
 mod articles;
 mod bleed;
 mod bookmarks;
+mod buttons;
 mod columns;
 mod convert;
 mod effects;
@@ -103,6 +104,10 @@ pub use articles::{
 };
 pub use bleed::LayoutDocumentBleed;
 pub use bookmarks::{LayoutBookmarkAdd, LayoutBookmarkDelete, LayoutBookmarkRename, LayoutDocumentBookmarks};
+pub use buttons::{
+    LayoutButtonActionAdd, LayoutButtonActionKinds, LayoutButtonActionMove, LayoutButtonActionRemove,
+    LayoutButtonActionSet, LayoutButtonRead,
+};
 pub use columns::LayoutPageColumns;
 pub use convert::{LayoutBookBuild, LayoutTextToTable};
 pub use effects::{
@@ -162,6 +167,7 @@ pub use view::{LayoutPreferenceSet, LayoutRulerSet, LayoutViewZeroSet};
 /// be named from outside the battery: a reader who wants to know the
 /// bound of a thing may say the name of it and use the number.
 pub use bookmarks::MAX_NAME;
+pub use buttons::{MAX_ACTION_TEXT, MAX_ACTIONS_PER_EVENT, MAX_TARGETS};
 pub use grouping::MAX_ITEMS;
 pub use links::MAX_LAYOUT_TARGET;
 pub use paint::MAX_WEIGHT;
@@ -1234,5 +1240,11 @@ craftkit_sdk::plugin_anchor!(
     LayoutLinks,
     PagesEvaluator,
     FramesEvaluator,
+    LayoutButtonActionKinds,
+    LayoutButtonRead,
+    LayoutButtonActionAdd,
+    LayoutButtonActionSet,
+    LayoutButtonActionRemove,
+    LayoutButtonActionMove,
     LayoutPanel
 );

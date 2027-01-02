@@ -888,8 +888,8 @@ comes to the tree cold:
   batteries' caps and the arcs after it gave more crates their caps:
   the tree keeps a published cap in **forty-four** crates, and the
   count of its caps is in the README's counted block, which the gate
-  checks (§1180): **270** published caps and **295** private caps
-  (§1429, §1439, §1444). The claim rows were corrected in place; the history
+  checks (§1180): **276** published caps and **307** private caps
+  (§1429, §1439, §1444, §1473–§1481). The claim rows were corrected in place; the history
   of the claim is not in the README.
 
 - **"The README's sections stop at §1180."** They did when §1181 wrote
@@ -911,9 +911,12 @@ comes to the tree cold:
   the five arcs of the same sync, and **all five have landed**
   (§1468–§1472). The **soundcraft delta plan**
   (`docs/plans/soundcraft-delta.md`) reserves §1473–§1480 for the eight arcs
-  of the same sync, and **all eight have landed** (§1473–§1480). What
-  remains open in the tree is the list in this file and the families the
-  2026-12-27 sync still owes, and the README's next section is §1481.
+  of the same sync, and **all eight have landed** (§1473–§1480). The
+  **designcraft delta plan** (`docs/plans/designcraft-delta.md`) reserves
+  §1481–§1488 for the eight arcs of the same sync, and its first arc has
+  landed (§1481). What remains open in the tree is the list in this file and
+  the families the 2026-12-27 sync still owes, and the README's next section
+  is §1482.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
