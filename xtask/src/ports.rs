@@ -5506,6 +5506,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-vector/tests/align.rs",
         section: "§1472",
     },
+    Port {
+        rule: "notes and a tick range can be copied, cut, pasted, duplicated, deleted and inserted in a MIDI clip",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/midi_edit.rs",
+        command: "sound.clip.midi.notes.copy",
+        test: "crates/craftkit-plugin-sound/tests/midi_edit.rs",
+        section: "§1473",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

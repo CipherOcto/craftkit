@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **a hundred and ninety-six commands**, one for each thing a person does to a
+//! - **two hundred and four commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -52,8 +52,9 @@
 //!   a clip, **quantise**, **transpose** and change the **velocity** and
 //!   the **length** of the notes of a clip, **make** a MIDI clip and
 //!   **add**, **edit**,
-//!   **remove** and **move** the notes of one, **split** a note and read its
-//!   **chords**, **add**, **edit** and
+//!   **remove** and **move** the notes of one, **copy**, **cut**, **paste** and
+//!   **duplicate** the notes of one and edit a **tick range** of one, **split**
+//!   a note and read its **chords**, **add**, **edit** and
 //!   **remove** the controllers of one and take the duplicate notes
 //!   out of it, **heal** the clips that
 //!   were separated, **take away** a route, a reading, a send or a
@@ -526,6 +527,9 @@ mod conform;
 // The **MIDI** of a clip: the notes it holds.
 mod midi;
 
+// The **editing** of the notes of a MIDI clip as a selection and a tick range.
+mod midi_edit;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -640,6 +644,10 @@ pub use midi::{
     SoundClipMidiChords, SoundClipMidiDuration, SoundClipMidiExport, SoundClipMidiImport, SoundClipMidiNames,
     SoundClipMidiNoteSplit, SoundClipMidiQuantize, SoundClipMidiRead, SoundClipMidiTranspose,
     SoundClipMidiVelocity, SoundTrackMidiExtract, SoundTrackMidiImport,
+};
+pub use midi_edit::{
+    SoundClipMidiNotesCopy, SoundClipMidiNotesCut, SoundClipMidiNotesDuplicate, SoundClipMidiNotesPaste,
+    SoundClipMidiRangeCopy, SoundClipMidiRangeCut, SoundClipMidiRangeDelete, SoundClipMidiRangeInsert,
 };
 
 /// The **caps** of the battery: the bounds it keeps.
@@ -8637,6 +8645,14 @@ craftkit_sdk::plugin_anchor!(
     SoundClipPlace,
     SoundClipMidiNoteSplit,
     SoundClipMidiChords,
+    SoundClipMidiNotesCopy,
+    SoundClipMidiNotesCut,
+    SoundClipMidiNotesPaste,
+    SoundClipMidiNotesDuplicate,
+    SoundClipMidiRangeCopy,
+    SoundClipMidiRangeCut,
+    SoundClipMidiRangeDelete,
+    SoundClipMidiRangeInsert,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,

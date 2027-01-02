@@ -51,7 +51,7 @@ pub(crate) const CONTENT_MIDI: &str = "midi";
 /// Sixty-five thousand notes is more than a person plays in a lifetime,
 /// and a clip with more of them is a clip the kit cannot draw, cannot
 /// save and cannot undo.
-const MAX_NOTES: usize = 65_536;
+pub(crate) const MAX_NOTES: usize = 65_536;
 
 /// The most **music** a file may bring in with it: the tempo, meter
 /// and key events that go into the document.
@@ -86,7 +86,7 @@ pub(crate) struct NotePayload {
 }
 
 impl NotePayload {
-    fn to_json(&self) -> Json {
+    pub(crate) fn to_json(&self) -> Json {
         serde_json::json!({
             "pitch": self.pitch,
             "velocity": self.velocity,
@@ -96,7 +96,7 @@ impl NotePayload {
         })
     }
 
-    fn from_json(value: &Json) -> Result<NotePayload, String> {
+    pub(crate) fn from_json(value: &Json) -> Result<NotePayload, String> {
         let pitch = value.get("pitch").and_then(|pitch| pitch.as_u64()).unwrap_or(60);
         if pitch > 127 {
             return Err(format!("a pitch is from 0 to 127, and {pitch} is not one"));
@@ -136,15 +136,15 @@ impl NotePayload {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct CtrlPayload {
     /// Where it happens, in ticks from the start of the clip.
-    tick: i64,
+    pub(crate) tick: i64,
     /// The channel it happens on: zero to fifteen.
-    channel: u8,
+    pub(crate) channel: u8,
     /// What it changes.
-    kind: String,
+    pub(crate) kind: String,
     /// The number it changes, for the kinds that have one.
-    number: Option<u8>,
+    pub(crate) number: Option<u8>,
     /// The value it changes it to.
-    value: i32,
+    pub(crate) value: i32,
 }
 
 /// The kinds of controller a clip may hold.
@@ -155,7 +155,7 @@ pub(crate) struct CtrlPayload {
 const CTRL_KINDS: [&str; 5] = ["control", "pitch_bend", "channel_pressure", "poly_pressure", "program"];
 
 impl CtrlPayload {
-    fn to_json(&self) -> Json {
+    pub(crate) fn to_json(&self) -> Json {
         serde_json::json!({
             "tick": self.tick,
             "channel": self.channel,
@@ -165,7 +165,7 @@ impl CtrlPayload {
         })
     }
 
-    fn from_json(value: &Json) -> Result<CtrlPayload, String> {
+    pub(crate) fn from_json(value: &Json) -> Result<CtrlPayload, String> {
         let tick = value.get("tick").and_then(|tick| tick.as_i64()).unwrap_or(0);
         if tick < 0 {
             return Err("a controller does not happen before the beginning of the clip".to_string());
@@ -2249,7 +2249,7 @@ fn set_key(session: &mut Session, tick: i64, sharps: i8, minor: bool) -> Result<
 }
 
 /// The clip of a command, read.
-fn clip_of(session: &Session, id: &str, clip_id: u64) -> Result<ClipPayload, EngineError> {
+pub(crate) fn clip_of(session: &Session, id: &str, clip_id: u64) -> Result<ClipPayload, EngineError> {
     let node = session.document().node(clip_id).ok_or_else(|| EngineError::Failed {
         id: id.to_string(),
         message: format!("there is no node `{clip_id}`"),
@@ -2265,7 +2265,11 @@ fn clip_of(session: &Session, id: &str, clip_id: u64) -> Result<ClipPayload, Eng
 }
 
 /// Write a clip's payload back into the document.
-fn write_clip(session: &mut Session, clip_id: u64, payload: &ClipPayload) -> Result<(), EngineError> {
+pub(crate) fn write_clip(
+    session: &mut Session,
+    clip_id: u64,
+    payload: &ClipPayload,
+) -> Result<(), EngineError> {
     if let Some(node) = session.document_mut()?.node_mut(clip_id) {
         node.data = payload.to_json();
     }
@@ -2336,7 +2340,7 @@ fn ctrl_of(
 }
 
 /// A whole number from a parameter, refused when it is not one.
-fn whole_of(id: &str, value: Number, what: &str, from: f64, to: f64) -> Result<i64, EngineError> {
+pub(crate) fn whole_of(id: &str, value: Number, what: &str, from: f64, to: f64) -> Result<i64, EngineError> {
     let number = value.0;
     if !number.is_finite() || number.fract() != 0.0 || number < from || number > to {
         return Err(EngineError::Failed {

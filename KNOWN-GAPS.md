@@ -909,9 +909,12 @@ comes to the tree cold:
   the same sync, and **all six have landed** (§1462–§1467). The **vectorcraft
   delta plan** (`docs/plans/vectorcraft-delta.md`) reserves §1468–§1472 for
   the five arcs of the same sync, and **all five have landed**
-  (§1468–§1472). The reservations of the delta plans are filled; what
-  remains open in the tree is the list in this file and the families the
-  2026-12-27 sync still owes, and the README's next section is §1473.
+  (§1468–§1472). The **soundcraft delta plan**
+  (`docs/plans/soundcraft-delta.md`) reserves §1473–§1480 for the eight arcs
+  of the same sync, and its first arc has landed (§1473). What remains open
+  in the tree is the list in this file, the seven remaining arcs of the
+  soundcraft delta plan and the families the 2026-12-27 sync still owes, and
+  the README's next section is §1474.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.
