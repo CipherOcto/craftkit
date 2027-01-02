@@ -5452,6 +5452,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/parallel.rs",
         section: "§1466",
     },
+    Port {
+        rule: "the analytical mass properties of a region are reported: area, perimeter, bounding box, centroid, moments and principal axes",
+        from: "docs/plans/cadcraft-delta.md",
+        to: "craftkit-plugin-cad",
+        module: "src/massprop.rs",
+        command: "cad.measure.massprop",
+        test: "crates/craftkit-plugin-cad/tests/massprop.rs",
+        section: "§1467",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in

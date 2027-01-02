@@ -4910,6 +4910,7 @@ so.
 | **the vertices of lines and polylines can be moved by a vector, chosen by window or by index** | **built.** `cad.entity.vertex.move` moves chosen vertices of a line or a polyline entity by `delta`; a vertex is chosen by a window (`first` and `second`) or by an explicit list of `{entity, index}` (index numbered from nothing), both at once refused, a vertex outside the selection or past the end refused, an entity that is neither a line nor a polyline refused by name, a move that selects no vertex refused, more than 50 000 vertices refused, every entity's layer checked editable before anything is written, and a displacement that makes a coordinate not finite refused; the rest of the geometry stays and the answer reports `vertices` and `entities` (§1464) | §1464 |
 | **an entity can be scaled by independent X and Y factors about a point** | **built.** `cad.entity.scale` takes a `factor` for both axes, or an `x` and a `y` for the two axes separately (a factor with an x or y, an x without a y and neither are refused by name); a line, polyline, text or insert scales its points per axis and a text's height along y; an equal pair keeps a circle a circle, an arc an arc and an ellipse's ratio, and an unequal pair turns a circle or an arc into an ellipse (the longer semicomponent is the major axis, the shorter over the longer the ratio, the arc's ends mapped to the new parameters) and reads a scaled ellipse back from its scaled major and minor vectors, so its major axis may turn and its two axes may swap; a uniform scale of an ellipse now scales its major vector by the factor, not by the distance from the origin; the answer reports `entity`, `x`, `y` and `factor` when the factors are equal (§1465) | §1465 |
 | **two lines can be checked for parallelism, with the angle, offset and distance reported** | **built.** `cad.measure.parallel` compares two line entities and answers `parallel`, `exact`, `angle` (degrees from zero to a right angle, with proportional directions exactly zero), `offset` (how far the second line moves sideways over its own length), `length` (the second line), `distanceStart` and `distanceEnd` (from the first line extended to the second line's ends) and `tolerance`; the default tolerance is the rounding of the coordinates (a small factor of the largest coordinate, grown over the second line's length and added to the second line's own rounding) and a caller's tolerance replaces it; the cross products and the default ratio are taken in an overflow-safe order so tiny and huge lines are measured without underflow or overflow, a pair whose answer would not be finite is refused, a line of no length, an entity that is not a line, a missing entity and a negative tolerance are refused by name, and the answer names `first` and `second` (§1466) | §1466 |
+| **the analytical mass properties of a region are reported: area, perimeter, bounding box, centroid, moments and principal axes** | **built.** `cad.measure.massprop` reads a region's loops and reports analytically `area` (the solid less its holes, each loop's signed area added), `perimeter` (all loops), `boundingBox` (`[[min x, min y], [max x, max y]]`), `centroid` (`[x, y]`), `momentsOfInertia` (`[ixx, iyy]` about the origin), `productOfInertia` (about the origin), `radiiOfGyration` (`[sqrt(abs(ixx)/area), sqrt(abs(iyy)/area)]`), `principalMoments` and `principalDirections` about the centroid, and names the region in `entity`; the sums are taken about the lower corner of the bounding box and moved back, so a region at survey coordinates keeps its centroid and centroidal moments; a region of no area, a loop of fewer than three points, a node that is not a region, a missing region and a region past the point bound or the numbers' limits are refused by name (§1467) | §1467 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56523,7 +56524,7 @@ are checked now by asking the tree what it has.
 | pdf | 159 |
 | film | 127 |
 | layout | 127 |
-| cad | 83 |
+| cad | 84 |
 | fx | 92 |
 | sound | 196 |
 | vector | 101 |
@@ -93566,3 +93567,74 @@ a range, shifting it and nudging it.
   only measures what the drawing holds and writes nothing.
 - **The answer is in the drawing's plane and units.** There is no
   projected or non-planar view in this battery and no unit conversion.
+
+## 1467. The analytical mass properties of a region are reported
+
+### What was built
+
+- **`cad.measure.massprop`** reads a region's loops and reports its
+  analytical properties in the drawing's units: `area` (the solid less
+  its holes), `perimeter`, `boundingBox` as two corners, `centroid`,
+  `momentsOfInertia` (`[ixx, iyy]`), `productOfInertia` and
+  `radiiOfGyration`, all about the origin, and `principalMoments` and
+  `principalDirections` about the centroid. The answer names the region
+  in `entity`.
+- **Every property is worked out from the boundary** with the polygon
+  formulae — the shoelace area, the first moments, the second moments
+  and the product — and nothing is stored.
+- **A hole subtracts.** A loop that runs the other way round has a
+  negative signed area and its moments are signed with it, so a ring
+  made by a boolean reports the outer square's area, perimeter and
+  moments less the hole's.
+- **The sums are taken about a corner of the bounding box** and the
+  centroid and origin moments are moved back afterwards, so a region a
+  few units across at survey coordinates keeps its centroid and
+  centroidal moments instead of losing them to the subtraction of large
+  numbers.
+- **What has no properties is refused by name**: a node that is not a
+  region, a missing region, a region with no boundary, a loop of fewer
+  than three points, a region whose area is not above nothing, and a
+  region whose points or numbers pass the tree's bounds.
+- **Four tests** in `crates/craftkit-plugin-cad/tests/massprop.rs`
+  prove a rectangle's area, perimeter, bounds, centroid, moments,
+  radii of gyration and principal axes, a square at survey coordinates,
+  a ring with a hole made by a boolean, and the refusals.
+
+### What the port found
+
+- **Upstream reports the moments about the origin and the principal
+  moments about the centroid.** Here the same division is kept and
+  documented: `momentsOfInertia`, `productOfInertia` and
+  `radiiOfGyration` are about the origin, and `principalMoments` and
+  `principalDirections` are about the centroid.
+- **A zero-area region has no centroid to report.** Upstream answers
+  one with a centroid at the origin; here it is refused, because a
+  region that encloses nothing has no mass properties to state.
+- **The tree's region has no outer flag; the way a loop runs is what
+  it is.** A solid runs counter-clockwise and a hole clockwise, and the
+  signed sums of the polygon formulae take that as given.
+- **The upstream self-check and its message are left out.** A command
+  here answers with its numbers and refuses what it cannot measure;
+  there is no text report or plausibility review to carry.
+
+### What it cost
+
+- **One new command and one new module, no new crate, dependency or
+  cap.** `src/massprop.rs` holds the properties, the bounded loop walk
+  and the command; the registry snapshot is written again for it; the
+  port manifest gains its row for §1467, the claim table its row, and
+  KNOWN-GAPS §7's note says the cadcraft delta plan's six arcs have all
+  landed. The cad battery now carries **84** commands and the MCP
+  server **1176**.
+
+### What it does not settle
+
+- **Only a region's straight-part loops are measured.** A circle, an
+  ellipse, a spline or a hatch has its own boundary model and is not a
+  region here; the moments of an arc-bounded loop would need the arc
+  terms of the formulae.
+- **There is no three-dimensional property.** A region is planar and
+  this battery holds no body; mass, volume and moments about space
+  axes belong to the solid battery.
+- **The answer is one region at a time.** A batch over a selection is a
+  front end's loop over this command.

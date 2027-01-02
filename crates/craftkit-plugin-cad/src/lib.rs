@@ -100,6 +100,7 @@ mod groups;
 mod hatch;
 mod layersettings;
 mod linetypes;
+mod massprop;
 mod measure;
 mod measurements;
 mod mirrors;
@@ -142,6 +143,7 @@ pub use layersettings::{
     CadLayerLock, CadLayerOn,
 };
 pub use linetypes::CadLinetypeList;
+pub use massprop::CadMeasureMassprop;
 pub use measure::{CadMeasurePathArea, CadMeasurePathDistance, CadMeasurePathPerimeter};
 pub use measurements::{CadMeasureAngle, CadMeasureArea, CadMeasureLength, CadMeasureRadius};
 pub use mirrors::CadEntityMirror;
@@ -1425,6 +1427,7 @@ craftkit_sdk::plugin_anchor!(
     CadMeasureRadius,
     CadMeasureAngle,
     CadMeasureParallel,
+    CadMeasureMassprop,
     CadMeasurePathDistance,
     CadMeasurePathPerimeter,
     CadMeasurePathArea,
