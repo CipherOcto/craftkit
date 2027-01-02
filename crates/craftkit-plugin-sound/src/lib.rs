@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **two hundred and six commands**, one for each thing a person does to a
+//! - **two hundred and ten commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -54,7 +54,9 @@
 //!   **add**, **edit**,
 //!   **remove** and **move** the notes of one, **copy**, **cut**, **paste** and
 //!   **duplicate** the notes of one and edit a **tick range** of one, **trim**
-//!   the overlapping notes apart and **set** several notes at once, **split**
+//!   the overlapping notes apart and **set** several notes at once, **set**,
+//!   **read** and **clear** the session's **room tone** and **fill** the gaps
+//!   of a range with it, **split**
 //!   a note and read its **chords**, **add**, **edit** and
 //!   **remove** the controllers of one and take the duplicate notes
 //!   out of it, **heal** the clips that
@@ -534,6 +536,9 @@ mod midi_edit;
 // The **batch edits** over the notes of a MIDI clip: overlaps and exact properties.
 mod midi_set;
 
+// The **room tone**: a window of a source that fills the gaps of a range.
+mod roomtone;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -654,6 +659,7 @@ pub use midi_edit::{
     SoundClipMidiRangeCopy, SoundClipMidiRangeCut, SoundClipMidiRangeDelete, SoundClipMidiRangeInsert,
 };
 pub use midi_set::{SoundClipMidiNotesOverlapsFix, SoundClipMidiNotesSet};
+pub use roomtone::{SoundRoomToneClear, SoundRoomToneFill, SoundRoomToneRead, SoundRoomToneSet};
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -5767,7 +5773,7 @@ pub(crate) struct TrackPayload {
     /// What kind of track it is: `audio`, `instrument`, `aux`, `master`, …
     ///
     /// A **string**, and not a variant: the kinds of a track are open.
-    track_kind: String,
+    pub(crate) track_kind: String,
     /// How many channels it has.
     channels: u32,
     /// Whether the track is **soloed**.
@@ -6038,13 +6044,13 @@ const MAX_ELASTIC_STRETCH: f64 = 10.0;
 /// A fade is a length, a shape and a bend, and it is the same thing at
 /// both ends of a clip: the head fades in and the tail fades out.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct FadePayload {
+pub(crate) struct FadePayload {
     /// How long it is, in samples. Zero is no fade at all.
-    len: i64,
+    pub(crate) len: i64,
     /// The curve it follows.
-    shape: craftkit_audio::FadeShape,
+    pub(crate) shape: craftkit_audio::FadeShape,
     /// How much the curve is bent, from -1 to 1.
-    curvature: f32,
+    pub(crate) curvature: f32,
 }
 
 impl FadePayload {
@@ -6053,7 +6059,7 @@ impl FadePayload {
         FadePayload { len: 0, shape: craftkit_audio::FadeShape::default(), curvature: 0.0 }
     }
 
-    fn to_json(self) -> Json {
+    pub(crate) fn to_json(self) -> Json {
         serde_json::json!({
             "len": self.len,
             "shape": self.shape.label(),
@@ -6097,11 +6103,11 @@ pub(crate) struct ClipPayload {
     /// How long it is, in samples.
     pub(crate) length: i64,
     /// The source it plays, if it plays one.
-    source: Option<u64>,
+    pub(crate) source: Option<u64>,
     /// How far into the source it starts, in samples.
-    offset: i64,
+    pub(crate) offset: i64,
     /// Its gain, in decibels.
-    gain_db: f64,
+    pub(crate) gain_db: f64,
     /// The fade at its head.
     fade_in: FadePayload,
     /// The fade at its tail.
@@ -6110,7 +6116,7 @@ pub(crate) struct ClipPayload {
     ///
     /// One is none. Two is twice as long and an octave lower, because
     /// the pitch follows the speed.
-    stretch: f64,
+    pub(crate) stretch: f64,
     /// The **pitch** of the clip, in **semitones**.
     ///
     /// Zero is the pitch of the source, twelve semitones are an octave
@@ -6260,7 +6266,7 @@ impl ClipPayload {
         }
     }
 
-    fn to_json(&self) -> Json {
+    pub(crate) fn to_json(&self) -> Json {
         let mut value = serde_json::json!({
             "start": self.start,
             "length": self.length,
@@ -6288,7 +6294,7 @@ impl ClipPayload {
         value
     }
 
-    fn from_json(value: &Json) -> Result<Self, String> {
+    pub(crate) fn from_json(value: &Json) -> Result<Self, String> {
         let start = value.get("start").and_then(|start| start.as_i64()).unwrap_or(0);
         let length = value.get("length").and_then(|length| length.as_i64()).unwrap_or(0);
         if start < 0 || length < 0 {
@@ -6474,13 +6480,13 @@ impl MarkerPayload {
 
 /// What a source says.
 #[derive(Debug, Clone, PartialEq)]
-struct SourcePayload {
+pub(crate) struct SourcePayload {
     /// Where the media is.
-    path: String,
+    pub(crate) path: String,
     /// How many channels it has.
     channels: u32,
     /// How long it is, in frames.
-    frames: i64,
+    pub(crate) frames: i64,
     /// The rate it was recorded at.
     sample_rate: u32,
     /// The **peaks** of the sound: the extent of the samples in each
@@ -6505,7 +6511,7 @@ impl SourcePayload {
         })
     }
 
-    fn from_json(value: &Json) -> Result<Self, String> {
+    pub(crate) fn from_json(value: &Json) -> Result<Self, String> {
         // The peaks are **bounded**: the table comes from outside, and
         // a table of a million numbers is not a shape of a sound.
         let peaks = value
@@ -8660,6 +8666,10 @@ craftkit_sdk::plugin_anchor!(
     SoundClipMidiRangeInsert,
     SoundClipMidiNotesOverlapsFix,
     SoundClipMidiNotesSet,
+    SoundRoomToneSet,
+    SoundRoomToneFill,
+    SoundRoomToneClear,
+    SoundRoomToneRead,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,

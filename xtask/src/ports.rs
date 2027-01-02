@@ -5524,6 +5524,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-sound/tests/midi_set.rs",
         section: "§1474",
     },
+    Port {
+        rule: "a clip is set as the session's room tone, read back, cleared, and used to fill the gaps of a range",
+        from: "docs/plans/soundcraft-delta.md",
+        to: "craftkit-plugin-sound",
+        module: "src/roomtone.rs",
+        command: "sound.room.tone.fill",
+        test: "crates/craftkit-plugin-sound/tests/roomtone.rs",
+        section: "§1475",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
