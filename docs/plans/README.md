@@ -30,6 +30,7 @@ or decide (§6 of each plan).
 | [`cadcraft.md`](cadcraft.md) | the drawing project | `craftkit-plugin-cad` | 15 | §1217–§1331 |
 | [`cadcraft-delta.md`](cadcraft-delta.md) | the drawing project, the delta since the 2026-11-25 sync | `craftkit-plugin-cad` | 6 | §1462–§1467 |
 | [`vectorcraft.md`](vectorcraft.md) | the vector project | `craftkit-plugin-vector` | 15 | §1227–§1337 |
+| [`vectorcraft-delta.md`](vectorcraft-delta.md) | the vector project, the delta since the 2026-11-25 sync | `craftkit-plugin-vector` | 5 | §1468–§1472 |
 | [`gridcraft.md`](gridcraft.md) | the spreadsheet project | `craftkit-plugin-grid`, the vector and image batteries, and the shared library | 15 | §1236–§1346 |
 | [`artcraft.md`](artcraft.md) | the video-editor project | `craftkit-plugin-art`, and the image, film and vector batteries | 18 | §1242–§1352 |
 | [`craft-libs.md`](craft-libs.md) | the shared format and widget libraries | eight new library crates and the batteries that call them | 17 | §1254–§1360 |
@@ -52,6 +53,12 @@ capabilities cadcraft added between the 2026-11-25 sync and the 2026-12-27
 sync (`../survey-sync-2026-12.md` §2.3). It sits beside `cadcraft.md` and is
 the same project's delta, not a second project; with it the fourteen plans
 hold **254 arcs** and reserve **254 sections**.
+
+**The vectorcraft delta plan adds five arcs**, §1468 to §1472, for the
+capabilities vectorcraft added between the 2026-11-25 sync and the 2026-12-27
+sync (`../survey-sync-2026-12.md` §2.10). It sits beside `vectorcraft.md` and
+is the same project's delta, not a second project; with it the fifteen plans
+hold **259 arcs** and reserve **259 sections**.
 
 **Each plan holds two waves.** The **first wave** is the survey's *port*
 rows: the gaps that are commands over facts the batteries already hold. The
@@ -136,7 +143,7 @@ three-dimensional document in it.
 
 **What the order does not say.** It does not say that a battery's arcs land
 together, and it does not say that a plan's arcs land at all. The rule the
-tree already holds applies to each of the two hundred and fifty-four arcs
+tree already holds applies to each of the two hundred and fifty-nine arcs
 separately: an arc lands when it is written, tested and green.
 
 ---
@@ -185,7 +192,7 @@ it, with the reason. The whole of it, gathered:
   answer lives in one place, and a plan says where.
 
 **What is not refused.** Every other capability the family has is an arc in
-one of the fourteen plans — 254 arcs in all — and the second wave of each plan
+one of the fifteen plans — 259 arcs in all — and the second wave of each plan
 is where the hard ones are: the models that do not exist yet (a solid body,
 a face inside a path, a mesh gradient, a cell with a border, a table style),
 the dependencies that must be added (the maths engine, the colour

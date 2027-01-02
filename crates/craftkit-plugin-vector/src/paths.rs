@@ -145,11 +145,17 @@ fn total_length(path: &crate::Path) -> f64 {
 }
 
 /// The **length** of a contour.
+///
+/// A **closed** contour that leaves its closing edge out has that edge
+/// too: it is the straight line from the last point back to the first.
 fn subpath_length(subpath: &SubPath) -> f64 {
     let mut walked = 0.0;
     for index in 0..subpath.segments.len() {
         let from = segment_start(subpath, index);
         walked += segment_length(&subpath.segments[index], from);
+    }
+    if subpath.closed && !subpath.segments.is_empty() && crate::closing_segment(subpath).is_none() {
+        walked += distance(subpath.end(), subpath.start);
     }
     walked
 }
@@ -700,6 +706,142 @@ commands! {
             let corners = rounded_corners(&vector);
             Ok(Outcome::changed(format!("the roundness of the path is set, and {corners} corner(s) are rounded"))
                 .with_data(serde_json::json!({ "id": self.node.0, "corners": corners })))
+
+        }
+    }
+
+    /// The **length** of a path as it is drawn.
+    ///
+    /// The length is the outline length of the path as it is placed:
+    /// its modifiers are applied and its transform is put on, and the
+    /// answer is every contour's length together. It is worked out from
+    /// the curve every time that it is asked for, and it is never stored.
+    vector.path.length {
+        area: "vector",
+        layer: "vector",
+        icon: "ruler",
+        params: {
+            /// The path.
+            path: NodeRef,
+        },
+        run: {
+            let id = "vector.path.length".to_string();
+            let vector = vector_of(session, self.path.0)?;
+            let length = total_length(&vector.placed());
+            if !length.is_finite() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path has no finite length".to_string(),
+                });
+            }
+            Ok(Outcome::new(format!("the path `{}` is {length} long", self.path.0))
+                .with_data(serde_json::json!({ "path": self.path.0, "length": length })))
+
+        }
+    }
+
+    /// **Scale** a path to a length.
+    ///
+    /// The path is scaled evenly about a point, so that the outline
+    /// length of the path as it is drawn becomes the length asked for.
+    /// The point is the centre of the path's bounds when it is not
+    /// said, and the scale is the wanted length over the length it has.
+    vector.path.set.length {
+        area: "vector",
+        layer: "vector",
+        icon: "ruler",
+        mutates,
+        undoable,
+        menu: ("Path"),
+        params: {
+            /// The path.
+            path: NodeRef,
+            /// The length it has afterwards: 0.01 or more.
+            length: Number,
+            /// The point it scales about: the centre of its bounds when
+            /// it is not said.
+            about: Option<Json>,
+        },
+        run: {
+            let id = "vector.path.set.length".to_string();
+            let wanted = self.length.0;
+            if !wanted.is_finite() || wanted < 0.01 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the length to set is 0.01 or more".to_string(),
+                });
+            }
+            let mut vector = vector_of(session, self.path.0)?;
+            let placed = vector.placed();
+            let current = total_length(&placed);
+            if !current.is_finite() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path has no finite length".to_string(),
+                });
+            }
+            if current <= 0.0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path has no length to set".to_string(),
+                });
+            }
+            let centre = match &self.about {
+                Some(value) => {
+                    let number = |name: &str| {
+                        value.get(name).and_then(|value| value.as_f64()).filter(|value| value.is_finite())
+                    };
+                    let (Some(cx), Some(cy)) = (number("x"), number("y")) else {
+                        return Err(EngineError::Failed {
+                            id,
+                            message: "the point the path scales about says where it is, across and down"
+                                .to_string(),
+                        });
+                    };
+                    Point::new(cx, cy)
+                }
+                None => {
+                    let rect = geom::bounds(&placed);
+                    Point::new(rect.x + rect.w / 2.0, rect.y + rect.h / 2.0)
+                }
+            };
+            let factor = wanted / current;
+            if !factor.is_finite() || factor <= 0.0 {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path cannot be scaled to that length".to_string(),
+                });
+            }
+            let scale = geom::Matrix {
+                a: factor,
+                b: 0.0,
+                c: 0.0,
+                d: factor,
+                e: centre.x * (1.0 - factor),
+                f: centre.y * (1.0 - factor),
+            };
+            if ![scale.a, scale.b, scale.c, scale.d, scale.e, scale.f].iter().all(|value| value.is_finite()) {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path cannot be scaled to that length".to_string(),
+                });
+            }
+            vector.transform = vector.transform.then(&scale);
+            let measured = total_length(&vector.placed());
+            if !measured.is_finite() {
+                return Err(EngineError::Failed {
+                    id,
+                    message: "the path cannot be scaled to that length".to_string(),
+                });
+            }
+            write_back(session, self.path.0, &vector)?;
+            Ok(Outcome::changed(format!("the path `{}` is scaled to the length {wanted}", self.path.0))
+                .with_data(serde_json::json!({
+                    "path": self.path.0,
+                    "length": measured,
+                    "factor": factor,
+                    "about": { "x": centre.x, "y": centre.y },
+                })))
 
         }
     }

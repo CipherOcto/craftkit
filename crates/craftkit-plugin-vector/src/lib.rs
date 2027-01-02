@@ -21,7 +21,7 @@
 //!   is not on the canvas, and a **node kind**, `vector.symbol.instance`,
 //!   which is what an instance of it is; and a **node kind**,
 //!   `vector.shape`, which is a form with a name and the text it holds;
-//! - **one hundred and one commands**: `vector.rectangle`, `vector.ellipse` and
+//! - **one hundred and three commands**: `vector.rectangle`, `vector.ellipse` and
 //!   `vector.polygon` make shapes, and `vector.star`, `vector.line` and
 //!   `vector.spiral` make the shapes the tree makes that are not
 //!   polygons; `vector.shape.add` makes a **shape** — a form with a name:
@@ -30,7 +30,9 @@
 //!   `vector.wordart.add` makes **decorative text** in one of the tree's
 //!   own styles;
 //!   `vector.path.create` makes a path out of path data or
-//!   out of anchors, `vector.path.set` sets the points of a path that is
+//!   out of anchors, `vector.path.length` reads the length of a path as
+//!   it is drawn and `vector.path.set.length` scales a path to a
+//!   length, `vector.path.set` sets the points of a path that is
 //!   already there, `vector.path.spline` makes one that curves
 //!   through a list of points, and `vector.path.anchors.set` sets the
 //!   anchors of a path that is already there, `vector.path.anchors.middle`
@@ -239,7 +241,9 @@ pub use opacity::{VectorPathOpacity, fill_at, stroke_at};
 pub use pathcreate::VectorPathCreate;
 pub use pathfinder::{VectorPathCrop, VectorPathDivide, VectorPathMerge, VectorPathTrim};
 pub use pathops::{VectorPathExclude, VectorPathIntersect, VectorPathSubtract, VectorPathUnite};
-pub use paths::{VectorModifierRepeat, VectorModifierRound, VectorModifierTrim};
+pub use paths::{
+    VectorModifierRepeat, VectorModifierRound, VectorModifierTrim, VectorPathLength, VectorPathSetLength,
+};
 pub use patterns::{Pattern, VectorFillPattern};
 pub use pdf::VectorExportPdf;
 pub use postscript::{MAX_EPS_PATHS, MAX_EPS_POINTS, MAX_EPS_TOKENS};
@@ -3003,6 +3007,8 @@ craftkit_sdk::plugin_anchor!(
     VectorPathJoin,
     VectorPathCap,
     VectorPathDash,
+    VectorPathLength,
+    VectorPathSetLength,
     VectorPathSmooth,
     VectorPathOutline,
     VectorPathTransform,

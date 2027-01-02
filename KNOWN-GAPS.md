@@ -906,8 +906,11 @@ comes to the tree cold:
   §1450–§1461 for the twelve arcs of the 2026-12-27 sync, and **all twelve
   have landed** (§1450–§1461). The **cadcraft delta plan**
   (`docs/plans/cadcraft-delta.md`) reserves §1462–§1467 for the six arcs of
-  the same sync, and **all six have landed** (§1462–§1467); what remains open
-  in the tree is the list in this file alone.
+  the same sync, and **all six have landed** (§1462–§1467). The **vectorcraft
+  delta plan** (`docs/plans/vectorcraft-delta.md`) reserves §1468–§1472 for
+  the five arcs of the same sync, and one of them has landed (§1468); what
+  remains open in the tree is the list in this file and the four arcs that
+  are still to land, and the README's next section is §1469.
 
 When the README and the code disagree, the **code** is right, and this file
 records the difference rather than the README's history.

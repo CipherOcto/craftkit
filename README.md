@@ -4911,6 +4911,7 @@ so.
 | **an entity can be scaled by independent X and Y factors about a point** | **built.** `cad.entity.scale` takes a `factor` for both axes, or an `x` and a `y` for the two axes separately (a factor with an x or y, an x without a y and neither are refused by name); a line, polyline, text or insert scales its points per axis and a text's height along y; an equal pair keeps a circle a circle, an arc an arc and an ellipse's ratio, and an unequal pair turns a circle or an arc into an ellipse (the longer semicomponent is the major axis, the shorter over the longer the ratio, the arc's ends mapped to the new parameters) and reads a scaled ellipse back from its scaled major and minor vectors, so its major axis may turn and its two axes may swap; a uniform scale of an ellipse now scales its major vector by the factor, not by the distance from the origin; the answer reports `entity`, `x`, `y` and `factor` when the factors are equal (§1465) | §1465 |
 | **two lines can be checked for parallelism, with the angle, offset and distance reported** | **built.** `cad.measure.parallel` compares two line entities and answers `parallel`, `exact`, `angle` (degrees from zero to a right angle, with proportional directions exactly zero), `offset` (how far the second line moves sideways over its own length), `length` (the second line), `distanceStart` and `distanceEnd` (from the first line extended to the second line's ends) and `tolerance`; the default tolerance is the rounding of the coordinates (a small factor of the largest coordinate, grown over the second line's length and added to the second line's own rounding) and a caller's tolerance replaces it; the cross products and the default ratio are taken in an overflow-safe order so tiny and huge lines are measured without underflow or overflow, a pair whose answer would not be finite is refused, a line of no length, an entity that is not a line, a missing entity and a negative tolerance are refused by name, and the answer names `first` and `second` (§1466) | §1466 |
 | **the analytical mass properties of a region are reported: area, perimeter, bounding box, centroid, moments and principal axes** | **built.** `cad.measure.massprop` reads a region's loops and reports analytically `area` (the solid less its holes, each loop's signed area added), `perimeter` (all loops), `boundingBox` (`[[min x, min y], [max x, max y]]`), `centroid` (`[x, y]`), `momentsOfInertia` (`[ixx, iyy]` about the origin), `productOfInertia` (about the origin), `radiiOfGyration` (`[sqrt(abs(ixx)/area), sqrt(abs(iyy)/area)]`), `principalMoments` and `principalDirections` about the centroid, and names the region in `entity`; the sums are taken about the lower corner of the bounding box and moved back, so a region at survey coordinates keeps its centroid and centroidal moments; a region of no area, a loop of fewer than three points, a node that is not a region, a missing region and a region past the point bound or the numbers' limits are refused by name (§1467) | §1467 |
+| **the outline length of a path is measured, and a path can be scaled to a length** | **built.** `vector.path.length` reports the outline length of a path as it is drawn (its modifiers applied and its transform put on, the closing edge of a closed contour counted), and `vector.path.set.length` scales a path evenly about a point (the centre of its bounds when `about` is not said) so its drawn length is the length asked for (0.01 or more), returning `path`, the measured `length`, `factor` and `about`; a length below 0.01, a path of no length, a missing node, a point without both coordinates and a scale that does not hold finite numbers are refused by name (§1468) | §1468 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56527,7 +56528,7 @@ are checked now by asking the tree what it has.
 | cad | 84 |
 | fx | 92 |
 | sound | 196 |
-| vector | 101 |
+| vector | 103 |
 
 | crate | published caps | private caps |
 |---|---|---|
@@ -93638,3 +93639,70 @@ a range, shifting it and nudging it.
   axes belong to the solid battery.
 - **The answer is one region at a time.** A batch over a selection is a
   front end's loop over this command.
+
+## 1468. The length of a path is measured, and a path is scaled to a length
+
+### What was built
+
+- **`vector.path.length`** reports the outline length of a path as it is
+  drawn: every contour's segments sampled, the modifiers applied, the
+  transform put on, and the closing edge of a **closed** contour
+  counted when its payload leaves that edge out. The write is read-only
+  and nothing is stored.
+- **`vector.path.set.length`** scales a path evenly so its drawn length
+  is the length asked for. The length is 0.01 or more; the point the
+  path scales about is the centre of its bounds when `about` is not
+  said and the point given when it is; the scale is the wanted length
+  over the current length, and the answer reports `path`, the measured
+  `length`, `factor` and `about`.
+- **A path of no length is refused**, a length below 0.01 is refused, a
+  missing node is refused, a point that does not say both coordinates is
+  refused, and a scale that does not hold finite numbers is refused
+  before anything is written.
+- **The closing edge of a closed contour is counted.** A contour drawn
+  as a rectangle leaves its closing straight edge out of its payload;
+  the length now counts that edge, so a ten-by-ten rectangle is forty
+  round, and trimming a closed shape counts it too.
+- **Seven tests** in `crates/craftkit-plugin-vector/tests/length.rs`
+  prove the length of a line, the perimeter of a rectangle, scaling
+  about the bounds centre and about a given point, a curve's sampled
+  length and its scaling to a hundred, a trimmed path measured as it is
+  drawn, and the refusals.
+
+### What the port found
+
+- **A uniform scale multiplies every length by its factor.** Upstream
+  searches for a scale because its art snaps to a pixel grid and has an
+  artboard that can refuse a scale; here no grid snaps and the length
+  is exactly `factor` times the current one, so the scale is `wanted`
+  over `current` and the answer is checked afterwards.
+- **The tree's path has modifiers, so "as drawn" means them.** Upstream
+  measures the outline of the path in the document whether it shows or
+  not; here the path as drawn applies its trim, repeater and corners,
+  and the length is of that path.
+- **The tree's path has no artboard or selection.** Upstream scales the
+  selected objects together; here the command names one path, and the
+  point it scales about defaults to the centre of its own bounds.
+
+### What it cost
+
+- **Two new commands, no new module, crate, dependency or cap.**
+  `src/paths.rs` gains the length command, the set-length command and
+  the closing-edge count; the registry snapshot is written again for
+  them; the port manifest gains its row for §1468, the claim table its
+  row, and KNOWN-GAPS §7's next-section note names the new plan and
+  moves to §1469. The vector battery now carries **103** commands and
+  the MCP server **1178**.
+
+### What it does not settle
+
+- **Only one path at a time is measured or scaled.** A selection is a
+  front end's fact; measuring a group or scaling several paths together
+  is a loop over this command in the caller.
+- **A curve's length is the sampled length.** The tree has no closed
+  form for a cubic's arc length; sixteen samples a segment are the
+  tree's own number and a curve's length is as good as they are.
+- **Only the path is scaled.** A stroke width, a dash pattern, a
+  gradient and a text box are not scaled by this command; the tree's
+  transform already says that strokes and effects scale with the shape,
+  and this one scales the path.

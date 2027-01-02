@@ -5461,6 +5461,15 @@ pub const PORTS: &[Port] = &[
         test: "crates/craftkit-plugin-cad/tests/massprop.rs",
         section: "§1467",
     },
+    Port {
+        rule: "the outline length of a path is measured, and a path can be scaled to a length",
+        from: "docs/plans/vectorcraft-delta.md",
+        to: "craftkit-plugin-vector",
+        module: "src/paths.rs",
+        command: "vector.path.length",
+        test: "crates/craftkit-plugin-vector/tests/length.rs",
+        section: "§1468",
+    },
 ];
 
 /// The problems the manifest has: a row that names a command that is not in
