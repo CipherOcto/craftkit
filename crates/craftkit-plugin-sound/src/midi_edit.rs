@@ -44,7 +44,9 @@ use craftkit_sdk::serde_json;
 use craftkit_sdk::serde_json::Value as Json;
 use craftkit_sdk::{Bool, Document, EngineError, NodeRef, Number, Outcome};
 
-use crate::midi::{CtrlPayload, MAX_NOTES, MidiPayload, NotePayload, clip_of, whole_of, write_clip};
+use crate::midi::{
+    CtrlPayload, MAX_NOTES, MidiPayload, NotePayload, clip_of, sort_marked, whole_of, write_clip,
+};
 use crate::{ClipPayload, session_of, tempo_map};
 
 /// The key the note clipboard is kept under.
@@ -164,26 +166,6 @@ fn moved(notes: &[NotePayload], by: i64, id: &str) -> Result<Vec<NotePayload>, E
         out.push(NotePayload { start, ..note.clone() });
     }
     Ok(out)
-}
-
-/// Sort the notes the way the battery sorts them and say where the marked
-/// notes ended up. Identity is tracked through the sort: two equal notes would
-/// otherwise let the wrong one be named.
-fn sort_marked(midi: &mut MidiPayload, marked: Vec<bool>) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..midi.notes.len()).collect();
-    order.sort_by_key(|&index| {
-        let note = &midi.notes[index];
-        (note.start, note.pitch, note.channel, note.length, note.velocity)
-    });
-    let sorted: Vec<NotePayload> = order.iter().map(|&index| midi.notes[index].clone()).collect();
-    let mut indices = Vec::new();
-    for (position, &old) in order.iter().enumerate() {
-        if marked.get(old).copied().unwrap_or(false) {
-            indices.push(position);
-        }
-    }
-    midi.notes = sorted;
-    indices
 }
 
 /// Add notes to the clip and say where they ended up after sorting.

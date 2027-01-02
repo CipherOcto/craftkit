@@ -4917,6 +4917,7 @@ so.
 | **a connector is routed between two points or two ports, and its route is read back** | **built.** `vector.connector.create` makes a connector node whose payload holds the route (`straight`, `curved` or `elbow`), the two ends (a free point `[x, y]` or a port `top`, `right`, `bottom`, `left`, `center` on a vector path) and `arrow`, and `vector.connector.get` reports `id`, `route`, `start`, `end`, `points` and `arrow` with the ends resolved against the current document; the line itself is derived, so the kind draws, hit-tests and evaluates the route from where the bound path is now and a connector follows a move; an unknown route, an unknown port, an end that names a missing node or one that is not a vector path, two ends at the same position and a node that is not a connector are refused by name (§1471) | §1471 |
 | **an object can be aligned by the centre of its enclosed area** | **built.** `vector.align.objects` takes `by`: `bounds` (the default, the bounds centre) or `area`, the centroid of the path's enclosed area (closed contours summed signed, so a hole subtracts), falling back to the bounds centre when a path encloses no area; on the key line the key's area centre is the target, and on the selection line the centres are weighed by area when any object has an area centre (else the common box centre); `by: area` is only used with `centre` and `middle`, and an unknown centre or the area centre with an edge alignment is refused by name (§1472) | §1472 |
 | **the notes and a tick range of a MIDI clip can be copied, cut, pasted, duplicated, deleted and inserted** | **built.** `sound.clip.midi.notes.copy` and `sound.clip.midi.notes.cut` put the selected notes in the note clipboard apart from the clip clipboard and keep their spacing, `sound.clip.midi.notes.paste` lays them at a tick and releases a pasted pedal or bend at the paste's end, and `sound.clip.midi.notes.duplicate` copies them by their own span or a tick and names the copies; `sound.clip.midi.range.copy` and `sound.clip.midi.range.cut` clip the notes to a tick range and carry the controllers inside it with those in force at its start, keeping a program with its bank and dropping an action, `sound.clip.midi.range.delete` cuts the notes crossing the range and optionally shifts the rest, and `sound.clip.midi.range.insert` splits a note at the tick and makes room; a note past the end makes the clip longer and is reported in past_end, a copy that would start before the clip is refused, and a write that changes nothing leaves no undo step (§1473) | §1473 |
+| **overlapping notes of a pitch and channel are trimmed apart, and exact properties are set on several notes at once** | **built.** `sound.clip.midi.notes.overlaps.fix` trims the earlier note of overlapping notes on one channel and pitch to stop where the next begins and removes the shorter of two notes struck together, leaving notes that only touch or are on another channel and refusing a malformed or missing-note index without widening the edit; `sound.clip.midi.notes.set` writes exact pitch, start, length, velocity and channel on the named notes, refuses a value outside its range or a call naming no property, names the notes again after the sort, and a write that changes nothing leaves no undo step (§1474) | §1474 |
 | **a toolbar is a row of the tools the ecosystem contributes** | **built.** `Window::toolbar()` returns one row per tool the ecosystem contributes — id, label, icon name, shortcut, the command the gesture runs and whether it is held — sorted by id and filtered to the commands the registry holds, with no list of buttons kept anywhere; `Window::hold_tool` puts a tool in the hand through `tool.hold`, `Window::release_tool` runs `tool.release`, `Window::held_tool` reads the session's hand, a tool the toolbar does not show is refused by name, and three tests beside the window prove the derived rows, the hold and the refusal (§1433) | §1433 |
 
 | **the three things nobody asked for are decisions, with their reasons** | **recorded.** KNOWN-GAPS §6 stated for each of the three what is built today, what is not built, why the decision stands and what would change it: the format hosts are the tree's own dialect of the formats, written from the published specifications, and their doors now refuse a library without the tree's dialect marker — a third-party binary's host is a different promise (§1440) — the AU battery stays CoreFoundation's — a portable class-info property arrived in §1439 — and code mutation stays on the runner because the machine's rule keeps a long run there — an instrument of the tree's own arrived in §1438 (§1434) | §1434 |
@@ -56532,7 +56533,7 @@ are checked now by asking the tree what it has.
 | layout | 127 |
 | cad | 84 |
 | fx | 92 |
-| sound | 204 |
+| sound | 206 |
 | vector | 107 |
 
 | crate | published caps | private caps |
@@ -94055,3 +94056,57 @@ a range, shifting it and nudging it.
 - **A track's MIDI delay** is not weighed in which ticks the clip plays.
 - **A duplicate with a negative offset** that would put a copy before tick zero
   is refused, not clamped as the upstream clamps it.
+
+## 1474. Overlapping notes of a pitch and channel are trimmed apart, and exact properties are set on several notes at once
+
+### What was built
+
+- **`sound.clip.midi.notes.overlaps.fix`** compares notes of the same
+  channel and pitch, earliest first and longest first at one start: the
+  earlier note is trimmed to stop where the next begins, and the shorter of
+  two notes struck together is removed. Notes that only touch, notes of
+  another pitch and notes on another channel are left alone. With `indices`
+  only the named notes are compared, and an empty list changes nothing.
+- **`sound.clip.midi.notes.set`** writes exact values on the notes named:
+  `pitch`, `start`, `length`, `velocity` and `channel`. A value outside its
+  range, an index that names no note and a call that names no property are
+  refused. The answer says how many notes changed and names them again after
+  the sort.
+- **A command that changes nothing writes nothing**: the file keeps its
+  redo history, and a clip whose notes were already in order is not rewritten.
+- **Ten tests** in `crates/craftkit-plugin-sound/tests/midi_set.rs` prove
+  the trimming, the untouched touching and other-channel notes, the named
+  subset and the empty list, the refusals and the null reading, exact set of
+  velocity, pitch, length, start and channel, the re-sort's returned indices,
+  and the kept redo history.
+
+### What the port found
+
+- **Only the exact properties are set.** The upstream also offers relative
+  edits — adding to a length or a velocity, a percentage, a velocity ramp
+  over time and moving a start while keeping its end — none of which is here:
+  `sound.clip.midi.notes.move` moves notes and `sound.clip.midi.velocity`
+  changes the velocity of the clip's notes.
+- **A note has no release velocity here**, so that property is not set.
+- **An index that names no note is refused**, where the upstream ignores it.
+- **A JSON null on `indices` reads as absent**, as every optional parameter
+  in the tree does, so it fixes every note; a malformed list is refused and
+  does not widen the edit.
+- **Setting a note longer than the clip** works the clip's length out again,
+  the battery's rule that a note past the end makes the clip longer.
+
+### What it cost
+
+- **Two commands in one new module** (`src/midi_set.rs`), the note-sorting
+  helper shared through `src/midi.rs`, the plugin's anchors and doc bullet
+  updated, the sound registry snapshot rewritten for **206** commands, a port
+  and a claim row added and KNOWN-GAPS §7's note moved on to §1475. The sound
+  battery now carries **206** commands and the MCP server **1198**. No new
+  crate, dependency or cap.
+
+### What it does not settle
+
+- **Relative and ramped note edits** are not here; only exact values are set.
+- **Release velocity** is not a field of a note in this battery.
+- **Growing a note into a neighbour of the same pitch** is not stopped by
+  `notes.set`; `notes.overlaps.fix` trims the overlap afterwards.

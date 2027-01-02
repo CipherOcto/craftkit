@@ -16,7 +16,7 @@
 //!   `sound.tempo`, `sound.meter`, `sound.key`, `sound.marker`,
 //!   `sound.ruler`, `sound.playhead`, `sound.source`, `sound.group`,
 //!   `sound.folder` and `sound.autoname`;
-//! - **two hundred and four commands**, one for each thing a person does to a
+//! - **two hundred and six commands**, one for each thing a person does to a
 //!   sound document: make a track, set a track, set its **phase**, its
 //!   **input trim**, its **comment** and its **colour**, **bypass** an
 //!   insert, **clear**, **shift** and **nudge** a range, insert **silence**,
@@ -53,7 +53,8 @@
 //!   the **length** of the notes of a clip, **make** a MIDI clip and
 //!   **add**, **edit**,
 //!   **remove** and **move** the notes of one, **copy**, **cut**, **paste** and
-//!   **duplicate** the notes of one and edit a **tick range** of one, **split**
+//!   **duplicate** the notes of one and edit a **tick range** of one, **trim**
+//!   the overlapping notes apart and **set** several notes at once, **split**
 //!   a note and read its **chords**, **add**, **edit** and
 //!   **remove** the controllers of one and take the duplicate notes
 //!   out of it, **heal** the clips that
@@ -530,6 +531,9 @@ mod midi;
 // The **editing** of the notes of a MIDI clip as a selection and a tick range.
 mod midi_edit;
 
+// The **batch edits** over the notes of a MIDI clip: overlaps and exact properties.
+mod midi_set;
+
 // The **healing** of a track: the clips that were separated are put
 // back together.
 // The **clip's own facts**: its colour, the capture of a range and a regroup.
@@ -649,6 +653,7 @@ pub use midi_edit::{
     SoundClipMidiNotesCopy, SoundClipMidiNotesCut, SoundClipMidiNotesDuplicate, SoundClipMidiNotesPaste,
     SoundClipMidiRangeCopy, SoundClipMidiRangeCut, SoundClipMidiRangeDelete, SoundClipMidiRangeInsert,
 };
+pub use midi_set::{SoundClipMidiNotesOverlapsFix, SoundClipMidiNotesSet};
 
 /// The **caps** of the battery: the bounds it keeps.
 ///
@@ -8653,6 +8658,8 @@ craftkit_sdk::plugin_anchor!(
     SoundClipMidiRangeCut,
     SoundClipMidiRangeDelete,
     SoundClipMidiRangeInsert,
+    SoundClipMidiNotesOverlapsFix,
+    SoundClipMidiNotesSet,
     SoundSourceImport,
     SoundSessionText,
     SoundHealthRead,

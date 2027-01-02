@@ -373,6 +373,26 @@ impl MidiPayload {
     }
 }
 
+/// Sort the notes the way the battery sorts them and say where the marked
+/// notes ended up. Identity is tracked through the sort: two equal notes would
+/// otherwise let the wrong one be named.
+pub(crate) fn sort_marked(midi: &mut MidiPayload, marked: Vec<bool>) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..midi.notes.len()).collect();
+    order.sort_by_key(|&index| {
+        let note = &midi.notes[index];
+        (note.start, note.pitch, note.channel, note.length, note.velocity)
+    });
+    let sorted: Vec<NotePayload> = order.iter().map(|&index| midi.notes[index].clone()).collect();
+    let mut indices = Vec::new();
+    for (position, &old) in order.iter().enumerate() {
+        if marked.get(old).copied().unwrap_or(false) {
+            indices.push(position);
+        }
+    }
+    midi.notes = sorted;
+    indices
+}
+
 commands! {
     /// **Import a MIDI file** as a clip.
     ///
